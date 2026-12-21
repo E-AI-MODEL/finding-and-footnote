@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
 import { Notice } from "@/components/sil/controls";
 import { FindingView, TABS, type Tab } from "@/components/sil/FindingView";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
-import { cancelRun, getRunResult, getRunStatus } from "@/lib/sil.functions";
+import { cancelRun, getRunResult, getRunStatus } from "@/lib/sil.engine";
 import { isActive, OUTCOME, runStateText } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/onderzoek/$id")({
@@ -47,13 +46,10 @@ function RunPage() {
   const search = Route.useSearch();
   const tab: Tab = TABS.find((name) => name === search.tab) ?? "antwoord";
   const client = useQueryClient();
-  const fetchStatus = useServerFn(getRunStatus);
-  const fetchResult = useServerFn(getRunResult);
-  const cancel = useServerFn(cancelRun);
 
   const status = useQuery({
     queryKey: ["run", id, "status"],
-    queryFn: () => fetchStatus({ data: { id } }),
+    queryFn: () => getRunStatus({ data: { id } }),
     refetchInterval: (q) => {
       const reply = q.state.data;
       if (!reply) return 2000;
@@ -65,12 +61,12 @@ function RunPage() {
   const active = run ? isActive(run) : false;
   const result = useQuery({
     queryKey: ["run", id, "result", run?.state, run?.progress.comparisons, run?.final_available],
-    queryFn: () => fetchResult({ data: { id } }),
+    queryFn: () => getRunResult({ data: { id } }),
     enabled: Boolean(run && (run.partial_available || run.final_available)),
     placeholderData: (previous) => previous,
   });
   const stop = useMutation({
-    mutationFn: () => cancel({ data: { id } }),
+    mutationFn: () => cancelRun({ data: { id } }),
     onSettled: () => Promise.all([client.invalidateQueries({ queryKey: ["run", id] }), client.invalidateQueries({ queryKey: ["runs"] })]),
   });
   const finding = result.data?.ok ? result.data.data.finding : null;
@@ -105,7 +101,7 @@ function RunPage() {
             </Notice>
           ) : (
             <Notice title="Even niet bereikbaar" action={<NextSteps />}>
-              De dienst die de bronnen ophaalt is niet bereikbaar. Probeer het later opnieuw.
+              Het zoeken kon niet starten. Controleer je internetverbinding en probeer het opnieuw.
             </Notice>
           )}
         </div>

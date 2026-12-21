@@ -1,13 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, LoaderCircle, Search, X } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { RunRow } from "@/components/sil/RunList";
 import { findIdentifiers } from "@/lib/sil.format";
-import { listRuns, startRun } from "@/lib/sil.functions";
+import { listRuns, startRun, warmEngine } from "@/lib/sil.engine";
 import { PROBLEM } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/")({
@@ -40,15 +39,15 @@ function Home() {
   const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const start = useServerFn(startRun);
-  const list = useServerFn(listRuns);
+  // Load the research engine while the visitor is still typing.
+  useEffect(() => warmEngine(), []);
   const run = useMutation({
-    mutationFn: (text: string) => start({ data: { question: text } }),
+    mutationFn: (text: string) => startRun({ data: { question: text } }),
     onSuccess: async (reply) => {
       if (reply.ok) await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
     },
   });
-  const recent = useQuery({ queryKey: ["runs"], queryFn: () => list(), staleTime: 5000 });
+  const recent = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(), staleTime: 5000 });
   const starting = run.isPending || Boolean(run.data?.ok);
   const problem = run.data && !run.data.ok ? PROBLEM[run.data.problem] : run.isError ? PROBLEM.backend_unavailable : null;
   const trimmed = question.trim();
@@ -186,7 +185,7 @@ function Home() {
           </div>
           {unreachable ? (
             <p className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
-              Controleren kan nu even niet: de dienst die de bronnen ophaalt is niet bereikbaar.
+              Zoeken kan nu even niet. Controleer je internetverbinding.
             </p>
           ) : (
             <ul className="mt-3 grid animate-in gap-2 fade-in duration-500">

@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { Plus } from "lucide-react";
 
 import { Notice } from "@/components/sil/controls";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
-import { listRuns } from "@/lib/sil.functions";
+import { listRuns } from "@/lib/sil.engine";
 import { isActive } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/onderzoeken")({
@@ -26,10 +25,9 @@ export const Route = createFileRoute("/onderzoeken")({
 const newQuestion = "press inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90";
 
 function RunsPage() {
-  const list = useServerFn(listRuns);
   const runs = useQuery({
     queryKey: ["runs"],
-    queryFn: () => list(),
+    queryFn: () => listRuns(),
     refetchInterval: (query) => {
       const reply = query.state.data;
       return reply?.ok && reply.data.runs.some(isActive) ? 3000 : false;

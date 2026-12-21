@@ -4,6 +4,19 @@ A bounded, question-driven research service on the unmodified NGBSE engine
 (`E-AI-MODEL/NGBSE20.3`, pinned at `abe9474f46ad8dbd976ba674055d6fdd9c93deb5`, which was also the head of
 `main` when this was built). Python 3.10+, standard library only.
 
+## How the app runs it (no hosting)
+
+The Lovable app does not call a hosted service. It runs this same package and the unmodified engine inside
+the visitor's browser on Pyodide (CPython on WebAssembly): `src/lib/engine/engine.worker.ts` fetches the
+engine files from GitHub at the pinned commit, checks each against a SHA-256 manifest, and calls
+`sil_explorer/browser.py`, which runs `QuestionPipeline`, `build` and `validate` exactly like `worker.py`.
+Differences from the hosted service: requests use the browser's network stack without credentials (GitHub
+allows 60 requests per hour per visitor address, about two searches), `www.cisa.gov` is read through the
+app's `/api/source` route because it blocks browsers, one search runs at a time, stopping ends the engine
+(findings validated so far stay readable), and results are kept on the device for 72 hours.
+
+The hosted service below remains available as an optional deployment and is what the tests exercise.
+
 ## Architecture
 
 ```text

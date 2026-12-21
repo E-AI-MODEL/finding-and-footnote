@@ -50,7 +50,10 @@ Common findings:
 
 - The research engine is the unmodified NGBSE repository at a pinned commit, never vendored or ported to TypeScript: the Python implementation stays authoritative for research. Why: evidence rules live upstream.
 - `backend/sil_explorer/` is the only integration layer (question pipeline, validators, API). It imports upstream via `NGBSE_ROOT`. Why: upstream must stay unchanged.
-- The browser reaches research only through server functions in `src/lib/sil.functions.ts`; the backend address and key are server-side secrets. Why: no backend credentials in the browser.
+- Research runs in the visitor's browser: `src/lib/engine/engine.worker.ts` runs the unmodified Python engine on Pyodide, fed by `backend/sil_explorer/browser.py`; pages call only `src/lib/sil.engine.ts`. Why: the owner wants no separate hosting and no extra cost.
+- Upstream engine files are fetched from GitHub at the pinned commit and checked against `src/lib/engine/manifest.ts` (regenerate with `backend/scripts/engine_manifest.py` when the pin changes). Why: unmodified and never vendored.
+- The engine reads sources directly from the browser, without credentials; `src/routes/api/source.ts` passes on only fixed www.cisa.gov paths. Why: that host blocks browser reads; the route must never take an address from the caller.
+- The hosted service (`service.py`, `worker.py`, `store.py`, Dockerfile) stays as an optional deployment and test reference; the app does not call it.
 - Every public response is validated twice: `backend/sil_explorer/validate.py` and the strict zod mirror in `src/lib/sil.schema.ts`. Change both together.
 - Dossier 4.1 is served only by `/v1/history` and never read by a research run. Why: historical examples must not stand in for live research.
 - Backend tests: `python -m unittest discover -s backend/tests` (fixtures only; report live-source runs separately).

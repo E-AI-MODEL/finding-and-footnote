@@ -1,4 +1,4 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -8,7 +8,7 @@ import { useState } from "react";
 import { CopyButton, ExpandSearch, Notice } from "@/components/sil/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findIdentifiers } from "@/lib/sil.format";
-import { getHistory } from "@/lib/sil.functions";
+import { getHistory } from "@/lib/sil.engine";
 import type { HistoryFinding } from "@/lib/sil.schema";
 
 const historyQuery = queryOptions({ queryKey: ["history"], queryFn: () => getHistory(), staleTime: 600_000 });
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/eerder-onderzoek")({
     status: z.string().optional(),
     id: z.string().optional(),
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(historyQuery),
   head: () => ({
     meta: [
       { title: "Eerder onderzoek | SIL Explorer" },
@@ -179,19 +178,30 @@ function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
 }
 
 function HistoryPage() {
-  const { data: reply } = useSuspenseQuery(historyQuery);
+  // The archive is read and checked in the browser, so it loads after the page itself.
+  const { data: reply } = useQuery(historyQuery);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const active = [search.bron, search.type, search.status].filter(Boolean).length;
   const [filtersOpen, setFiltersOpen] = useState(active > 0);
 
+  if (!reply) {
+    return (
+      <div className="mx-auto max-w-3xl pt-8 sm:pt-14" role="status">
+        <h1 className="font-serif text-3xl font-semibold">Eerder onderzoek</h1>
+        <p className="mt-3 text-muted-foreground">Het archief wordt geladen en nagekeken. De eerste keer duurt dat even.</p>
+        <div className="skeleton mt-5 h-28 rounded-2xl" />
+        <div className="skeleton mt-3 h-28 rounded-2xl" />
+      </div>
+    );
+  }
   if (!reply.ok) {
     return (
       <div className="mx-auto max-w-3xl pt-8 sm:pt-14">
         <h1 className="font-serif text-3xl font-semibold">Eerder onderzoek</h1>
         <div className="mt-5">
           <Notice title="Nu niet beschikbaar">
-            De dienst die het archief aanlevert is niet bereikbaar. Probeer het later opnieuw.
+            Het archief kon niet worden geladen. Controleer je internetverbinding en probeer het opnieuw.
           </Notice>
         </div>
       </div>

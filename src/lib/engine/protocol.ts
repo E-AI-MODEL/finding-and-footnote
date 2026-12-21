@@ -1,0 +1,11 @@
+// Messages between the page and the worker that runs the research engine.
+export type ToWorker =
+  | { kind: "scope"; n: number; question: string }
+  | { kind: "run"; id: string; scope: string; created: string }
+  | { kind: "history"; n: number };
+
+export type FromWorker =
+  | { kind: "reply"; n: number; ok: true; value: string }
+  | { kind: "reply"; n: number; ok: false; reason: "rejected" | "failed" }
+  | { kind: "status"; id: string; status: string; finding: string | null }
+  | { kind: "ended"; id: string };

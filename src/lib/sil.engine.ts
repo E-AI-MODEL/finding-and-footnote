@@ -1,0 +1,285 @@
+// The app's only way to research: the real NGBSE engine, running in this browser (see engine/engine.worker.ts).
+// Every status and finding is checked against the strict schema before it is kept or shown.
+import { z } from "zod";
+import { manifest } from "./engine/manifest";
+import type { FromWorker, ToWorker } from "./engine/protocol";
+import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
+import { findingSchema, historySchema, statusSchema, type BackendProblem, type History, type Reply, type RunResult, type RunStatus } from "./sil.schema";
+
+const RUN_LIMIT_MS = 330_000;
+const KEEP_MS = 72 * 3600 * 1000;
+const KEEP_RUNS = 30;
+const STALE_MS = 90_000;
+
+const fromWorker = z.union([
+  z.object({ kind: z.literal("reply"), n: z.number(), ok: z.literal(true), value: z.string() }),
+  z.object({ kind: z.literal("reply"), n: z.number(), ok: z.literal(false), reason: z.enum(["rejected", "failed"]) }),
+  z.object({ kind: z.literal("status"), id: z.string(), status: z.string(), finding: z.string().nullable() }),
+  z.object({ kind: z.literal("ended"), id: z.string() }),
+]);
+const scopeSchema = z.object({
+  mode: z.string(),
+  identifiers: z.array(z.string()),
+  focus_labels: z.array(z.string()).default([]),
+  keywords: z.array(z.string()),
+});
+
+type Answer = Extract<FromWorker, { kind: "reply" }>;
+type Engine = { worker: Worker; waiting: Map<number, (answer: Answer) => void> };
+
+let engine: Engine | null = null;
+let active: { id: string; timer: number } | null = null;
+let counter = 0;
+const live = new Map<string, RunRecord>();
+
+function fail(problem: BackendProblem): { ok: false; problem: BackendProblem } {
+  return { ok: false, problem };
+}
+
+function supported(): boolean {
+  return typeof window !== "undefined" && typeof Worker !== "undefined" && typeof indexedDB !== "undefined";
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function save(record: RunRecord) {
+  live.set(record.id, record);
+  void writeRun(record).catch((error: unknown) => console.error("Result not saved on this device", error));
+}
+
+function ended(record: RunRecord, state: "failed" | "cancelled" | "interrupted"): RunRecord {
+  return {
+    ...record,
+    status: {
+      ...record.status,
+      state,
+      cancel_requested: false,
+      updated_at: new Date().toISOString(),
+      final_available: false,
+      outcome: state === "cancelled" ? "cancelled" : "backend_error",
+    },
+  };
+}
+
+function release(id: string) {
+  if (active?.id !== id) return;
+  window.clearTimeout(active.timer);
+  active = null;
+}
+
+function onMessage(source: Engine, data: unknown) {
+  const parsed = fromWorker.safeParse(data);
+  if (!parsed.success) return;
+  const message = parsed.data;
+  if (message.kind === "reply") {
+    source.waiting.get(message.n)?.(message);
+    source.waiting.delete(message.n);
+    return;
+  }
+  const record = live.get(message.id);
+  if (!record) return;
+  if (message.kind === "ended") {
+    release(message.id);
+    if (record.status.state === "queued" || record.status.state === "running") save(ended(record, "failed"));
+    return;
+  }
+  const status = statusSchema.safeParse(parseJson(message.status));
+  if (!status.success) {
+    console.error("Engine status outside the contract", status.error.issues.slice(0, 3));
+    return;
+  }
+  let finding = record.finding;
+  if (message.finding !== null) {
+    const checked = findingSchema.safeParse(parseJson(message.finding));
+    if (checked.success) finding = checked.data;
+    else {
+      // A finding that does not fit the strict schema is never shown.
+      console.error("Engine finding outside the contract", checked.error.issues.slice(0, 3));
+      if (status.data.final_available) {
+        save(ended({ ...record, status: status.data }, "failed"));
+        return;
+      }
+    }
+  }
+  save({ ...record, status: { ...status.data, partial_available: status.data.partial_available && finding !== null }, finding });
+}
+
+function crashed(source: Engine) {
+  for (const resolve of source.waiting.values()) resolve({ kind: "reply", n: 0, ok: false, reason: "failed" });
+  source.waiting.clear();
+  if (engine !== source) return;
+  engine = null;
+  const record = active ? live.get(active.id) : undefined;
+  if (active) release(active.id);
+  if (record) save(ended(record, "failed"));
+}
+
+function boot(): Engine {
+  const worker = new Worker(new URL("./engine/engine.worker.ts", import.meta.url), { type: "module" });
+  const created: Engine = { worker, waiting: new Map() };
+  worker.addEventListener("message", (event: MessageEvent<unknown>) => onMessage(created, event.data));
+  worker.addEventListener("error", () => crashed(created));
+  return created;
+}
+
+function send(target: Engine, message: ToWorker) {
+  // The second argument is the (empty) list of transferred objects: a worker has no target origin.
+  target.worker.postMessage(message, []);
+}
+
+function ask(target: Engine, build: (n: number) => ToWorker, limitMs: number): Promise<Answer> {
+  return new Promise((resolve) => {
+    counter += 1;
+    const n = counter;
+    const timer = window.setTimeout(() => {
+      target.waiting.delete(n);
+      resolve({ kind: "reply", n, ok: false, reason: "failed" });
+    }, limitMs);
+    target.waiting.set(n, (answer) => {
+      window.clearTimeout(timer);
+      resolve(answer);
+    });
+    send(target, build(n));
+  });
+}
+
+function stop(id: string, state: "cancelled" | "interrupted") {
+  if (active?.id !== id) return;
+  // The engine works without pausing, so the only way to stop it is to end its worker.
+  engine?.worker.terminate();
+  engine = null;
+  release(id);
+  const record = live.get(id);
+  if (record) save(ended(record, state));
+}
+
+/** A run that says it is busy but is not running on this page was cut off (the page was closed or reloaded). */
+function settle(record: RunRecord): RunRecord {
+  const busy = record.status.state === "queued" || record.status.state === "running";
+  if (!busy || active?.id === record.id) return record;
+  const last = Date.parse(record.status.updated_at ?? record.status.created_at);
+  if (Number.isFinite(last) && Date.now() - last < STALE_MS) return record;
+  const closed = ended(record, "interrupted");
+  save(closed);
+  return closed;
+}
+
+async function find(id: string): Promise<RunRecord | null> {
+  const record = live.get(id) ?? (await readRun(id).catch(() => null));
+  return record ? settle(record) : null;
+}
+
+/** Starts loading the engine so the first search does not have to wait for it. */
+export function warmEngine() {
+  if (supported()) engine ??= boot();
+}
+
+export async function startRun({ data }: { data: { question: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
+  if (!supported()) return fail("backend_unavailable");
+  if (active) return fail("busy");
+  engine ??= boot();
+  const target = engine;
+  const answer = await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000);
+  if (!answer.ok) return fail(answer.reason === "rejected" ? "rejected" : "backend_unavailable");
+  const scope = scopeSchema.safeParse(parseJson(answer.value));
+  if (!scope.success || engine !== target) return fail("backend_unavailable");
+  if (active) return fail("busy");
+  const id = crypto.randomUUID().replaceAll("-", "");
+  const created = new Date().toISOString();
+  const status = statusSchema.safeParse({
+    id,
+    state: "queued",
+    phase: "queued",
+    phase_label: "In de wachtrij",
+    cancel_requested: false,
+    started_at: null,
+    updated_at: created,
+    created_at: created,
+    scope: {
+      mode: scope.data.mode.slice(0, 12),
+      identifiers: scope.data.identifiers.slice(0, 3).map((v) => v.slice(0, 40)),
+      focus: scope.data.focus_labels.slice(0, 5).map((v) => v.slice(0, 40)),
+      keywords: scope.data.keywords.slice(0, 3).map((v) => v.slice(0, 40)),
+    },
+    progress: { requests: 0, round: 0, records: 0, comparisons: 0 },
+    partial_available: false,
+    final_available: false,
+    outcome: null,
+  });
+  if (!status.success) return fail("invalid_response");
+  save({ id, created: Date.now(), status: status.data, finding: null });
+  active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), RUN_LIMIT_MS) };
+  send(target, { kind: "run", id, scope: answer.value, created });
+  return { ok: true, data: { id, state: "queued" } };
+}
+
+export async function listRuns(): Promise<Reply<{ runs: RunStatus[] }>> {
+  if (!supported()) return fail("backend_unavailable");
+  let stored: RunRecord[];
+  try {
+    stored = await readRuns();
+  } catch {
+    return fail("backend_unavailable");
+  }
+  const merged = new Map(stored.map((record) => [record.id, record]));
+  for (const [id, record] of live) merged.set(id, record);
+  const newest = [...merged.values()].toSorted((a, b) => b.created - a.created);
+  const kept: RunRecord[] = [];
+  for (const record of newest) {
+    const busy = record.status.state === "queued" || record.status.state === "running";
+    if (busy || (kept.length < KEEP_RUNS && Date.now() - record.created < KEEP_MS)) kept.push(settle(record));
+    else {
+      live.delete(record.id);
+      void removeRun(record.id).catch(() => undefined);
+    }
+  }
+  return { ok: true, data: { runs: kept.map((record) => record.status) } };
+}
+
+export async function getRunStatus({ data }: { data: { id: string } }): Promise<Reply<RunStatus>> {
+  if (!supported()) return fail("backend_unavailable");
+  const record = await find(data.id);
+  return record ? { ok: true, data: record.status } : fail("not_found");
+}
+
+export async function getRunResult({ data }: { data: { id: string } }): Promise<Reply<RunResult>> {
+  if (!supported()) return fail("backend_unavailable");
+  const record = await find(data.id);
+  if (!record) return fail("not_found");
+  const finding = record.status.partial_available || record.status.final_available ? record.finding : null;
+  return { ok: true, data: { id: record.id, available: finding !== null, final: Boolean(finding?.final), finding } };
+}
+
+export async function cancelRun({ data }: { data: { id: string } }): Promise<Reply<RunStatus>> {
+  if (!supported()) return fail("backend_unavailable");
+  stop(data.id, "cancelled");
+  const record = await find(data.id);
+  return record ? { ok: true, data: record.status } : fail("not_found");
+}
+
+/** Dossier 4.1, checked against its release manifest by the engine. The checked result is kept on this device. */
+export async function getHistory(): Promise<Reply<History>> {
+  if (!supported()) return fail("backend_unavailable");
+  const key = `history:${manifest.commit}`;
+  const kept = historySchema.safeParse(await readValue(key).catch(() => null));
+  if (kept.success) return { ok: true, data: kept.data };
+  // A search in progress keeps its engine busy, so the archive then gets a short-lived engine of its own.
+  const own = active !== null;
+  const target = own ? boot() : (engine ??= boot());
+  const answer = await ask(target, (n) => ({ kind: "history", n }), 240_000);
+  if (own) target.worker.terminate();
+  if (!answer.ok) return fail("backend_unavailable");
+  const parsed = historySchema.safeParse(parseJson(answer.value));
+  if (!parsed.success) {
+    console.error("Engine history outside the contract", parsed.error.issues.slice(0, 3));
+    return fail("invalid_response");
+  }
+  void writeValue(key, parsed.data).catch(() => undefined);
+  return { ok: true, data: parsed.data };
+}

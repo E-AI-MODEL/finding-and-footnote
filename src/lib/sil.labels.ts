@@ -37,11 +37,11 @@ export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
 
 export const PROBLEM: Record<BackendProblem, string> = {
   not_configured:
-    "Controleren kan nu niet: de dienst die de bronnen ophaalt is nog niet aangesloten.",
+    "Zoeken kan nu niet. Probeer het later opnieuw.",
   backend_unavailable:
-    "Controleren kan nu even niet: de dienst die de bronnen ophaalt is niet bereikbaar. Probeer het later opnieuw.",
-  busy: "Het is nu te druk. Probeer het over een paar minuten opnieuw.",
-  rejected: "Deze vraag is te kort of te lang. Gebruik 3 tot 600 tekens.",
+    "Zoeken kon niet starten. Controleer je internetverbinding en probeer het opnieuw.",
+  busy: "Er loopt al een zoekopdracht. Wacht tot die klaar is of stop hem eerst.",
+  rejected: "Deze vraag is te kort of te lang. Gebruik 2 tot 600 tekens.",
   not_found: "Dit resultaat bestaat niet meer.",
   invalid_response: "Het antwoord kwam beschadigd binnen en is daarom niet getoond. Probeer het opnieuw.",
 };

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
 import { Route as OnderzoekenRouteImport } from './routes/onderzoeken'
+import { Route as ApiSourceRouteImport } from './routes/api/source'
 import { Route as OnderzoekIdRouteImport } from './routes/onderzoek.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const OnderzoekenRoute = OnderzoekenRouteImport.update({
   path: '/onderzoeken',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSourceRoute = ApiSourceRouteImport.update({
+  id: '/api/source',
+  path: '/api/source',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnderzoekIdRoute = OnderzoekIdRouteImport.update({
   id: '/onderzoek/$id',
   path: '/onderzoek/$id',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/api/source': typeof ApiSourceRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/api/source': typeof ApiSourceRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,38 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/api/source': typeof ApiSourceRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/eerder-onderzoek' | '/onderzoeken' | '/onderzoek/$id'
+  fullPaths:
+    | '/'
+    | '/eerder-onderzoek'
+    | '/onderzoeken'
+    | '/api/source'
+    | '/onderzoek/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/eerder-onderzoek' | '/onderzoeken' | '/onderzoek/$id'
-  id: '__root__' | '/' | '/eerder-onderzoek' | '/onderzoeken' | '/onderzoek/$id'
+  to:
+    | '/'
+    | '/eerder-onderzoek'
+    | '/onderzoeken'
+    | '/api/source'
+    | '/onderzoek/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/eerder-onderzoek'
+    | '/onderzoeken'
+    | '/api/source'
+    | '/onderzoek/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EerderOnderzoekRoute: typeof EerderOnderzoekRoute
   OnderzoekenRoute: typeof OnderzoekenRoute
+  ApiSourceRoute: typeof ApiSourceRoute
   OnderzoekIdRoute: typeof OnderzoekIdRoute
 }
 
@@ -92,6 +118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnderzoekenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/source': {
+      id: '/api/source'
+      path: '/api/source'
+      fullPath: '/api/source'
+      preLoaderRoute: typeof ApiSourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onderzoek/$id': {
       id: '/onderzoek/$id'
       path: '/onderzoek/$id'
@@ -106,6 +139,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EerderOnderzoekRoute: EerderOnderzoekRoute,
   OnderzoekenRoute: OnderzoekenRoute,
+  ApiSourceRoute: ApiSourceRoute,
   OnderzoekIdRoute: OnderzoekIdRoute,
 }
 export const routeTree = rootRouteImport
