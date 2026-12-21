@@ -9,6 +9,9 @@ describe("readable version data", () => {
       '[["Apache Software Foundation","Apache Log4j2",null,["{\\"changes\\":[{\\"at\\":\\"2.3.1\\",\\"status\\":\\"unaffected\\"}],\\"lessThan\\":\\"2.15.0\\",\\"status\\":\\"affected\\",\\"version\\":\\"2.0-beta9\\"}"]]]';
     expect(ranges(value, "cve-services")).toEqual([["Apache Software Foundation · Apache Log4j2", ">= 2.0-beta9, < 2.15.0", "2.3.1"]]);
   });
+  it("keeps a range the CVE record writes in the version itself", () => {
+    expect(ranges('[["axios","axios",null,["{\\"status\\":\\"affected\\",\\"version\\":\\"< 0.31.0\\"}"]]]', "cve-services")).toEqual([["axios · axios", "< 0.31.0", ""]]);
+  });
   it("reads an OSV range whatever the order of its events", () => {
     const value = '[["Maven","org.apache.logging.log4j:log4j-core",["{\\"fixed\\":\\"2.12.2\\"}","{\\"introduced\\":\\"2.4\\"}"]]]';
     expect(ranges(value, "osv-api")).toEqual([["Maven · org.apache.logging.log4j:log4j-core", ">= 2.4, < 2.12.2", "2.12.2"]]);

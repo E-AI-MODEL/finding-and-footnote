@@ -235,7 +235,7 @@ function Proof({ panel, evidence }: { panel: Panel; evidence: Evidence | undefin
     <dl className="mt-2.5 space-y-1 border-t pt-2.5 text-xs">
       {rows.map(([name, value]) =>
         value ? (
-          <div key={name} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-2">
+          <div key={name}>
             <dt className="text-muted-foreground">{name}</dt>
             <dd className="font-mono break-all">{value}</dd>
           </div>
@@ -288,7 +288,7 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
   const refs = c.field === "references" && revision && a && b ? referenceChanges(a.value, b.value) : null;
   const merged = Boolean(texts) || refs !== null;
   const wide = c.panels.some((p) => p.value.length > 48) || c.panels.length > 2;
-  const cols = merged || !wide ? "grid-cols-2" : c.panels.length === 3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2";
+  const cols = proof ? "grid-cols-1 sm:grid-cols-2" : merged || !wide ? "grid-cols-2" : c.panels.length === 3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2";
   const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
   const Icon = revision ? History : c.relation.directed ? ArrowRight : GitCompareArrows;
   return (

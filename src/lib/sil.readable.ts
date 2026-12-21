@@ -84,7 +84,8 @@ function cveRange(input: unknown): Range | null {
   const below = text(v["lessThan"]);
   const upTo = text(v["lessThanOrEqual"]);
   const lower = from && from !== "0" && from !== "*" && (below || upTo) ? `>= ${from}` : "";
-  const range = below || upTo ? join([lower, below ? `< ${below}` : `<= ${upTo}`]) : from ? `= ${from}` : "";
+  // Some publishers write a whole range in the version itself ("< 0.31.0"); that is kept as written.
+  const range = below || upTo ? join([lower, below ? `< ${below}` : `<= ${upTo}`]) : /^[<>=]/.test(from) ? from : from ? `= ${from}` : "";
   const status = text(v["status"]);
   const changes = Array.isArray(v["changes"]) ? v["changes"].map(unwrap).filter(isRecord) : [];
   const fixedAt = changes.filter((c) => text(c["status"]) === "unaffected").map((c) => text(c["at"])).filter(Boolean);

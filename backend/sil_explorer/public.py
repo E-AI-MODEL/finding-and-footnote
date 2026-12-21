@@ -438,7 +438,7 @@ class Builder:
         return derive({"schema": SCHEMA_ID, "run_id": self.run_id, "final": self.final, "origin": "live_research",
                        "outcome": outcome, "evidence_status": "none", "observed_at": p.window.reference.isoformat(),
                        "scope": {"mode": p.scope["mode"], "identifiers": p.scope["identifiers"], "focus": p.scope["focus_labels"],
-                                 "keywords": p.scope["keywords"], "examined_records": sorted(p.ids)[:20] if comps else [],
+                                 "keywords": p.scope["keywords"], "examined_records": self.examined(comps),
                                  "window_days": p.window.days, "fields": list(p.scope["focus"]),
                                  "publishers": [GROUP_LABEL[g] for g in self.named_groups], "directed": bool(p.scope.get("directed")),
                                  "records": sorted(self.asked)[:8], "matched": int(getattr(p, "matched", 0) or 0)},
@@ -448,6 +448,15 @@ class Builder:
                        "evidence": evidence,
                        "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
                                   "comparisons": 0, "different": 0, "equal": 0, "rounds": p.round}})
+
+    def examined(self, comps):
+        """The records this result is about. For a product or package search only the records that were compared:
+        IDs that merely turned up in a linked page or an issue are not part of the product's result."""
+        if not comps:
+            return []
+        if self.p.scope["mode"] != "keyword":
+            return sorted(self.p.ids)[:20]
+        return sorted({r for c in comps for r in [c["record"], *(pn["record"] for pn in c["panels"])]})[:20]
 
     def outcome(self, comps, hosts):
         p = self.p
@@ -580,7 +589,7 @@ class Builder:
         if dropped:
             out.append(("One comparison is" if dropped == 1 else f"{dropped} comparisons are")
                        + " not shown: the result would become too large.")
-        matched, shown = int(getattr(p, "matched", 0) or 0), len(p.ids)
+        matched, shown = int(getattr(p, "matched", 0) or 0), len([r for r in self.examined(comps) if r.startswith("CVE-")])
         if matched > shown > 0:
             out.append(f"The search matched {matched} records. The {shown} most relevant were checked; name a CVE ID or a version for the others.")
         out.extend(p.scope.get("not_examined") or [])

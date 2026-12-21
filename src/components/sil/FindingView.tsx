@@ -82,15 +82,15 @@ function Calls({ finding }: { finding: Finding }) {
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">Publisher</th>
               <th scope="col" className="px-3 py-2 font-medium">Host</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Retrieved</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Failed</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium whitespace-nowrap">Retrieved</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium whitespace-nowrap">Failed</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {finding.sources.map((s) => (
               <tr key={s.host}>
                 <td className="px-3 py-2 font-medium">{s.publisher}</td>
-                <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{s.host}</td>
+                <td className="px-3 py-2 font-mono text-xs break-all text-muted-foreground">{s.host}</td>
                 <td className="px-3 py-2 text-right font-mono">{s.retrieved}</td>
                 <td className="px-3 py-2 text-right font-mono">{s.problems.length > 0 ? s.problems.map((p) => `${p.count} ${p.status.replaceAll("_", " ")}`).join(", ") : "0"}</td>
               </tr>
@@ -163,7 +163,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
     terminology: groups.terminology.slice(0, Math.max(0, limit - groups.discrepancies.length - groups.changes.length)),
   };
   const ledgerOpen = ledger || proof || Boolean(evidenceRef);
-  const capped = finding.scope.matched > finding.scope.examined_records.length && finding.scope.examined_records.length > 0;
+  const checked = finding.scope.examined_records.filter((record) => record.startsWith("CVE-")).length || finding.scope.examined_records.length;
+  const capped = finding.scope.mode === "keyword" && finding.scope.matched > checked && checked > 0;
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
   const jumps: [string, string, number | null][] = [
     ["key-facts", "Key facts", null],
@@ -204,7 +205,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
         <Warnings items={warnings} busy={search.busy !== null} onRetry={again !== "" && !active ? () => search.start(again) : null} />
         {capped && (
           <p className="mt-3 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
-            <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Showing the {finding.scope.examined_records.length} most relevant. Narrow your search with a specific version or CVE ID for
+            <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Showing the top {checked} most relevant. Narrow your search with a specific version or CVE ID for
             deeper analysis.
           </p>
         )}

@@ -177,7 +177,7 @@ export function findingToMarkdown(finding: Finding): string {
     `- Window: changes of the last ${scope.window_days} days`,
   );
   if (scope.examined_records.length > 0) lines.push(`- Records checked: ${scope.examined_records.join(", ")}`);
-  if (scope.matched > scope.examined_records.length && scope.examined_records.length > 0) lines.push(`- The search matched ${scope.matched} records; the ${scope.examined_records.length} most relevant were checked.`);
+  if (scope.mode === "keyword" && scope.matched > scope.examined_records.length && scope.examined_records.length > 0) lines.push(`- The search matched ${scope.matched} records; the most relevant were checked: ${scope.examined_records.join(", ")}.`);
   lines.push("", "### Key facts", "");
   if (facts.length === 0) lines.push("No key facts were recorded for this query.");
   else lines.push(...table(["Fact", "Value", "Source", "Sources agree"], facts.map((f) => [cell(f.label), cell(f.value), cell(`${f.source} ${f.url}`), f.differs ? "no" : "yes"])));
