@@ -13,7 +13,7 @@ function comparison(id: string, kind: Comparison["kind"], result: Comparison["re
     id, kind, result, field, field_label: field, record: "CVE-2021-44228", relevant,
     relation: { type: "compared", directed: false, label: "", documentation: null, edge: null },
     panels: [panel(roles[0] ?? "a", "CISA KEV (kopie op GitHub)", values[0]), panel(roles[1] ?? "b", "NVD", values[1])],
-    timing: null, freshness: null, notes: [], analysis: null,
+    timing: null, freshness: null, notes: [], analysis: null, statement: "",
   };
 }
 

@@ -7,14 +7,14 @@ import { CopyButton, ExpandSearch } from "./controls";
 
 const PAGE = 20;
 
-function EvidenceItem({ e, highlighted }: { e: Evidence; highlighted: boolean }) {
+function EvidenceItem({ e, highlighted, number }: { e: Evidence; highlighted: boolean; number: string | undefined }) {
   const [open, setOpen] = useState(highlighted);
   const rows: [string, string | null, boolean][] = [
     ["Wat de bron meldde", e.recorded_value, true],
     ["Versie van", formatMoment(e.version_at), false],
     ["Opgehaald op", formatMoment(e.retrieved_at), false],
-    ["Versie in het archief van de bron", e.commit, true],
-    ["Controlegetal (SHA-256)", e.sha256, true],
+    ["Vaste bronversie", e.commit ?? "Niet beschikbaar: de bron kan sindsdien zijn gewijzigd", Boolean(e.commit)],
+    ["Controlegetal (SHA-256), aanvullend", e.sha256, true],
   ];
   return (
     <li id={`bewijs-${e.ref}`} className={`scroll-mt-24 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
@@ -26,6 +26,7 @@ function EvidenceItem({ e, highlighted }: { e: Evidence; highlighted: boolean })
       >
         <span className="min-w-0">
           <span className="block font-medium">
+            {number && <span className="mr-1.5 font-mono text-[13px]">{number}</span>}
             {e.field_label} <span className="font-normal text-muted-foreground">bij</span> {e.publisher}
           </span>
           <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
@@ -77,7 +78,7 @@ function EvidenceItem({ e, highlighted }: { e: Evidence; highlighted: boolean })
   );
 }
 
-export function EvidenceList({ evidence, selected }: { evidence: Evidence[]; selected: string | undefined }) {
+export function EvidenceList({ evidence, numbers, selected }: { evidence: Evidence[]; numbers: Map<string, string>; selected: string | undefined }) {
   const [needle, setNeedle] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const term = needle.trim().toLowerCase();
@@ -94,7 +95,7 @@ export function EvidenceList({ evidence, selected }: { evidence: Evidence[]; sel
   return (
     <div>
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Hier zie je precies wat elke bron meldde en waar dat staat. Met het controlegetal kun je nagaan dat de tekst van de bron niet is veranderd.
+Elk bewijsstuk heeft een vast nummer, een link naar de bron en de datum. Het controlegetal is een aanvulling: het vervangt de bron niet.
       </p>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <ExpandSearch value={needle} onChange={setNeedle} label="Zoek in het bewijs" placeholder="Zoek op bron of nummer" />
@@ -103,9 +104,9 @@ export function EvidenceList({ evidence, selected }: { evidence: Evidence[]; sel
         </p>
       </div>
       <ul className="mt-4 grid gap-2">
-        {chosen && <EvidenceItem key={`${chosen.ref}-gekozen`} e={chosen} highlighted />}
+        {chosen && <EvidenceItem key={`${chosen.ref}-gekozen`} e={chosen} highlighted number={numbers.get(chosen.ref)} />}
         {shown.map((e) => (
-          <EvidenceItem key={e.ref} e={e} highlighted={false} />
+          <EvidenceItem key={e.ref} e={e} highlighted={false} number={numbers.get(e.ref)} />
         ))}
       </ul>
       {matches.length === 0 && !chosen && <p className="mt-6 text-sm">Niets gevonden met dit zoekwoord.</p>}

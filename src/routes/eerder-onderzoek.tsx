@@ -2,14 +2,16 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { ChevronDown, ExternalLink, Search, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Download, ExternalLink, Search, SlidersHorizontal } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { CopyButton, ExpandSearch, Notice } from "@/components/sil/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findIdentifiers } from "@/lib/sil.format";
+import { useStartSearch } from "@/components/sil/Leads";
+import { deliverFile } from "@/lib/sil.actions";
 import { getHistory } from "@/lib/sil.engine";
-import type { HistoryFinding } from "@/lib/sil.schema";
+import { caseMarkdown, caseRecheck, caseText, CATEGORY } from "@/lib/sil.history";
+import type { History, HistoryFinding } from "@/lib/sil.schema";
 
 const historyQuery = queryOptions({ queryKey: ["history"], queryFn: () => getHistory(), staleTime: 600_000 });
 
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/eerder-onderzoek")({
     type: z.string().optional(),
     status: z.string().optional(),
     id: z.string().optional(),
+    geval: z.string().optional(),
   }),
   head: () => ({
     meta: [
@@ -44,12 +47,6 @@ function HistoryError({ error }: ErrorComponentProps) {
   );
 }
 
-const CATEGORY: Record<HistoryFinding["category"], string> = {
-  historical_documented: "Eerder uitgezocht",
-  historical_hypothesis: "Vermoeden",
-  comparison_without_loss_classification: "Alleen vergeleken",
-};
-
 const pill = "press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
 const ALL = "alle";
 
@@ -74,11 +71,18 @@ function Filter({ label, value, options, onChange }: { label: string; value: str
   );
 }
 
-function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
-  const [open, setOpen] = useState(false);
-  const identifiers = findIdentifiers(`${f.title} ${f.finding} ${f.sources.map((s) => s.title).join(" ")}`).used;
+function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: History; chosen: boolean }) {
+  const [open, setOpen] = useState(chosen);
+  const [confirm, setConfirm] = useState(false);
+  const search = useStartSearch();
+  const card = useRef<HTMLLIElement>(null);
+  const recheck = caseRecheck(f);
+  const pdfUrl = dossier.pdf_url;
+  useEffect(() => {
+    if (chosen) card.current?.scrollIntoView({ block: "start" });
+  }, [chosen]);
   return (
-    <li>
+    <li ref={card} className="scroll-mt-24">
       <article aria-labelledby={`${f.id}-titel`} className="rounded-3xl border bg-card">
         <h2 id={`${f.id}-titel`}>
           <button
@@ -127,21 +131,70 @@ function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
               </div>
             </dl>
             <div className="mt-4 flex flex-wrap gap-1.5">
-              <CopyButton text={`${f.id}: ${f.title}\n\n${f.finding}`} label="Kopieer dit geval" done="Gekopieerd">
+              <CopyButton text={caseText(f, dossier)} label="Kopieer dit geval met classificatie en bron" done="Gekopieerd met classificatie en bron">
                 Kopieer
               </CopyButton>
+              <button
+                type="button"
+                onClick={() => void deliverFile(new Blob([caseMarkdown(f, dossier)], { type: "text/markdown;charset=utf-8" }), `${f.id.toLowerCase()}.md`)}
+                className={`${pill} cursor-pointer`}
+              >
+                <Download className="size-3.5" aria-hidden="true" />
+                Download
+              </button>
               <a href={`${pdfUrl}#page=${f.pdf_page}`} target="_blank" rel="noopener noreferrer" className={pill}>
                 <ExternalLink className="size-3.5" aria-hidden="true" />
                 Dossier, p. {f.pdf_page}
                 <span className="sr-only"> (opent in een nieuw venster)</span>
               </a>
-              {identifiers.length > 0 && (
-                <Link to="/" search={{ q: identifiers.join(" ") }} className={pill}>
+              {recheck && (
+                <button type="button" aria-expanded={confirm} onClick={() => setConfirm(!confirm)} className={`${pill} cursor-pointer`}>
                   <Search className="size-3.5" aria-hidden="true" />
                   Nu opnieuw controleren
-                </Link>
+                </button>
               )}
             </div>
+            {recheck && confirm && (
+              <div className="mt-3 animate-in rounded-2xl border border-brand/40 bg-background p-4 text-sm leading-relaxed fade-in duration-300">
+                <p className="font-semibold">Dit wordt opnieuw gecontroleerd</p>
+                <p className="mt-1 font-mono text-[13px] break-words">{recheck.query}</p>
+                {(recheck.issues.length > 0 || recheck.skipped > 0) && (
+                  <div className="mt-3">
+                    <p className="font-semibold">Dit kan niet opnieuw worden bekeken</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                      {recheck.issues.length > 0 && (
+                        <li>
+                          De {recheck.issues.length === 1 ? "GitHub-melding" : `${recheck.issues.length} GitHub-meldingen`} uit dit dossier {recheck.issues.length === 1 ? "wordt" : "worden"} niet gericht opgevraagd. De controle zoekt zelf naar
+                          openbare GitHub-meldingen die dit nummer noemen; dat kunnen andere zijn.
+                        </li>
+                      )}
+                      {recheck.skipped > 0 && <li>{recheck.skipped} andere bronnen uit dit dossier, zoals dashboards en logboeken, vallen buiten de controle.</li>}
+                    </ul>
+                  </div>
+                )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={search.busy !== null}
+                    onClick={() => search.start(recheck.query)}
+                    className="press inline-flex h-10 cursor-pointer items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {recheck.issues.length > 0 || recheck.skipped > 0 ? "Start beperkte controle" : "Start controle"}
+                  </button>
+                  <Link to="/" search={{ q: recheck.query }} className={pill + " h-10"}>
+                    Eerst aanpassen
+                  </Link>
+                  <button type="button" onClick={() => setConfirm(false)} className="press h-10 cursor-pointer rounded-full px-3 text-sm font-medium underline underline-offset-4">
+                    Annuleer
+                  </button>
+                </div>
+                {search.problem && (
+                  <p role="alert" className="mt-3">
+                    {search.problem}
+                  </p>
+                )}
+              </div>
+            )}
             <details className="group mt-4 text-sm">
               <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -206,6 +259,8 @@ function HistoryPage() {
   const types = [...new Map(dossier.findings.map((f) => [f.loss_type, f.loss_type_label])).entries()];
   const statuses = [...new Map(dossier.findings.map((f) => [f.evidence_status, f.evidence_status_label])).entries()];
   const needle = (search.id ?? "").trim().toLowerCase();
+  const code = (search.geval ?? "").trim().toUpperCase();
+  const known = code !== "" && dossier.findings.some((f) => f.id === code);
   const shown = dossier.findings.filter(
     (f) =>
       (!search.bron || f.parties.some((p) => p.name === search.bron)) &&
@@ -224,8 +279,8 @@ function HistoryPage() {
       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Archief · niet opnieuw nagekeken</p>
       <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Eerder onderzoek</h1>
       <p className="mt-3 leading-relaxed">
-        {dossier.findings.length} gevallen die eerder zijn uitgezocht (dossier {dossier.dossier_version}, {dossier.edition_date}). Niet elk geval is een bewezen fout; per geval staat hoe
-        zeker het is. De teksten zijn in het Engels.
+        {dossier.findings.length} gevallen uit eerder onderzoek (dossier {dossier.dossier_version}, {dossier.edition_date}). Bij elk geval staat of het eerder is vastgesteld, een
+        vermoeden is of alleen is vergeleken. De teksten zijn in het Engels.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         {[
@@ -273,13 +328,20 @@ function HistoryPage() {
           )}
         </div>
       )}
+      {code !== "" && !known && (
+        <div className="mt-4">
+          <Notice title={`Geen dossiergeval gevonden met de code ${code}`}>
+            Er is geen zoekopdracht gestart. Hieronder staan de gevallen die wel in het dossier zitten.
+          </Notice>
+        </div>
+      )}
       <p className="mt-4 text-sm text-muted-foreground" role="status">
         {shown.length} van {dossier.findings.length} getoond
       </p>
 
       <ul className="mt-3 grid gap-2">
         {shown.map((f) => (
-          <HistoryCard key={f.id} f={f} pdfUrl={dossier.pdf_url} />
+          <HistoryCard key={`${f.id}-${String(f.id === code)}`} f={f} dossier={dossier} chosen={f.id === code} />
         ))}
       </ul>
       {shown.length === 0 && (

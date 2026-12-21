@@ -15,8 +15,8 @@ describe("difference highlighting", () => {
 
 describe("panel labels", () => {
   it("uses source and later version only for an established relationship", () => {
-    expect(panelLabel("lineage", "source", 0)).toBe("Oorspronkelijke bron");
-    expect(panelLabel("lineage", "later", 1)).toBe("Nieuwere versie");
+    expect(panelLabel("lineage", "source", 0)).toBe("Bron");
+    expect(panelLabel("lineage", "later", 1)).toBe("Vervolgpublicatie");
   });
   it("uses neutral labels for records that were merely compared", () => {
     expect(panelLabel("mention", "a", 0)).toBe("Bron A");

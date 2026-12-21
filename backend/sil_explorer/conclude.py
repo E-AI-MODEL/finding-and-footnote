@@ -75,7 +75,9 @@ def who(panel):
 def statement(c):
     """One sentence that says what this comparison shows, and nothing more."""
     panels, rec, name = c["panels"], c["record"], name_of(c)
-    a, b = ({**p, "publisher": who(p)} for p in (panels[0], panels[-1]))
+    # Two copies of one organisation keep their full names, or the sentence would name the same party twice.
+    full = who(panels[0]) == who(panels[-1]) and c["kind"] != "revision"
+    a, b = ({**p, "publisher": p["publisher"] if full else who(p)} for p in (panels[0], panels[-1]))
     short = all(len(p["value"]) <= 70 for p in (a, b))
     va, vb = nl_date(a["value"]), nl_date(b["value"])
     kind, result = c["kind"], c["result"]

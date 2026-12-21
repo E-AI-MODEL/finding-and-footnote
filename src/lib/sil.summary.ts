@@ -33,10 +33,27 @@ export type Fact = { key: string; label: string; value: string; source: string; 
 
 type Current = { value: string; source: string; url: string; differs: boolean };
 
-/** What the sources say now about one field: the newest side of a change, both sides of a hand-over. */
-function current(comparisons: readonly Comparison[], fields: readonly string[]): Current | null {
-  const panels = comparisons
-    .filter((c) => fields.includes(c.field) && (c.kind === "revision" || c.kind === "lineage"))
+type Facts = Pick<Finding, "comparisons"> & { scope?: Pick<Finding["scope"], "identifiers" | "records"> };
+
+/**
+ * The one vulnerability the key facts are about: the numbers the question named and the other numbers the
+ * sources give them. Without a named number there is one only when every comparison is about the same record.
+ * Values of two separate records are never read as two sources disagreeing about one.
+ */
+function subject(finding: Facts): Set<string> | null {
+  const named = [...(finding.scope?.records ?? []), ...(finding.scope?.identifiers ?? [])];
+  if (named.length > 0) return new Set(named);
+  const records = new Set(finding.comparisons.flatMap((c) => c.panels.map((p) => p.record)));
+  return records.size === 1 ? records : null;
+}
+
+/** What the sources say now about one field of one record: the newest side of a change, both sides of a comparison. */
+function current(finding: Facts, fields: readonly string[]): Current | null {
+  const records = subject(finding);
+  if (!records) return null;
+  const panels = finding.comparisons
+    .filter((c) => fields.includes(c.field) && (c.kind === "revision" || c.kind === "lineage" || c.kind === "plain"))
+    .filter((c) => c.panels.every((p) => records.has(p.record)))
     .flatMap((c) => (c.kind === "revision" ? c.panels.slice(-1) : c.panels))
     .filter((p) => p.value_present && p.value !== "null" && p.value !== "");
   const first = panels[0];
@@ -53,13 +70,13 @@ const SEVERITY: Record<string, string> = { critical: "Kritiek", high: "Hoog", me
 const RANSOMWARE: Record<string, string> = { known: "Ja", unknown: "Niet bekend" };
 
 /** The name the sources give the vulnerability, when one of them has it. */
-export function vulnerabilityName(finding: Pick<Finding, "comparisons">): string | null {
-  return current(finding.comparisons, ["vulnerability_name", "cisa_vulnerability_name"])?.value ?? null;
+export function vulnerabilityName(finding: Facts): string | null {
+  return current(finding, ["vulnerability_name", "cisa_vulnerability_name"])?.value ?? null;
 }
 
 /** The facts someone needs first, taken only from values the research recorded. */
-export function keyFacts(finding: Pick<Finding, "comparisons">): Fact[] {
-  const get = (...fields: string[]) => current(finding.comparisons, fields);
+export function keyFacts(finding: Facts): Fact[] {
+  const get = (...fields: string[]) => current(finding, fields);
   const facts: Fact[] = [];
   const add = (key: string, label: string, found: Current | null, value?: string | null) => {
     if (found && value !== null) facts.push({ key, label, value: value ?? found.value, source: found.source, url: found.url, differs: found.differs });
@@ -99,8 +116,10 @@ export function keyFacts(finding: Pick<Finding, "comparisons">): Fact[] {
 }
 
 /** The comparison that lays the affected versions of each source side by side. */
-export function versionsComparison(finding: Pick<Finding, "comparisons">): Comparison | null {
-  return finding.comparisons.find((c) => c.kind === "side_by_side" && c.field === "affected_versions") ?? null;
+export function versionsComparison(finding: Facts): Comparison | null {
+  const records = subject(finding);
+  if (!records) return null;
+  return finding.comparisons.find((c) => c.kind === "side_by_side" && c.field === "affected_versions" && records.has(c.record)) ?? null;
 }
 
 // Bookkeeping fields: a change here rarely matters to the reader, so it comes last.

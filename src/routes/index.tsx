@@ -7,8 +7,9 @@ import { z } from "zod";
 import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
 import { RunRow } from "@/components/sil/RunList";
 import { Suggestions } from "@/components/sil/Suggestions";
-import { findIdentifiers } from "@/lib/sil.format";
-import { listRuns, startRun, warmEngine } from "@/lib/sil.engine";
+import { dossierCode, findIdentifiers } from "@/lib/sil.format";
+import { listRuns, previewScope, startRun, warmEngine } from "@/lib/sil.engine";
+import { scopeParts } from "@/lib/sil.report";
 import { isActive, PROBLEM, runStateText, STEPS } from "@/lib/sil.labels";
 import { missingSubjects } from "@/lib/sil.themes";
 
@@ -60,6 +61,18 @@ function Home() {
       return reply?.ok && reply.data.runs.some(isActive) ? 2000 : false;
     },
   });
+  // What the search will look at, as the engine itself understands the text, shown before it starts.
+  const [settledText, setSettledText] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettledText(question.trim()), 500);
+    return () => window.clearTimeout(timer);
+  }, [question]);
+  const understood = useQuery({
+    queryKey: ["scope", settledText],
+    queryFn: () => previewScope({ data: { question: settledText } }),
+    enabled: settledText.length >= 2 && dossierCode(settledText) === null,
+    staleTime: Infinity,
+  });
   const starting = run.isPending || Boolean(run.data?.ok);
   const problem = run.data && !run.data.ok ? PROBLEM[run.data.problem] : run.isError ? PROBLEM.backend_unavailable : null;
   const trimmed = question.trim();
@@ -75,8 +88,13 @@ function Home() {
   const narrow = found.used.length > 0 && !starting && !busyRun ? missingSubjects(question) : [];
   const step = busyRun ? Math.max(STEPS.findIndex(([key]) => key === busyRun.phase), 0) : 0;
 
+  const caseCode = dossierCode(trimmed);
+  const preview = !caseCode && understood.data && settledText === trimmed ? scopeParts(understood.data) : [];
+
   function submit(event?: FormEvent) {
     event?.preventDefault();
+    // A dossier code opens its historical case. It never starts a live search.
+    if (caseCode) return void navigate({ to: "/eerder-onderzoek", search: { geval: caseCode } });
     if (!tooShort && !starting && !busyRun) run.mutate(trimmed);
   }
 
@@ -147,7 +165,7 @@ function Home() {
             ) : (
               <button
                 type="submit"
-                disabled={tooShort || starting}
+                disabled={(tooShort && !caseCode) || starting}
                 aria-label={starting ? "Bezig met starten" : "Zoek"}
                 className="press grid size-11 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100"
                 data-busy={starting}
@@ -160,7 +178,15 @@ function Home() {
         <p className="mt-2 min-h-5 px-4 text-xs text-muted-foreground" aria-live="polite">
           {busyRun
             ? `Er loopt al een zoekopdracht: ${runStateText(busyRun).toLowerCase()} (stap ${step + 1} van ${STEPS.length}). Tik op de cirkel om mee te kijken.`
-            : starting ? "Bezig met starten…" : found.used.length > 0 ? `We zoeken op ${found.used.join(", ")}` : ""}
+            : starting
+              ? "Bezig met starten…"
+              : caseCode
+                ? `${caseCode} is een code uit het dossier. We openen dat geval in het archief; er start geen zoekopdracht.`
+                : preview.length > 0
+                  ? `Je zoekt: ${preview.join(" · ")}`
+                  : found.used.length > 0
+                    ? `We zoeken op ${found.used.join(", ")}`
+                    : ""}
           {!starting && !busyRun && found.dropped.length > 0 && ` (maximaal drie per keer)`}
         </p>
         {narrow.length > 0 && (

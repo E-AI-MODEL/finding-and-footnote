@@ -155,7 +155,7 @@ export function followUps(scope: Pick<Finding["scope"], "identifiers" | "focus" 
     .slice(0, 2)
     .flatMap((id) =>
       Object.entries(SUBJECT)
-        .filter(([label]) => !focus.includes(label))
+        .filter(([label, subject]) => !focus.includes(label) && !focus.some((earlier) => EARLIER_SUBJECT[earlier] === subject.word))
         .map(([, subject]) => ({ label: `${subject.label} ${id}`, query: `${id} ${subject.word}` })),
     )
     .slice(0, 5);

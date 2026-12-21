@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { elapsed } from "@/lib/sil.format";
 import { STEPS } from "@/lib/sil.labels";
+import { scopeParts } from "@/lib/sil.report";
 import type { RunStatus } from "@/lib/sil.schema";
 import { HoldButton } from "./controls";
 
@@ -31,6 +32,10 @@ export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stoppin
       <h1 id="voortgang" className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">
         {run.state === "queued" ? "Je bent zo aan de beurt" : (STEPS[index]?.[1] ?? "Bezig")}
       </h1>
+      <p className="mt-2 text-sm leading-relaxed">
+        <span className="text-muted-foreground">Je zoekt: </span>
+        {scopeParts(run.scope).join(" · ")}
+      </p>
       <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="Stappen">
         {STEPS.map(([key, label], i) => (
           <li key={key} aria-current={i === index ? "step" : undefined}>

@@ -87,14 +87,14 @@ function Sides({ comparison: c }: { comparison: Comparison }) {
 }
 
 /** The few changes and differences that matter, each opening its full comparison. */
-export function Notable({ items, id }: { items: readonly Comparison[]; id: string }) {
+export function Notable({ items, id, title = "Aangepast of verschillend", name = "opvallend" }: { items: readonly Comparison[]; id: string; title?: string; name?: string }) {
   const [all, setAll] = useState(false);
   if (items.length === 0) return null;
   const list = all ? items : items.slice(0, 3);
   return (
-    <section aria-labelledby="opvallend" className="mt-8">
-      <h2 id="opvallend" className="text-base font-semibold">
-        Aangepast of verschillend
+    <section aria-labelledby={name} className="mt-8">
+      <h2 id={name} className="text-base font-semibold">
+        {title}
       </h2>
       <ul className="mt-3 grid gap-2">
         {list.map((c) => (
@@ -107,7 +107,9 @@ export function Notable({ items, id }: { items: readonly Comparison[]; id: strin
               className="press grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4 hover:bg-accent/50"
             >
               <span className="min-w-0">
-                <span className="block text-[15px] font-medium">{fieldLabel(c.field, c.field_label)}</span>
+                <span className="block text-[15px] font-medium">
+                  {fieldLabel(c.field, c.field_label)} <span className="font-mono text-xs font-normal text-muted-foreground">{c.record}</span>
+                </span>
                 <span className="block text-[13px] text-muted-foreground">
                   <span aria-hidden="true" className="font-mono">
                     {RESULT[c.result].sign}{" "}

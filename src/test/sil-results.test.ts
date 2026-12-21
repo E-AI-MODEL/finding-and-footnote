@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { deepSearchInput, deeperGain } from "@/lib/deep-search";
 import { exploredQueries } from "@/lib/engine/chain";
-import { findingToMarkdown } from "@/lib/sil.format";
+import { findingToMarkdown } from "@/lib/sil.report";
 import type { Comparison, Evidence, Finding } from "@/lib/sil.schema";
 
 const finding: Finding = {
@@ -20,8 +20,14 @@ const finding: Finding = {
     keywords: [],
     examined_records: ["CVE-2030-12345", "GHSA-jfh8-c2jp-5v3q"],
     window_days: 30,
+    fields: ["deadline"],
+    publishers: [],
+    directed: false,
+    records: ["CVE-2030-12345"],
   },
   answer: "De deadline is aangepast.",
+  conclusion: null,
+  coverage: [],
   comparisons: [],
   records: [],
   links: [],
@@ -33,12 +39,12 @@ const finding: Finding = {
 };
 
 describe("results-first output", () => {
-  it("keeps uncertainty sections out of the downloaded report", () => {
+  it("keeps open-question lists out of the report, but says what was not established", () => {
     const report = findingToMarkdown(finding, {});
     expect(report).toContain("De deadline is aangepast.");
-    expect(report).not.toContain("Wat we niet weten");
     expect(report).not.toContain("Vragen die nog openstaan");
-    expect(report).not.toContain("Waarom de deadline is aangepast.");
+    expect(report).toContain("## Niet vastgesteld");
+    expect(report).toContain("Waarom de deadline is aangepast.");
   });
 
   it("turns open questions and related records into bounded deeper-search candidates", () => {
@@ -78,6 +84,7 @@ const comparison = (field: string, result: Comparison["result"], values: [string
   freshness: null,
   notes: [],
   analysis: null,
+  statement: "",
 });
 
 const proof = (locator: string): Evidence => ({
@@ -97,7 +104,7 @@ const proof = (locator: string): Evidence => ({
   fragment: null,
 });
 
-const scope = (focus: string[]) => ({ mode: "identifier", identifiers: ["CVE-2030-12345"], focus, keywords: [] });
+const scope = (focus: string[]) => ({ mode: "identifier", identifiers: ["CVE-2030-12345"], focus, keywords: [], fields: [], publishers: [], directed: false, window_days: null });
 
 describe("deeper search", () => {
   it("never offers a search that was already done from the same first result", () => {

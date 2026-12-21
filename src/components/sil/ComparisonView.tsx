@@ -133,9 +133,9 @@ function Value({ panel, other, mark }: { panel: Panel; other: Panel | undefined;
   );
 }
 
-function PanelView({ panel, label, other, mark, runId }: { panel: Panel; label: string; other: Panel | undefined; mark: boolean; runId: string }) {
+function PanelView({ panel, label, other, mark, runId, number }: { panel: Panel; label: string; other: Panel | undefined; mark: boolean; runId: string; number: string | undefined }) {
   const dates = [
-    ["Gepubliceerd", formatMoment(panel.published_at)],
+    ["Eerst gepubliceerd", formatMoment(panel.published_at)],
     ["Versie van", formatMoment(panel.effective_at)],
     ["Opgehaald", formatMoment(panel.observed_at)],
   ].filter((entry): entry is [string, string] => entry[1] !== null);
@@ -154,7 +154,7 @@ function PanelView({ panel, label, other, mark, runId }: { panel: Panel; label: 
         {panel.evidence_ref && (
           <Link to="/onderzoek/$id" params={{ id: runId }} search={{ tab: "bewijs", ref: panel.evidence_ref }} className={pill}>
             <FileSearch className="size-3.5" aria-hidden="true" />
-            Bewijs
+            Bewijs{number ? ` ${number}` : ""}
             <span className="sr-only"> voor de waarde bij {panel.publisher}</span>
           </Link>
         )}
@@ -171,7 +171,7 @@ function PanelView({ panel, label, other, mark, runId }: { panel: Panel; label: 
   );
 }
 
-export function ComparisonView({ comparison: c, runId }: { comparison: Comparison; runId: string }) {
+export function ComparisonView({ comparison: c, runId, numbers }: { comparison: Comparison; runId: string; numbers: Map<string, string> }) {
   const mark = c.result === "changed" || c.result === "different";
   const cols = c.panels.length === 2 ? "md:grid-cols-2" : c.panels.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2";
   const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
@@ -191,14 +191,15 @@ export function ComparisonView({ comparison: c, runId }: { comparison: Compariso
             {c.relation.label}
           </span>
         ) : (
-          <span>Vergeleken</span>
+          <span>Alleen vergeleken; overdracht niet aangetoond</span>
         )}
-        {c.relation.documentation && (
+        {c.relation.directed && c.relation.documentation && (
           <a href={c.relation.documentation} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-            uitleg hierover
+            onderbouwing van deze relatie
           </a>
         )}
       </div>
+      {c.statement && <p className="mt-3 text-[15px] leading-relaxed">{c.statement}</p>}
       <div className={`mt-4 grid grid-cols-1 gap-3 ${cols}`}>
         {c.panels.map((panel, i) => (
           <PanelView
@@ -208,6 +209,7 @@ export function ComparisonView({ comparison: c, runId }: { comparison: Compariso
             other={c.panels.length === 2 ? c.panels[1 - i] : undefined}
             mark={mark}
             runId={runId}
+            number={panel.evidence_ref ? numbers.get(panel.evidence_ref) : undefined}
           />
         ))}
       </div>

@@ -144,7 +144,7 @@ function RunPage() {
         {active ? runStateText(run) : `Klaar: ${ended.title}`}
       </div>
 
-      {active && (
+      {active && !finding && (
         <div className="mt-3 mb-8">
           <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} />
         </div>
@@ -166,14 +166,24 @@ function RunPage() {
       {!active && !finding && result.isFetching && <ResultSkeleton />}
 
       {finding && (
-        <div className={active ? "" : "mt-3"}>
+        <div className="mt-3">
           {!active && failed && (
             <p role="alert" className="mb-5 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
               Er ging iets mis voordat de controle klaar was. Je ziet wat tot dan toe is gevonden.
             </p>
           )}
           {parentId && <DeeperGain parentId={parentId} gain={!active && finding.final && earlier ? deeperGain(earlier, finding) : null} />}
+          {chain.data?.imported && (
+            <p className="mb-4 rounded-2xl border bg-card p-3.5 text-sm leading-relaxed">
+              <span className="font-semibold">Geopend uit een verslagbestand.</span> Je ziet wat er in het bestand staat. Er is niets opnieuw bij de bronnen opgevraagd.
+            </p>
+          )}
           <FindingView finding={finding} id={id} tab={tab} evidenceRef={search.ref} explored={chain.data?.explored} />
+          {active && (
+            <div className="mt-8">
+              <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} />
+            </div>
+          )}
           {!active && (
             <div className="mt-10 flex flex-wrap gap-2 border-t pt-6">
               <NextSteps />

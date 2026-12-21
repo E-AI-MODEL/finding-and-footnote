@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { FileUp, Plus } from "lucide-react";
 
 import { Notice } from "@/components/sil/controls";
 import { Magnetic, TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
-import { listRuns } from "@/lib/sil.engine";
+import { importFinding, listRuns } from "@/lib/sil.engine";
+import { readReport } from "@/lib/sil.report";
 import { isActive } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/onderzoeken")({
@@ -34,6 +35,19 @@ function RunsPage() {
       return reply?.ok && reply.data.runs.some(isActive) ? 3000 : false;
     },
   });
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const open = useMutation({
+    mutationFn: async (file: File) => {
+      const finding = file.size <= 5_000_000 ? readReport(await file.text()) : null;
+      return finding ? importFinding({ data: { finding } }) : null;
+    },
+    onSuccess: async (reply) => {
+      if (!reply?.ok) return;
+      void client.invalidateQueries({ queryKey: ["runs"] });
+      await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
+    },
+  });
   const items = runs.data?.ok ? runs.data.data.runs : [];
   const saved = new Set(runs.data?.ok ? runs.data.data.saved : []);
   const active = items.filter(isActive);
@@ -53,6 +67,29 @@ function RunsPage() {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Resultaten blijven drie dagen staan. Tik bij een resultaat op het hartje om het te houden. Je vraag zelf slaan we niet op.
       </p>
+
+      <div className="mt-4">
+        <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
+          <FileUp className="size-4" aria-hidden="true" />
+          Open een verslag (JSON)
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) open.mutate(file);
+              event.target.value = "";
+            }}
+          />
+        </label>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Een gedeeld verslag opent zoals het is opgeslagen. Er wordt niets opnieuw opgevraagd.</p>
+        {(open.isError || (open.isSuccess && !open.data?.ok)) && (
+          <p role="alert" className="mt-2 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
+            Dit bestand is geen verslag van SIL Explorer, of het is beschadigd. Het is niet geopend.
+          </p>
+        )}
+      </div>
 
       {runs.isPending && (
         <ul className="mt-6 grid gap-2" aria-label="Resultaten laden">
