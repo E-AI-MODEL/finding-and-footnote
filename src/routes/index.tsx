@@ -14,16 +14,16 @@ export const Route = createFileRoute("/")({
   validateSearch: z.object({ q: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "SIL Explorer: spoor gemiste wijzigingen op" },
+      { title: "SIL Explorer: vergelijk beveiligingsbronnen" },
       {
         name: "description",
         content:
-          "Zoek gemiste wijzigingen en tegenstrijdige informatie over beveiligingslekken. Bekijk wat verschilt, met de bronnen erbij.",
+          "Onderzoek aangepaste meldingen, verschillen tussen beveiligingsbronnen en kwetsbare versies. Bekijk de gevonden gegevens met de bronnen erbij.",
       },
-      { property: "og:title", content: "SIL Explorer: spoor gemiste wijzigingen op" },
+      { property: "og:title", content: "SIL Explorer: vergelijk beveiligingsbronnen" },
       {
         property: "og:description",
-        content: "Spoor gemiste wijzigingen en verschillen tussen beveiligingsbronnen op, met de bronnen erbij.",
+        content: "Bekijk wat is aangepast, vergelijk gegevens tussen bronnen en leg kwetsbare versies naast elkaar.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const EXAMPLES = ["log4j", "CVE-2021-44228", "openssl ernst", "deadline aangepast"];
+const EXAMPLES = ["log4j", "CVE-2023-20867 deadline", "CVE-2021-44228 ernst", "CVE-2021-44228 versies"];
 const MAX = 600;
 
 function Home() {
@@ -69,9 +69,9 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
-      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Spoor gemiste wijzigingen op</h1>
+      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Ontdek verschillen tussen beveiligingsbronnen</h1>
       <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
-        Typ een naam of nummer. Wij zoeken uit waar de bronnen elkaar tegenspreken of een wijziging hebben gemist.
+        Typ een naam, nummer of losse woorden. Bekijk wat is aangepast en wat bronnen over hetzelfde lek vertellen, met de bronnen erbij.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-7" noValidate>
@@ -147,6 +147,30 @@ function Home() {
           )}
         </div>
       </form>
+
+      <section aria-labelledby="mogelijkheden" className="mt-8 border-t pt-6">
+        <h2 id="mogelijkheden" className="text-sm font-semibold">Wat kun je onderzoeken?</h2>
+        <dl className="mt-4 grid gap-5 sm:grid-cols-3">
+          <div>
+            <dt className="font-mono text-sm font-medium">Wat is aangepast?</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Bekijk oude en nieuwe meldingen: een andere deadline, gewijzigde gegevens of een lek dat van een lijst is gehaald.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-sm font-medium">Waar verschillen bronnen?</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Vergelijk gegevens die een bron van een andere overneemt. Zie wat gelijk is en wat afwijkt.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-sm font-medium">Welke versies noemen ze?</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Leg de kwetsbare versies naast elkaar. De beschrijvingen blijven zichtbaar zoals de bronnen ze geven.
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       {(runs.length > 0 || unreachable) && (
         <section aria-labelledby="laatste" className="mt-10">
