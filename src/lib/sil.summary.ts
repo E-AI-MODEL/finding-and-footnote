@@ -77,6 +77,8 @@ function rank(c: Comparison): number {
   return (c.relevant ? 0 : 2) + (MINOR.has(c.field) ? 1 : 0);
 }
 
+const byRank = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b));
+
 /** Every comparison except the version tables, sorted into what kind of difference it is. Nothing is dropped. */
 export function groupComparisons(comparisons: readonly Comparison[]): Groups {
   const groups: Groups = { discrepancies: [], changes: [], terminology: [], equal: [] };
@@ -87,8 +89,7 @@ export function groupComparisons(comparisons: readonly Comparison[]): Groups {
     else if (DISCREPANCY.has(c.result)) groups.discrepancies.push(c);
     else groups.equal.push(c);
   }
-  const sort = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b));
-  return { discrepancies: sort(groups.discrepancies), changes: sort(groups.changes), terminology: groups.terminology, equal: sort(groups.equal) };
+  return { discrepancies: byRank(groups.discrepancies), changes: byRank(groups.changes), terminology: groups.terminology, equal: byRank(groups.equal) };
 }
 
 /** Whether a comparison has no value on any side, such as "withdrawn" on an active advisory. */

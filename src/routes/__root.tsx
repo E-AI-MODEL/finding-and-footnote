@@ -139,7 +139,7 @@ function RootComponent() {
         Skip to content
       </a>
       <header className="group sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
-        <div className="mx-auto grid h-[52px] max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 sm:px-5">
+        <div className="mx-auto grid h-[51px] max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 sm:px-5">
           <div className="flex items-center gap-2">
             <MainNav />
             <Link to="/" className="font-mono text-[15px] font-medium tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">

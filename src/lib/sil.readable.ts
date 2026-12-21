@@ -105,13 +105,12 @@ function osvRange(events: unknown[]): Range | null {
   return { range: range || "all versions", fixed: fixed.join(", ") };
 }
 
+function make(title: string, ranges: Range[]): ReadableRow[] {
+  if (ranges.length > 0) return ranges.map((r) => ({ title, lines: [r.range, r.fixed ? `fixed in ${r.fixed}` : ""].filter(Boolean), range: r.range, fixed: r.fixed }));
+  return title ? [{ title, lines: [], range: "", fixed: "" }] : [];
+}
+
 function row(item: unknown, channel: string): ReadableRow[] {
-  const make = (title: string, ranges: Range[]): ReadableRow[] =>
-    ranges.length > 0
-      ? ranges.map((r) => ({ title, lines: [r.range, r.fixed ? `fixed in ${r.fixed}` : ""].filter(Boolean), range: r.range, fixed: r.fixed }))
-      : title
-        ? [{ title, lines: [], range: "", fixed: "" }]
-        : [];
   if (typeof item === "string") return make(item.startsWith("cpe:2.3:") ? cpeName(item) : item, []);
   if (isRecord(item)) {
     const range = cveRange(item);

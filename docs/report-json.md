@@ -1,21 +1,24 @@
-# Het gegevensbestand van een resultaat (JSON)
+# The audit bundle of a result (JSON)
 
-"Deel gegevens (JSON)" op een resultaat geeft één bestand met dezelfde bevinding en dezelfde bewijsnummers als het scherm en het tekstverslag. Het bestand is alleen-lezen te openen via **Resultaten → Open een verslag (JSON)**; daarbij wordt geen bron opnieuw opgevraagd.
+**Export → JSON (.json)** on a result gives one file with the complete, unredacted result: the same finding and the same evidence numbers as the screen and the Markdown report. The file opens read-only through **Recent investigations → Open a report (JSON)**; no source is requested again.
 
-Fictief voorbeeld (alle waarden zijn verzonnen): [`voorbeeld-verslag.json`](./voorbeeld-verslag.json).
+Invented examples (every value is made up): [`example-report.json`](./example-report.json) and the matching Markdown report [`example-report.md`](./example-report.md).
 
-| Sleutel | Inhoud |
+| Key | Content |
 | --- | --- |
-| `schema` | Versie van dit bestand: `sil-explorer/report/v1`. |
-| `engine` | Zoekmotor (`name`, `repository`, `commit`) en de regelversie van de bevinding (`rules`). |
-| `status`, `checked_at` | `final` of `interim` (tussenstand), en het moment van controle. |
-| `scope` | De afgebakende vraag: `identifiers`, `fields`, `publishers` (in de gevraagde volgorde), `directed`, `window_days`, `records`, `examined_records`. |
-| `conclusion` | Drie gescheiden uitkomsten: `outcome` (gevraagde feit), `relation` (bewijs van de relatie, met `relation_url`), en `sentence` met `limit`. `loss` is `not_claimed`, `normal_delay` of `candidate`; nooit "aangetoond". `trails` noemt de beweringen die het antwoord dragen. |
-| `claims[]` | Eén bewering per vergelijking: `statement`, `result`, `relation` en per `values[]` de bron, waarde, `published_at` (publicatiedatum), `version_at` (versiedatum), `retrieved_at` (ophaaldatum), `url` en het bewijsnummer `evidence` (bijvoorbeeld `B3`). `in_question` zegt of de bewering binnen de vraag valt. |
-| `evidence[]` | Bewijsstukken met vast nummer `number`, `source_url`, `fixed_version` (commit van de bron, of `null` als er geen vaste bronversie is), `fragment` en `sha256` (aanvullend). |
-| `coverage[]` | Per bron: `examined`, `partly`, `not_examined` of `not_found`, met `detail`. |
-| `source_status[]` | Per host: aantal opgehaalde antwoorden en problemen. |
-| `limitations[]` | De beperking van het antwoord en wat niet is vastgesteld. |
-| `finding` | De gecontroleerde bevinding zelf (`sil-explorer/finding/v2`); hieruit zijn alle andere sleutels afgeleid. |
+| `schema` | Version of this file: `sil-explorer/report/v2`. Files with `v1` still open. |
+| `engine` | Research engine (`name`, `repository`, `commit`) and the rule version of the finding (`rules`). |
+| `status`, `outcome`, `checked_at` | `final` or `interim`, the run outcome (`completed`, `partial`, ...) and the moment of the check. |
+| `title`, `scope` | The vulnerability name or query, and the query as it was understood: `identifiers`, `keywords`, `fields`, `publishers` (in the order asked), `directed`, `window_days`, `records`, `examined_records`, `matched`. |
+| `conclusion` | Three separate outcomes: `outcome` (the value asked about), `relation` (evidence for the source relation, with `relation_url`) and `sentence` with `limit`. `loss` is `not_claimed`, `normal_delay` or `candidate`; never "proven". `trails` names the claims that carry the answer. |
+| `key_facts[]` | Severity, exploitation, due date, status and so on: `label`, `value`, `source`, `url`, `sources_agree`. |
+| `publication_timeline[]` | When each source first published, in order of time. Order only; not a propagation path. |
+| `affected_versions[]` | Per source and product: `affected_range`, `fixed_in`, `version_date`. |
+| `claims[]` | One claim per comparison: `statement`, `result`, `terminology_only`, `relation`, `analysis` and per `values[]` the source, `role_label`, value, `published_at`, `version_at`, `retrieved_at`, `url` and the evidence number `evidence` (for example `E3`). `in_query` says whether the claim is inside the query. |
+| `evidence[]` | Evidence items with fixed `number`, `source_url`, `locator`, `fixed_commit` (the source's commit, or `null` when the source has none), `sha256`, `version_at`, `retrieved_at` and `fragment`. |
+| `coverage[]` | Per source: `examined`, `partly`, `not_examined` or `not_found`, with `detail`. |
+| `source_calls[]`, `counts` | Per host: responses retrieved and failures by status; totals of requests, recorded values and comparisons. |
+| `limitations[]`, `open_questions[]` | The limitation of the answer, what was not established and what the sources left open. |
+| `finding` | The checked finding itself (`sil-explorer/finding/v2`); every other key is derived from it. |
 
-Het bestand bevat geen vraagtekst, prompts, sleutels of logboeken. Een pijl (`relation.directed: true`) staat er alleen bij een overdracht die de controle heeft doorstaan.
+The file holds no query text, prompts, keys or logs. An arrow (`relation.directed: true`) appears only for a hand-over that passed validation.

@@ -22,6 +22,8 @@ const valid = fixture("handover-valid");
 const rejected = fixture("handover-rejected");
 const full = fixture("full-check");
 
+const detail = (text: string) => text.split("### Details per comparison")[1]?.split("#### 2.")[0] ?? "";
+
 function outputs(finding: ReturnType<typeof fixture>) {
   const data = findingToExport(finding);
   return { copy: copySummary(finding), markdown: findingToMarkdown(finding), json: JSON.stringify(data), data };
@@ -95,7 +97,6 @@ describe("a hand-over that failed validation", () => {
     expect(after.copy).toContain("propagation between these sources is not proven");
     const claim = after.data.claims.find((c) => c.id === id);
     expect(claim?.relation).toEqual({ type: "compared", directed: false, label: "Compared", documentation: null });
-    const detail = (text: string) => text.split("### Details per comparison")[1]?.split("#### 2.")[0] ?? "";
     expect(detail(before.markdown)).toContain("Proven propagation: NVD shows KEV data from CISA");
     expect(detail(after.markdown)).toContain("Compared; propagation not proven");
     expect(detail(after.markdown)).not.toContain("documentation:");

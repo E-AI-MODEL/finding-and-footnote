@@ -67,7 +67,11 @@ function ContextStrip({ label, pill }: { label: string; pill: Pill }) {
           {SIGN[pill.tone]}
         </span>
         <span className={pill.text.length > 12 ? "max-[430px]:sr-only" : ""}>{pill.text}</span>
-        {pill.text.length > 12 && <span className="min-[431px]:hidden">Warnings</span>}
+        {pill.text.length > 12 && (
+          <span aria-hidden="true" className="min-[431px]:hidden">
+            Warnings
+          </span>
+        )}
       </span>
     </>
   );

@@ -36,9 +36,9 @@ function FactValue({ fact }: { fact: Fact }) {
 export function KeyFacts({ facts }: { facts: readonly Fact[] }) {
   if (facts.length === 0) return null;
   return (
-    <dl className="mt-4 grid gap-x-6 rounded-2xl border bg-card px-3.5 sm:grid-cols-2 sm:px-4">
+    <dl className="mt-2 grid gap-x-6 gap-y-3 rounded-2xl border bg-card p-3.5 sm:grid-cols-2 sm:p-4">
       {facts.map((fact) => (
-        <div key={fact.key} className={`border-b py-2.5 last:border-b-0 ${fact.key === "action" ? "sm:col-span-2" : ""}`}>
+        <div key={fact.key} className={fact.key === "action" ? "sm:col-span-2" : ""}>
           <dt className="text-xs text-muted-foreground">{fact.label}</dt>
           <FactValue fact={fact} />
         </div>

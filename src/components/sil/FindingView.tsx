@@ -156,13 +156,12 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
   const warnings = finding.final ? sourceWarnings(finding) : [];
   const row: RowProps = { numbers, evidence, proof, onEvidence };
   // The first five differences in reading order; the rest behind one button.
-  let left = showAll ? Number.POSITIVE_INFINITY : TOP;
-  const take = (list: Comparison[]) => {
-    const part = list.slice(0, Math.max(0, left));
-    left -= part.length;
-    return part;
+  const limit = showAll ? differences : TOP;
+  const shown = {
+    discrepancies: groups.discrepancies.slice(0, limit),
+    changes: groups.changes.slice(0, Math.max(0, limit - groups.discrepancies.length)),
+    terminology: groups.terminology.slice(0, Math.max(0, limit - groups.discrepancies.length - groups.changes.length)),
   };
-  const shown = { discrepancies: take(groups.discrepancies), changes: take(groups.changes), terminology: take(groups.terminology) };
   const ledgerOpen = ledger || proof || Boolean(evidenceRef);
   const capped = finding.scope.matched > finding.scope.examined_records.length && finding.scope.examined_records.length > 0;
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
