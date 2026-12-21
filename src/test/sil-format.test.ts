@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { diffParts, panelLabel } from "@/lib/sil.format";
+import { findingSchema } from "@/lib/sil.schema";
+
+describe("difference highlighting", () => {
+  it("marks only the part that differs", () => {
+    expect(diffParts("2026-10-02", "2026-10-13")).toEqual({ head: "2026-10-", midA: "02", midB: "13", tail: "" });
+  });
+  it("marks nothing for equal values", () => {
+    const parts = diffParts("Known", "Known");
+    expect(parts.midA).toBe("");
+    expect(parts.midB).toBe("");
+  });
+});
+
+describe("panel labels", () => {
+  it("uses source and later version only for an established relationship", () => {
+    expect(panelLabel("lineage", "source", 0)).toBe("Bij de bron");
+    expect(panelLabel("lineage", "later", 1)).toBe("In de latere versie");
+  });
+  it("uses neutral labels for records that were merely compared", () => {
+    expect(panelLabel("mention", "a", 0)).toBe("Publicatie A");
+    expect(panelLabel("side_by_side", "c", 2)).toBe("Publicatie C");
+  });
+});
+
+describe("public finding contract", () => {
+  it("rejects a response with fields outside the contract", () => {
+    expect(findingSchema.safeParse({ schema: "sil-explorer/finding/v1", prompt: "internal" }).success).toBe(false);
+  });
+});

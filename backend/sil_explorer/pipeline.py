@@ -1,0 +1,439 @@
+"""Question-driven research on the native SIL pipeline.
+
+QuestionPipeline subclasses the unchanged upstream Pipeline. It keeps the
+ledger, gap engine, seed planner, discovery contract, lineage comparison,
+Blindspot review and outputs. It replaces only how round 1 starts (from the
+interpreted question instead of a blind window sweep) and adds:
+
+  * an explicit host allowlist in front of the pinned transport;
+  * three bounded routes: the KEV entry of one CVE across mirror versions,
+    GitHub advisories for one CVE, and an NVD keyword listing;
+  * hooks for real progress reporting and cancellation.
+
+No dossier case, register row or fixture is read here.
+"""
+from __future__ import annotations
+
+import re
+from datetime import timedelta
+
+from . import use_ngbse
+
+ROOT, SIL = use_ngbse()
+
+import sil_pipeline as P  # noqa: E402
+import sil_sources as S  # noqa: E402
+import sil_freshness as F  # noqa: E402
+from ngbse import discovery  # noqa: E402
+from ngbse.discovery_contract import source_candidate_id  # noqa: E402
+from ngbse.public_transport import ApiReply, api_request  # noqa: E402
+
+ALLOWED_HOSTS = frozenset({"api.github.com", "raw.githubusercontent.com", "api.osv.dev", "services.nvd.nist.gov",
+                           "cveawg.mitre.org", "api.first.org", "www.cisa.gov"})
+BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests": 110, "max_model_calls": 0,
+           "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
+           "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
+           "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
+MAX_BISECT = 9
+SEARCH_KINDS = {"search", "kev", "cna", "nvd-keyword", "ghsa-for-cve"}
+
+
+def guarded_transport(method, host, path, **kw):
+    """Only GET, only reviewed hosts. Everything else is refused before DNS."""
+    if method != "GET" or host not in ALLOWED_HOSTS:
+        return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
+    return api_request(method, host, path, **kw)
+
+
+class Hooks:
+    def phase(self, name, detail=None):
+        pass
+
+    def cancelled(self):
+        return False
+
+    def progress(self, pipeline):
+        pass
+
+
+def build_config(scope, budgets=None):
+    cfg = P.load_config(SIL / "sil-config.json")
+    cfg["budgets"] = {**cfg["budgets"], **BUDGETS, **(budgets or {})}
+    cfg["allowed_categories"] = sorted((set(cfg["allowed_categories"]) - {"exa", "firecrawl", "web-document"}) | {"nvd-keyword"})
+    cfg["reproduction"] = []      # dossier re-checks never run for a user question
+    cfg["cna_sources"] = []
+    cfg["initial_searches"] = 0
+    # The journal keeps the interpreted scope, not the user's raw wording.
+    cfg["question"] = ("Question-driven SIL research. Mode: " + scope["mode"] + ". Identifiers: "
+                       + (", ".join(scope["identifiers"]) or "none") + ". Fields of interest: "
+                       + (", ".join(scope["focus"]) or "not specified") + ". Keywords: "
+                       + (", ".join(scope["keywords"]) or "none") + ".")
+    cfg["scope"] = cfg["scope"] + " Hosts limited to: " + ", ".join(sorted(ALLOWED_HOSTS)) + "."
+    return cfg
+
+
+class QuestionPipeline(P.Pipeline):
+    def __init__(self, scope, run_dir, *, hooks=None, transport=None, budgets=None, **kw):
+        self.scope = scope
+        self.hooks = hooks or Hooks()
+        self.was_cancelled = False
+        self.kev_brackets = {}
+        super().__init__(build_config(scope, budgets), run_dir, transport=transport or guarded_transport,
+                         arm="ngbse", previous=None, **kw)
+
+    # ------------------------------------------------------------------ setup and control
+    def _start(self, previous):
+        cfg = self.cfg
+        scope = (cfg["scope"] + " Frozen window " + self.window.start.isoformat() + " .. "
+                 + self.window.reference.isoformat() + f" ({self.window.days} d). Arm: {self.arm}.")
+        self.ledger.append("run", "run_started", {"question": cfg["question"], "scope": scope,
+                                                  "max_calls": cfg["budgets"]["max_actions"], "mode": "live"})
+        providers = sorted(set(cfg["allowed_categories"]) & (P.SEARCH_PROVIDERS | {"nvd-keyword"}))
+        discovery.configure(self.ledger, providers=providers, max_searches=cfg["budgets"]["max_searches"])
+        self._save()
+
+    def can_act(self, searches=False):
+        if self.hooks.cancelled():
+            self.was_cancelled = True
+            return False
+        return super().can_act(searches)
+
+    def _save(self):
+        super()._save()
+        self.hooks.progress(self)
+
+    def ballm(self, current):
+        if not self.model_log:
+            self.model_log.append({"round": self.round, "called": False, "status": "not_configured",
+                                   "detail": "no model is configured for SIL Explorer runs; nothing was substituted"})
+        return []
+
+    def detect_revisions(self):
+        self.hooks.phase("comparing")
+        return super().detect_revisions()
+
+    def _linked_records(self, ident, added_refs, date, obs_ids):
+        # Reference URLs are untrusted source content. Upstream assumes https:// here; anything else is
+        # recorded as not followed instead of being parsed.
+        safe = [u for u in added_refs if isinstance(u, str) and re.match(r"https://[^/\s]+/", u + "/")]
+        if len(safe) != len(added_refs):
+            self.negatives.append({"kind": "reference_not_followed", "identifier": ident,
+                                   "detail": f"{len(added_refs) - len(safe)} added reference(s) without an https address"})
+        return super()._linked_records(ident, safe, date, obs_ids)
+
+    def finalize(self):
+        if self.was_cancelled:
+            self.stop_reason = "cancelled"
+        elif self.stop_reason == "budget_or_runtime":
+            st = self.budget_state()
+            self.stop_reason = ("runtime_budget" if self.runtime_left() <= 0 else
+                                "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
+        self.hooks.phase("checking")
+        return super().finalize()
+
+    # ------------------------------------------------------------------ round 1 from the question
+    def initial_tasks(self):
+        sc, tasks = self.scope, []
+        focus = set(sc["focus"])
+        for ident in sc["identifiers"]:
+            self.track(ident, "named in the question")
+            if S.CVE.fullmatch(ident):
+                tasks += self._cve_tasks(ident, focus, priority=0)
+            else:
+                tasks.append({"kind": "lookup", "route": "advisory", "target": ident, "priority": 0,
+                              "reason": "advisory named in the question"})
+                tasks.append({"kind": "lookup", "route": "osv", "target": ident, "priority": 1,
+                              "reason": "OSV representation of the advisory named in the question"})
+                tasks.append({"kind": "search", "provider": "github-issues", "query": f'"{ident}"', "basis": ["run"],
+                              "purpose": "downstream", "since": False, "priority": 2,
+                              "reason": "public issues that name the advisory"})
+        if sc["mode"] == "keyword":
+            tasks.append({"kind": "nvd-keyword", "target": " ".join(sc["keywords"]), "query": " ".join(sc["keywords"]),
+                          "priority": 0, "reason": "records that match the question's keywords and changed in the window"})
+        if sc["mode"] == "topic" or (sc["mode"] == "keyword" and not sc["identifiers"]):
+            if not focus or focus & {"deadline", "instruction", "status"}:
+                tasks.append({"kind": "kev", "priority": 1 if sc["mode"] == "keyword" else 0, "target": "kev-history",
+                              "reason": "revisions of existing KEV entries in the mirror history"})
+            if not focus or focus & {"versions", "severity", "status"}:
+                tasks.append({"kind": "search", "provider": "github-advisory-repo", "priority": 1 if sc["mode"] == "keyword" else 0,
+                              "query": f"repo:github/advisory-database modified advisory files since {self.window.priority_start.date().isoformat()}",
+                              "basis": ["run"], "reason": "revisions of existing advisories in the publisher's history", "purpose": "repo-changes"})
+        return tasks
+
+    def _cve_tasks(self, cve, focus, priority):
+        out = [{"kind": "lookup", "route": route, "target": cve, "priority": priority, "reason": why}
+               for route, why in (("cve", "CVE Program record of the identifier"),
+                                  ("nvd", "NVD record of the identifier"),
+                                  ("cve-history", "two dated versions of the CNA record"),
+                                  ("nvd-history", "dated NVD change records"),
+                                  ("osv", "OSV record under the CVE identifier, if one exists"))]
+        out.append({"kind": "kev-entry", "target": cve, "priority": priority,
+                    "reason": "KEV entry of the identifier across mirror versions"})
+        out.append({"kind": "ghsa-for-cve", "target": cve, "priority": priority,
+                    "reason": "GitHub advisories that carry this CVE identifier"})
+        if "severity" in focus:
+            out.append({"kind": "lookup", "route": "epss", "target": cve, "priority": priority + 1, "reason": "EPSS series"})
+        out.append({"kind": "search", "provider": "github-issues", "query": f'"{cve}"', "basis": ["run"],
+                    "purpose": "downstream", "since": False, "priority": priority + 2,
+                    "reason": "public issues that name the identifier"})
+        return out
+
+    def execute(self, task):
+        kind = task["kind"]
+        self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
+        if kind == "kev-entry":
+            return self.kev_entry(task["target"])
+        if kind == "ghsa-for-cve":
+            return self.ghsa_for_cve(task["target"])
+        if kind == "nvd-keyword":
+            return self.keyword_search(task["query"])
+        result = super().execute(task)
+        if kind == "lookup" and task.get("route") == "advisory" and result:
+            self._after_advisory(result[1])
+        return result
+
+    def _after_advisory(self, reps):
+        for rep in reps:
+            self.track(rep.identifier, "advisory retrieved", published_at=rep.published_at, updated_at=rep.version_at)
+            cve = rep.fields.get("cve_id")
+            if cve:
+                self.link_alias(rep.identifier, cve)
+                self.track(cve, f"alias of {rep.identifier}")
+                for route in ("cve", "nvd"):
+                    self.pending.append({"kind": "lookup", "route": route, "target": cve, "priority": 1,
+                                         "reason": f"record of the CVE that {rep.identifier} names"})
+            if not rep.published_at:
+                continue
+            if rep.meta.get("type") == "unreviewed":
+                self.lookup("history", rep.identifier, published_at=rep.published_at, reviewed=False,
+                            reason="two dated versions of the unreviewed advisory")
+            else:
+                # Native path: expectation -> expected_temporal gap -> seed -> history lookup.
+                self.register_expectation(rep)
+            self.pending.append({"kind": "lookup", "route": "osv", "target": rep.identifier, "priority": 1,
+                                 "reason": "OSV copy of the advisory"})
+
+    # ------------------------------------------------------------------ added routes
+    def ghsa_for_cve(self, cve):
+        key = ("ghsa-for-cve", cve)
+        if key in self.done or not self.can_act():
+            return None
+        self.done.add(key)
+        listing = self.source(f"https://api.github.com/advisories#cve_id={cve}", "GitHub Advisory Database (REST API)",
+                              "github-advisory-database")
+        cap, reps = None, []
+        try:
+            cap = self.fetcher.get("api.github.com", "/advisories", [("cve_id", cve), ("per_page", 3)])
+            if cap.status == "observed":
+                rows = cap.json()
+                if not isinstance(rows, list):
+                    raise ValueError("Unexpected advisory list")
+                for i, a in enumerate(rows[:3]):
+                    if isinstance(a, dict) and S.GHSA.fullmatch(str(a.get("ghsa_id", ""))):
+                        reps.append(S.Representation(
+                            a["ghsa_id"], "github-advisory-database", "github-api",
+                            "https://api.github.com/advisories/" + a["ghsa_id"], "GitHub Advisory Database (REST API)",
+                            S.iso(a.get("updated_at")), S.ghsa_api_fields(a), cap.sha256, cap.url,
+                            published_at=S.iso(a.get("published_at")),
+                            meta={"html_url": a.get("html_url"), "type": a.get("type"), "pointer": f"/{i}"}))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            reps = []
+        if not reps:
+            aid = self.reserve(listing, f"ghsa-for-cve:{cve}")
+            status, _ = self.finish(aid, cap.status if cap else "error", [])
+        else:
+            status = "observed"
+            for rep in reps:
+                sid = self.source(rep.reference, rep.publisher, rep.origin)
+                aid = self.reserve(sid, f"capture:{cap.sha256}#{rep.meta.get('pointer')}")
+                self.finish(aid, "observed", [rep])
+                self.done.add(("lookup", "advisory", rep.identifier))
+            self._after_advisory(reps)
+        self.trace.append({"round": self.round, "task": "lookup", "route": "ghsa-for-cve", "target": cve, "status": status,
+                           "observations": len(reps), "capture": cap.sha256 if cap else None,
+                           "reason": "GitHub advisories that carry this CVE identifier"})
+        return status
+
+    def keyword_search(self, query):
+        key = ("search", "nvd-keyword", query)
+        if key in self.done or not self.can_act(searches=True):
+            return None
+        self.done.add(key)
+        holder = {}
+        start = self.window.start.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+        end = self.window.reference.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+
+        def adapter(q, lim):
+            cap = self.fetcher.get("services.nvd.nist.gov", "/rest/json/cves/2.0",
+                                   [("keywordSearch", q), ("lastModStartDate", start), ("lastModEndDate", end),
+                                    ("resultsPerPage", lim)])
+            reps = []
+            if cap.status == "observed":
+                for i, row in enumerate((cap.json().get("vulnerabilities") or [])[:lim]):
+                    c = (row or {}).get("cve") or {}
+                    if S.CVE.fullmatch(str(c.get("id", ""))):
+                        reps.append(S.Representation(c["id"], "nvd", "nvd-api", f"https://nvd.nist.gov/vuln/detail/{c['id']}",
+                                                     "NVD CVE API 2.0", S.nvd_time(c.get("lastModified")), S.nvd_fields(c),
+                                                     cap.sha256, cap.url, published_at=S.nvd_time(c.get("published")),
+                                                     meta={"timezone_basis": S.NVD_TZ_BASIS, "pointer": f"/vulnerabilities/{i}/cve"}))
+            holder.update(cap=cap, reps=reps)
+            return S.search_result(cap.status if reps or cap.status != "observed" else "no_result",
+                                   [{"url": r.reference, "title": f"{r.identifier} (NVD record modified {r.version_at})"} for r in reps])
+
+        body = discovery.search(self.ledger, adapter, provider="nvd-keyword", query=query, basis=["run"], limit=3)
+        cap = holder.get("cap")
+        self.trace.append({"round": self.round, "task": "search", "provider": "nvd-keyword", "query": query, "basis": ["run"],
+                           "search": body["search_id"], "status": body["status"], "hits": len(body["hits"]),
+                           "capture": cap.sha256 if cap else None, "purpose": "keyword discovery"})
+        urls = {h["url"] for h in body["hits"]}
+        for rep in holder.get("reps") or []:
+            if rep.reference not in urls or not self.can_act():
+                continue
+            cid = source_candidate_id(rep.reference)
+            discovery.review(self.ledger, cid, status="shortlisted",
+                             reason="NVD record modified inside the window that matches the question's keywords")
+            sid = self._register(cid, "nvd", "NVD CVE API 2.0")
+            aid = self.reserve(sid, f"capture:{cap.sha256}#{rep.meta['pointer']}")
+            self.finish(aid, "observed", [rep])
+            self.done.add(("lookup", "nvd", rep.identifier))
+            self.track(rep.identifier, "keyword match in NVD")
+            for t in self._cve_tasks(rep.identifier, set(self.scope["focus"]), priority=1):
+                if not (t["kind"] == "lookup" and t["route"] == "nvd"):
+                    self.pending.append(t)
+        return body
+
+    def _commit_until(self, when):
+        cap = self.fetcher.get("api.github.com", f"/repos/{S.KEV_REPO}/commits",
+                               [("path", S.KEV_JSON), ("until", when.strftime("%Y-%m-%dT%H:%M:%SZ")), ("per_page", 1)])
+        if cap.status != "observed":
+            return cap, None
+        rows = cap.json()
+        c = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
+        if not c or not isinstance(c.get("sha"), str):
+            return cap, None
+        commit = c.get("commit") or {}
+        return cap, {"sha": c["sha"], "date": S.iso((commit.get("committer") or {}).get("date")),
+                     "message": (commit.get("message") or "").split("\n", 1)[0][:200]}
+
+    def _kev_at(self, commit, cve):
+        raw, doc = self.routes.kev_catalog(commit["sha"])
+        if doc is None:
+            return raw, None, False
+        rec = next((v for v in doc["vulnerabilities"] if isinstance(v, dict) and v.get("cveID") == cve), None)
+        return raw, rec, True
+
+    def _kev_rep(self, cve, commit, raw, rec):
+        return S.Representation(
+            cve, "cisa-kev", "kev-git", f"https://github.com/{S.KEV_REPO}/blob/{commit['sha']}/{S.KEV_JSON}",
+            "CISA KEV catalog (cisagov/kev-data mirror)", commit["date"], S.kev_fields(rec) if rec else {"listed": False},
+            raw.sha256, raw.url, meta={"commit": commit["sha"], "commit_date": commit["date"],
+                                       "commit_message": commit["message"], "path": S.KEV_JSON,
+                                       "pointer": f"/vulnerabilities[cveID={cve}]"})
+
+    def kev_entry(self, cve):
+        """The KEV entry of one CVE: its current mirror version and, if it changed, the two versions that bracket
+        the most recent change (bounded bisection over the mirror's commit history)."""
+        key = ("kev-entry", cve)
+        if key in self.done or "cisa-kev" not in self.cfg["allowed_categories"] or not self.can_act():
+            return None
+        self.done.add(key)
+        sid = self.source(f"https://github.com/{S.KEV_REPO}/commits/main/{S.KEV_JSON}",
+                          "CISA KEV catalog (cisagov/kev-data mirror)", "cisa-kev")
+        aid = self.reserve(sid, f"kev-entry:{cve}")
+        reps, cap_status, info = [], "error", {"identifier": cve}
+        try:
+            reps, cap_status, info = self._kev_versions(cve)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            reps = []
+        status, ids = self.finish(aid, cap_status, reps)
+        self.kev_brackets[cve] = info
+        self.trace.append({"round": self.round, "task": "kev", "route": "kev-entry", "target": cve, "attempt": aid,
+                           "status": status, "observations": len(ids), "capture": reps[-1].capture_sha256 if reps else None,
+                           "reason": "KEV entry of the identifier across mirror versions"})
+        if info.get("listed") and info.get("latest"):
+            self._kev_copies(cve, info["latest"])
+        return status
+
+    def _kev_versions(self, cve):
+        info = {"identifier": cve, "listed": False}
+        cap, head = self._commit_until(self.window.reference)
+        if head is None:
+            return [], (cap.status if cap.status != "observed" else "no_result"), info
+        raw, rec, ok = self._kev_at(head, cve)
+        if not ok:
+            return [], raw.status, info
+        if rec is None:
+            info["note"] = "not_listed"
+            return [self._kev_rep(cve, head, raw, None)], "observed", info
+        info.update(listed=True, latest=head)
+        head_rep = self._kev_rep(cve, head, raw, rec)
+        added = F.parse(rec.get("dateAdded")) if rec.get("dateAdded") else None
+        first = None
+        # Baselines, oldest first: shortly after the entry was added, else the start of the research window.
+        baselines = ([added + timedelta(days=2), added + timedelta(days=10)] if added else []) + [self.window.start]
+        for when in baselines:
+            if not self.can_act():
+                break
+            _, c0 = self._commit_until(when)
+            if c0 is None or c0["sha"] == head["sha"]:
+                continue
+            raw0, rec0, ok0 = self._kev_at(c0, cve)
+            if ok0 and rec0 is not None:
+                first = (c0, raw0, rec0)
+                break
+        if first is None:
+            info["note"] = "no_earlier_mirror_version"
+            self.negatives.append({"kind": "kev_history_not_available", "identifier": cve,
+                                   "detail": "No earlier mirror version that lists this entry could be retrieved"})
+            return [head_rep], "observed", info
+        lo, lo_raw, lo_rec = first
+        if lo_rec == rec or S.kev_whitespace_only(lo_rec, rec):
+            info.update(note="unchanged_since_first_version", first_version_at=lo["date"])
+            return [self._kev_rep(cve, lo, lo_raw, lo_rec), head_rep], "observed", info
+        hi, hi_raw, hi_rec = head, raw, rec
+        t_lo, t_hi = F.parse(lo["date"]), F.parse(hi["date"])
+        steps = 0
+        while t_hi - t_lo > timedelta(hours=1) and steps < MAX_BISECT and self.can_act():
+            steps += 1
+            mid = t_lo + (t_hi - t_lo) / 2
+            _, c = self._commit_until(mid)
+            if c is None:
+                break
+            if c["sha"] == lo["sha"]:
+                t_lo = mid
+                continue
+            raw_c, rec_c, ok_c = self._kev_at(c, cve)
+            if not ok_c:
+                break
+            if rec_c == rec:
+                hi, hi_raw, hi_rec, t_hi = c, raw_c, rec_c, F.parse(c["date"])
+            else:
+                lo, lo_raw, lo_rec, t_lo = c, raw_c, rec_c, mid
+        info.update(note="changed", adjacent=t_hi - t_lo <= timedelta(hours=1), bisect_steps=steps,
+                    last_old_version_at=lo["date"], first_new_version_at=hi["date"], latest=hi)
+        return [self._kev_rep(cve, lo, lo_raw, lo_rec), self._kev_rep(cve, hi, hi_raw, hi_rec)], "observed", info
+
+    def _kev_copies(self, cve, commit):
+        for label, ref, pub, call in (
+                ("csv", f"https://github.com/{S.KEV_REPO}/blob/{commit['sha']}/{S.KEV_CSV}", "CISA KEV catalog CSV (mirror)",
+                 lambda: self.routes.kev_csv(commit["sha"], commit["date"], [cve])),
+                ("feed", f"https://{S.KEV_FEED[0]}{S.KEV_FEED[1]}", "CISA KEV feed (cisa.gov)",
+                 lambda: self.routes.kev_feed([cve]))):
+            if not self.can_act():
+                return
+            sid = self.source(ref, pub, "cisa-kev")
+            aid = self.reserve(sid, f"kev:{label}:{cve}")
+            try:
+                cap, reps = call()
+            except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError):
+                cap, reps = S.Capture("error", ref, self.clock().isoformat()), []
+            status, ids = self.finish(aid, cap.status, reps)
+            self.trace.append({"round": self.round, "task": "kev", "route": f"kev-{label}", "target": ref, "attempt": aid,
+                               "status": status, "observations": len(ids), "capture": cap.sha256, "detail": cap.detail,
+                               "reason": "copy of the KEV entry compared field by field"})
+
+
+def run_question(scope, run_dir, *, hooks=None, transport=None, budgets=None, **kw):
+    pipeline = QuestionPipeline(scope, run_dir, hooks=hooks, transport=transport, budgets=budgets, **kw)
+    result = pipeline.run()
+    return pipeline, result

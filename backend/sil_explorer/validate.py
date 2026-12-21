@@ -1,0 +1,302 @@
+"""Server-side validation of a public finding against the journal and the captured bytes.
+
+Nothing here trusts the builder or the pipeline's own summary. A finding is
+served only if the strict schema holds and every shown value, comparison
+result and relationship can be recomputed from the append-only journal and
+the captured source bytes. Comparisons that fail are removed and counted.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import use_ngbse
+from .public import (SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, clean, expand, sha256, version_tokens)
+
+use_ngbse()
+from ngbse.ledger import Ledger  # noqa: E402
+import sil_freshness as F  # noqa: E402
+import sil_readable  # noqa: E402
+import sil_verify  # noqa: E402
+
+PUBLIC_HOSTS = {"github.com", "api.github.com", "raw.githubusercontent.com", "nvd.nist.gov", "services.nvd.nist.gov",
+                "www.cve.org", "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov",
+                "google.github.io", "docs.github.com"}
+OUTCOMES = {"in_progress", "completed", "partial", "no_sources", "no_difference", "insufficient_evidence",
+            "source_unavailable", "rate_limited", "timeout", "cancelled"}
+STATUSES = {"difference_observed", "change_observed", "equal_in_examined_records", "not_directly_comparable", "none"}
+KINDS = {"revision": {"changed"}, "lineage": {"equal", "different"},
+         "mention": {"earlier_value_shown", "new_value_shown", "both_values_shown", "value_not_found"},
+         "side_by_side": {"not_directly_comparable"}}
+ROLES = {"revision": ["earlier", "later"], "lineage": ["source", "later"]}
+
+S, N, B = "str", "int", "bool"
+
+
+def opt(spec):
+    return ("opt", spec)
+
+
+def text(limit):
+    return ("text", limit)
+
+
+def arr(spec, limit):
+    return ("arr", spec, limit)
+
+
+PANEL = {"role": text(10), "publisher": text(160), "channel": text(40), "record": text(40), "value": text(MAX_DISPLAY),
+         "value_present": B, "published_at": opt(text(40)), "effective_at": opt(text(40)), "observed_at": opt(text(40)),
+         "url": text(600), "evidence_ref": opt(text(20))}
+COMPARISON = {"id": text(20), "kind": text(20), "result": text(30), "field": text(60), "field_label": text(80), "record": text(40),
+              "relevant": B, "relation": {"type": text(30), "directed": B, "label": text(120), "documentation": opt(text(300)),
+                                          "edge": opt(text(8))},
+              "panels": arr(PANEL, 8), "timing": opt(text(300)), "freshness": opt(text(120)), "notes": arr(text(400), 6),
+              "analysis": opt(("any", 6000))}
+EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "record": text(160), "field": text(160),
+            "field_label": text(160), "recorded_value": text(420), "version_at": opt(text(40)), "source_url": text(600),
+            "locator": text(900), "sha256": opt(text(64)), "retrieved_at": opt(text(40)), "commit": opt(text(40)),
+            "fragment": opt(text(420))}
+FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20), "outcome": text(30), "evidence_status": text(40),
+           "observed_at": text(40),
+           "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
+                     "examined_records": arr(text(40), 20), "window_days": N},
+           "answer": text(1200), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
+           "records": arr({"id": text(14), "publisher": text(160), "record": text(40), "url": text(600)}, 200),
+           "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120)}, 300),
+           "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
+                           "problems": arr({"status": text(30), "count": N}, 8)}, 12),
+           "not_established": arr(text(400), 16), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
+           "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
+
+
+def check_schema(value, spec, path="$"):
+    """Strict: exact keys, exact types, bounded sizes. Returns a list of problems."""
+    if isinstance(spec, dict):
+        if not isinstance(value, dict):
+            return [f"{path}: object expected"]
+        out = [f"{path}: unexpected key {k}" for k in value if k not in spec] + [f"{path}: missing key {k}" for k in spec if k not in value]
+        for k, sub in spec.items():
+            if k in value:
+                out += check_schema(value[k], sub, f"{path}.{k}")
+        return out
+    if spec == B:
+        return [] if type(value) is bool else [f"{path}: boolean expected"]
+    if spec == N:
+        return [] if type(value) is int and 0 <= value < 10**9 else [f"{path}: integer expected"]
+    kind = spec[0]
+    if kind == "opt":
+        return [] if value is None else check_schema(value, spec[1], path)
+    if kind == "text":
+        ok = isinstance(value, str) and len(value) <= spec[1] and not any(ch < " " or ch == "\x7f" for ch in value)
+        return [] if ok else [f"{path}: text up to {spec[1]} expected"]
+    if kind == "arr":
+        if not isinstance(value, list) or len(value) > spec[2]:
+            return [f"{path}: list up to {spec[2]} expected"]
+        return [p for i, item in enumerate(value) for p in check_schema(item, spec[1], f"{path}[{i}]")]
+    if kind == "any":
+        try:
+            return [] if len(json.dumps(value)) <= spec[1] else [f"{path}: too large"]
+        except (TypeError, ValueError):
+            return [f"{path}: not serialisable"]
+    return [f"{path}: unknown spec"]
+
+
+def url_ok(url):
+    try:
+        parts = urlsplit(url)
+        return parts.scheme == "https" and parts.hostname in PUBLIC_HOSTS and not parts.username
+    except ValueError:
+        return False
+
+
+def locator_sha(locator):
+    m = re.search(r"#sha256=([0-9a-f]{64})", locator or "")
+    return m.group(1) if m else None
+
+
+class Validator:
+    def __init__(self, run_dir, edges):
+        self.dir = Path(run_dir)
+        self.captures = self.dir / "captures"
+        self.edges = {e["id"]: e for e in edges}
+        self.observations = Ledger(self.dir / "journal.sqlite").read()["state"]["observations"]  # replays the hash chain
+        self._hash_ok = {}
+
+    def capture_ok(self, digest):
+        if digest not in self._hash_ok:
+            blob = self.captures / f"{digest}.bin"
+            self._hash_ok[digest] = bool(digest) and blob.is_file() and sha256(blob.read_bytes()) == digest
+        return self._hash_ok[digest]
+
+    def evidence_problem(self, ev):
+        obs = self.observations.get(ev["observation"])
+        if obs is None:
+            return "evidence reference is not in the journal"
+        if ev["ref"] != "ev:" + ev["observation"][4:16]:
+            return "evidence reference does not match its observation"
+        if obs["value"] != ev["recorded_value"] or obs["version_at"] != ev["version_at"]:
+            return "evidence value differs from the journal"
+        digest = locator_sha(obs["locator"])
+        if digest is None or not self.capture_ok(digest):
+            return "captured bytes missing or altered"
+        if ev["sha256"] is not None and not self.capture_ok(ev["sha256"]):
+            return "captured bytes missing or altered"
+        if not url_ok(ev["source_url"]):
+            return "source URL outside the approved hosts"
+        return None
+
+    def comparison_problem(self, c, evidence):
+        if c["kind"] not in KINDS or c["result"] not in KINDS[c["kind"]]:
+            return "unknown comparison kind or result"
+        panels = c["panels"]
+        if len(panels) < 2:
+            return "a comparison needs at least two records"
+        for pn in panels:
+            if not url_ok(pn["url"]):
+                return "panel URL outside the approved hosts"
+            if pn["evidence_ref"] is None:
+                if pn["value_present"] and c["kind"] != "mention":
+                    return "a shown value has no evidence reference"
+                continue
+            ev = evidence.get(pn["evidence_ref"])
+            if ev is None:
+                return "panel refers to evidence that is not included"
+            if c["kind"] == "mention" and pn["channel"] == "github-issue":
+                continue
+            shown = clean(expand(ev["recorded_value"], ev["sha256"], pn["channel"], pn["record"], ev["field"], self.captures), MAX_DISPLAY)
+            if shown != pn["value"] or ev["record"] != pn["record"]:
+                return "panel value differs from its evidence"
+        rel = c["relation"]
+        if c["kind"] in ROLES and [p["role"] for p in panels] != ROLES[c["kind"]]:
+            return "panel roles do not fit the comparison kind"
+        if rel["directed"] != (c["kind"] in {"revision", "lineage"}):
+            return "direction is only allowed for an established relationship"
+        values = [evidence[p["evidence_ref"]]["recorded_value"] if p["evidence_ref"] else None for p in panels]
+        if c["kind"] == "revision":
+            a, b = panels
+            if rel["type"] != "same_record" or a["channel"] != b["channel"] or a["record"] != b["record"]:
+                return "a revision compares two versions of one record"
+            if values[0] == values[1]:
+                return "revision without a changed value"
+            try:
+                if F.parse(a["effective_at"]) > F.parse(b["effective_at"]):
+                    return "version order is reversed"
+            except (ValueError, TypeError):
+                return "a version in a revision is undated"
+            if a["effective_at"] is None or b["effective_at"] is None:
+                return "a version in a revision is undated"
+        elif c["kind"] == "lineage":
+            edge = self.edges.get(rel["edge"])
+            if (rel["type"] != "documented_lineage" or edge is None or not edge.get("documentation")
+                    or rel["documentation"] != edge["documentation"]):
+                return "direction without a documented lineage edge"
+            if panels[0]["channel"] != edge["upstream"] or panels[1]["channel"] != edge["downstream"]:
+                return "records do not match the documented lineage edge"
+            if (values[0] == values[1]) != (c["result"] == "equal"):
+                return "equal/different does not match the recorded values"
+            if c["result"] == "equal" and c["timing"] is not None:
+                return "timing statement on equal values"
+        elif c["kind"] == "mention":
+            issue = panels[1]
+            ev = evidence.get(issue["evidence_ref"]) if issue["evidence_ref"] else None
+            if rel["type"] != "compared" or ev is None or not isinstance(c["analysis"], dict):
+                return "mention without issue evidence"
+            try:
+                doc = json.loads((self.captures / f"{ev['sha256']}.bin").read_bytes())
+            except (OSError, ValueError, TypeError):
+                return "issue capture unreadable"
+            body = (doc.get("title") or "") + "\n" + (doc.get("body") or "")
+            old, new = c["analysis"].get("old_value"), c["analysis"].get("new_value")
+            if not isinstance(old, str) or not isinstance(new, str) or new != values[0]:
+                return "mention values do not match the source record"
+            shows_old, shows_new = old in body, new in body
+            expect = ("earlier_value_shown" if shows_old and not shows_new else "new_value_shown" if shows_new and not shows_old
+                      else "both_values_shown" if shows_old else "value_not_found")
+            if expect != c["result"]:
+                return "issue text does not show what the comparison states"
+        else:
+            if rel["type"] != "compared" or not isinstance(c["analysis"], dict):
+                return "side-by-side comparison must be non-directional"
+            tokens = [set(version_tokens(p["value"])) for p in panels]
+            if sorted(set.intersection(*tokens))[:40] != c["analysis"].get("shared_versions"):
+                return "shared version numbers do not match the shown values"
+        return None
+
+    def revision_problem(self, c, result):
+        """Upstream's own recomputation of a revision from the two captured file versions."""
+        if result is None:
+            return None
+        for cat in result["categories"].values():
+            for f in cat:
+                if (isinstance(f, dict) and f.get("type") == "source_revision_with_propagation_check" and f.get("identifier") == c["record"]
+                        and c["field"] in (f.get("observed_change") or {})):
+                    v = sil_readable.recompute(f, sil_readable.Captures(self.dir))
+                    if c["field"] in v.get("confirmed", []) or c["field"] in v.get("unmapped", []):
+                        return None
+                    return "revision not reproduced from the captured versions"
+        return "revision is not in the run result"
+
+
+def validate(run_dir, finding, edges, *, final):
+    """Return (finding_or_None, report). The finding has failing comparisons removed."""
+    report = {"schema_problems": [], "removed": [], "run_checks": None}
+    report["schema_problems"] = check_schema(finding, FINDING)
+    if (report["schema_problems"] or finding["schema"] != SCHEMA_ID or finding["outcome"] not in OUTCOMES
+            or finding["evidence_status"] not in STATUSES or finding["origin"] != "live_research"):
+        report["schema_problems"] = report["schema_problems"] or ["enumeration value outside the contract"]
+        return None, report
+    try:
+        v = Validator(run_dir, edges)
+    except Exception as exc:  # a journal that does not replay invalidates everything
+        report["schema_problems"] = [f"journal does not replay: {type(exc).__name__}"]
+        return None, report
+    result = None
+    if final:
+        run = sil_verify.verify_run(run_dir)
+        report["run_checks"] = {k: run.get(k) for k in ("ok", "journal_events", "head_matches_result", "captures", "report_reproduced")}
+        report["run_checks"]["bad_captures"] = len(run.get("bad_captures") or [])
+        if not run["ok"]:
+            report["schema_problems"] = ["run verification failed: " + "; ".join(run["problems"])[:300]]
+            return None, report
+        result = json.loads((Path(run_dir) / "result.json").read_text())
+    evidence, bad_refs = {}, {}
+    for ev in finding["evidence"]:
+        problem = v.evidence_problem(ev)
+        if problem:
+            bad_refs[ev["ref"]] = problem
+        else:
+            evidence[ev["ref"]] = ev
+    kept = []
+    for c in finding["comparisons"]:
+        problem = next((bad_refs[p["evidence_ref"]] for p in c["panels"] if p["evidence_ref"] in bad_refs), None)
+        problem = problem or v.comparison_problem(c, evidence)
+        if not problem and c["kind"] == "revision":
+            problem = v.revision_problem(c, result)
+        if problem:
+            report["removed"].append({"id": c["id"], "kind": c["kind"], "problem": problem})
+        else:
+            kept.append(c)
+    if report["removed"]:
+        used = {p["evidence_ref"] for c in kept for p in c["panels"] if p["evidence_ref"]}
+        finding = {**finding, "comparisons": kept, "evidence": [e for e in finding["evidence"] if e["ref"] in used],
+                   "not_established": (finding["not_established"] + [
+                       f"{len(report['removed'])} vergelijking(en) zijn niet getoond omdat de controle tegen het bewijs niet slaagde."])[:16]}
+        ids = set()
+        for c in kept:
+            for p in c["panels"]:
+                ids.add("r:" + sha256(f"{p['channel']}|{p['record']}|{p['publisher']}".encode())[:10])
+        finding["records"] = [r for r in finding["records"] if r["id"] in ids]
+        finding["links"] = [l for l in finding["links"] if l["from"] in ids and l["to"] in ids]
+        finding["counts"] = {**finding["counts"], "comparisons": len(kept),
+                             "different": sum(c["result"] in {"different", "changed", "earlier_value_shown"} for c in kept),
+                             "equal": sum(c["result"] == "equal" for c in kept)}
+        if not kept:
+            finding["outcome"] = "insufficient_evidence" if final else finding["outcome"]
+            finding["evidence_status"] = "none"
+            finding["answer"] = "De opgebouwde vergelijkingen hielden geen stand bij de controle tegen het bewijs en worden niet getoond."
+        if check_schema(finding, FINDING):
+            return None, report
+    return finding, report
