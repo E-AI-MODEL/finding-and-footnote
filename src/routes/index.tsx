@@ -14,16 +14,16 @@ export const Route = createFileRoute("/")({
   validateSearch: z.object({ q: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "SIL Explorer: vergelijk beveiligingsbronnen" },
+      { title: "SIL Explorer: vind wijzigingen, verschillen en verouderde informatie" },
       {
         name: "description",
         content:
-          "Onderzoek aangepaste meldingen, verschillen tussen beveiligingsbronnen en kwetsbare versies. Bekijk de gevonden gegevens met de bronnen erbij.",
+          "Onderzoek actuele en eerdere beveiligingsmeldingen, vergelijk bronnen en vind verouderde deadlines, verschillende versies en gewijzigde ernst.",
       },
-      { property: "og:title", content: "SIL Explorer: vergelijk beveiligingsbronnen" },
+      { property: "og:title", content: "SIL Explorer: vind wijzigingen, verschillen en verouderde informatie" },
       {
         property: "og:description",
-        content: "Bekijk wat is aangepast, vergelijk gegevens tussen bronnen en leg kwetsbare versies naast elkaar.",
+        content: "Spoor aanpassingen en verschillen op, volg gegevens tussen bronnen en bekijk elk gevonden gegeven met de exacte bron erbij.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -83,9 +83,9 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
-      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Ontdek verschillen tussen beveiligingsbronnen</h1>
+      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Vind wat er verandert, afwijkt en achterblijft</h1>
       <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
-        Typ een naam, nummer of losse woorden. Bekijk wat is aangepast en wat bronnen over hetzelfde lek vertellen, met de bronnen erbij.
+        Zoek op een naam, nummer of onderwerp. SIL Explorer bekijkt actuele en eerdere beveiligingsmeldingen, vergelijkt bronnen met elkaar en laat zien waar oude informatie nog voorkomt.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-7" noValidate>
@@ -180,27 +180,54 @@ function Home() {
       </form>
 
       <section aria-labelledby="mogelijkheden" className="mt-8 border-t pt-6">
-        <h2 id="mogelijkheden" className="text-sm font-semibold">Wat kun je onderzoeken?</h2>
-        <dl className="mt-4 grid gap-5 sm:grid-cols-3">
+        <h2 id="mogelijkheden" className="text-sm font-semibold">Dit kun je allemaal uitzoeken</h2>
+        <dl className="mt-5 grid gap-x-7 gap-y-6 sm:grid-cols-2">
           <div>
             <dt className="font-mono text-sm font-medium">Wat is aangepast?</dt>
             <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Bekijk oude en nieuwe meldingen: een andere deadline, gewijzigde gegevens of een lek dat van een lijst is gehaald.
+              Vergelijk huidige en eerdere meldingen. Zie wijzigingen in deadlines, hersteladvies, beschrijvingen, verwijzingen, ernst en status — ook als een melding is ingetrokken of van een lijst is gehaald.
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-sm font-medium">Waar verschillen bronnen?</dt>
+            <dt className="font-mono text-sm font-medium">Blijft een andere bron achter?</dt>
             <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Vergelijk gegevens die een bron van een andere overneemt. Zie wat gelijk is en wat afwijkt.
+              Volg gegevens van het CVE Program naar NVD, van GitHub naar OSV.dev en van CISA naar NVD. Zie welke waarden gelijk zijn, welke afwijken en hoe vers de overgenomen informatie is.
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-sm font-medium">Welke versies noemen ze?</dt>
+            <dt className="font-mono text-sm font-medium">Welke versies zijn kwetsbaar?</dt>
             <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Leg de kwetsbare versies naast elkaar. De beschrijvingen blijven zichtbaar zoals de bronnen ze geven.
+              Leg de versie-informatie van het CVE Program, NVD, GitHub en OSV.dev naast elkaar. Bekijk de oorspronkelijke lijsten en de versies die alle bekeken bronnen noemen.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-sm font-medium">Waar staat nog een oude deadline?</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Na een wijziging bij CISA bekijken we openbare GitHub-meldingen over hetzelfde lek. Je ziet welke nog de oude datum tonen, welke de nieuwe hebben en welke beide laten zien.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-sm font-medium">Hoe ernstig is het volgens elke bron?</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Bekijk CVSS-scores en -vectoren, het soort fout, de EPSS-score en informatie over ransomware. Ook latere aanpassingen van deze gegevens komen in beeld.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-sm font-medium">Wat kun je verder onderzoeken?</dt>
+            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Zoek op een onderwerp naar recent gewijzigde meldingen, volg nieuwe verwijzingen naar andere nummers en gebruik open vragen uit je resultaat meteen voor een volgende zoekopdracht.
             </dd>
           </div>
         </dl>
+        <div className="mt-7 border-t pt-5">
+          <h3 className="text-sm font-semibold">Niet alleen een kort antwoord</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Open elke vergelijking voor de oude en nieuwe waarden, ga naar de exacte bron en bekijk het ophaalmoment en controlegetal. Je kunt het resultaat bewaren, downloaden en vanuit de open vragen direct verder zoeken.
+          </p>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+            Beschikbare bronnen: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS en openbare GitHub-meldingen.
+          </p>
+        </div>
       </section>
 
       {(runs.length > 0 || unreachable) && (
