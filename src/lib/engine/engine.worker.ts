@@ -7,6 +7,8 @@ import type { FromWorker, ToWorker } from "./protocol";
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const KEPT_HEADERS = ["link", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-modified", "etag", "date", "content-type"];
 const PROXIED_HOST = "www.cisa.gov"; // the only source that does not allow browsers to read it directly
+const GITHUB_HOST = "api.github.com"; // read through the owner's GitHub connection, which has far more room than a visitor
+let githubDirect = false; // set when that connection is not available: the engine then reads GitHub itself
 
 const layer = import.meta.glob<string>("../../../backend/sil_explorer/*.py", { query: "?raw", import: "default", eager: true });
 
@@ -31,9 +33,15 @@ function syncFetch(url: string, headersJson: string) {
   const failed = { status: 0, headers: "{}", url, body: new Uint8Array() };
   try {
     const target = new URL(url);
-    const proxied = target.hostname === PROXIED_HOST;
+    const viaGithub = target.hostname === GITHUB_HOST && !githubDirect;
+    const proxied = target.hostname === PROXIED_HOST || viaGithub;
     const xhr = new XMLHttpRequest();
-    xhr.open("GET", proxied ? `/api/source?path=${encodeURIComponent(target.pathname)}` : target.href, false);
+    const address = viaGithub
+      ? `/api/github?u=${encodeURIComponent(target.pathname + target.search)}`
+      : proxied
+        ? `/api/source?path=${encodeURIComponent(target.pathname)}`
+        : target.href;
+    xhr.open("GET", address, false);
     xhr.responseType = "arraybuffer";
     xhr.timeout = 25_000;
     const wanted: unknown = JSON.parse(headersJson);
@@ -43,6 +51,10 @@ function syncFetch(url: string, headersJson: string) {
       }
     }
     xhr.send();
+    if (viaGithub && (xhr.status === 503 || xhr.status === 0)) {
+      githubDirect = true;
+      return syncFetch(url, headersJson);
+    }
     const headers: Record<string, string> = {};
     for (const name of KEPT_HEADERS) {
       const value = xhr.getResponseHeader(name);
