@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
 import { Route as OnderzoekIdRouteImport } from './routes/onderzoek.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EerderOnderzoekRoute = EerderOnderzoekRouteImport.update({
+  id: '/eerder-onderzoek',
+  path: '/eerder-onderzoek',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnderzoekIdRoute = OnderzoekIdRouteImport.update({
@@ -25,27 +31,31 @@ const OnderzoekIdRoute = OnderzoekIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/onderzoek/$id'
+  fullPaths: '/' | '/eerder-onderzoek' | '/onderzoek/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/onderzoek/$id'
-  id: '__root__' | '/' | '/onderzoek/$id'
+  to: '/' | '/eerder-onderzoek' | '/onderzoek/$id'
+  id: '__root__' | '/' | '/eerder-onderzoek' | '/onderzoek/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EerderOnderzoekRoute: typeof EerderOnderzoekRoute
   OnderzoekIdRoute: typeof OnderzoekIdRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/eerder-onderzoek': {
+      id: '/eerder-onderzoek'
+      path: '/eerder-onderzoek'
+      fullPath: '/eerder-onderzoek'
+      preLoaderRoute: typeof EerderOnderzoekRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onderzoek/$id': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EerderOnderzoekRoute: EerderOnderzoekRoute,
   OnderzoekIdRoute: OnderzoekIdRoute,
 }
 export const routeTree = rootRouteImport

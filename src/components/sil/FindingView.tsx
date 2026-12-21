@@ -29,8 +29,10 @@ export const OUTCOME: Record<string, { title: string; text: string }> = {
 function Relations({ finding }: { finding: Finding }) {
   const [all, setAll] = useState(false);
   const byId = new Map(finding.records.map((r) => [r.id, r]));
-  const links = all ? finding.links : finding.links.slice(0, 6);
-  if (finding.links.length === 0) return null;
+  const directed = new Set(finding.links.filter((l) => l.directed).flatMap((l) => [`${l.from}|${l.to}`, `${l.to}|${l.from}`]));
+  const unique = finding.links.filter((l) => l.directed || !directed.has(`${l.from}|${l.to}`));
+  const links = all ? unique : unique.slice(0, 6);
+  if (unique.length === 0) return null;
   return (
     <section aria-labelledby="relaties" className="mt-12">
       <h2 id="relaties" className="font-serif text-2xl font-semibold">
@@ -62,9 +64,9 @@ function Relations({ finding }: { finding: Finding }) {
           );
         })}
       </ul>
-      {finding.links.length > 6 && (
+      {unique.length > 6 && (
         <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-4 cursor-pointer text-sm underline underline-offset-2">
-          {all ? "Toon minder relaties" : `Toon alle ${finding.links.length} relaties`}
+          {all ? "Toon minder relaties" : `Toon alle ${unique.length} relaties`}
         </button>
       )}
     </section>
@@ -74,6 +76,9 @@ function Relations({ finding }: { finding: Finding }) {
 export function FindingView({ finding }: { finding: Finding }) {
   const [showEqual, setShowEqual] = useState(false);
   const status = STATUS[finding.evidence_status];
+  const cut = finding.answer.search(/[.?!]”? (?=[A-ZÀ-Ý])/);
+  const lead = cut > 0 ? finding.answer.slice(0, finding.answer.indexOf(" ", cut)) : finding.answer;
+  const detail = cut > 0 ? finding.answer.slice(lead.length + 1) : "";
   const outcome = OUTCOME[finding.outcome];
   const main = finding.comparisons.filter((c) => c.relevant && c.result !== "equal");
   const rest = finding.comparisons.filter((c) => !(c.relevant && c.result !== "equal"));
@@ -86,8 +91,9 @@ export function FindingView({ finding }: { finding: Finding }) {
           Nieuw uitgevoerd onderzoek{finding.final ? "" : " · tussentijds"}
         </p>
         <h1 id="antwoord" className="mt-3 font-serif text-2xl font-semibold leading-snug sm:text-3xl">
-          {finding.answer}
+          {lead}
         </h1>
+        {detail && <p className="mt-4 max-w-3xl text-lg leading-relaxed">{detail}</p>}
         <dl className="mt-6 grid grid-cols-1 gap-x-10 gap-y-3 border-y py-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground">Bewijsstatus</dt>

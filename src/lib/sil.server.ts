@@ -21,12 +21,15 @@ async function connection(): Promise<{ url: string; token: string } | null> {
   return null;
 }
 
+function fail(problem: BackendProblem): { ok: false; problem: BackendProblem } {
+  return { ok: false, problem };
+}
+
 export async function callBackend<S extends z.ZodType>(
   path: string,
   schema: S,
   init?: { method: "POST"; body?: unknown },
 ): Promise<Reply<z.infer<S>>> {
-  const fail = (problem: BackendProblem): Reply<z.infer<S>> => ({ ok: false, problem });
   const conn = await connection();
   if (!conn) return fail("not_configured");
   let response: Response;

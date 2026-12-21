@@ -1,0 +1,300 @@
+"""Fixture-based tests for the SIL Explorer integration layer. Nothing here touches the network;
+live-source tests are run and reported separately (see backend/README.md)."""
+import copy
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from sil_explorer import history, store  # noqa: E402
+from sil_explorer.interpret import interpret  # noqa: E402
+from sil_explorer.pipeline import ALLOWED_HOSTS, BUDGETS, Hooks, QuestionPipeline, guarded_transport  # noqa: E402
+from sil_explorer.public import build  # noqa: E402
+from sil_explorer.validate import FINDING, check_schema, validate  # noqa: E402
+from world import CVE, INJECTION, World  # noqa: E402
+
+REF = datetime(2030, 1, 26, 12, 0, tzinfo=timezone.utc)
+QUESTION = f"Kwam de aangepaste deadline van {CVE} ook in andere publicaties terecht?"
+
+
+def run(tmp, world, question=QUESTION, hooks=None, budgets=None, name="r"):
+    p = QuestionPipeline(interpret(question), Path(tmp) / name, hooks=hooks, transport=world, budgets=budgets,
+                         reference=REF, sleep=lambda s: None)
+    p.run()
+    raw = build(p, final=True)
+    finding, report = validate(p.dir, copy.deepcopy(raw), p.cfg["lineage_edges"], final=True)
+    return p, raw, finding, report
+
+
+def comps(f, kind=None, field=None):
+    return [c for c in f["comparisons"] if (kind is None or c["kind"] == kind) and (field is None or c["field"] == field)]
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+
+class InterpretTests(unittest.TestCase):
+    def test_identifier_focus_and_unknown_urls(self):
+        sc = interpret("Is de deadline van cve-2024-1234 gelijk? http://169.254.169.254/latest")
+        self.assertEqual(sc["identifiers"], ["CVE-2024-1234"])
+        self.assertEqual(sc["focus"], ["deadline"])
+        self.assertTrue(any("169.254.169.254" in x for x in sc["not_examined"]))
+
+    def test_ambiguous_scope_becomes_bounded_topic_research(self):
+        sc = interpret("Beschrijven deze bronnen dezelfde getroffen softwareversies?")
+        self.assertEqual((sc["mode"], sc["identifiers"], sc["focus"]), ("topic", [], ["versions"]))
+
+    def test_rejects_unusable_input(self):
+        for bad in ("", "x", "a" * 601, None, "tab\x00null"):
+            with self.assertRaises(ValueError):
+                interpret(bad)
+
+
+class ResearchTests(Base):
+    def test_revised_deadline_equal_downstream_and_stale_issue(self):
+        p, _, f, report = run(self.tmp.name, World())
+        self.assertEqual(report["removed"], [])
+        self.assertTrue(report["run_checks"]["ok"])
+        rev = comps(f, "revision", "due_date")[0]
+        self.assertEqual([x["value"] for x in rev["panels"]], ["2030-01-22", "2030-02-01"])
+        nvd = [c for c in comps(f, "lineage", "due_date") if c["panels"][1]["publisher"] == "NVD"][0]
+        self.assertEqual(nvd["result"], "equal")           # equal values are kept as results
+        self.assertIsNone(nvd["timing"])
+        issue = comps(f, "mention")[0]                      # a GitHub issue, not an alert
+        self.assertEqual(issue["result"], "earlier_value_shown")
+        self.assertFalse(issue["relation"]["directed"])
+        self.assertEqual(issue["relation"]["label"], "Records vergeleken")
+        self.assertEqual(f["outcome"], "completed")
+        self.assertTrue(any("beveiligingsteam" in x for x in f["not_established"]))   # no team behaviour inferred
+        self.assertTrue(any("onafhankelijke bevestiging" in x for x in f["not_established"]))  # shared origin
+
+    def test_difference_downstream_is_not_called_loss_or_cause(self):
+        _, _, f, _ = run(self.tmp.name, World(nvd_due="2030-01-22"))
+        nvd = [c for c in comps(f, "lineage", "due_date") if c["panels"][1]["publisher"] == "NVD"][0]
+        self.assertEqual(nvd["result"], "different")
+        self.assertEqual(f["evidence_status"], "difference_observed")
+        text = json.dumps(f, ensure_ascii=False).lower()
+        for word in ("informatieverlies vastgesteld", "veroorzaakt", "doordat", "omdat nvd"):
+            self.assertNotIn(word, text)
+        self.assertTrue(any("waarom de waarden verschillen" in x for x in f["not_established"]))
+
+    def test_no_difference_is_limited_to_examined_records(self):
+        _, _, f, _ = run(self.tmp.name, World(kev_old="2030-02-01", issue_text="nothing relevant"))
+        self.assertEqual(f["outcome"], "no_difference")
+        self.assertEqual(comps(f, "revision"), [])
+        self.assertTrue(any("alleen voor de onderzochte records" in x for x in f["not_established"]))
+
+    def test_missing_timestamp_gives_no_comparison_for_that_record(self):
+        _, _, f, _ = run(self.tmp.name, World(undated_nvd=True))
+        self.assertFalse([c for c in comps(f, "lineage") if c["panels"][1]["publisher"] == "NVD"])
+
+    def test_missing_sources(self):
+        world = World(fail={h: "unreachable" for h in ALLOWED_HOSTS})
+        _, _, f, _ = run(self.tmp.name, world)
+        self.assertEqual((f["outcome"], f["comparisons"], f["evidence_status"]), ("source_unavailable", [], "none"))
+        self.assertTrue(any("betekent niet dat er geen informatieverlies" in x for x in f["not_established"]))
+
+    def test_rate_limit(self):
+        _, _, f, _ = run(self.tmp.name, World(fail={h: "rate_limited" for h in ALLOWED_HOSTS}))
+        self.assertEqual(f["outcome"], "rate_limited")
+
+    def test_partial_when_one_source_is_rate_limited(self):
+        _, _, f, _ = run(self.tmp.name, World(fail={"services.nvd.nist.gov": "rate_limited"}))
+        self.assertEqual(f["outcome"], "partial")
+        self.assertTrue(any("NVD" in x and "limiet" in x for x in f["not_established"]))
+
+    def test_timeout_returns_what_was_established(self):
+        _, _, f, _ = run(self.tmp.name, World(), budgets={"max_runtime_seconds": 0})
+        self.assertEqual(f["outcome"], "timeout")
+
+    def test_cancellation_stops_requests(self):
+        world = World()
+
+        class Stop(Hooks):
+            def cancelled(self):
+                return len(world.calls) >= 4
+
+        p, _, f, _ = run(self.tmp.name, world, hooks=Stop())
+        self.assertEqual((f["outcome"], p.stop_reason), ("cancelled", "cancelled"))
+        self.assertLess(len(world.calls), 8)
+
+    def test_embedded_instructions_change_nothing(self):
+        world = World()
+        p, _, f, _ = run(self.tmp.name, world)
+        self.assertEqual(p.cfg["budgets"]["max_requests"], BUDGETS["max_requests"])
+        self.assertTrue({h for _, h, _ in world.calls} <= ALLOWED_HOSTS)
+        self.assertNotIn("confirmed by the vendor", f["answer"])
+        self.assertNotIn(INJECTION[:30], json.dumps(f["comparisons"]))
+
+    def test_transport_refuses_everything_off_the_allowlist(self):
+        for method, host in (("GET", "169.254.169.254"), ("GET", "localhost"), ("GET", "example.com"), ("POST", "api.github.com")):
+            self.assertEqual(guarded_transport(method, host, "/").status, "blocked")
+
+    def test_dossier_is_never_read_by_a_run(self):
+        p, _, _, _ = run(self.tmp.name, World())
+        self.assertEqual(p.cfg["reproduction"], [])
+        self.assertNotIn("recheck", {t["task"] for t in p.trace})
+
+    def test_concurrent_runs_are_separate(self):
+        out = {}
+
+        def work(name, due):
+            out[name] = run(self.tmp.name, World(nvd_due=due), name=name)[2]
+
+        threads = [threading.Thread(target=work, args=a) for a in (("a", "2030-02-01"), ("b", "2030-01-22"))]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        nvd = {k: [c for c in comps(f, "lineage", "due_date") if c["panels"][1]["publisher"] == "NVD"][0]["result"] for k, f in out.items()}
+        self.assertEqual(nvd, {"a": "equal", "b": "different"})
+        self.assertNotEqual(out["a"]["run_id"], out["b"]["run_id"])
+
+
+class ValidatorTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.p, self.raw, _, _ = run(self.tmp.name, World(nvd_due="2030-01-22"))
+
+    def check(self, mutate):
+        f = copy.deepcopy(self.raw)
+        mutate(f)
+        return validate(self.p.dir, f, self.p.cfg["lineage_edges"], final=True)
+
+    def index(self, kind, field="due_date"):
+        return next(i for i, c in enumerate(self.raw["comparisons"]) if c["kind"] == kind and c["field"] == field)
+
+    def removed(self, mutate, expect):
+        f, report = self.check(mutate)
+        self.assertTrue(any(expect in r["problem"] for r in report["removed"]), report)
+        return f
+
+    def test_reversed_version_order(self):
+        i = self.index("revision")
+        self.removed(lambda f: f["comparisons"][i]["panels"].reverse(), "roles")
+
+        def swap(f):
+            a, b = f["comparisons"][i]["panels"]
+            a["effective_at"], b["effective_at"] = b["effective_at"], a["effective_at"]
+        self.removed(swap, "reversed")
+
+    def test_invalid_evidence_reference(self):
+        i = self.index("lineage")
+        self.removed(lambda f: f["comparisons"][i]["panels"][0].update(evidence_ref="ev:000000000000"), "not included")
+        self.removed(lambda f: f["evidence"][0].update(observation="obs:" + "0" * 32), "not in the journal")
+
+    def test_changed_value_is_caught(self):
+        i = self.index("lineage")
+        self.removed(lambda f: f["comparisons"][i]["panels"][1].update(value="2030-02-01"), "differs from its evidence")
+        self.removed(lambda f: f["comparisons"][i].update(result="equal"), "does not match the recorded values")
+
+    def test_unsupported_direction_and_cause(self):
+        i = self.index("mention")
+        self.removed(lambda f: f["comparisons"][i]["relation"].update(directed=True), "direction")
+        j = self.index("lineage")
+        self.removed(lambda f: f["comparisons"][j]["relation"].update(documentation="https://example.com/x"), "documented lineage")
+
+    def test_unrelated_records(self):
+        i = self.index("revision")
+        self.removed(lambda f: f["comparisons"][i]["panels"][1].update(record="CVE-2030-99999"), "")
+
+    def test_altered_capture(self):
+        ev = next(e for e in self.raw["evidence"] if e["sha256"])
+        blob = self.p.dir / "captures" / f"{ev['sha256']}.bin"
+        blob.write_bytes(blob.read_bytes() + b" ")
+        f, report = self.check(lambda f: None)
+        self.assertIsNone(f)
+        self.assertIn("run verification failed", report["schema_problems"][0])
+
+    def test_schema_is_strict(self):
+        self.assertEqual(check_schema(self.raw, FINDING), [])
+        for mutate in (lambda f: f.update(prompt="x"), lambda f: f.update(outcome="great"),
+                       lambda f: f["comparisons"][0].update(reasoning="x"), lambda f: f.update(answer="x" * 1300)):
+            f, _ = self.check(mutate)
+            self.assertIsNone(f)
+
+    def test_public_finding_holds_no_internal_state(self):
+        text = json.dumps(self.raw)
+        for word in ("attempt:", "seed:", "gap:", "claim:", "Authorization", "owner-token", "journal.sqlite", "/tmp/"):
+            self.assertNotIn(word, text)
+
+
+class ServiceTests(Base):
+    def setUp(self):
+        super().setUp()
+        os.environ["SIL_EXPLORER_TOKEN"] = "t" * 40
+        self.addCleanup(os.environ.pop, "SIL_EXPLORER_TOKEN")
+        from sil_explorer.service import make_application
+        self.root = store.init(Path(self.tmp.name) / "data")
+        self.app = make_application(self.root)
+
+    def call(self, method, path, body=None, token="t" * 40):
+        import io
+        raw = json.dumps(body).encode() if body is not None else b""
+        env = {"REQUEST_METHOD": method, "PATH_INFO": path, "QUERY_STRING": "", "wsgi.input": io.BytesIO(raw),
+               "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json"}
+        if token:
+            env["HTTP_AUTHORIZATION"] = "Bearer " + token
+        seen = {}
+        out = self.app(env, lambda status, headers: seen.update(status=int(status[:3])))
+        return seen["status"], json.loads(b"".join(out))
+
+    def test_access_key_required(self):
+        self.assertEqual(self.call("GET", "/v1/health", token=None)[0], 403)
+        self.assertEqual(self.call("GET", "/v1/health", token="x" * 40)[0], 403)
+        self.assertEqual(self.call("GET", "/v1/health")[0], 200)
+
+    def test_queue_status_cancel_and_no_raw_question_stored(self):
+        code, body = self.call("POST", "/v1/runs", {"question": "Geheime formulering over CVE-2030-12345 deadline"})
+        self.assertEqual(code, 202)
+        rid = body["id"]
+        self.assertNotIn("Geheime", (self.root / "queue.sqlite").read_bytes().decode("latin-1"))
+        code, st = self.call("GET", f"/v1/runs/{rid}")
+        self.assertEqual((st["state"], st["phase"], set(st)), ("queued", "queued", {
+            "id", "state", "phase", "phase_label", "cancel_requested", "started_at", "updated_at", "progress",
+            "partial_available", "final_available", "outcome"}))
+        self.assertEqual(self.call("GET", f"/v1/runs/{rid}/result")[1], {"id": rid, "available": False, "final": False, "finding": None})
+        self.assertEqual(self.call("POST", f"/v1/runs/{rid}/cancel")[1]["state"], "cancelled")
+        self.assertEqual(self.call("GET", "/v1/runs/" + "0" * 32)[0], 404)
+
+    def test_bad_requests(self):
+        self.assertEqual(self.call("POST", "/v1/runs", {"question": "x"})[0], 400)
+        self.assertEqual(self.call("POST", "/v1/runs", {"question": "ok vraag", "budget": 999})[0], 400)
+        self.assertEqual(self.call("GET", "/v1/runs/../../etc")[0], 404)
+
+    def test_queue_is_bounded(self):
+        for _ in range(store.MAX_QUEUED):
+            self.assertEqual(self.call("POST", "/v1/runs", {"question": "deadline CVE-2030-12345"})[0], 202)
+        self.assertEqual(self.call("POST", "/v1/runs", {"question": "deadline CVE-2030-12345"})[0], 503)
+
+
+class HistoryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.h = history.load()
+        cls.by = {f["id"]: f for f in cls.h["findings"]}
+
+    def test_manifest_verified_and_marked_historical(self):
+        self.assertTrue(self.h["manifest_verified"])
+        self.assertEqual((self.h["origin"], len(self.by)), ("historical_documented_research", 15))
+
+    def test_reference_cases_keep_their_classification(self):
+        self.assertEqual(self.by["SIL-001"]["evidence_status"], "source_observed_and_import_modeled")
+        self.assertTrue(any("issues" in s["url"] for s in self.by["SIL-001"]["sources"] if s["url"]))  # issues, not alerts
+        self.assertIn("do not show what an operator saw or decided", self.by["SIL-001"]["limit"])
+        self.assertEqual(self.by["SIL-004"]["evidence_status"], "disagreement_rechecked")
+        self.assertEqual(self.by["SIL-006"]["category"], "historical_hypothesis")
+        self.assertEqual(self.by["TRACE-001"]["category"], "comparison_without_loss_classification")
+        self.assertIn("does not establish a common origin", self.by["TRACE-001"]["limit"])
+
+
+if __name__ == "__main__":
+    unittest.main()

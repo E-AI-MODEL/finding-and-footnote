@@ -84,6 +84,9 @@ def parse_fields(channel, ident, doc):
         return S.nvd_fields(row["cve"]) if row else None
     if channel in {"osv-api", "advisory-db-git"}:
         return S.osv_fields(doc)
+    if channel in {"kev-git", "kev-feed"}:
+        row = next((v for v in doc.get("vulnerabilities") or [] if isinstance(v, dict) and v.get("cveID") == ident), None)
+        return S.kev_fields(row) if row else None
     if channel == "github-api":
         if isinstance(doc, list):
             doc = next((a for a in doc if isinstance(a, dict) and a.get("ghsa_id") == ident), None)
@@ -197,11 +200,15 @@ class Builder:
             if bracket.get("note") == "changed" and not bracket.get("adjacent"):
                 notes.append(f"De wijziging ligt tussen {bracket['last_old_version_at']} en {bracket['first_new_version_at']}; "
                              "tussenliggende versies zijn binnen het budget niet onderzocht.")
-            for name in sorted(rev["changed"], key=lambda f: (not self.relevant(f), f)):
+            removed = channel == "kev-git" and new["fields"].get("listed", [None])[0] == "false"
+            if removed:
+                notes.append("Het record staat niet meer in de latere versie van de catalogus; de overige velden zijn daarmee vervallen.")
+            for name in (["listed"] if removed else sorted(rev["changed"], key=lambda f: (not self.relevant(f), f))):
                 a = self.panel("earlier", old["fields"][name][1]) if name in old["fields"] else self.absent_panel("earlier", ident, channel, old)
                 b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
                 out.append({"id": "c:" + sha256(f"rev|{key}|{name}".encode())[:12], "kind": "revision", "result": "changed",
-                            "field": name, "field_label": FIELD.get(name, name), "record": ident, "relevant": self.relevant(name),
+                            "field": name, "field_label": FIELD.get(name, name), "record": ident,
+                            "relevant": removed or self.relevant(name),
                             "relation": {"type": "same_record", "directed": True, "label": "Latere versie van hetzelfde record",
                                          "documentation": None, "edge": None},
                             "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
@@ -332,9 +339,11 @@ class Builder:
         hosts = {}
         for m in p.fetcher.manifest:
             if not m.get("cached"):
-                h = hosts.setdefault(m["host"], {"ok": 0, "failed": {}})
+                h = hosts.setdefault(m["host"], {"ok": 0, "failed": {}, "search_failed": 0})
                 if m["status"] == "observed":
                     h["ok"] += 1
+                elif m["path"].startswith("/search/"):
+                    h["search_failed"] += 1
                 else:
                     h["failed"][m["status"]] = h["failed"].get(m["status"], 0) + 1
         sources = [{"publisher": HOST_PUBLISHER.get(h, h), "host": h, "retrieved": v["ok"],
@@ -375,6 +384,8 @@ class Builder:
         if not comps:
             if ok == 0 and hard:
                 return ("rate_limited" if hard.get("rate_limited", 0) >= max(hard.values()) else "source_unavailable"), status
+            if ok == 0 and any(v["search_failed"] for v in hosts.values()):
+                return "source_unavailable", status
             return ("insufficient_evidence" if self.state["observations"] else "no_sources"), status
         if hard or p.stop_reason in {"request_budget", "action_budget"}:
             return "partial", status
@@ -392,7 +403,10 @@ class Builder:
         revs = [c for c in rel if c["kind"] == "revision"]
         for c in revs[:2]:
             a, b = c["panels"]
-            if len(a["value"]) <= 70 and len(b["value"]) <= 70:
+            if c["field"] == "listed":
+                parts.append(f"{c['record']} staat {'niet meer' if b['value'] == 'false' else 'nu'} in {a['publisher']}"
+                             f" (eerdere versie: {a['effective_at'][:10]}, latere versie: {b['effective_at'][:10]}).")
+            elif len(a["value"]) <= 70 and len(b["value"]) <= 70:
                 parts.append(f"In {a['publisher']} is {c['field_label'].lower()} van {c['record']} gewijzigd van “{short(a['value'])}” naar “{short(b['value'])}”.")
             else:
                 parts.append(f"In {a['publisher']} is {c['field_label'].lower()} van {c['record']} gewijzigd.")
@@ -419,10 +433,10 @@ class Builder:
                 for pn in c["panels"]:
                     if pn["publisher"] not in g:
                         g.append(pn["publisher"])
-            for (label, record, value), pubs in list(groups.items())[:3]:
+            for (label, record, value), pubs in list(groups.items())[:2]:
                 parts.append(f"{label} van {record} is gelijk in {', '.join(pubs[:-1])} en {pubs[-1]}: “{short(value)}”.")
-            if len(groups) > 3:
-                parts.append(f"Ook {len(groups) - 3} andere vergeleken gegevens zijn gelijk.")
+            if len(groups) > 2:
+                parts.append(f"Ook {len(groups) - 2} andere vergeleken gegevens zijn gelijk.")
         elif eq:
             parts.append(f"{len(eq)} vergeleken veld(en) zijn gelijk tussen de onderzochte publicaties.")
         for c in [c for c in rel if c["kind"] == "side_by_side"][:1]:
@@ -464,6 +478,8 @@ class Builder:
         if not comps:
             out.append("Dat er geen vergelijking is opgebouwd, betekent niet dat er geen informatieverlies bestaat.")
         for h, v in sorted(hosts.items()):
+            if v["search_failed"]:
+                out.append(f"{v['search_failed']} vervolgzoekactie(s) bij {HOST_PUBLISHER.get(h, h)} zijn geweigerd of mislukt; mogelijke vermeldingen elders zijn daardoor niet gevonden.")
             bad = {k: n for k, n in v["failed"].items() if k != "no_result"}
             if bad:
                 why = "limiet bereikt" if "rate_limited" in bad else "niet bereikbaar of geweigerd"

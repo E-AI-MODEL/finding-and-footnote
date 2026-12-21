@@ -156,7 +156,7 @@ class Supervisor(threading.Thread):
 
     def spawn(self, rid, scope):
         env = {"HOME": os.environ.get("HOME", "/"), "PATH": os.defpath, "NGBSE_ROOT": str(ngbse_root()),
-               "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+               "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "PYTHONDONTWRITEBYTECODE": "1"}
         for key in ("GITHUB_TOKEN", "NGBSE_GITHUB_TOKEN"):
             if os.environ.get(key):
                 env[key] = os.environ[key]
