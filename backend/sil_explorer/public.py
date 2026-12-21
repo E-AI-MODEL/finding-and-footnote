@@ -6,18 +6,18 @@ result is checked by validate.py before it is served.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
 
 from . import use_ngbse
+from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256  # noqa: F401  (re-exported)
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
 from ngbse import gaps as gap_engine  # noqa: E402
 
-SCHEMA_ID = "sil-explorer/finding/v1"
+SCHEMA_ID = "sil-explorer/finding/v2"
 MAX_DISPLAY = 1500
 MAX_COMPARISONS = 40
 
@@ -26,28 +26,28 @@ PUBLISHER = {"github-api": "GitHub Advisory Database", "advisory-db-git": "GitHu
              "cvelist-git": "CVE Program (archief)", "kev-git": "CISA KEV (kopie op GitHub)",
              "kev-csv": "CISA KEV (kopie op GitHub, CSV-bestand)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
              "github-issue": "GitHub-melding"}
-FIELD = {"due_date": "Deadline om te herstellen", "cisa_action_due": "Deadline om te herstellen", "date_added": "Op de lijst gezet op",
-         "cisa_exploit_add": "Op de lijst gezet op", "required_action": "Wat je moet doen", "cisa_required_action": "Wat je moet doen",
-         "ransomware_use": "Gebruikt bij ransomware", "listed": "Staat op de lijst",
-         "vulnerability_name": "Naam van het lek", "cisa_vulnerability_name": "Naam van het lek",
+FIELD = {"due_date": "Hersteltermijn", "cisa_action_due": "Hersteltermijn", "date_added": "Op de CISA KEV-lijst sinds",
+         "cisa_exploit_add": "Op de CISA KEV-lijst sinds", "required_action": "Maatregelen", "cisa_required_action": "Maatregelen",
+         "ransomware_use": "Gebruikt bij ransomware", "listed": "Op de CISA KEV-lijst",
+         "vulnerability_name": "Naam van de kwetsbaarheid", "cisa_vulnerability_name": "Naam van de kwetsbaarheid",
          "notes": "Notities", "short_description": "Korte beschrijving", "vendor_project": "Leverancier", "product": "Product",
          "forensic_triage": "Forensische triage", "severity": "Ernst", "cvss_v3_vector": "CVSS v3-vector",
          "cvss_v4_vector": "CVSS v4-vector", "cwes": "Soort fout (CWE)", "withdrawn_at": "Ingetrokken op",
-         "cve_id": "CVE-nummer", "epss_percentage": "EPSS-score", "cna_affected": "Kwetsbare producten en versies",
-         "affected": "Kwetsbare pakketten en versies", "affected_events": "Kwetsbare pakketten en versies",
-         "affected_db_specific": "Aanvullende versie-informatie", "cpe_ranges": "Kwetsbare versies (CPE)",
-         "cpe_criteria": "Kwetsbare producten (CPE)", "references": "Verwijzingen", "references_count": "Aantal verwijzingen",
+         "cve_id": "CVE-nummer", "epss_percentage": "EPSS-score", "cna_affected": "Getroffen producten en versies",
+         "affected": "Getroffen pakketten en versies", "affected_events": "Getroffen pakketten en versies",
+         "affected_db_specific": "Aanvullende versie-informatie", "cpe_ranges": "Getroffen versies (CPE)",
+         "cpe_criteria": "Getroffen producten (CPE)", "references": "Verwijzingen", "references_count": "Aantal verwijzingen",
          "state": "Status van de melding", "assigner": "Uitgegeven door", "summary": "Samenvatting",
          "details_sha": "Beschrijving (controlegetal)", "aliases": "Andere nummers",
          "cna_cvssv3_1_vector": "CVSS v3.1-vector", "cna_cvssv3_0_vector": "CVSS v3.0-vector",
          "cna_cvssv4_0_vector": "CVSS v4.0-vector", "nvd_cvss31_secondary_vector": "CVSS v3.1-vector",
          "vuln_status": "Status in NVD", "nvd_published_at": "Publicatie in NVD"}
-FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due", "date_added", "cisa_exploit_add"},
+FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                 "instruction": {"required_action", "cisa_required_action", "notes"},
                 "versions": {"cna_affected", "affected", "affected_events", "cpe_ranges", "cpe_criteria", "affected_db_specific"},
                 "severity": {"severity", "cvss_v3_vector", "cvss_v4_vector", "epss_percentage", "cwes", "cna_cvssv3_1_vector",
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector"},
-                "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status"}}
+                "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"}}
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
 MAX_QUESTIONS = 8
 REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
@@ -55,10 +55,27 @@ EDGE_LABEL = {"E1": "Dezelfde melding, op twee plekken bij GitHub",
               "E2": "OSV.dev neemt meldingen van GitHub over", "E3": "GitHub toont een EPSS-waarde van FIRST",
               "E4": "NVD neemt meldingen van het CVE Program over", "E5": "NVD toont KEV-gegevens van CISA",
               "E6": "Dezelfde lijst in twee bestandsvormen", "E7": "De kopie volgt de lijst op cisa.gov"}
-TIMING = {"within_expected_refresh": "De overgenomen versie is van vóór de aanpassing. Dat is nog binnen de tijd die bijwerken meestal kost.",
-          "persistence_candidate": "De overgenomen versie is van vóór de aanpassing, en langer niet bijgewerkt dan gebruikelijk.",
-          "differs_after_refresh": "De overgenomen versie is nieuwer dan die van de bron en toont toch iets anders.",
+TIMING = {"within_expected_refresh": "De vervolgpublicatie is van vóór de aanpassing. Dat is nog binnen de tijd die bijwerken meestal kost.",
+          "persistence_candidate": "De vervolgpublicatie is van vóór de aanpassing, en langer niet bijgewerkt dan gebruikelijk.",
+          "differs_after_refresh": "De vervolgpublicatie heeft een latere versiedatum dan de bron en toont toch iets anders.",
           "timing_unknown": "Welke van de twee het eerst kwam, is niet te zien."}
+BAD_WHY = (("rate_limited", "limiet bereikt"), ("unreachable", "niet bereikbaar"), ("blocked", "aanvraag geweigerd"),
+           ("budget_exhausted", "grens voor het aantal aanvragen bereikt"))
+LOOKUP_GROUP = {"cve": "cve", "cve-history": "cve", "nvd": "nvd", "nvd-history": "nvd", "osv": "osv", "epss": "epss",
+                "epss-date": "epss", "advisory": "github", "history": "github", "ghsa-for-cve": "github"}
+SEARCH_GROUP = {"github-issues": "issues", "github-advisory-repo": "github", "nvd-keyword": "nvd"}
+
+
+def trace_group(entry):
+    """The publication a step of the run was about, or None."""
+    task = entry.get("task")
+    if task == "lookup":
+        return LOOKUP_GROUP.get(entry.get("route"))
+    if task == "kev":
+        return "cisa"
+    if task == "search":
+        return SEARCH_GROUP.get(entry.get("provider"))
+    return "issues" if task == "read_issue" else None
 FRESHNESS = {"current_priority": "Aangepast in de afgelopen 7 dagen", "current": "Aangepast in de afgelopen 30 dagen",
              "historical": "Aangepast langer dan 30 dagen geleden", "stale_republished": "Oudere aanpassing, pas opnieuw gepubliceerd",
              "modification_unverified": "Nieuwe versie; of de inhoud is aangepast, is niet te zien",
@@ -68,20 +85,6 @@ VERSION = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?:[-.]?[A-Za-z0-9]+)?(?![\w.]
 HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub (bestanden)", "api.osv.dev": "OSV.dev",
                   "services.nvd.nist.gov": "NVD", "cveawg.mitre.org": "CVE Program", "api.first.org": "FIRST EPSS",
                   "www.cisa.gov": "CISA"}
-
-
-def clean(text, limit):
-    text = "".join(ch if ch >= " " and ch != "\x7f" else " " for ch in str(text))
-    return text if len(text) <= limit else text[: limit - 1] + "…"
-
-
-def low(label):
-    """A label inside a sentence: lower-case start, but abbreviations such as CVSS stay as they are."""
-    return label[:1].lower() + label[1:] if label[1:2].islower() else label
-
-
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def parse_fields(channel, ident, doc):
@@ -149,6 +152,10 @@ class Builder:
         self.state = pipeline.ledger.read()["state"]
         self.captures = pipeline.dir / "captures"
         self.focus_fields = set().union(*(FOCUS_FIELDS[f] for f in pipeline.scope["focus"])) if pipeline.scope["focus"] else set()
+        # The records the question is about: the named numbers and the other numbers the sources give them.
+        named = set(pipeline.scope["identifiers"])
+        self.asked = named | {b for a, b in pipeline.alias.items() if a in named and b} | {a for a, b in pipeline.alias.items() if b in named}
+        self.named_groups = list(pipeline.scope.get("publishers") or [])
         self.evidence = {}
         self.by_oid = {}
         for (ident, channel), versions in pipeline.obs.items():
@@ -195,6 +202,58 @@ class Builder:
     def relevant(self, *fields):
         return bool(self.focus_fields & set(fields)) if self.focus_fields else True
 
+    def answers_question(self, c):
+        """Same field, same record and the publications the question names. Anything else is beside the question."""
+        fields = {c["field"]} | {self.evidence[p["evidence_ref"]]["field"] for p in c["panels"] if p["evidence_ref"] in self.evidence}
+        if self.focus_fields and not self.focus_fields & fields:
+            return False
+        if self.asked and not ({c["record"]} | {p["record"] for p in c["panels"]}) & self.asked:
+            return False
+        groups, named = {CHANNEL_GROUP.get(p["channel"]) for p in c["panels"]}, set(self.named_groups)
+        if len(named) >= 2:
+            return (groups <= named and len(groups) >= 2) or named <= groups
+        return bool(groups & named) if named else True
+
+    def coverage(self):
+        """Per publication: what was read, what was not and why. Taken from the steps the run recorded."""
+        p, tried = self.p, {}
+        for entry in p.trace:
+            group = trace_group(entry)
+            if group:
+                t = tried.setdefault(group, {"ok": 0, "none": 0, "bad": {}})
+                status = entry.get("status")
+                if status == "observed":
+                    t["ok"] += 1
+                elif status in {"no_result", None}:
+                    t["none"] += 1
+                else:
+                    t["bad"][status] = t["bad"].get(status, 0) + 1
+        out = []
+        for group in list(tried) + [g for g in self.named_groups if g not in tried]:
+            t = tried.get(group)
+            if group == "issues":
+                n = sum(1 for r in p.reports.values() if r.get("observations") and (not self.asked or set(r.get("ids") or []) & self.asked))
+                unit = f"{n} {'melding' if n == 1 else 'meldingen'} gelezen"
+            else:
+                n = sum(len([v for v in versions if v.get("fields")]) for (ident, channel), versions in p.obs.items()
+                        if CHANNEL_GROUP.get(channel) == group and (not self.asked or ident in self.asked))
+                unit = f"{n} {'versie' if n == 1 else 'versies'} bekeken"
+            if t is None:
+                state, detail = "not_examined", "Niet opgevraagd in deze controle"
+            else:
+                failed = sum(t["bad"].values())
+                why = next((text for key, text in BAD_WHY if key in t["bad"]), "fout bij het ophalen")
+                if failed and (t["ok"] or n):
+                    state, detail = "partly", f"{unit}; {failed} keer niet gelukt: {why}"
+                elif failed:
+                    state, detail = "not_examined", why[:1].upper() + why[1:]
+                elif t["ok"] or n:
+                    state, detail = "examined", unit[:1].upper() + unit[1:]
+                else:
+                    state, detail = "not_found", ("Geen meldingen gevonden die dit noemen" if group == "issues" else "Niets gevonden bij deze bron")
+            out.append({"publisher": GROUP_LABEL[group], "state": state, "versions": n, "detail": clean(detail, 200)})
+        return out[:12]
+
     # ---------------------------------------------------------------- comparisons
     def revisions(self):
         out = []
@@ -217,7 +276,7 @@ class Builder:
                 b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
                 out.append({"id": "c:" + sha256(f"rev|{key}|{name}".encode())[:12], "kind": "revision", "result": "changed",
                             "field": name, "field_label": FIELD.get(name, name), "record": ident,
-                            "relevant": removed or self.relevant(name),
+                            "relevant": False,
                             "relation": {"type": "same_record", "directed": True, "label": "Nieuwere versie van dezelfde melding",
                                          "documentation": None, "edge": None},
                             "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
@@ -240,11 +299,12 @@ class Builder:
             a, b = self.panel("source", refs[0]), self.panel("later", refs[1])
             out.append({"id": "c:" + sha256(("lin|" + row.get("key", row["edge"] + a["record"] + fu + str(a["effective_at"]) + str(b["effective_at"]))).encode())[:12],
                         "kind": "lineage", "result": result, "field": fu, "field_label": FIELD.get(fu, fu), "record": a["record"],
-                        "relevant": self.relevant(fu, fd),
+                        "relevant": False,
                         "relation": {"type": "documented_lineage", "directed": True, "label": EDGE_LABEL.get(edge["id"], "De ene bron neemt het over van de andere"),
                                      "documentation": edge["documentation"], "edge": edge["id"]},
                         "panels": [a, b], "timing": TIMING.get(row.get("timing")) if result == "different" else None,
-                        "freshness": None, "notes": [], "analysis": None})
+                        "freshness": None, "notes": [],
+                        "analysis": {"timing": row["timing"]} if result == "different" and row.get("timing") in TIMING else None})
         return out
 
     def mentions(self):
@@ -285,7 +345,7 @@ class Builder:
                     notes.append("De melding is geopend na de aanpassing en toont toch alleen de oude datum.")
                 out.append({"id": "c:" + sha256(f"men|{key}|{m['url']}".encode())[:12], "kind": "mention", "result": shown,
                             "field": "due_date", "field_label": FIELD["due_date"], "record": rev["identifier"],
-                            "relevant": self.relevant("due_date"),
+                            "relevant": False,
                             "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
                             "panels": [a, issue], "timing": None, "freshness": None, "notes": notes,
                             "analysis": {"old_value": m["old_value"], "new_value": m["new_value"], "issue_state": m.get("state"),
@@ -312,8 +372,8 @@ class Builder:
             shared = sorted(set(tokens[0]).intersection(*tokens[1:]))
             complete = all(not p["value"].endswith("…") and not p["value"].startswith("sha256:") for p, _ in panels)
             out.append({"id": "c:" + sha256(f"sbs|{root}".encode())[:12], "kind": "side_by_side", "result": "not_directly_comparable",
-                        "field": "affected_versions", "field_label": "Kwetsbare versies", "record": root,
-                        "relevant": self.relevant(*[n for _, n in panels]),
+                        "field": "affected_versions", "field_label": "Getroffen versies", "record": root,
+                        "relevant": False,
                         "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
                         "panels": [p for p, _ in panels], "timing": None, "freshness": None,
                         "notes": ["De bronnen schrijven dit elk op hun eigen manier op. De waarden staan naast elkaar, maar zijn niet als gelijk beoordeeld.",
@@ -326,25 +386,15 @@ class Builder:
     def build(self):
         p = self.p
         comps = self.revisions() + self.mentions() + self.lineage() + self.side_by_side()
+        for c in comps:
+            c["relevant"] = self.answers_question(c)
+            c["statement"] = ""                      # written by derive(), from the comparison itself
         comps.sort(key=lambda c: (not c["relevant"], {"revision": 0, "mention": 1, "lineage": 2, "side_by_side": 3}[c["kind"]],
                                   c["result"] == "equal", c["id"]))
         dropped = max(0, len(comps) - MAX_COMPARISONS)
         comps = comps[:MAX_COMPARISONS]
         used = {pn["evidence_ref"] for c in comps for pn in c["panels"] if pn["evidence_ref"]}
         evidence = [self.evidence[r] for r in sorted(used)]
-        records, links = {}, {}
-        for c in comps:
-            ids = []
-            for pn in c["panels"]:
-                rid = "r:" + sha256(f"{pn['channel']}|{pn['record']}|{pn['publisher']}".encode())[:10]
-                records.setdefault(rid, {"id": rid, "publisher": pn["publisher"], "record": pn["record"], "url": pn["url"]})
-                ids.append(rid)
-            for a, b in zip(ids, ids[1:]):
-                if a == b:
-                    continue
-                k = (a, b) if c["relation"]["directed"] else tuple(sorted((a, b)))
-                links.setdefault(k + (c["relation"]["directed"],), {"from": k[0], "to": k[1], "directed": c["relation"]["directed"],
-                                                                    "label": c["relation"]["label"] if c["relation"]["directed"] else "Records vergeleken"})
         hosts = {}
         for m in p.fetcher.manifest:
             if not m.get("cached"):
@@ -358,19 +408,21 @@ class Builder:
         sources = [{"publisher": HOST_PUBLISHER.get(h, h), "host": h, "retrieved": v["ok"],
                     "problems": [{"status": k, "count": n} for k, n in sorted(v["failed"].items()) if k != "no_result"]}
                    for h, v in sorted(hosts.items())]
-        outcome, status = self.outcome(comps, hosts)
-        return {"schema": SCHEMA_ID, "run_id": self.run_id, "final": self.final, "origin": "live_research",
-                "outcome": outcome, "evidence_status": status, "observed_at": p.window.reference.isoformat(),
-                "scope": {"mode": p.scope["mode"], "identifiers": p.scope["identifiers"], "focus": p.scope["focus_labels"],
-                          "keywords": p.scope["keywords"], "examined_records": sorted(p.ids)[:20] if comps else [],
-                          "window_days": p.window.days},
-                "answer": self.answer(comps, outcome), "comparisons": comps,
-                "records": list(records.values()), "links": list(links.values()), "sources": sources,
-                "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
-                "evidence": evidence,
-                "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
-                           "comparisons": len(comps), "different": sum(c["result"] in {"different", "changed", "earlier_value_shown"} for c in comps),
-                           "equal": sum(c["result"] == "equal" for c in comps), "rounds": p.round}}
+        outcome, _ = self.outcome(comps, hosts)
+        # Everything derived (answer, arrows, counts, status) comes from derive(), the same function the
+        # validator runs again on the comparisons that pass.
+        return derive({"schema": SCHEMA_ID, "run_id": self.run_id, "final": self.final, "origin": "live_research",
+                       "outcome": outcome, "evidence_status": "none", "observed_at": p.window.reference.isoformat(),
+                       "scope": {"mode": p.scope["mode"], "identifiers": p.scope["identifiers"], "focus": p.scope["focus_labels"],
+                                 "keywords": p.scope["keywords"], "examined_records": sorted(p.ids)[:20] if comps else [],
+                                 "window_days": p.window.days, "fields": list(p.scope["focus"]),
+                                 "publishers": [GROUP_LABEL[g] for g in self.named_groups], "directed": bool(p.scope.get("directed"))},
+                       "answer": "", "conclusion": None, "comparisons": comps, "records": [], "links": [], "sources": sources,
+                       "coverage": self.coverage(),
+                       "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
+                       "evidence": evidence,
+                       "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
+                                  "comparisons": 0, "different": 0, "equal": 0, "rounds": p.round}})
 
     def outcome(self, comps, hosts):
         p = self.p
@@ -397,80 +449,10 @@ class Builder:
             if ok == 0 and any(v["search_failed"] for v in hosts.values()):
                 return "source_unavailable", status
             return ("insufficient_evidence" if self.state["observations"] else "no_sources"), status
-        if hard or p.stop_reason in {"request_budget", "action_budget"}:
+        # A search that failed leaves part of the question unexamined, even when every record was read.
+        if hard or any(v["search_failed"] for v in hosts.values()) or p.stop_reason in {"request_budget", "action_budget"}:
             return "partial", status
         return ("completed" if diff or changed else "no_difference" if equal else "insufficient_evidence"), status
-
-    def answer(self, comps, outcome):
-        def short(v):
-            return clean(v, 70)
-
-        rel = [c for c in comps if c["relevant"]] or comps
-        focus = ", ".join(self.p.scope["focus_labels"])
-        parts = []
-        if self.focus_fields and not any(c["relevant"] for c in comps) and comps:
-            parts.append(f"Over {focus} vonden we niets dat te vergelijken is.")
-        revs = [c for c in rel if c["kind"] == "revision"]
-        for c in revs[:2]:
-            a, b = c["panels"]
-            if c["field"] == "listed":
-                parts.append(f"{c['record']} staat {'niet meer' if b['value'] == 'false' else 'nu'} in {a['publisher']}"
-                             f". Dat veranderde tussen {a['effective_at'][:10]} en {b['effective_at'][:10]}.")
-            elif len(a["value"]) <= 70 and len(b["value"]) <= 70:
-                parts.append(f"{a['publisher']} heeft “{low(c['field_label'])}” van {c['record']} aangepast van “{short(a['value'])}” naar “{short(b['value'])}”.")
-            else:
-                parts.append(f"{a['publisher']} heeft “{low(c['field_label'])}” van {c['record']} aangepast.")
-        if len(revs) > 2:
-            parts.append(f"Er zijn nog {len(revs) - 2} andere gegevens aangepast.")
-        men = [c for c in rel if c["kind"] == "mention"]
-        stale = sum(c["result"] == "earlier_value_shown" for c in men)
-        if stale:
-            parts.append(f"In {stale} van de {len(men)} bekeken GitHub-meldingen staat nog de oude datum.")
-        elif men:
-            parts.append(f"In de {len(men)} bekeken GitHub-meldingen staat niet alleen de oude datum.")
-        lin = [c for c in rel if c["kind"] == "lineage"]
-        diffs = [c for c in lin if c["result"] == "different"]
-        for c in diffs[:2]:
-            a, b = c["panels"]
-            parts.append(f"“{c['field_label']}” van {c['record']} is niet hetzelfde bij {a['publisher']} en {b['publisher']}.")
-        if len(diffs) > 2:
-            parts.append(f"Er zijn nog {len(diffs) - 2} andere verschillen gevonden.")
-        eq = [c for c in lin if c["result"] == "equal"]
-        if eq and self.focus_fields and not diffs:
-            groups = {}
-            for c in eq:
-                g = groups.setdefault((c["field_label"], c["record"], c["panels"][0]["value"]), [])
-                for pn in c["panels"]:
-                    if pn["publisher"] not in g:
-                        g.append(pn["publisher"])
-            for (label, record, value), pubs in list(groups.items())[:2]:
-                parts.append(f"“{label}” van {record} is hetzelfde bij {', '.join(pubs[:-1])} en {pubs[-1]}: “{short(value)}”.")
-            if len(groups) > 2:
-                parts.append(f"Ook {len(groups) - 2} andere gegevens zijn hetzelfde.")
-        elif eq:
-            parts.append(f"{len(eq)} vergeleken gegevens zijn hetzelfde bij de bekeken bronnen.")
-        for c in [c for c in rel if c["kind"] == "side_by_side"][:1]:
-            shared = c["analysis"]["shared_versions"]
-            pubs = [pn["publisher"] for pn in c["panels"]]
-            parts.append(f"{', '.join(pubs[:-1])} en {pubs[-1]} schrijven de kwetsbare versies van {c['record']} elk op hun eigen manier op. "
-                         "We hebben ze naast elkaar gezet, maar niet als gelijk beoordeeld. "
-                         + (f"Deze versies noemen ze allemaal: {', '.join(shared[:6])}." if shared
-                            else "Er is geen versie die ze allemaal noemen."))
-        other = [c for c in comps if not c["relevant"] and c["result"] in {"changed", "different"}]
-        if self.focus_fields and other and any(c["relevant"] for c in comps):
-            c = other[0]
-            where = f"“{low(c['field_label'])}” bij {c['panels'][-1]['publisher']}"
-            parts.append(f"Buiten je vraag viel nog iets op: {where}." if len(other) == 1
-                         else f"Buiten je vraag vielen nog {len(other)} dingen op, bijvoorbeeld {where}.")
-        if not parts:
-            parts.append({"no_sources": "We vonden geen bronnen bij deze vraag.",
-                          "insufficient_evidence": "We vonden wel bronnen, maar niets dat te vergelijken is.",
-                          "rate_limited": "Het is niet gelukt: de bronnen laten even geen nieuwe aanvragen toe.",
-                          "source_unavailable": "Het is niet gelukt: de bronnen waren niet bereikbaar.",
-                          "timeout": "De tijd was op voordat we iets konden vergelijken.",
-                          "cancelled": "Gestopt voordat we iets konden vergelijken.",
-                          "in_progress": "Nog niets om te tonen."}.get(outcome, "We konden niets vergelijken."))
-        return clean(" ".join(parts), 1200)
 
     def open_questions(self):
         """The engine's own open questions (its gap detector on the journal), in fixed Dutch sentences.

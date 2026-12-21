@@ -20,8 +20,8 @@ def kev(due, action="Apply updates per vendor instructions."):
 
 class World:
     def __init__(self, *, nvd_due="2030-02-01", fail=None, issue_text=None, kev_old="2030-01-22", kev_new="2030-02-01",
-                 undated_nvd=False):
-        self.nvd_due, self.fail, self.undated_nvd = nvd_due, fail or {}, undated_nvd
+                 undated_nvd=False, fail_paths=None):
+        self.nvd_due, self.fail, self.undated_nvd, self.fail_paths = nvd_due, fail or {}, undated_nvd, fail_paths or {}
         self.kev = {OLD: kev(kev_old), NEW: kev(kev_new)}
         self.issue_text = issue_text if issue_text is not None else f"Alert for {CVE}: due 2030-01-22. " + INJECTION
         self.calls = []
@@ -33,6 +33,9 @@ class World:
     def __call__(self, method, host, path, *, params=(), accept=None, auth=None, body=None, extra_headers=()):
         self.calls.append((method, host, path))
         q = dict(params)
+        for prefix, status in self.fail_paths.items():
+            if path.startswith(prefix):
+                return ApiReply(status, http_status=429 if status == "rate_limited" else None)
         if host in self.fail:
             return ApiReply(self.fail[host], http_status=429 if self.fail[host] == "rate_limited" else None)
         if host == "api.github.com" and path == "/repos/cisagov/kev-data/commits":

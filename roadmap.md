@@ -9,3 +9,4 @@
 - [x] De open vragen van de motor zelf staan in een resultaat (21 dec 2026), per melding gebundeld, met een knop om verder te zoeken. Nagelopen met twee echte zoekopdrachten.
 - [x] Startpagina (21 dec 2026): titel "SIL, Security Information Loss", suggesties per thema, actuele lekken van de CISA-lijst en vervolgstappen bij het eigen laatste resultaat. Nagelopen op telefoon en computer met twee echte zoekopdrachten; nog niet gepubliceerd.
 - [ ] "Veel gezocht door alle bezoekers" (wacht op: akkoord van de eigenaar, want daarvoor worden zoekopdrachten centraal geteld).
+- [ ] Opdracht "geldig bewijs draagt de conclusie" (21 dec 2026): afgekeurd bewijs haalt ook pijl, zin en status weg; vraag blijft bewaard tot hercontrole; antwoord, verslag en JSON uit dezelfde bevinding; archief met kwalificatie; testtabel en twee voorbeeldbestanden. Niet publiceren zonder akkoord.

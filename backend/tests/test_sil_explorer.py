@@ -91,7 +91,7 @@ class ResearchTests(Base):
         self.assertTrue(any("onafhankelijke bevestiging" in x for x in f["not_established"]))  # shared origin
         # the engine's own open questions reach the reader, as questions and never as findings
         asked = {q["text"]: q for q in f["open_questions"]}
-        why = f"Waarom is “deadline om te herstellen” van {CVE} aangepast? De bron geeft geen reden."
+        why = f"Waarom is “hersteltermijn” van {CVE} aangepast? De bron geeft geen reden."
         self.assertEqual(asked[why], {"text": why, "record": CVE, "subject": "deadline"})
         self.assertIn(f"Haalt example/alerts zijn gegevens over {CVE} bij deze bron? Dat is niet aangetoond.", asked)
 
@@ -216,8 +216,57 @@ class ValidatorTests(Base):
     def test_unsupported_direction_and_cause(self):
         i = self.index("mention")
         self.removed(lambda f: f["comparisons"][i]["relation"].update(directed=True), "direction")
+
+    def test_rejected_hand_over_keeps_the_comparison_without_arrow_sentence_or_status(self):
+        """A -> B fails, the two values still agree with their evidence: the comparison stays, the claim goes."""
         j = self.index("lineage")
-        self.removed(lambda f: f["comparisons"][j]["relation"].update(documentation="https://example.com/x"), "documented lineage")
+        before = self.raw["comparisons"][j]
+        f, report = self.check(lambda f: f["comparisons"][j]["relation"].update(documentation="https://example.com/x"))
+        self.assertEqual((report["removed"], [d["id"] for d in report["downgraded"]]), ([], [before["id"]]))
+        kept = next(c for c in f["comparisons"] if c["id"] == before["id"])
+        self.assertEqual((kept["kind"], kept["result"], kept["relation"]["directed"], kept["relation"]["edge"], kept["timing"]),
+                         ("plain", "different", False, None, None))
+        self.assertEqual([p["value"] for p in kept["panels"]], [p["value"] for p in before["panels"]])       # the values stay
+        refs = {p["evidence_ref"] for p in kept["panels"]}
+        self.assertTrue(refs <= {e["ref"] for e in f["evidence"]})                                           # and their evidence
+        ids = [r["id"] for r in f["records"] if (r["publisher"], r["record"]) in {(p["publisher"], p["record"]) for p in kept["panels"]}]
+        arrows = [l for l in f["links"] if l["directed"] and l["from"] in ids and l["to"] in ids]
+        self.assertFalse([l for l in arrows if before["id"] in l["claims"]])            # no arrow rests on this comparison
+        self.assertTrue(any(before["id"] in l["claims"] and not l["directed"] for l in f["links"]))
+        for l in arrows:                                                                # the arrows left are other, approved hand-overs
+            self.assertTrue(all(c["kind"] == "lineage" for c in f["comparisons"] if c["id"] in l["claims"]))
+        self.assertNotIn("neemt", kept["statement"])
+        self.assertIn("niet aangetoond", " ".join(kept["notes"]))
+        # the same question asked of CISA and NVD: the answer no longer rests on a documented relation
+        scope = {**self.raw["scope"], "publishers": ["CISA KEV", "NVD"], "fields": ["deadline"]}
+        asked, _ = self.check(lambda f: (f.update(scope=scope), f["comparisons"][j]["relation"].update(documentation="https://example.com/x"),
+                                         [c.update(relevant=c["id"] == before["id"]) for c in f["comparisons"]]))
+        self.assertEqual((asked["conclusion"]["outcome"], asked["conclusion"]["relation"], asked["conclusion"]["relation_url"],
+                          asked["conclusion"]["loss"]), ("other_value", "observed_only", None, "not_claimed"))
+        self.assertIn("niet aangetoond", asked["conclusion"]["relation_text"])
+        self.assertEqual(asked["answer"], (asked["conclusion"]["sentence"] + " " + asked["conclusion"]["limit"]).strip())
+        untouched, _ = self.check(lambda f: (f.update(scope=scope), [c.update(relevant=c["id"] == before["id"]) for c in f["comparisons"]]))
+        self.assertEqual((untouched["conclusion"]["relation"], untouched["conclusion"]["relation_url"]),
+                         ("documented", "https://nvd.nist.gov/developers/vulnerabilities"))
+
+    def test_derived_output_never_outlives_removed_evidence(self):
+        """Every comparison fails: no sentence, arrow, count or status of the builder is left."""
+        f, report = self.check(lambda f: [e.update(observation="obs:" + "0" * 32) for e in f["evidence"]])
+        self.assertEqual(len(report["removed"]), len(self.raw["comparisons"]))
+        self.assertEqual((f["comparisons"], f["links"], f["records"], f["evidence"], f["evidence_status"], f["outcome"]),
+                         ([], [], [], [], "none", "insufficient_evidence"))
+        self.assertEqual((f["counts"]["comparisons"], f["counts"]["different"], f["conclusion"]["trails"], f["conclusion"]["outcome"]),
+                         (0, 0, [], "not_established"))
+        self.assertIn("weggelaten", f["conclusion"]["limit"])
+        self.assertNotIn("2030-01-22", f["answer"])
+
+    def test_builder_text_is_replaced_by_what_the_comparisons_say(self):
+        f, _ = self.check(lambda f: (f.update(answer="NVD neemt alles over en is bevestigd."),
+                                     f["conclusion"].update(sentence="Informatieverlies vastgesteld.", relation="documented"),
+                                     f["counts"].update(different=0), f.update(links=[])))
+        self.assertNotIn("bevestigd", f["answer"])
+        self.assertNotIn("Informatieverlies vastgesteld", json.dumps(f, ensure_ascii=False))
+        self.assertEqual((f["counts"], f["links"], f["conclusion"]), (self.raw["counts"], self.raw["links"], self.raw["conclusion"]))
 
     def test_unrelated_records(self):
         i = self.index("revision")
@@ -242,6 +291,83 @@ class ValidatorTests(Base):
         text = json.dumps(self.raw)
         for word in ("attempt:", "seed:", "gap:", "claim:", "Authorization", "owner-token", "journal.sqlite", "/tmp/"):
             self.assertNotIn(word, text)
+
+
+class QuestionTests(Base):
+    """The question stays what it was: its field, its record, its publications and their order."""
+
+    def test_named_publications_keep_their_order_and_direction(self):
+        ab, ba = interpret(f"{CVE} hersteltermijn CISA → NVD"), interpret(f"{CVE} hersteltermijn van NVD naar CISA")
+        self.assertEqual((ab["publishers"], ab["directed"], ba["publishers"], ba["directed"]), (["cisa", "nvd"], True, ["nvd", "cisa"], True))
+        loose = interpret("Tonen CISA en NVD dezelfde hersteltermijn?")
+        self.assertEqual((loose["mode"], loose["focus"], loose["publishers"], loose["directed"], loose["keywords"]),
+                         ("topic", ["deadline"], ["cisa", "nvd"], False, []))
+        self.assertEqual(interpret("log4j afgelopen 2 weken")["window_days"], 14)
+        self.assertEqual(interpret("log4j laatste 900 dagen")["window_days"], 90)       # bounded, whatever is asked
+
+    def test_one_field_and_two_publications_start_only_their_routes(self):
+        world = World(kev_old="2030-02-01")
+        _, _, f, _ = run(self.tmp.name, world, f"Tonen CISA en NVD dezelfde hersteltermijn voor {CVE}?")
+        first = [(h, path) for _, h, path in world.calls[:6]]
+        self.assertFalse([c for c in first if c[0] in {"api.osv.dev", "api.first.org"} or c[1] in {"/advisories", "/search/issues"}])
+        asked = [c for c in f["comparisons"] if c["relevant"]]
+        self.assertEqual([(c["kind"], c["field"], c["result"], [p["publisher"] for p in c["panels"]]) for c in asked],
+                         [("lineage", "due_date", "equal", ["CISA KEV (kopie op GitHub)", "NVD"])])
+        self.assertEqual((f["conclusion"]["outcome"], f["conclusion"]["relation"]), ("same_value", "documented"))
+        self.assertEqual(f["conclusion"]["sentence"], f"CISA KEV en NVD tonen voor {CVE} dezelfde waarde voor de hersteltermijn: 1 februari 2030.")
+        self.assertEqual((f["scope"]["fields"], f["scope"]["publishers"], f["scope"]["directed"]), (["deadline"], ["CISA KEV", "NVD"], False))
+
+    def test_reverse_direction_is_not_the_same_question(self):
+        _, _, ab, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn CISA -> NVD", name="ab")
+        _, _, ba, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn NVD -> CISA", name="ba")
+        self.assertEqual((ab["conclusion"]["relation"], ba["conclusion"]["relation"]), ("documented", "documented_reverse"))
+        self.assertEqual(ab["conclusion"]["outcome"], ba["conclusion"]["outcome"])      # the values are the same values
+        self.assertIn("geen gedocumenteerde relatie", ba["conclusion"]["limit"])
+        self.assertNotIn("geen gedocumenteerde relatie", ab["conclusion"]["limit"])
+        self.assertEqual((ab["scope"]["publishers"], ba["scope"]["publishers"]), (["CISA KEV", "NVD"], ["NVD", "CISA KEV"]))
+
+    def test_other_records_and_other_fields_do_not_answer(self):
+        p, raw, f, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn")
+        from sil_explorer.public import Builder
+        b = Builder(p, final=True)
+        b.build()
+        due = next(c for c in raw["comparisons"] if c["kind"] == "revision" and c["field"] == "due_date")
+        self.assertTrue(b.answers_question(due))
+        self.assertFalse(b.answers_question({**due, "field": "listed", "panels": [{**x, "evidence_ref": None} for x in due["panels"]]}))
+        other = {**due, "record": "CVE-2030-99999", "panels": [{**x, "record": "CVE-2030-99999"} for x in due["panels"]]}
+        self.assertFalse(b.answers_question(other))                                     # another record is not an answer
+        self.assertFalse([c for c in f["comparisons"] if c["relevant"] and c["field"] not in {"due_date", "cisa_action_due"}])
+        self.assertNotIn("lijst", f["conclusion"]["sentence"])
+
+    def test_finished_with_a_source_limit_keeps_both_facts(self):
+        """CISA and NVD show the same date; the GitHub issue search hit its limit. Both are true at once."""
+        world = World(kev_old="2030-02-01", fail_paths={"/search/issues": "rate_limited"})
+        _, _, f, _ = run(self.tmp.name, world, f"{CVE} hersteltermijn")
+        self.assertEqual((f["outcome"], f["conclusion"]["outcome"], f["conclusion"]["relation"]), ("partial", "same_value", "documented"))
+        self.assertIn("dezelfde waarde voor de hersteltermijn: 1 februari 2030", f["conclusion"]["sentence"])
+        self.assertIn("GitHub-meldingen (limiet bereikt)", f["conclusion"]["limit"])
+        self.assertIn("limiet bereikt", f["answer"])
+        gap = next(e for e in f["coverage"] if e["publisher"] == "GitHub-meldingen")
+        self.assertEqual((gap["state"], gap["versions"]), ("not_examined", 0))
+        self.assertEqual({e["publisher"]: e["state"] for e in f["coverage"] if e["publisher"] in {"CISA KEV", "NVD"}},
+                         {"CISA KEV": "examined", "NVD": "examined"})
+
+    def test_normal_delay_and_unproven_hand_over_are_not_called_loss(self):
+        _, _, late, _ = run(self.tmp.name, World(nvd_due="2030-01-22"), f"{CVE} hersteltermijn cisa nvd", name="late")
+        c = late["conclusion"]
+        self.assertEqual((c["outcome"], c["relation"], c["loss"]), ("other_value", "documented", "normal_delay"))
+        self.assertIn("Informatieverlies is hiermee niet aangetoond", c["limit"])
+        _, _, issue, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn cisa github-meldingen", name="issue")
+        c = issue["conclusion"]
+        self.assertEqual((c["outcome"], c["relation"], c["loss"], c["relation_url"]), ("other_value", "observed_only", "not_claimed", None))
+        self.assertFalse(next(x for x in issue["comparisons"] if x["id"] == c["trails"][0])["relation"]["directed"])
+        for f in (late, issue):
+            self.assertNotIn("informatieverlies aangetoond", json.dumps(f, ensure_ascii=False).lower())
+
+    def test_nothing_found_is_a_valid_outcome(self):
+        _, _, f, _ = run(self.tmp.name, World(), f"{CVE} ernst")
+        self.assertEqual((f["comparisons"], f["conclusion"]["outcome"], f["conclusion"]["trails"]), ([], "not_established", []))
+        self.assertIn("betekent niet dat er elders niets aan de hand is", f["conclusion"]["limit"])
 
 
 class ServiceTests(Base):
@@ -284,7 +410,7 @@ class ServiceTests(Base):
         self.assertEqual((st["state"], st["phase"], set(st)), ("queued", "queued", {
             "id", "state", "phase", "phase_label", "cancel_requested", "started_at", "updated_at", "progress",
             "partial_available", "final_available", "outcome", "created_at", "scope"}))
-        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["de deadline"],
+        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["de hersteltermijn"],
                                        "keywords": []})
         self.assertEqual(self.call("GET", f"/v1/runs/{rid}/result")[1], {"id": rid, "available": False, "final": False, "finding": None})
         self.assertEqual(self.call("POST", f"/v1/runs/{rid}/cancel")[1]["state"], "cancelled")

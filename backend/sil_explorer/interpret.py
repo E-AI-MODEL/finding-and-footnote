@@ -26,7 +26,7 @@ KNOWN_URL_HOSTS = {"nvd.nist.gov", "github.com", "osv.dev", "www.cve.org", "cve.
 
 FOCUS = {
     "deadline": ("deadline", "termijn", "due date", "duedate", "einddatum", "uiterste datum", "hersteltermijn",
-                 "remediation date", "hersteldatum", "kev"),
+                 "remediation date", "hersteldatum"),
     "instruction": ("instructie", "instruction", "required action", "vereiste actie", "maatregel", "advies",
                     "aanwijzing", "mitigatie", "mitigation", "remediation"),
     "versions": ("versie", "version", "getroffen", "affected", "bereik", "range", "scope", "reikwijdte", "fixed",
@@ -34,8 +34,23 @@ FOCUS = {
     "severity": ("ernst", "severity", "cvss", "score", "vector", "kritiek", "critical", "epss", "cwe"),
     "status": ("ingetrokken", "withdrawn", "rejected", "afgewezen", "status", "ransomware"),
 }
-FOCUS_LABEL = {"deadline": "de deadline", "instruction": "wat je moet doen", "versions": "kwetsbare versies",
+FOCUS_LABEL = {"deadline": "de hersteltermijn", "instruction": "de maatregelen", "versions": "getroffen versies",
                "severity": "de ernst", "status": "de status"}
+# The publications a question can name, in the words people use for them. The order in which a question
+# names them is kept: "CISA -> NVD" and "NVD -> CISA" are different questions.
+PUBLISHERS = {
+    "issues": ("GitHub-meldingen", ("github-meldingen", "github-melding", "github meldingen", "github melding", "github issues",
+                                    "github issue", "github-issues", "issues", "issue")),
+    "github": ("GitHub Advisory Database", ("github advisory database", "github advisories", "github advisory",
+                                            "advisory database", "github")),
+    "cisa": ("CISA KEV", ("cisa kev", "cisa", "kev")),
+    "nvd": ("NVD", ("nvd", "nist")),
+    "cve": ("CVE Program", ("cve program", "cve-program", "cve programma", "cve.org", "mitre")),
+    "osv": ("OSV.dev", ("osv.dev", "osv")),
+    "epss": ("FIRST EPSS", ("first epss", "first.org")),
+}
+PERIOD = re.compile(r"\b(?:afgelopen|laatste|voorbije|past|last)\s+(?:(\d{1,3})\s+)?(dag|dagen|day|days|week|weken|weeks|maand|maanden|month|months)\b")
+MAX_WINDOW_DAYS = 90
 STOP = set("""de het een en of van in op te is dat die dit deze ook naar voor met als aan bij er nog niet wel door om tot uit
 over zijn was werd wordt worden heeft hebben kan kunnen andere ander dezelfde elders terecht aangekomen overgenomen beschrijven
 bronnen bron publicatie publicaties record records database databases wijziging gewijzigde aangepaste kwam staat klopt ook daar
@@ -45,7 +60,33 @@ security beveiliging beveiligings informatie information vulnerability kwetsbaar
 welke which what wat waar where when wanneer hoe how waarom why verschil verschillen difference differences
 softwareversies software versies versions later latere eerder eerdere zelfde
 cve ghsa aangepast gewijzigd veranderd nieuw nieuwe update updates gemist gemiste missen mist zoek zoeken vind vinden
-check controleer alle alles lek lekken overal ergens iets we je ik ze nu al zo it be if no so up my me us""".split())
+check controleer alle alles lek lekken overal ergens iets we je ik ze nu al zo it be if no so up my me us
+tonen toont maar bijgewerkt gepubliceerde gepubliceerd volg volgen tussen hetzelfde noemt noemen laat laten zie zien
+both beide show shows than then geen wel""".split())
+
+
+def _named(folded):
+    """Publications named in the text, in the order they appear; whether a direction is given; the text without them."""
+    found, rest = [], folded
+    for key, (_, words) in PUBLISHERS.items():
+        for word in words:
+            m = re.search(r"(?<![a-z0-9])" + re.escape(word) + r"(?![a-z0-9])", rest)
+            if m:
+                found.append((m.start(), m.end(), key))
+                rest = rest[:m.start()] + " " * (m.end() - m.start()) + rest[m.end():]
+                break
+    found.sort()
+    directed = len(found) >= 2 and bool(re.search(r"->|=>|>| naar | to ", folded[found[0][1]:found[1][0]]))
+    return [key for _, _, key in found], directed, rest
+
+
+def _period(folded):
+    m = PERIOD.search(folded)
+    if not m:
+        return None, folded
+    unit = m.group(2)
+    days = int(m.group(1) or 1) * (1 if unit.startswith(("dag", "day")) else 7 if unit.startswith("we") else 30)
+    return max(1, min(MAX_WINDOW_DAYS, days)), folded[:m.start()] + " " * (m.end() - m.start()) + folded[m.end():]
 
 
 def canonical(text):
@@ -84,9 +125,13 @@ def interpret(question):
         host = re.sub(r"^https?://", "", url, flags=re.I).split("/", 1)[0].lower()
         if host not in KNOWN_URL_HOSTS or not (CVE.search(url) or GHSA.search(url)):
             ignored_urls.append(host[:80])
-    folded = _fold(URL.sub(" ", text))
+    folded = _fold(URL.sub(" ", text).replace("→", " -> ").replace("⇒", " -> "))
     focus = [name for name, words in FOCUS.items() if any(w in folded for w in words)]
-    words = [w for w in re.findall(r"[a-z][a-z0-9.+-]{1,30}", CVE.sub(" ", GHSA.sub(" ", folded)))
+    publishers, directed, plain = _named(CVE.sub(lambda m: " " * len(m.group()), GHSA.sub(lambda m: " " * len(m.group()), folded)))
+    window_days, plain = _period(plain)
+    if "cisa" in publishers and "kev" in folded and not focus and not identifiers and len(publishers) == 1:
+        focus = ["deadline"]          # "kev" on its own asks about the catalogue's deadlines, as before
+    words = [w for w in re.findall(r"[a-z][a-z0-9.+-]{1,30}", plain)
              if w not in STOP and not any(w in vocab or any(v in w for v in vocab) for vocab in FOCUS.values())]
     keywords = []
     for w in words:
@@ -101,5 +146,7 @@ def interpret(question):
         mode = "topic"
     return {"mode": mode, "identifiers": identifiers, "focus": focus, "focus_labels": [FOCUS_LABEL[f] for f in focus],
             "keywords": keywords if mode == "keyword" else [],
+            "publishers": publishers, "publisher_labels": [PUBLISHERS[k][0] for k in publishers], "directed": directed,
+            "window_days": window_days,
             "not_examined": ([f"Je noemde meer dan {MAX_IDENTIFIERS} nummers. Niet bekeken: {', '.join(dropped)}"] if dropped else [])
             + ([f"Deze link is niet geopend, omdat de site niet op de lijst met bronnen staat: {h}" for h in sorted(set(ignored_urls))][:3])}

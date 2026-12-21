@@ -35,6 +35,25 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
 MAX_BISECT = 9
+# A question about one field or about named publications starts only the routes that can answer it.
+FOCUS_GROUPS = {"deadline": {"cisa", "nvd", "issues"}, "instruction": {"cisa", "nvd"},
+                "versions": {"cve", "nvd", "github", "osv"}, "severity": {"cve", "nvd", "github", "osv", "epss"},
+                "status": {"cve", "nvd", "github", "osv", "cisa"}}
+ALL_GROUPS = {"cisa", "nvd", "cve", "github", "osv", "issues"}
+
+
+def wanted_groups(scope):
+    named = set(scope.get("publishers") or [])
+    focus = scope.get("focus") or []
+    if len(named) >= 2:
+        groups = set(named)
+    elif focus:
+        groups = set().union(*(FOCUS_GROUPS[f] for f in focus)) | named
+    else:
+        groups = set(ALL_GROUPS) | named
+    if "issues" in groups:
+        groups.add("cisa")            # a GitHub issue is compared with the catalogue entry it names
+    return groups
 SEARCH_KINDS = {"search", "kev", "cna", "nvd-keyword", "ghsa-for-cve"}
 
 
@@ -63,11 +82,15 @@ def build_config(scope, budgets=None):
     cfg["reproduction"] = []      # dossier re-checks never run for a user question
     cfg["cna_sources"] = []
     cfg["initial_searches"] = 0
+    days = scope.get("window_days")
+    if isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 90:
+        cfg["window"] = {"days": days, "priority_days": min(days, cfg["window"]["priority_days"])}
     # The journal keeps the interpreted scope, not the user's raw wording.
     cfg["question"] = ("Question-driven SIL research. Mode: " + scope["mode"] + ". Identifiers: "
                        + (", ".join(scope["identifiers"]) or "none") + ". Fields of interest: "
                        + (", ".join(scope["focus"]) or "not specified") + ". Keywords: "
-                       + (", ".join(scope["keywords"]) or "none") + ".")
+                       + (", ".join(scope["keywords"]) or "none") + ". Publications named: "
+                       + ((" -> " if scope.get("directed") else ", ").join(scope.get("publishers") or []) or "none") + ".")
     cfg["scope"] = cfg["scope"] + " Hosts limited to: " + ", ".join(sorted(ALLOWED_HOSTS)) + "."
     return cfg
 
@@ -138,7 +161,7 @@ class QuestionPipeline(P.Pipeline):
         for ident in sc["identifiers"]:
             self.track(ident, "named in the question")
             if S.CVE.fullmatch(ident):
-                tasks += self._cve_tasks(ident, focus, priority=0)
+                tasks += self._cve_tasks(ident, focus, priority=0, groups=wanted_groups(sc))
             else:
                 tasks.append({"kind": "lookup", "route": "advisory", "target": ident, "priority": 0,
                               "reason": "advisory named in the question"})
@@ -160,22 +183,27 @@ class QuestionPipeline(P.Pipeline):
                               "basis": ["run"], "reason": "revisions of existing advisories in the publisher's history", "purpose": "repo-changes"})
         return tasks
 
-    def _cve_tasks(self, cve, focus, priority):
+    def _cve_tasks(self, cve, focus, priority, groups=None):
+        groups = ALL_GROUPS if groups is None else groups
         out = [{"kind": "lookup", "route": route, "target": cve, "priority": priority, "reason": why}
-               for route, why in (("cve", "CVE Program record of the identifier"),
-                                  ("nvd", "NVD record of the identifier"),
-                                  ("cve-history", "two dated versions of the CNA record"),
-                                  ("nvd-history", "dated NVD change records"),
-                                  ("osv", "OSV record under the CVE identifier, if one exists"))]
-        out.append({"kind": "kev-entry", "target": cve, "priority": priority,
-                    "reason": "KEV entry of the identifier across mirror versions"})
-        out.append({"kind": "ghsa-for-cve", "target": cve, "priority": priority,
-                    "reason": "GitHub advisories that carry this CVE identifier"})
-        if "severity" in focus:
+               for group, route, why in (("cve", "cve", "CVE Program record of the identifier"),
+                                         ("nvd", "nvd", "NVD record of the identifier"),
+                                         ("cve", "cve-history", "two dated versions of the CNA record"),
+                                         ("nvd", "nvd-history", "dated NVD change records"),
+                                         ("osv", "osv", "OSV record under the CVE identifier, if one exists"))
+               if group in groups]
+        if "cisa" in groups:
+            out.append({"kind": "kev-entry", "target": cve, "priority": priority,
+                        "reason": "KEV entry of the identifier across mirror versions"})
+        if "github" in groups:
+            out.append({"kind": "ghsa-for-cve", "target": cve, "priority": priority,
+                        "reason": "GitHub advisories that carry this CVE identifier"})
+        if "severity" in focus or "epss" in groups:
             out.append({"kind": "lookup", "route": "epss", "target": cve, "priority": priority + 1, "reason": "EPSS series"})
-        out.append({"kind": "search", "provider": "github-issues", "query": f'"{cve}"', "basis": ["run"],
-                    "purpose": "downstream", "since": False, "priority": priority + 2,
-                    "reason": "public issues that name the identifier"})
+        if "issues" in groups:
+            out.append({"kind": "search", "provider": "github-issues", "query": f'"{cve}"', "basis": ["run"],
+                        "purpose": "downstream", "since": False, "priority": priority + 2,
+                        "reason": "public issues that name the identifier"})
         return out
 
     def execute(self, task):

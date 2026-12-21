@@ -13,7 +13,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import use_ngbse
-from .public import (SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, clean, expand, sha256, version_tokens)
+from .conclude import derive
+from .public import (FIELD, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, clean, expand, sha256, version_tokens)
 
 use_ngbse()
 from ngbse.ledger import Ledger  # noqa: E402
@@ -27,7 +28,7 @@ PUBLIC_HOSTS = {"github.com", "api.github.com", "raw.githubusercontent.com", "nv
 OUTCOMES = {"in_progress", "completed", "partial", "no_sources", "no_difference", "insufficient_evidence",
             "source_unavailable", "rate_limited", "timeout", "cancelled"}
 STATUSES = {"difference_observed", "change_observed", "equal_in_examined_records", "not_directly_comparable", "none"}
-KINDS = {"revision": {"changed"}, "lineage": {"equal", "different"},
+KINDS = {"revision": {"changed"}, "lineage": {"equal", "different"}, "plain": {"equal", "different"},
          "mention": {"earlier_value_shown", "new_value_shown", "both_values_shown", "value_not_found"},
          "side_by_side": {"not_directly_comparable"}}
 SUBJECTS = {None, "deadline", "instruction", "versions", "severity", "status"}
@@ -55,7 +56,12 @@ COMPARISON = {"id": text(20), "kind": text(20), "result": text(30), "field": tex
               "relevant": B, "relation": {"type": text(30), "directed": B, "label": text(120), "documentation": opt(text(300)),
                                           "edge": opt(text(8))},
               "panels": arr(PANEL, 8), "timing": opt(text(300)), "freshness": opt(text(120)), "notes": arr(text(400), 6),
-              "analysis": opt(("any", 6000))}
+              "analysis": opt(("any", 6000)), "statement": text(500)}
+CONCLUSION = {"outcome": text(20), "relation": text(20), "loss": text(20), "sentence": text(500), "limit": text(900),
+              "relation_text": text(300), "relation_url": opt(text(300)), "reach": text(300), "trails": arr(text(20), 3)}
+ANSWERS = {"same_value", "other_value", "changed", "value_not_found", "not_established"}
+RELATIONS = {"documented", "documented_reverse", "same_record", "observed_only", "not_established"}
+NO_TRANSFER = "Een relatie tussen deze twee bronnen is hier niet aangetoond; de waarden zijn alleen vergeleken."
 EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "record": text(160), "field": text(160),
             "field_label": text(160), "recorded_value": text(420), "version_at": opt(text(40)), "source_url": text(600),
             "locator": text(900), "sha256": opt(text(64)), "retrieved_at": opt(text(40)), "commit": opt(text(40)),
@@ -63,10 +69,12 @@ EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "r
 FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20), "outcome": text(30), "evidence_status": text(40),
            "observed_at": text(40),
            "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
-                     "examined_records": arr(text(40), 20), "window_days": N},
-           "answer": text(1200), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
+                     "examined_records": arr(text(40), 20), "window_days": N, "fields": arr(text(20), 5),
+                     "publishers": arr(text(40), 7), "directed": B},
+           "answer": text(1200), "conclusion": opt(CONCLUSION), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
+           "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 12),
            "records": arr({"id": text(14), "publisher": text(160), "record": text(40), "url": text(600)}, 200),
-           "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120)}, 300),
+           "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120), "claims": arr(text(20), MAX_COMPARISONS)}, 300),
            "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
                            "problems": arr({"status": text(30), "count": N}, 8)}, 12),
            "not_established": arr(text(400), 16),
@@ -176,6 +184,8 @@ class Validator:
             return "panel roles do not fit the comparison kind"
         if rel["directed"] != (c["kind"] in {"revision", "lineage"}):
             return "direction is only allowed for an established relationship"
+        if c["kind"] in {"lineage", "plain"} and (len(panels) != 2 or any(p["evidence_ref"] is None for p in panels)):
+            return "a two-sided comparison needs two recorded values"
         values = [evidence[p["evidence_ref"]]["recorded_value"] if p["evidence_ref"] else None for p in panels]
         if c["kind"] == "revision":
             a, b = panels
@@ -192,15 +202,31 @@ class Validator:
                 return "a version in a revision is undated"
         elif c["kind"] == "lineage":
             edge = self.edges.get(rel["edge"])
+            if (values[0] == values[1]) != (c["result"] == "equal"):
+                return "equal/different does not match the recorded values"
+            if c["result"] == "equal" and c["timing"] is not None:
+                return "timing statement on equal values"
+            # From here on only the hand-over claim is checked. If it fails, the two values may still be shown
+            # side by side, without an arrow (see downgrade()).
             if (rel["type"] != "documented_lineage" or edge is None or not edge.get("documentation")
                     or rel["documentation"] != edge["documentation"]):
                 return "direction without a documented lineage edge"
             if panels[0]["channel"] != edge["upstream"] or panels[1]["channel"] != edge["downstream"]:
                 return "records do not match the documented lineage edge"
+            pair = [evidence[p["evidence_ref"]]["field"] for p in panels]
+            if not any(pair == ([f, f] if isinstance(f, str) else list(f)) for f in edge["fields"]):
+                return "fields do not match the documented lineage edge"
+            a, b = (p["record"] for p in panels)
+            if a != b and {a[:4].upper(), b[:4].upper()} != {"CVE-", "GHSA"}:
+                return "a hand-over compares one record with itself"
+        elif c["kind"] == "plain":
+            fa, fb = (evidence[p["evidence_ref"]] for p in panels)
+            if rel["type"] != "compared" or c["timing"] is not None:
+                return "a plain comparison carries no relationship or timing claim"
+            if panels[0]["record"] != panels[1]["record"] or FIELD.get(fa["field"], fa["field"]) != FIELD.get(fb["field"], fb["field"]):
+                return "a comparison needs the same record and the same field on both sides"
             if (values[0] == values[1]) != (c["result"] == "equal"):
                 return "equal/different does not match the recorded values"
-            if c["result"] == "equal" and c["timing"] is not None:
-                return "timing statement on equal values"
         elif c["kind"] == "mention":
             issue = panels[1]
             ev = evidence.get(issue["evidence_ref"]) if issue["evidence_ref"] else None
@@ -242,9 +268,21 @@ class Validator:
         return "revision is not in the run result"
 
 
+TRANSFER_PROBLEMS = ("direction without a documented lineage edge", "records do not match the documented lineage edge",
+                     "fields do not match the documented lineage edge", "a hand-over compares one record with itself")
+
+
+def downgrade(c):
+    """A hand-over whose relationship did not hold, as a plain comparison: the values stay, the arrow goes."""
+    return {**c, "kind": "plain", "timing": None, "analysis": None,
+            "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
+            "panels": [{**p, "role": role} for p, role in zip(c["panels"], "ab")],
+            "notes": ([n for n in c["notes"] if n != NO_TRANSFER] + [NO_TRANSFER])[:6]}
+
+
 def validate(run_dir, finding, edges, *, final):
     """Return (finding_or_None, report). The finding has failing comparisons removed."""
-    report = {"schema_problems": [], "removed": [], "run_checks": None}
+    report = {"schema_problems": [], "removed": [], "downgraded": [], "run_checks": None}
     report["schema_problems"] = check_schema(finding, FINDING)
     if (report["schema_problems"] or finding["schema"] != SCHEMA_ID or finding["outcome"] not in OUTCOMES
             or finding["evidence_status"] not in STATUSES or finding["origin"] != "live_research"):
@@ -279,6 +317,12 @@ def validate(run_dir, finding, edges, *, final):
     for c in finding["comparisons"]:
         problem = next((bad_refs[p["evidence_ref"]] for p in c["panels"] if p["evidence_ref"] in bad_refs), None)
         problem = problem or v.comparison_problem(c, evidence)
+        if problem in TRANSFER_PROBLEMS:
+            plain = downgrade(c)
+            if v.comparison_problem(plain, evidence) is None:
+                report["downgraded"].append({"id": c["id"], "problem": problem})
+                kept.append(plain)
+                continue
         if not problem and c["kind"] == "revision":
             problem = v.revision_problem(c, result)
         if problem:
@@ -286,24 +330,12 @@ def validate(run_dir, finding, edges, *, final):
         else:
             kept.append(c)
     if report["removed"]:
-        used = {p["evidence_ref"] for c in kept for p in c["panels"] if p["evidence_ref"]}
-        finding = {**finding, "comparisons": kept, "evidence": [e for e in finding["evidence"] if e["ref"] in used],
-                   "not_established": (finding["not_established"] + [
-                       ("Eén vergelijking is" if len(report["removed"]) == 1 else f"{len(report['removed'])} vergelijkingen zijn")
-                       + " niet getoond: ze klopten niet met het bewijs."])[:16]}
-        ids = set()
-        for c in kept:
-            for p in c["panels"]:
-                ids.add("r:" + sha256(f"{p['channel']}|{p['record']}|{p['publisher']}".encode())[:10])
-        finding["records"] = [r for r in finding["records"] if r["id"] in ids]
-        finding["links"] = [l for l in finding["links"] if l["from"] in ids and l["to"] in ids]
-        finding["counts"] = {**finding["counts"], "comparisons": len(kept),
-                             "different": sum(c["result"] in {"different", "changed", "earlier_value_shown"} for c in kept),
-                             "equal": sum(c["result"] == "equal" for c in kept)}
-        if not kept:
-            finding["outcome"] = "insufficient_evidence" if final else finding["outcome"]
-            finding["evidence_status"] = "none"
-            finding["answer"] = "De vergelijkingen klopten niet met het bewijs en worden daarom niet getoond."
-        if check_schema(finding, FINDING):
-            return None, report
+        finding = {**finding, "not_established": (finding["not_established"] + [
+            ("Eén vergelijking is" if len(report["removed"]) == 1 else f"{len(report['removed'])} vergelijkingen zijn")
+            + " niet getoond: ze klopten niet met het bewijs."])[:16]}
+    # Whatever the builder wrote is replaced: answer, arrows, counts and status are rebuilt from what passed.
+    finding = derive({**finding, "comparisons": kept}, removed=len(report["removed"]))
+    c = finding["conclusion"]
+    if check_schema(finding, FINDING) or c["outcome"] not in ANSWERS or c["relation"] not in RELATIONS:
+        return None, report
     return finding, report
