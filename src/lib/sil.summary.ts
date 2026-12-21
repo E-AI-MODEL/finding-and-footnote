@@ -63,14 +63,15 @@ function empty(panel: Panel): boolean {
 }
 
 export type Groups = {
-  /** Two sources state different values at the same point in time. */
+  /** Two sources state different values in the versions checked. */
   discrepancies: Comparison[];
   /** One source changed its own record between two versions. */
   changes: Comparison[];
   /** Different words for the same level. */
   terminology: Comparison[];
-  /** Equal values, and fields no source has a value for. */
+  /** Equal values. */
   equal: Comparison[];
+  other: Comparison[];
 };
 
 function rank(c: Comparison): number {
@@ -81,15 +82,16 @@ const byRank = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b)
 
 /** Every comparison except the version tables, sorted into what kind of difference it is. Nothing is dropped. */
 export function groupComparisons(comparisons: readonly Comparison[]): Groups {
-  const groups: Groups = { discrepancies: [], changes: [], terminology: [], equal: [] };
+  const groups: Groups = { discrepancies: [], changes: [], terminology: [], equal: [], other: [] };
   for (const c of comparisons) {
     if (c.kind === "side_by_side") continue;
     if (terminologyOnly(c)) groups.terminology.push(c);
     else if (c.kind === "revision") groups.changes.push(c);
     else if (DISCREPANCY.has(c.result)) groups.discrepancies.push(c);
-    else groups.equal.push(c);
+    else if (c.result === "equal") groups.equal.push(c);
+    else groups.other.push(c);
   }
-  return { discrepancies: byRank(groups.discrepancies), changes: byRank(groups.changes), terminology: groups.terminology, equal: byRank(groups.equal) };
+  return { discrepancies: byRank(groups.discrepancies), changes: byRank(groups.changes), terminology: groups.terminology, equal: byRank(groups.equal), other: byRank(groups.other) };
 }
 
 /** Whether a comparison has no value on any side, such as "withdrawn" on an active advisory. */
@@ -129,18 +131,35 @@ type Facts = Pick<Finding, "comparisons"> & { scope?: Pick<Finding["scope"], "id
  */
 function subject(finding: Facts): Set<string> | null {
   const named = [...(finding.scope?.records ?? []), ...(finding.scope?.identifiers ?? [])];
+  // Multiple explicitly requested IDs may be unrelated. No single-record facts
+  // or publication timeline can safely summarize them together.
+  if ((finding.scope?.identifiers.length ?? 0) > 1 || new Set(named.filter((id) => id.startsWith("CVE-"))).size > 1) return null;
   if (named.length > 0) return new Set(named);
   const records = new Set(finding.comparisons.flatMap((c) => c.panels.map((p) => p.record)));
   return records.size === 1 ? records : null;
 }
 
+const panelKey = (p: Panel) => `${p.record}|${p.publisher}|${p.channel}`;
+const panelTime = (p: Panel) => {
+    const value = Date.parse(p.effective_at ?? p.observed_at ?? "");
+    return Number.isNaN(value) ? -Infinity : value;
+};
+
 function panelsOf(finding: Facts, fields: readonly string[], keepEmpty = false): Panel[] {
   const records = subject(finding);
   if (!records) return [];
-  return finding.comparisons
+  const panels = finding.comparisons
     .filter((c) => fields.includes(c.field) && (c.kind === "revision" || c.kind === "lineage" || c.kind === "plain"))
     .filter((c) => c.panels.every((p) => records.has(p.record)))
-    .flatMap((c) => (c.kind === "revision" ? c.panels.slice(-1) : c.panels))
+    .flatMap((c) => (c.kind === "revision" ? c.panels.slice(-1) : c.panels));
+  // Each publication can occur in several historical comparisons. Keep only
+  // its latest dated observations, including an explicit missing value.
+  const latest = new Map<string, number>();
+  for (const p of panels) {
+    const t = panelTime(p);
+    latest.set(panelKey(p), Math.max(latest.get(panelKey(p)) ?? -Infinity, t));
+  }
+  return panels.filter((p) => panelTime(p) === (latest.get(panelKey(p)) ?? -Infinity))
     .filter((p) => keepEmpty || !empty(p));
 }
 
@@ -206,9 +225,13 @@ export function keyFacts(finding: Facts): Fact[] {
 }
 
 /** The comparison that lays the affected versions of each source side by side. */
+export function versionsComparisons(finding: Facts): Comparison[] {
+  return finding.comparisons.filter((c) => c.kind === "side_by_side" && c.field === "affected_versions");
+}
+
 export function versionsComparison(finding: Facts): Comparison | null {
   const records = subject(finding);
-  const all = finding.comparisons.filter((c) => c.kind === "side_by_side" && c.field === "affected_versions");
+  const all = versionsComparisons(finding);
   return (records ? all.find((c) => records.has(c.record)) : undefined) ?? all[0] ?? null;
 }
 
@@ -220,7 +243,7 @@ export function versionRows(c: Comparison): VersionRow[] {
     const data = panel.value_present ? readable(panel.value, panel.channel) : null;
     const date = formatMoment(panel.effective_at)?.split(",")[0] ?? null;
     if (!data) return [{ source: panel.publisher, product: "", range: panel.value.length > 160 ? `${panel.value.slice(0, 160)}…` : panel.value, fixed: "", date, url: panel.url, cut: false }];
-    return data.rows.map((row) => ({ source: panel.publisher, product: row.title, range: row.range || "all listed versions", fixed: row.fixed, date, url: panel.url, cut: data.cut }));
+    return data.rows.map((row) => ({ source: panel.publisher, product: row.title, range: row.range || "Range not stated", fixed: row.fixed, date, url: panel.url, cut: data.cut }));
   });
 }
 
@@ -264,7 +287,7 @@ export function referenceLinks(value: string): { items: string[]; cut: boolean }
 export function referenceChanges(before: string, after: string): { added: string[]; removed: string[] } | null {
   const a = referenceLinks(before);
   const b = referenceLinks(after);
-  if (!a || !b) return null;
+  if (!a || !b || a.cut || b.cut) return null;
   return { added: b.items.filter((item) => !a.items.includes(item)), removed: a.items.filter((item) => !b.items.includes(item)) };
 }
 

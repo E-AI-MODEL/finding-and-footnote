@@ -1,8 +1,18 @@
 import { z } from "zod";
 
 // Strict mirror of the backend's public contract (API v1). Anything else is rejected.
-const text = (max: number) => z.string().max(max);
-const opt = (max: number) => z.string().max(max).nullable();
+const text = (max: number) => z.string().refine((value) => {
+  // Python counts Unicode code points, not UTF-16 code units.
+  let count = 0;
+  for (const ch of value) {
+    if (++count > max || ch < " " || ch === "\u007f") return false;
+  }
+  return true;
+}, "Text exceeds the public contract");
+const opt = (max: number) => text(max).nullable();
+
+export const reportEngineSchema = z.object({ name: z.string().max(100), repository: z.string().max(600), commit: z.string().max(100), rules: z.string().max(100) });
+export type ReportEngine = z.infer<typeof reportEngineSchema>;
 
 export const panelSchema = z.strictObject({
   role: text(10),

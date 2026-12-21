@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { LoaderCircle, Search } from "lucide-react";
 
-import { deepSearchInput, type DeepSearchInput } from "@/lib/deep-search";
+import { deepSearchInput, deepSearchLimitReached, type DeepSearchInput } from "@/lib/deep-search";
 import { selectDeepLead } from "@/lib/deep-search.functions";
 import { PROBLEM } from "@/lib/sil.labels";
 import type { Finding } from "@/lib/sil.schema";
@@ -21,7 +21,7 @@ export function DeepSearch({ finding, id, search, explored }: Props) {
   const input = deepSearchInput(finding, explored);
   if (!input) {
     if (!deepSearchInput(finding)) return null;
-    return <p className="flex max-w-md items-center text-sm leading-relaxed text-muted-foreground">Every follow-up of this result has already been checked.</p>;
+    return <p className="flex max-w-md items-center text-sm leading-relaxed text-muted-foreground">{deepSearchLimitReached(finding, explored) ? "Follow-up limit reached for this search chain." : "Every follow-up of this result has already been checked."}</p>;
   }
   const starting = selection.isSuccess && search.busy !== null;
   const busy = selection.isPending || search.busy !== null;

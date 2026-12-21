@@ -102,6 +102,7 @@ class QuestionPipeline(P.Pipeline):
         self.hooks = hooks or Hooks()
         self.was_cancelled = False
         self.kev_brackets = {}
+        self.keyword_fallback = False
         self.matched = 0        # how many records a product or package search matched at the sources
         super().__init__(build_config(scope, budgets), run_dir, transport=transport or guarded_transport,
                          arm="ngbse", previous=None, **kw)
@@ -278,7 +279,7 @@ class QuestionPipeline(P.Pipeline):
             reps = []
         if not reps:
             aid = self.reserve(listing, f"ghsa-for-cve:{cve}")
-            status, _ = self.finish(aid, cap.status if cap else "error", [])
+            status, _ = self.finish(aid, ("no_result" if cap.status == "observed" else cap.status) if cap else "error", [])
         else:
             status = "observed"
             for rep in reps:
@@ -365,6 +366,7 @@ class QuestionPipeline(P.Pipeline):
                 count = self.fetcher.get("services.nvd.nist.gov", "/rest/json/cves/2.0", [("keywordSearch", q), ("resultsPerPage", 1)])
                 found = total(count)
                 if found and self.can_act():
+                    self.keyword_fallback = True
                     cap = self.fetcher.get("services.nvd.nist.gov", "/rest/json/cves/2.0",
                                            [("keywordSearch", q), ("resultsPerPage", lim), ("startIndex", max(0, found - lim))])
             self.matched = max(self.matched, found)

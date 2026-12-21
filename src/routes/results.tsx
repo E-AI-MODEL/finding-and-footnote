@@ -6,7 +6,7 @@ import { Notice } from "@/components/sil/controls";
 import { Magnetic, TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { importFinding, listRuns } from "@/lib/sil.engine";
-import { readReport } from "@/lib/sil.report";
+import { readReportBundle } from "@/lib/sil.report";
 import { isActive } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/results")({
@@ -39,8 +39,8 @@ function RunsPage() {
   const client = useQueryClient();
   const open = useMutation({
     mutationFn: async (file: File) => {
-      const finding = file.size <= 5_000_000 ? readReport(await file.text()) : null;
-      return finding ? importFinding({ data: { finding } }) : null;
+      const report = file.size <= 5_000_000 ? readReportBundle(await file.text()) : null;
+      return report ? importFinding({ data: report }) : null;
     },
     onSuccess: async (reply) => {
       if (!reply?.ok) return;

@@ -5,7 +5,7 @@ import { answerSentences, formatMoment, scopeQuery } from "@/lib/sil.format";
 import { OUTCOME, runTitle, sourceWarnings } from "@/lib/sil.labels";
 import { copySummary, evidenceNumbers } from "@/lib/sil.report";
 import type { Comparison, Finding } from "@/lib/sil.schema";
-import { groupComparisons, keyFacts, timeline, versionsComparison, vulnerabilityName } from "@/lib/sil.summary";
+import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
 import { CoverageList, Timeline, Verdict, Warnings } from "./Conclusion";
 import { CopyButton, SquashSwitch } from "./controls";
@@ -130,13 +130,14 @@ type ViewProps = {
   evidenceRef: string | undefined;
   explored: readonly string[] | undefined;
   active: boolean;
+  imported?: boolean;
   proof: boolean;
   onProof: (on: boolean) => void;
   onEvidence: (ref: string) => void;
 };
 
 /** One result as one page: key facts, differences, affected versions, timeline and sources, evidence. No tabs. */
-export function FindingView({ finding, id, evidenceRef, explored, active, proof, onProof, onEvidence }: ViewProps) {
+export function FindingView({ finding, id, evidenceRef, explored, active, imported, proof, onProof, onEvidence }: ViewProps) {
   const search = useStartSearch();
   const [showAll, setShowAll] = useState(false);
   const [withEqual, setWithEqual] = useState(false);
@@ -147,7 +148,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
   const values = new Map(finding.comparisons.flatMap((c) => c.panels.flatMap((p) => (p.evidence_ref ? [pair(p.evidence_ref, p.value)] : []))));
   const groups = groupComparisons(finding.comparisons);
   const differences = groups.discrepancies.length + groups.changes.length + groups.terminology.length;
-  const versions = versionsComparison(finding);
+  const versions = versionsComparisons(finding);
   const facts = keyFacts(finding);
   const times = timeline(finding);
   const conclusion = finding.conclusion;
@@ -169,7 +170,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
   const jumps: [string, string, number | null][] = [
     ["key-facts", "Key facts", null],
     ["differences", "Differences", differences],
-    ...(versions ? ([["versions", "Affected versions", null]] satisfies [string, string, number | null][]) : []),
+    ...(versions.length > 0 ? ([["versions", "Affected versions", null]] satisfies [string, string, number | null][]) : []),
     ["sources", "Timeline & sources", finding.coverage.length || finding.sources.length],
     ["evidence", "Evidence", finding.evidence.length],
   ];
@@ -205,7 +206,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
         <Warnings items={warnings} busy={search.busy !== null} onRetry={again !== "" && !active ? () => search.start(again) : null} />
         {capped && (
           <p className="mt-3 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
-            <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Showing the top {checked} most relevant. Narrow your search with a specific version or CVE ID for
+            <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Checked {checked} within the search limits. Narrow your search with a specific version or CVE ID for
             deeper analysis.
           </p>
         )}
@@ -214,7 +215,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
         </h2>
         {facts.length > 0 ? <KeyFacts facts={facts} /> : <p className="mt-1.5 text-sm text-muted-foreground">No key facts were recorded for this query.</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <CopyButton text={copySummary(finding)} label="Copy the answer with its limitation and sources" done="Summary copied">
+          <CopyButton text={copySummary(finding, imported)} label="Copy the answer with its limitation and sources" done="Summary copied">
             Copy summary
           </CopyButton>
           <SquashSwitch checked={proof} onChange={onProof}>
@@ -222,7 +223,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
           </SquashSwitch>
         </div>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {finding.final ? "Verified" : "Interim result"} on {formatMoment(finding.observed_at)}
+          {imported ? "Recorded (not rechecked)" : finding.final ? "Verified" : "Interim result"} on {formatMoment(finding.observed_at)}
         </p>
         {finding.final && (
           <div className="mt-3">
@@ -240,8 +241,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
         <h2 id="differences-title" className={heading}>
           Differences <span className="font-mono text-sm font-normal text-muted-foreground">{differences}</span>
         </h2>
-        {differences === 0 && <p className="mt-1.5 text-sm text-muted-foreground">{groups.equal.length > 0 ? "No differences or changes in what was checked." : "Nothing could be compared."}</p>}
-        <Group title="Cross-source discrepancies" hint="Two sources state different values at the same point in time." items={shown.discrepancies} row={row} />
+        {differences === 0 && groups.other.length === 0 && <p className="mt-1.5 text-sm text-muted-foreground">{groups.equal.length > 0 ? "No differences or changes in what was checked." : "Nothing could be compared."}</p>}
+        <Group title="Cross-source discrepancies" hint="Sources show different values in the versions checked; their dates may differ." items={shown.discrepancies} row={row} />
         <Group title="Version changes" hint="One source changed its own record between an earlier and a later version." items={shown.changes} row={row} />
         <Group title="Terminology differences" hint="Different words for the same level. Not a conflicting assessment." items={shown.terminology} row={row} />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -256,16 +257,22 @@ export function FindingView({ finding, id, evidenceRef, explored, active, proof,
             </SquashSwitch>
           )}
         </div>
+        <Group title="Other comparisons" hint="Mentions or comparisons that do not establish equal values." items={groups.other} row={row} />
         {withEqual && <Group title="Equal values" hint="The same value at both sources, in the versions checked." items={groups.equal} row={row} />}
       </section>
 
-      {versions && (
+      {versions.length > 0 && (
         <section id="versions" aria-labelledby="versions-title" className="scroll-mt-28 pt-8">
           <h2 id="versions-title" className={heading}>
             Affected versions
           </h2>
           <p className="mt-0.5 mb-2 text-xs text-muted-foreground">Per source, in its own ranges. Shown side by side; not judged equal.</p>
-          <VersionsTable comparison={versions} />
+          {versions.map((comparison) => (
+            <div key={comparison.id} className="mb-3">
+              {versions.length > 1 && <h3 className="mb-2 text-sm font-medium">{comparison.record}</h3>}
+              <VersionsTable comparison={comparison} />
+            </div>
+          ))}
         </section>
       )}
 

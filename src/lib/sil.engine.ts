@@ -6,7 +6,7 @@ import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
 import type { FromWorker, ToWorker } from "./engine/protocol";
 import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
-import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus } from "./sil.schema";
+import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus, type ReportEngine } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
 const STALE_MS = 90_000;
@@ -246,7 +246,7 @@ export async function previewScope({ data }: { data: { question: string } }): Pr
 }
 
 /** Keeps a finding that was opened from a report file, read-only: no source is asked anything. */
-export async function importFinding({ data }: { data: { finding: Finding } }): Promise<Reply<{ id: string }>> {
+export async function importFinding({ data }: { data: { finding: Finding; engine?: ReportEngine | null } }): Promise<Reply<{ id: string }>> {
   if (!supported()) return fail("backend_unavailable");
   const { finding } = data;
   const id = crypto.randomUUID().replaceAll("-", "");
@@ -276,7 +276,7 @@ export async function importFinding({ data }: { data: { finding: Finding } }): P
     outcome: finding.outcome === "in_progress" ? "cancelled" : finding.outcome,
   });
   if (!status.success) return fail("invalid_response");
-  const record: RunRecord = { id, created: Date.now(), status: status.data, finding: { ...finding, run_id: id }, imported: true };
+  const record: RunRecord = { id, created: Date.now(), status: status.data, finding, imported: true, report_engine: data.engine ?? null };
   try {
     await writeRun(record);
   } catch {
@@ -344,14 +344,14 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
 }
 
 /** The result this deeper search started from, and every search already done from the same first result. */
-export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[]; imported: boolean }> {
+export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[]; imported: boolean; report_engine?: ReportEngine | null | undefined }> {
   if (!supported()) return { parent: null, explored: [], imported: false };
   const stored = await readRuns().catch((): RunRecord[] => []);
   const merged = new Map(stored.map((record) => [record.id, record]));
   for (const [id, record] of live) merged.set(id, record);
   const all = [...merged.values()].map((record) => settle(record));
   const own = merged.get(data.id);
-  return { parent: own?.parent_id ?? null, explored: exploredQueries(all, data.id), imported: own?.imported === true };
+  return { parent: own?.parent_id ?? null, explored: exploredQueries(all, data.id), imported: own?.imported === true, report_engine: own?.imported ? own.report_engine ?? null : undefined };
 }
 
 export async function getRunResult({ data }: { data: { id: string } }): Promise<Reply<RunResult>> {

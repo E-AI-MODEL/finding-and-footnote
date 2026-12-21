@@ -3,12 +3,12 @@ import { Braces, Copy, Download, FileText, Link2, RotateCw } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
 import { copySummary, findingToExport, findingToMarkdown, reportName } from "@/lib/sil.report";
-import type { Finding } from "@/lib/sil.schema";
+import type { Finding, ReportEngine } from "@/lib/sil.schema";
 
 const item = "h-auto min-h-11 rounded-xl px-3 py-2";
 
 /** Everything that leaves a result, at the top of the page: the full report, the complete data, the summary and the link. */
-export function ExportMenu({ finding, id, onAgain }: { finding: Finding; id: string; onAgain: (() => void) | null }) {
+export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; onAgain: (() => void) | null }) {
   const name = reportName(finding, id);
   return (
     <DropdownMenu>
@@ -18,14 +18,14 @@ export function ExportMenu({ finding, id, onAgain }: { finding: Finding; id: str
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-72 rounded-2xl p-1.5">
         <DropdownMenuLabel className="px-3 text-xs font-medium text-muted-foreground">Complete result, all sections in one file</DropdownMenuLabel>
-        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingToMarkdown(finding)], { type: "text/markdown;charset=utf-8" }), `${name}.md`)}>
+        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingToMarkdown(finding, engine)], { type: "text/markdown;charset=utf-8" }), `${name}.md`)}>
           <FileText aria-hidden="true" />
           <span>
             Markdown (.md)
             <span className="block text-xs text-muted-foreground">Readable report for Jira, GitHub or Notion</span>
           </span>
         </DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([JSON.stringify(findingToExport(finding), null, 2)], { type: "application/json" }), `${name}.json`)}>
+        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([JSON.stringify(findingToExport(finding, engine), null, 2)], { type: "application/json" }), `${name}.json`)}>
           <Braces aria-hidden="true" />
           <span>
             JSON (.json)
@@ -33,7 +33,7 @@ export function ExportMenu({ finding, id, onAgain }: { finding: Finding; id: str
           </span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className={item} onSelect={() => void copyText(copySummary(finding), "Summary copied")}>
+        <DropdownMenuItem className={item} onSelect={() => void copyText(copySummary(finding, engine !== undefined), "Summary copied")}>
           <Copy aria-hidden="true" />
           Copy summary
         </DropdownMenuItem>

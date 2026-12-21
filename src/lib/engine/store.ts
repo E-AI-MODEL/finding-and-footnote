@@ -2,7 +2,7 @@
 // Only the interpreted scope, the status and the validated finding are kept; never the question a visitor typed.
 // A deeper search also keeps the result it started from and the lead it followed (a search the app built itself).
 import { z } from "zod";
-import { findingSchema, statusSchema } from "../sil.schema";
+import { findingSchema, reportEngineSchema, statusSchema } from "../sil.schema";
 
 export const recordSchema = z.object({
   id: z.string(),
@@ -13,6 +13,7 @@ export const recordSchema = z.object({
   lead: z.string().max(120).optional(),
   // Opened from a shared report file: shown as it was written, never researched on this device.
   imported: z.boolean().optional(),
+  report_engine: reportEngineSchema.nullable().optional(),
 });
 export type RunRecord = z.infer<typeof recordSchema>;
 
@@ -32,8 +33,10 @@ async function inStore<T>(store: "runs" | "kv", mode: IDBTransactionMode, work: 
   const db = await open();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const request = work(db.transaction(store, mode).objectStore(store));
-      request.addEventListener("success", () => resolve(request.result));
+      const transaction = db.transaction(store, mode);
+      const request = work(transaction.objectStore(store));
+      transaction.addEventListener("complete", () => resolve(request.result));
+      transaction.addEventListener("abort", () => reject(transaction.error ?? new Error("storage aborted")));
       request.addEventListener("error", () => reject(request.error ?? new Error("storage failed")));
     });
   } finally {

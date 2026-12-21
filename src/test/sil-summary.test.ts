@@ -80,10 +80,15 @@ describe("kinds of difference", () => {
     expect(keyFacts({ comparisons: [real] })[0]?.differs).toBe(true);
   });
 
+  it("does not count a mention of the new value as an equal comparison", () => {
+    const mention = comparison("c:99", "mention", "new_value_shown", "due_date", ["2030-01-01", "2030-01-01"]);
+    expect(groupComparisons([mention]).equal).toEqual([]);
+    expect(groupComparisons([mention]).other).toEqual([mention]);
+  });
   it("keeps every comparison in exactly one group", () => {
     const all = [medium, real, ...comparisons];
     const groups = groupComparisons(all);
-    expect(groups.discrepancies.length + groups.changes.length + groups.terminology.length + groups.equal.length).toBe(all.length);
+    expect(groups.discrepancies.length + groups.changes.length + groups.terminology.length + groups.equal.length + groups.other.length).toBe(all.length);
   });
 });
 
@@ -101,6 +106,7 @@ describe("references and versions", () => {
     const after = '["ADVISORY https://nvd.nist.gov/a","WEB https://example.org/new"]';
     expect(referenceChanges(before, after)).toEqual({ added: ["https://example.org/new"], removed: ["https://example.org/old"] });
     expect(referenceChanges("sha256:abc", after)).toBeNull();
+    expect(referenceChanges(before, '["ADVISORY https://nvd.nist.gov/a",…')).toBeNull();
   });
 
   it("lists affected versions as one table row per source and product", () => {
