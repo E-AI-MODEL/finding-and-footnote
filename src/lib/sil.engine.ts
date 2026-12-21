@@ -2,6 +2,7 @@
 // Every status and finding is checked against the strict schema before it is kept or shown.
 import { z } from "zod";
 import { manifest } from "./engine/manifest";
+import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
 import type { FromWorker, ToWorker } from "./engine/protocol";
 import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
@@ -215,7 +216,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
     outcome: null,
   });
   if (!status.success) return fail("invalid_response");
-  save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId } : {}) });
+  save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
   active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), RUN_LIMIT_MS) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };
@@ -278,11 +279,14 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
   return record ? { ok: true, data: record.status } : fail("not_found");
 }
 
-/** The local result this deeper search started from, if any. */
-export async function getRunParent({ data }: { data: { id: string } }): Promise<string | null> {
-  if (!supported()) return null;
-  const record = await find(data.id);
-  return record?.parent_id ?? null;
+/** The result this deeper search started from, and every search already done from the same first result. */
+export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[] }> {
+  if (!supported()) return { parent: null, explored: [] };
+  const stored = await readRuns().catch((): RunRecord[] => []);
+  const merged = new Map(stored.map((record) => [record.id, record]));
+  for (const [id, record] of live) merged.set(id, record);
+  const all = [...merged.values()].map((record) => settle(record));
+  return { parent: merged.get(data.id)?.parent_id ?? null, explored: exploredQueries(all, data.id) };
 }
 
 export async function getRunResult({ data }: { data: { id: string } }): Promise<Reply<RunResult>> {

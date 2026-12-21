@@ -151,7 +151,7 @@ function Comparisons({ finding, id }: { finding: Finding; id: string }) {
   );
 }
 
-function Answer({ finding, id }: { finding: Finding; id: string }) {
+function Answer({ finding, id, explored }: { finding: Finding; id: string; explored: readonly string[] | undefined }) {
   const search = useStartSearch();
   const found = verdict(finding.comparisons);
   const outcome = OUTCOME[finding.outcome];
@@ -226,7 +226,7 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         )}
-        {finding.final && <DeepSearch finding={finding} id={id} search={search} />}
+        {finding.final && <DeepSearch finding={finding} id={id} search={search} explored={explored} />}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         <CopyButton text={finding.answer} label="Kopieer het antwoord" done="Antwoord gekopieerd">
@@ -272,7 +272,9 @@ function Sources({ finding }: { finding: Finding }) {
   );
 }
 
-export function FindingView({ finding, id, tab, evidenceRef }: { finding: Finding; id: string; tab: Tab; evidenceRef: string | undefined }) {
+type ViewProps = { finding: Finding; id: string; tab: Tab; evidenceRef: string | undefined; explored: readonly string[] | undefined };
+
+export function FindingView({ finding, id, tab, evidenceRef, explored }: ViewProps) {
   const tabs: [Tab, string, number | null][] = [
     ["antwoord", "Antwoord", null],
     ["vergelijkingen", "Vergelijking", finding.comparisons.length],
@@ -314,7 +316,7 @@ export function FindingView({ finding, id, tab, evidenceRef }: { finding: Findin
       </nav>
       <div key={tab} className="mt-5 animate-in fade-in duration-300">
         {tab !== "antwoord" && <h1 className="sr-only">{tabs.find(([key]) => key === tab)?.[1]}</h1>}
-        {tab === "antwoord" && <Answer finding={finding} id={id} />}
+        {tab === "antwoord" && <Answer finding={finding} id={id} explored={explored} />}
         {tab === "vergelijkingen" && <Comparisons finding={finding} id={id} />}
         {tab === "bronnen" && <Sources finding={finding} />}
         {tab === "bewijs" &&

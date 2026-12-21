@@ -1,5 +1,6 @@
 // Results stay on this device (IndexedDB) for three days, like the hosted service kept them.
-// Only the interpreted scope, the status and the validated finding are kept; never the question text.
+// Only the interpreted scope, the status and the validated finding are kept; never the question a visitor typed.
+// A deeper search also keeps the result it started from and the lead it followed (a search the app built itself).
 import { z } from "zod";
 import { findingSchema, statusSchema } from "../sil.schema";
 
@@ -9,6 +10,7 @@ export const recordSchema = z.object({
   status: statusSchema,
   finding: findingSchema.nullable(),
   parent_id: z.string().regex(/^[0-9a-f]{32}$/).optional(),
+  lead: z.string().max(120).optional(),
 });
 export type RunRecord = z.infer<typeof recordSchema>;
 
