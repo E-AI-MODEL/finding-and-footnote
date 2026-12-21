@@ -24,9 +24,9 @@ export const Route = createFileRoute("/eerder-onderzoek")({
   head: () => ({
     meta: [
       { title: "Eerder onderzoek | SIL Explorer" },
-      { name: "description", content: "Gevallen die eerder zijn uitgezocht en vastgelegd." },
+      { name: "description", content: "Gevallen die eerder zijn uitgezocht." },
       { property: "og:title", content: "Eerder onderzoek | SIL Explorer" },
-      { property: "og:description", content: "Gevallen die eerder zijn uitgezocht en vastgelegd." },
+      { property: "og:description", content: "Gevallen die eerder zijn uitgezocht." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -40,13 +40,13 @@ function HistoryError({ error }: ErrorComponentProps) {
   console.error(error);
   return (
     <div className="pt-8">
-      <Notice title="Eerder onderzoek niet geladen">Het eerdere onderzoek kon niet worden geladen.</Notice>
+      <Notice title="Niet geladen">Het archief kon niet worden geladen. Probeer het later opnieuw.</Notice>
     </div>
   );
 }
 
 const CATEGORY: Record<HistoryFinding["category"], string> = {
-  historical_documented: "Eerder vastgelegd",
+  historical_documented: "Eerder uitgezocht",
   historical_hypothesis: "Vermoeden",
   comparison_without_loss_classification: "Alleen vergeleken",
 };

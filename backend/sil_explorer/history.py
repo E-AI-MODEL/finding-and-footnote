@@ -14,10 +14,10 @@ from .public import clean
 
 MANIFEST = "Security-Information-Loss-v4.1-manifest.json"
 REPO = "https://github.com/E-AI-MODEL/NGBSE20.3"
-KIND_NL = {"case_study": "Casus", "comparative_study": "Vergelijkend onderzoek", "cross_consumer_trace": "Vergelijking van ontvangersroutes"}
-LOSS_NL = {"temporal_loss": "Verschil in tijd", "semantic_loss": "Verschil in betekenis", "instruction_loss": "Verschil in instructie",
-           "delivery_gap": "Verschil in aflevering", "representation_divergence": "Uiteenlopende weergave",
-           "comparison": "Vergelijking zonder classificatie als informatieverlies"}
+KIND_NL = {"case_study": "Eén geval uitgezocht", "comparative_study": "Meerdere gevallen vergeleken", "cross_consumer_trace": "Vergelijking van wie het overneemt"}
+LOSS_NL = {"temporal_loss": "Verschil in tijd", "semantic_loss": "Verschil in betekenis", "instruction_loss": "Verschil in wat je moet doen",
+           "delivery_gap": "Niet overal aangekomen", "representation_divergence": "Anders opgeschreven",
+           "comparison": "Alleen vergeleken"}
 
 
 def _sha(path):

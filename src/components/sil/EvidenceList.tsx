@@ -97,7 +97,7 @@ export function EvidenceList({ evidence, selected }: { evidence: Evidence[]; sel
         Hier zie je precies wat elke bron meldde en waar dat staat. Met het controlegetal kun je nagaan dat de tekst van de bron niet is veranderd.
       </p>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <ExpandSearch value={needle} onChange={setNeedle} label="Zoek in het bewijs" placeholder="Bron, veld of record" />
+        <ExpandSearch value={needle} onChange={setNeedle} label="Zoek in het bewijs" placeholder="Zoek op bron of nummer" />
         <p className="text-sm text-muted-foreground" role="status">
           {term ? `${matches.length} van ${evidence.length}` : `${evidence.length} stuks`}
         </p>

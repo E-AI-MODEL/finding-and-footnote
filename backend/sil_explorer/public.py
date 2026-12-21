@@ -20,11 +20,11 @@ SCHEMA_ID = "sil-explorer/finding/v1"
 MAX_DISPLAY = 1500
 MAX_COMPARISONS = 40
 
-PUBLISHER = {"github-api": "GitHub Advisory Database (API)", "advisory-db-git": "GitHub Advisory Database (repository)",
-             "osv-api": "OSV.dev", "nvd-api": "NVD", "cve-services": "CVE Program (CVE Services)",
-             "cvelist-git": "CVE Program (cvelistV5-repository)", "kev-git": "CISA KEV (mirror cisagov/kev-data)",
-             "kev-csv": "CISA KEV (CSV in de mirror)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
-             "github-issue": "GitHub-issue"}
+PUBLISHER = {"github-api": "GitHub Advisory Database", "advisory-db-git": "GitHub Advisory Database (archief)",
+             "osv-api": "OSV.dev", "nvd-api": "NVD", "cve-services": "CVE Program",
+             "cvelist-git": "CVE Program (archief)", "kev-git": "CISA KEV (kopie op GitHub)",
+             "kev-csv": "CISA KEV (kopie op GitHub, CSV-bestand)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
+             "github-issue": "GitHub-melding"}
 FIELD = {"due_date": "Deadline om te herstellen", "cisa_action_due": "Deadline om te herstellen", "date_added": "Op de lijst gezet op",
          "cisa_exploit_add": "Op de lijst gezet op", "required_action": "Wat je moet doen", "cisa_required_action": "Wat je moet doen",
          "ransomware_use": "Gebruikt bij ransomware", "listed": "Staat op de lijst",
@@ -48,7 +48,7 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due", "date_added", "cisa_
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status"}}
 EDGE_LABEL = {"E1": "Dezelfde melding, op twee plekken bij GitHub",
-              "E2": "OSV.dev neemt GitHub-adviezen over", "E3": "GitHub toont een EPSS-waarde van FIRST",
+              "E2": "OSV.dev neemt meldingen van GitHub over", "E3": "GitHub toont een EPSS-waarde van FIRST",
               "E4": "NVD neemt meldingen van het CVE Program over", "E5": "NVD toont KEV-gegevens van CISA",
               "E6": "Dezelfde lijst in twee bestandsvormen", "E7": "De kopie volgt de lijst op cisa.gov"}
 TIMING = {"within_expected_refresh": "De overgenomen versie is van vóór de aanpassing. Dat is nog binnen de tijd die bijwerken meestal kost.",
@@ -232,7 +232,7 @@ class Builder:
             out.append({"id": "c:" + sha256(("lin|" + row.get("key", row["edge"] + a["record"] + fu + str(a["effective_at"]) + str(b["effective_at"]))).encode())[:12],
                         "kind": "lineage", "result": result, "field": fu, "field_label": FIELD.get(fu, fu), "record": a["record"],
                         "relevant": self.relevant(fu, fd),
-                        "relation": {"type": "documented_lineage", "directed": True, "label": EDGE_LABEL.get(edge["id"], "Gedocumenteerde doorgifte"),
+                        "relation": {"type": "documented_lineage", "directed": True, "label": EDGE_LABEL.get(edge["id"], "De ene bron neemt het over van de andere"),
                                      "documentation": edge["documentation"], "edge": edge["id"]},
                         "panels": [a, b], "timing": TIMING.get(row.get("timing")) if result == "different" else None,
                         "freshness": None, "notes": [], "analysis": None})
@@ -255,7 +255,7 @@ class Builder:
                          else "both_values_shown" if m["shows_old"] else "value_not_found")
                 obs = self.state["observations"][oid]
                 ref = "ev:" + oid[4:16]
-                self.evidence[ref] = {"ref": ref, "observation": oid, "publisher": f"{m['repo']} (GitHub-issue #{m['number']})",
+                self.evidence[ref] = {"ref": ref, "observation": oid, "publisher": f"{m['repo']} (GitHub-melding #{m['number']})",
                                       "record": obs["record"], "field": "issue_text", "field_label": "Tekst van de GitHub-melding",
                                       "recorded_value": obs["value"], "version_at": obs["version_at"], "source_url": clean(m["url"], 600),
                                       "locator": clean(obs["locator"], 900), "sha256": m.get("capture"),
@@ -264,7 +264,7 @@ class Builder:
                 text = {"earlier_value_shown": f"toont de oude datum {m['old_value']}", "new_value_shown": f"toont de nieuwe datum {m['new_value']}",
                         "both_values_shown": f"toont zowel {m['old_value']} als {m['new_value']}",
                         "value_not_found": "geen van beide datums staat in de tekst"}[shown]
-                issue = {"role": "b", "publisher": f"{m['repo']} (GitHub-issue #{m['number']})", "channel": "github-issue",
+                issue = {"role": "b", "publisher": f"{m['repo']} (GitHub-melding #{m['number']})", "channel": "github-issue",
                          "record": rev["identifier"], "value": text, "value_present": shown != "value_not_found",
                          "published_at": m.get("created_at"), "effective_at": m.get("updated_at"),
                          "observed_at": self.retrieved.get(m.get("capture")), "url": clean(m["url"], 600), "evidence_ref": ref}

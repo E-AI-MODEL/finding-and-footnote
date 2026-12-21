@@ -32,8 +32,8 @@ from ngbse.studio import Rejected  # noqa: E402
 WORKER_SECONDS = 330
 RUN = re.compile(r"/v1/runs/([0-9a-f]{32})(/result|/evidence|/cancel)?")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
-PHASE_LABEL = {"queued": "In de wachtrij", "preparing": "Onderzoek voorbereiden", "searching": "Bronnen zoeken",
-               "fetching": "Publicaties ophalen", "comparing": "Versies vergelijken", "checking": "Bevindingen controleren"}
+PHASE_LABEL = {"queued": "In de wachtrij", "preparing": "Voorbereiden", "searching": "Bronnen zoeken",
+               "fetching": "Meldingen ophalen", "comparing": "Vergelijken", "checking": "Nakijken"}
 STATES = {"queued", "running", "finished", "failed", "cancelled", "interrupted"}
 
 
