@@ -1,15 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowRight, Download, Ellipsis, Link2, Minus, RotateCw } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowRight, ChevronDown, Download, Ellipsis, Link2, Minus, RotateCw } from "lucide-react";
 import { useState } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
-import { findingToMarkdown, formatMoment, splitAnswer } from "@/lib/sil.format";
-import { EVIDENCE_STATUS, OUTCOME, RESULT } from "@/lib/sil.labels";
+import { answerSentences, findingToMarkdown, followUps, formatMoment, scopeQuery, verdict } from "@/lib/sil.format";
+import { OUTCOME, RESULT, VERDICT } from "@/lib/sil.labels";
 import type { Finding } from "@/lib/sil.schema";
 import { ComparisonView, RecordChip } from "./ComparisonView";
 import { CopyButton, GlideBar, SquashSwitch } from "./controls";
 import { EvidenceList } from "./EvidenceList";
+import { Leads, useStartSearch } from "./Leads";
 
 export const TABS = ["antwoord", "vergelijkingen", "bronnen", "bewijs"] as const;
 export type Tab = (typeof TABS)[number];
@@ -150,62 +151,101 @@ function Comparisons({ finding, id }: { finding: Finding; id: string }) {
 }
 
 function Answer({ finding, id }: { finding: Finding; id: string }) {
-  const status = EVIDENCE_STATUS[finding.evidence_status];
-  const { lead, detail } = splitAnswer(finding.answer);
+  const search = useStartSearch();
+  const found = verdict(finding.comparisons);
   const outcome = OUTCOME[finding.outcome];
+  const settled = finding.outcome === "completed" || finding.outcome === "no_difference";
+  const head = found.kind === "none" && !settled && finding.final ? { sign: "–", text: outcome.title } : VERDICT[found.kind];
+  const limited = finding.sources.filter((s) => s.problems.some((p) => p.status === "rate_limited")).map((s) => s.publisher);
+  const again = scopeQuery(finding.scope);
+  const count = finding.comparisons.length;
   return (
     <div>
-      <h1 className="font-serif text-2xl leading-snug font-semibold sm:text-3xl">{lead}</h1>
-      {detail && <p className="mt-3 max-w-3xl text-[17px] leading-relaxed">{detail}</p>}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        <CopyButton text={finding.answer} label="Kopieer het antwoord" done="Antwoord gekopieerd">
-          Kopieer antwoord
-        </CopyButton>
-        <Actions finding={finding} id={id} />
-      </div>
-      <dl className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="rounded-2xl bg-secondary p-4">
-          <dt className="text-xs text-muted-foreground">Uitkomst</dt>
-          <dd className="mt-1 font-medium">
-            <span aria-hidden="true" className="mr-2 font-mono">
-              {status.sign}
-            </span>
-            {status.text}
-          </dd>
+      {!settled && (
+        <div className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">
+          <AlertCircle className="mt-0.5 size-5 text-brand" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">{limited.length > 0 ? "Niet alles is nagekeken" : outcome.title}</p>
+            <p className="mt-0.5">
+              {limited.length > 0
+                ? `${limited.join(" en ")} liet even geen nieuwe aanvragen toe. Wacht ongeveer een uur en zoek dan opnieuw. Je ziet nu wat wel is gelukt.`
+                : outcome.text}
+            </p>
+            {limited.length > 0 && finding.final && again !== "" && (
+              <button
+                type="button"
+                disabled={search.busy !== null}
+                onClick={() => search.start(again)}
+                className="press mt-3 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RotateCw className={`size-4 ${search.busy === again ? "animate-spin" : ""}`} aria-hidden="true" />
+                Zoek opnieuw
+              </button>
+            )}
+          </div>
         </div>
-        <div className="rounded-2xl bg-secondary p-4">
-          <dt className="text-xs text-muted-foreground">Gecontroleerd op</dt>
-          <dd className="mt-1 font-medium">{formatMoment(finding.observed_at)}</dd>
-        </div>
-      </dl>
-      {outcome.text && (
-        <p className="mt-4 text-sm leading-relaxed">
-          <span className="font-semibold">{outcome.title}. </span>
-          {outcome.text}
-        </p>
       )}
-      <section aria-labelledby="niet-vastgesteld" className="mt-8 rounded-3xl border border-brand/40 bg-card p-5">
-        <h2 id="niet-vastgesteld" className="font-serif text-xl font-semibold">
-          Wat we niet weten
-        </h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-brand">
-          {finding.not_established.map((entry) => (
-            <li key={entry}>{entry}</li>
-          ))}
-        </ul>
-      </section>
-      {finding.comparisons.length > 0 && (
+      {finding.scope.focus.length > 0 && <p className="text-sm text-muted-foreground">Over {finding.scope.focus.join(", ")}</p>}
+      <h1 className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-3 font-serif text-2xl leading-snug font-semibold sm:text-3xl">
+        <span aria-hidden="true" className="text-brand">
+          {head.sign}
+        </span>
+        {head.text}
+      </h1>
+      {finding.outcome === "no_difference" && <p className="mt-1 text-sm text-muted-foreground">{outcome.text}</p>}
+      <div className="mt-4 max-w-3xl space-y-3 text-[16px] leading-relaxed">
+        {answerSentences(finding.answer).map((sentence) => (
+          <p key={sentence}>{sentence}</p>
+        ))}
+      </div>
+      {found.aside > 0 && found.kind !== "none" && (
         <Link
           to="/onderzoek/$id"
           params={{ id }}
           search={{ tab: "vergelijkingen" }}
           resetScroll={false}
-          className="press mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+          className="press mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-brand/40 bg-brand-soft px-4 py-3 text-[15px] font-medium"
         >
-          Bekijk de {finding.comparisons.length === 1 ? "vergelijking" : `${finding.comparisons.length} vergelijkingen`}
+          {found.aside === 1 ? "Buiten je vraag is 1 ander gegeven aangepast of verschillend" : `Buiten je vraag zijn ${found.aside} andere gegevens aangepast of verschillend`}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       )}
+      {count > 0 && (
+        <Link
+          to="/onderzoek/$id"
+          params={{ id }}
+          search={{ tab: "vergelijkingen" }}
+          resetScroll={false}
+          className="press mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+        >
+          Bekijk de {count === 1 ? "vergelijking" : `${count} vergelijkingen`}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        <CopyButton text={finding.answer} label="Kopieer het antwoord" done="Antwoord gekopieerd">
+          Kopieer antwoord
+        </CopyButton>
+        <Actions finding={finding} id={id} />
+      </div>
+      <p className="mt-3 text-sm text-muted-foreground">Nagekeken op {formatMoment(finding.observed_at)}</p>
+      {search.problem && (
+        <p role="alert" className="mt-4 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
+          {search.problem}
+        </p>
+      )}
+      {finding.final && <Leads leads={followUps(finding.scope)} search={search} />}
+      <details className="group mt-8 rounded-3xl border bg-card p-5">
+        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 [&::-webkit-details-marker]:hidden">
+          <h2 className="font-serif text-xl font-semibold">Wat we niet weten</h2>
+          <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-brand">
+          {finding.not_established.map((entry) => (
+            <li key={entry}>{entry}</li>
+          ))}
+        </ul>
+      </details>
       <Relations finding={finding} />
     </div>
   );

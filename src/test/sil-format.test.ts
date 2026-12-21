@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffParts, findIdentifiers, panelLabel } from "@/lib/sil.format";
+import { answerSentences, diffParts, findIdentifiers, followUps, panelLabel, scopeQuery, verdict } from "@/lib/sil.format";
 import { findingSchema } from "@/lib/sil.schema";
 
 describe("difference highlighting", () => {
@@ -47,5 +47,49 @@ describe("identifier hint", () => {
   });
   it("finds nothing in a question without an identifier", () => {
     expect(findIdentifiers("Kwam de aangepaste deadline ook elders terecht?").used).toEqual([]);
+  });
+});
+
+describe("answer headline", () => {
+  it("does not claim a change when only something outside the question changed", () => {
+    const found = verdict([
+      { result: "equal", relevant: true },
+      { result: "changed", relevant: false },
+    ]);
+    expect(found).toEqual({ kind: "equal", aside: 1 });
+  });
+  it("says the sources differ before it says something changed", () => {
+    const found = verdict([
+      { result: "changed", relevant: true },
+      { result: "earlier_value_shown", relevant: true },
+    ]);
+    expect(found.kind).toBe("different");
+  });
+  it("finds nothing to compare when nothing belongs to the question", () => {
+    expect(verdict([{ result: "changed", relevant: false }])).toEqual({ kind: "none", aside: 1 });
+  });
+});
+
+describe("answer sentences", () => {
+  it("splits the answer into sentences and keeps a quoted source value whole", () => {
+    const answer = "“Wat je moet doen” is aangepast naar “Apply updates. Then restart.”. “Deadline” is hetzelfde bij NVD en OSV.dev: “2023-07-14”.";
+    expect(answerSentences(answer)).toEqual([
+      "“Wat je moet doen” is aangepast naar “Apply updates. Then restart.”.",
+      "“Deadline” is hetzelfde bij NVD en OSV.dev: “2023-07-14”.",
+    ]);
+  });
+});
+
+describe("searching further from a result", () => {
+  it("asks the same thing again from what was understood", () => {
+    expect(scopeQuery({ identifiers: ["CVE-2023-20867"], focus: ["de deadline"], keywords: [] })).toBe("CVE-2023-20867 deadline");
+    expect(scopeQuery({ identifiers: [], focus: [], keywords: ["log4j"] })).toBe("log4j");
+  });
+  it("offers other numbers that were found and subjects not asked about yet", () => {
+    const leads = followUps({ identifiers: ["CVE-2023-20867"], focus: ["de deadline"], examined_records: ["CVE-2023-20867", "GHSA-jfh8-c2jp-5v3q"] });
+    expect(leads.at(-1)).toEqual({ label: "Ook tegengekomen: GHSA-jfh8-c2jp-5v3q", query: "GHSA-jfh8-c2jp-5v3q" });
+    expect(leads[0]?.query).toBe("CVE-2023-20867 ernst");
+    expect(leads.map((lead) => lead.query)).toContain("CVE-2023-20867 ernst");
+    expect(leads.map((lead) => lead.query)).not.toContain("CVE-2023-20867 deadline");
   });
 });

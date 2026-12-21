@@ -283,7 +283,8 @@ def validate(run_dir, finding, edges, *, final):
         used = {p["evidence_ref"] for c in kept for p in c["panels"] if p["evidence_ref"]}
         finding = {**finding, "comparisons": kept, "evidence": [e for e in finding["evidence"] if e["ref"] in used],
                    "not_established": (finding["not_established"] + [
-                       f"{len(report['removed'])} vergelijking(en) zijn niet getoond: ze klopten niet met het bewijs."])[:16]}
+                       ("Eén vergelijking is" if len(report["removed"]) == 1 else f"{len(report['removed'])} vergelijkingen zijn")
+                       + " niet getoond: ze klopten niet met het bewijs."])[:16]}
         ids = set()
         for c in kept:
             for p in c["panels"]:

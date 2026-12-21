@@ -449,8 +449,9 @@ class Builder:
         other = [c for c in comps if not c["relevant"] and c["result"] in {"changed", "different"}]
         if self.focus_fields and other and any(c["relevant"] for c in comps):
             c = other[0]
-            parts.append(f"Verder viel op: {len(other)} andere aanpassing(en) of verschil(len), bijvoorbeeld "
-                         f"“{c['field_label'].lower()}” bij {c['panels'][-1]['publisher']}.")
+            where = f"“{c['field_label'].lower()}” bij {c['panels'][-1]['publisher']}"
+            parts.append(f"Buiten je vraag viel nog iets op: {where}." if len(other) == 1
+                         else f"Buiten je vraag vielen nog {len(other)} dingen op, bijvoorbeeld {where}.")
         if not parts:
             parts.append({"no_sources": "We vonden geen bronnen bij deze vraag.",
                           "insufficient_evidence": "We vonden wel bronnen, maar niets dat te vergelijken is.",
@@ -494,7 +495,8 @@ class Builder:
         if p.stop_reason in {"runtime_budget", "request_budget", "action_budget", "round_budget"} or dropped:
             out.append("Er is gestopt bij de grens voor tijd of aantal aanvragen. Verder is er niet gezocht.")
         if dropped:
-            out.append(f"{dropped} vergelijking(en) zijn niet getoond: het resultaat zou anders te groot worden.")
+            out.append(("Eén vergelijking is" if dropped == 1 else f"{dropped} vergelijkingen zijn")
+                       + " niet getoond: het resultaat zou anders te groot worden.")
         out.extend(p.scope.get("not_examined") or [])
         return [clean(x, 400) for x in out][:16]
 

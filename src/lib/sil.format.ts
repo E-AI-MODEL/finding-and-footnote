@@ -65,12 +65,74 @@ export function findIdentifiers(typed: string): { used: string[]; dropped: strin
   return { used: all.slice(0, 3), dropped: all.slice(3) };
 }
 
-/** The first sentence of the answer as headline, the rest as body. */
-export function splitAnswer(answer: string): { lead: string; detail: string } {
-  const cut = answer.search(/[.?!]”? (?=[A-ZÀ-Ý])/);
-  if (cut <= 0) return { lead: answer, detail: "" };
-  const lead = answer.slice(0, answer.indexOf(" ", cut));
-  return { lead, detail: answer.slice(lead.length + 1) };
+/** The answer as separate sentences. A full stop inside a quoted source value does not end one. */
+export function answerSentences(answer: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (const match of answer.matchAll(/[.?!]”? (?=[“A-ZÀ-Ý0-9])/g)) {
+    const end = match.index + match[0].length - 1;
+    const part = answer.slice(start, end);
+    if ((part.match(/“/g) ?? []).length !== (part.match(/”/g) ?? []).length) continue;
+    out.push(part);
+    start = end + 1;
+  }
+  const rest = answer.slice(start).trim();
+  return rest ? [...out, rest] : out;
+}
+
+export type Verdict = "different" | "changed" | "equal" | "side_by_side" | "none";
+
+/**
+ * What the comparisons that belong to the question show. Changes outside the question are
+ * counted apart, so the headline never claims a change the question was not about.
+ */
+export function verdict(comparisons: readonly { relevant: boolean; result: string }[]): { kind: Verdict; aside: number } {
+  const asked = comparisons.filter((c) => c.relevant);
+  const has = (...results: string[]) => asked.some((c) => results.includes(c.result));
+  const kind: Verdict = has("different", "earlier_value_shown", "both_values_shown")
+    ? "different"
+    : has("changed")
+      ? "changed"
+      : has("equal")
+        ? "equal"
+        : asked.length > 0
+          ? "side_by_side"
+          : "none";
+  const aside = comparisons.filter((c) => !c.relevant && (c.result === "changed" || c.result === "different")).length;
+  return { kind, aside };
+}
+
+// The word that makes the research service look at one subject, per subject it reports.
+const SUBJECT: Record<string, { word: string; label: string }> = {
+  "de deadline": { word: "deadline", label: "Deadline van" },
+  "de ernst": { word: "ernst", label: "Ernst van" },
+  "kwetsbare versies": { word: "versies", label: "Kwetsbare versies van" },
+  "wat je moet doen": { word: "advies", label: "Advies bij" },
+  "de status": { word: "status", label: "Status van" },
+};
+
+/** A search that asks the same thing again, built from what the service understood. The question itself is not kept. */
+export function scopeQuery(scope: Pick<Finding["scope"], "identifiers" | "focus" | "keywords">): string {
+  const words = scope.focus.map((label) => SUBJECT[label]?.word).filter((word): word is string => Boolean(word));
+  return [...scope.identifiers, ...scope.keywords, ...words].join(" ");
+}
+
+/** Searches that follow from a result: other numbers it came across, and subjects not asked about yet. */
+export function followUps(scope: Pick<Finding["scope"], "identifiers" | "focus" | "examined_records">): { label: string; query: string }[] {
+  const { identifiers, focus, examined_records: examined } = scope;
+  const others = examined
+    .filter((record) => !identifiers.includes(record) && findIdentifiers(record).used.length > 0)
+    .slice(0, 4)
+    .map((record) => ({ label: `Ook tegengekomen: ${record}`, query: record }));
+  const subjects = identifiers
+    .slice(0, 2)
+    .flatMap((id) =>
+      Object.entries(SUBJECT)
+        .filter(([label]) => !focus.includes(label))
+        .map(([, subject]) => ({ label: `${subject.label} ${id}`, query: `${id} ${subject.word}` })),
+    )
+    .slice(0, 5);
+  return [...subjects, ...others];
 }
 
 export function elapsed(seconds: number): string {

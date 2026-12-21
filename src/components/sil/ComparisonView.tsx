@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { copyText } from "@/lib/sil.actions";
 import { diffParts, findIdentifiers, formatMoment, panelLabel } from "@/lib/sil.format";
 import { RESULT } from "@/lib/sil.labels";
+import { readable, type Readable } from "@/lib/sil.readable";
 import type { Comparison, Panel } from "@/lib/sil.schema";
 import { CopyButton } from "./controls";
 
@@ -53,8 +54,53 @@ export function RecordChip({ record }: { record: string }) {
   );
 }
 
+const MANY = 5;
+
+/** Version data a source publishes as code, shown as lines; the source's own text is one tap away. */
+function ReadableValue({ data, raw }: { data: Readable; raw: string }) {
+  const [all, setAll] = useState(false);
+  const [source, setSource] = useState(false);
+  const rows = all ? data.rows : data.rows.slice(0, MANY);
+  const toggle = "cursor-pointer text-[13px] font-medium underline underline-offset-2";
+  return (
+    <div>
+      {source ? (
+        <p className="font-mono text-xs leading-relaxed">{raw}</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {rows.map((row, i) => (
+            <li key={`${row.title}-${String(i)}`} className="text-sm leading-relaxed">
+              {row.title && <span className="block font-medium">{row.title}</span>}
+              {row.lines.map((line) => (
+                <span key={line} className="block font-mono text-[13px] text-muted-foreground">
+                  {line}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      {data.cut && !source && (all || data.rows.length <= MANY) && (
+        <p className="mt-2 text-[13px] text-muted-foreground">De bron noemt er meer dan hier past. Open de bron voor de hele lijst.</p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {!source && data.rows.length > MANY && (
+          <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className={toggle}>
+            {all ? "Toon minder" : `Toon alle ${data.rows.length}`}
+          </button>
+        )}
+        <button type="button" onClick={() => setSource(!source)} aria-pressed={source} className={toggle}>
+          {source ? "Toon leesbaar" : "Toon zoals de bron het schrijft"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Value({ panel, other, mark }: { panel: Panel; other: Panel | undefined; mark: boolean }) {
   const [open, setOpen] = useState(false);
+  const data = panel.value_present ? readable(panel.value, panel.channel) : null;
+  if (data) return <ReadableValue data={data} raw={panel.value} />;
   const long = panel.value.length > 220;
   const shown = long && !open ? `${panel.value.slice(0, 220)}…` : panel.value;
   let body = <>{shown}</>;
@@ -130,8 +176,8 @@ export function ComparisonView({ comparison: c, runId }: { comparison: Compariso
   const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
   return (
     <article className="rounded-3xl border bg-card p-4 sm:p-6" aria-labelledby={`${c.id}-titel`}>
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <h3 id={`${c.id}-titel`} className="font-serif text-xl leading-snug font-semibold">
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <h3 id={`${c.id}-titel`} className="font-serif text-xl leading-snug font-semibold [overflow-wrap:normal]">
           {c.field_label}
         </h3>
         <ResultBadge result={c.result} />

@@ -1,11 +1,12 @@
-import type { BackendProblem, Comparison, Finding, RunStatus } from "./sil.schema";
+import type { Verdict } from "./sil.format";
+import type { BackendProblem, Comparison, RunStatus } from "./sil.schema";
 
-export const EVIDENCE_STATUS: Record<Finding["evidence_status"], { text: string; sign: string }> = {
-  difference_observed: { text: "De bronnen melden niet hetzelfde", sign: "≠" },
-  change_observed: { text: "De bron heeft de melding aangepast", sign: "Δ" },
-  equal_in_examined_records: { text: "Geen verschil gevonden in wat is bekeken", sign: "=" },
-  not_directly_comparable: { text: "Naast elkaar gezet; niet één-op-één te vergelijken", sign: "≈" },
-  none: { text: "Niets kunnen vergelijken", sign: "–" },
+export const VERDICT: Record<Verdict, { text: string; sign: string }> = {
+  different: { text: "De bronnen melden niet hetzelfde", sign: "≠" },
+  changed: { text: "De melding is aangepast", sign: "Δ" },
+  equal: { text: "Geen verschil gevonden", sign: "=" },
+  side_by_side: { text: "Naast elkaar gezet", sign: "≈" },
+  none: { text: "Niets te vergelijken", sign: "–" },
 };
 
 export const RESULT: Record<Comparison["result"], { text: string; sign: string }> = {

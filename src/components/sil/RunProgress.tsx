@@ -60,7 +60,7 @@ export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stoppin
               Bezig sinds <Elapsed since={run.started_at} />. Dit duurt hooguit vijf minuten.{" "}
             </>
           )}
-          Je kunt deze pagina sluiten; het gaat gewoon door.
+          Laat dit tabblad open: als je het sluit, stopt het zoeken.
         </p>
         <HoldButton label="Houd ingedrukt om te stoppen" busyLabel="Bezig met stoppen…" busy={stopping || run.cancel_requested} onConfirm={onStop} />
       </div>

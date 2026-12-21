@@ -106,7 +106,9 @@ function onMessage(source: Engine, data: unknown) {
       }
     }
   }
-  save({ ...record, status: { ...status.data, partial_available: status.data.partial_available && finding !== null }, finding });
+  // The list shows the number of comparisons the result itself holds, not the engine's running count.
+  const progress = finding ? { ...status.data.progress, comparisons: finding.comparisons.length } : status.data.progress;
+  save({ ...record, status: { ...status.data, progress, partial_available: status.data.partial_available && finding !== null }, finding });
 }
 
 function crashed(source: Engine) {
