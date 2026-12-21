@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export type Suggestion = { label: string; query: string };
-export type Theme = { key: string; name: string; hint: string; items: Suggestion[] };
+/** sources: the publishers a search in this theme starts from, as the research service plans it (backend/sil_explorer/pipeline.py). */
+export type Theme = { key: string; name: string; hint: string; sources: string[]; items: Suggestion[] };
 
 const same = (query: string): Suggestion => ({ label: query, query });
 
@@ -14,18 +15,21 @@ export const THEMES: Theme[] = [
     key: "deadlines",
     name: "Hersteltermijnen",
     hint: "De uiterste datum waarop een kwetsbaarheid verholpen moet zijn, en of die datum is gewijzigd.",
+    sources: ["CISA KEV", "NVD", "openbare GitHub-meldingen"],
     items: [{ label: "Gewijzigde hersteltermijnen", query: "nieuwe deadline" }, same("CVE-2023-20867 deadline"), same("CVE-2021-44228 deadline")],
   },
   {
     key: "advies",
     name: "Maatregelen",
     hint: "De voorgeschreven maatregelen, en of die later zijn gewijzigd.",
+    sources: ["CISA KEV", "NVD"],
     items: [{ label: "Gewijzigde maatregelen", query: "nieuw advies" }, same("CVE-2021-44228 advies"), same("CVE-2023-20867 advies")],
   },
   {
     key: "versies",
     name: "Getroffen versies",
     hint: "Welke versies volgens elke bron kwetsbaar zijn en in welke versie het is verholpen.",
+    sources: ["CVE Program", "NVD", "GitHub Advisory Database", "OSV.dev"],
     items: [
       { label: "Gewijzigde versiegegevens", query: "gewijzigde versies" },
       same("CVE-2021-44228 versies"),
@@ -37,24 +41,28 @@ export const THEMES: Theme[] = [
     key: "ernst",
     name: "Ernst",
     hint: "CVSS-score, kans op misbruik (EPSS) en type zwakte (CWE), per bron naast elkaar.",
+    sources: ["CVE Program", "NVD", "GitHub Advisory Database", "FIRST EPSS"],
     items: [{ label: "Gewijzigde ernstscores", query: "gewijzigde ernst" }, same("CVE-2021-44228 ernst"), same("CVE-2024-3094 ernst"), same("CVE-2022-22965 ernst")],
   },
   {
     key: "status",
     name: "Ingetrokken en afgewezen",
     hint: "Meldingen die zijn ingetrokken of afgewezen, of waarvan de status is gewijzigd.",
+    sources: ["CVE Program", "NVD", "GitHub Advisory Database", "OSV.dev", "CISA KEV"],
     items: [{ label: "Ingetrokken meldingen", query: "ingetrokken" }, { label: "Afgewezen meldingen", query: "afgewezen" }, same("CVE-2021-44228 status")],
   },
   {
     key: "software",
     name: "Software en bibliotheken",
     hint: "Recent gewijzigde meldingen over veelgebruikte software en softwarebibliotheken.",
+    sources: ["NVD"],
     items: ["log4j", "openssl", "xz utils", "spring", "wordpress", "chrome", "kernel"].map(same),
   },
   {
     key: "netwerk",
     name: "Netwerk en VPN",
     hint: "Recent gewijzigde meldingen over firewalls, VPN-oplossingen en mailservers.",
+    sources: ["NVD"],
     items: ["ivanti", "fortinet", "citrix", "palo alto", "vmware", "exchange"].map(same),
   },
 ];

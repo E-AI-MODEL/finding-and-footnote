@@ -40,6 +40,7 @@ export function Suggestions({ lastId, disabled, onPick }: { lastId: string | nul
       : active === "jij"
         ? "Vervolgvragen bij je laatste resultaat."
         : (theme?.hint ?? "");
+  const sources = active === "nu" ? ["CISA KEV"] : (theme?.sources ?? []);
   const items: (Suggestion & { note?: string })[] =
     active === "nu"
       ? [...(trending.data ?? []).map((t) => ({ label: t.name, query: t.cve, note: `${t.cve} · toegevoegd op ${formatMoment(t.added) ?? t.added}` })), RANSOMWARE, BROAD]
@@ -67,6 +68,11 @@ export function Suggestions({ lastId, disabled, onPick }: { lastId: string | nul
         ))}
       </GlideBar>
       <p className="mt-2 px-1 text-[13px] leading-relaxed text-muted-foreground">{hint}</p>
+      {sources.length > 0 && (
+        <p className="mt-1 px-1 font-mono text-xs leading-relaxed text-muted-foreground">
+          {sources.length > 1 ? "Bronnen" : "Bron"}: {sources.join(" · ")}
+        </p>
+      )}
       {active === "nu" && trending.isPending && (
         <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
           {[40, 52, 36].map((width) => (
