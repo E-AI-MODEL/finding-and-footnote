@@ -15,16 +15,16 @@ export const Route = createFileRoute("/")({
   validateSearch: z.object({ q: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "SIL Explorer: controleer een beveiligingslek" },
+      { title: "SIL Explorer: spoor gemiste wijzigingen op" },
       {
         name: "description",
         content:
-          "Vul een CVE-nummer in of stel je vraag. Je ziet of de officiële bronnen hetzelfde melden, en waar ze verschillen.",
+          "Zoek gemiste wijzigingen en tegenstrijdige informatie over beveiligingslekken. Bekijk wat verschilt, met de bronnen erbij.",
       },
-      { property: "og:title", content: "SIL Explorer: controleer een beveiligingslek" },
+      { property: "og:title", content: "SIL Explorer: spoor gemiste wijzigingen op" },
       {
         property: "og:description",
-        content: "Controleer of bronnen hetzelfde melden over een beveiligingslek, en waar ze verschillen.",
+        content: "Spoor gemiste wijzigingen en verschillen tussen beveiligingsbronnen op, met de bronnen erbij.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -34,9 +34,9 @@ export const Route = createFileRoute("/")({
 });
 
 const EXAMPLES = [
-  "Noemen NVD en GitHub dezelfde kwetsbare versies bij CVE-2021-44228?",
-  "Is GHSA-jfh8-c2jp-5v3q overal even ernstig?",
-  "Kwam een aangepaste deadline ook bij andere bronnen terecht?",
+  { title: "Een wijziging die niet is overgenomen", question: "Kwam een aangepaste deadline ook bij andere bronnen terecht?" },
+  { title: "Verschillende kwetsbare versies", question: "Noemen NVD en GitHub dezelfde kwetsbare versies bij CVE-2021-44228?" },
+  { title: "Een ander oordeel over de ernst", question: "Is GHSA-jfh8-c2jp-5v3q overal even ernstig?" },
 ];
 const MAX = 600;
 
@@ -76,12 +76,14 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
-      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Controleer een beveiligingslek</h1>
+      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Spoor gemiste wijzigingen op</h1>
       <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
-        Vul een CVE-nummer in of stel je vraag. Je ziet of de officiële bronnen hetzelfde melden, en waar ze verschillen.
+        Een deadline die niet is overgenomen. Een ander hersteladvies. Bronnen die elkaar tegenspreken.
+        Vind wat je met één bron niet ziet, met de bronnen erbij.
       </p>
 
       <form onSubmit={submit} className="mt-7" noValidate>
+        <label htmlFor="vraag" className="mb-2 block text-sm font-medium">Wat wil je uitzoeken?</label>
         <div className="glass-surface rounded-2xl border border-input p-2 focus-within:border-ring">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
             <textarea
@@ -100,7 +102,7 @@ function Home() {
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) submit(event);
               }}
-              placeholder="Bijv. CVE-2021-44228, of: is de deadline overal hetzelfde?"
+              placeholder="Bijv. Welke bronnen missen de aangepaste deadline?"
               className="max-h-60 min-h-16 w-full resize-none bg-transparent px-3 py-2.5 text-[17px] leading-snug outline-hidden placeholder:text-muted-foreground"
             />
             {question !== "" && (
@@ -150,7 +152,7 @@ function Home() {
                 </>
               ) : (
                 <>
-                  Controleer
+                  Zoek verschillen
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </>
               )}
@@ -171,15 +173,15 @@ function Home() {
 
       <section aria-labelledby="voorbeelden" className="mt-10">
         <h2 id="voorbeelden" className="text-sm font-semibold">
-          Voorbeelden
+          Dit kun je uitzoeken
         </h2>
         <ul className="mt-3 grid gap-2">
           {EXAMPLES.map((example) => (
-            <li key={example}>
+            <li key={example.title}>
               <button
                 type="button"
                 onClick={() => {
-                  setQuestion(example);
+                  setQuestion(example.question);
                   field.current?.focus();
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
@@ -187,7 +189,8 @@ function Home() {
               >
                 <ArrowUpLeft className="size-4 text-muted-foreground" aria-hidden="true" />
                 <span>
-                  {example}
+                  <span className="block font-medium">{example.title}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">{example.question}</span>
                   <span className="sr-only"> (zet deze vraag in het veld)</span>
                 </span>
               </button>
