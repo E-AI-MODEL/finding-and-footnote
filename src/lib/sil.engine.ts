@@ -6,7 +6,7 @@ import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
 import type { FromWorker, ToWorker } from "./engine/protocol";
 import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
-import { findingSchema, historySchema, statusSchema, type BackendProblem, type History, type Reply, type RunResult, type RunStatus } from "./sil.schema";
+import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
 const STALE_MS = 90_000;
@@ -22,7 +22,25 @@ const scopeSchema = z.object({
   identifiers: z.array(z.string()),
   focus_labels: z.array(z.string()).default([]),
   keywords: z.array(z.string()),
+  focus: z.array(z.string()).default([]),
+  publisher_labels: z.array(z.string()).default([]),
+  directed: z.boolean().default(false),
+  window_days: z.number().int().nullable().default(null),
 });
+type Scope = z.infer<typeof scopeSchema>;
+
+function publicScope(scope: Scope) {
+  return {
+    mode: scope.mode.slice(0, 12),
+    identifiers: scope.identifiers.slice(0, 3).map((v) => v.slice(0, 40)),
+    focus: scope.focus_labels.slice(0, 5).map((v) => v.slice(0, 40)),
+    keywords: scope.keywords.slice(0, 3).map((v) => v.slice(0, 40)),
+    fields: scope.focus.slice(0, 5).map((v) => v.slice(0, 20)),
+    publishers: scope.publisher_labels.slice(0, 7).map((v) => v.slice(0, 40)),
+    directed: scope.directed,
+    window_days: scope.window_days,
+  };
+}
 
 type Answer = Extract<FromWorker, { kind: "reply" }>;
 type Engine = { worker: Worker; waiting: Map<number, (answer: Answer) => void> };
@@ -204,12 +222,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
     started_at: null,
     updated_at: created,
     created_at: created,
-    scope: {
-      mode: scope.data.mode.slice(0, 12),
-      identifiers: scope.data.identifiers.slice(0, 3).map((v) => v.slice(0, 40)),
-      focus: scope.data.focus_labels.slice(0, 5).map((v) => v.slice(0, 40)),
-      keywords: scope.data.keywords.slice(0, 3).map((v) => v.slice(0, 40)),
-    },
+    scope: publicScope(scope.data),
     progress: { requests: 0, round: 0, records: 0, comparisons: 0 },
     partial_available: false,
     final_available: false,
@@ -220,6 +233,57 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), RUN_LIMIT_MS) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };
+}
+
+/** How the engine understands a text, without starting anything: shown before a search begins. Null when it cannot tell. */
+export async function previewScope({ data }: { data: { question: string } }): Promise<RunStatus["scope"] | null> {
+  if (!supported() || data.question.trim().length < 2) return null;
+  engine ??= boot();
+  const answer = await ask(engine, (n) => ({ kind: "scope", n, question: data.question }), 120_000);
+  if (!answer.ok) return null;
+  const scope = scopeSchema.safeParse(parseJson(answer.value));
+  return scope.success ? publicScope(scope.data) : null;
+}
+
+/** Keeps a finding that was opened from a report file, read-only: no source is asked anything. */
+export async function importFinding({ data }: { data: { finding: Finding } }): Promise<Reply<{ id: string }>> {
+  if (!supported()) return fail("backend_unavailable");
+  const { finding } = data;
+  const id = crypto.randomUUID().replaceAll("-", "");
+  const now = new Date().toISOString();
+  const status = statusSchema.safeParse({
+    id,
+    state: "finished",
+    phase: "checking",
+    phase_label: "Geopend uit een bestand",
+    cancel_requested: false,
+    started_at: null,
+    updated_at: now,
+    created_at: now,
+    scope: {
+      mode: finding.scope.mode,
+      identifiers: finding.scope.identifiers,
+      focus: finding.scope.focus,
+      keywords: finding.scope.keywords,
+      fields: finding.scope.fields,
+      publishers: finding.scope.publishers,
+      directed: finding.scope.directed,
+      window_days: finding.scope.window_days,
+    },
+    progress: { requests: 0, round: 0, records: finding.scope.examined_records.length, comparisons: finding.comparisons.length },
+    partial_available: !finding.final,
+    final_available: finding.final,
+    outcome: finding.outcome === "in_progress" ? "cancelled" : finding.outcome,
+  });
+  if (!status.success) return fail("invalid_response");
+  const record: RunRecord = { id, created: Date.now(), status: status.data, finding: { ...finding, run_id: id }, imported: true };
+  try {
+    await writeRun(record);
+  } catch {
+    return fail("backend_unavailable");
+  }
+  live.set(id, record);
+  return { ok: true, data: { id } };
 }
 
 const savedSchema = z.array(z.string());
@@ -280,13 +344,14 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
 }
 
 /** The result this deeper search started from, and every search already done from the same first result. */
-export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[] }> {
-  if (!supported()) return { parent: null, explored: [] };
+export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[]; imported: boolean }> {
+  if (!supported()) return { parent: null, explored: [], imported: false };
   const stored = await readRuns().catch((): RunRecord[] => []);
   const merged = new Map(stored.map((record) => [record.id, record]));
   for (const [id, record] of live) merged.set(id, record);
   const all = [...merged.values()].map((record) => settle(record));
-  return { parent: merged.get(data.id)?.parent_id ?? null, explored: exploredQueries(all, data.id) };
+  const own = merged.get(data.id);
+  return { parent: own?.parent_id ?? null, explored: exploredQueries(all, data.id), imported: own?.imported === true };
 }
 
 export async function getRunResult({ data }: { data: { id: string } }): Promise<Reply<RunResult>> {

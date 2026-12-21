@@ -20,7 +20,7 @@ export const panelSchema = z.strictObject({
 
 export const comparisonSchema = z.strictObject({
   id: text(20),
-  kind: z.enum(["revision", "lineage", "mention", "side_by_side"]),
+  kind: z.enum(["revision", "lineage", "plain", "mention", "side_by_side"]),
   result: z.enum([
     "changed",
     "equal",
@@ -58,8 +58,30 @@ export const comparisonSchema = z.strictObject({
       new_value: text(60).optional(),
       issue_state: opt(20).optional(),
       created_before_revision: z.boolean().optional(),
+      timing: text(40).optional(),
     })
     .nullable(),
+  // What this comparison shows, in one sentence. Results kept from before this field existed have none.
+  statement: text(500).default(""),
+});
+
+export const conclusionSchema = z.strictObject({
+  outcome: z.enum(["same_value", "other_value", "changed", "value_not_found", "not_established"]),
+  relation: z.enum(["documented", "documented_reverse", "same_record", "observed_only", "not_established"]),
+  loss: z.enum(["not_claimed", "normal_delay", "candidate"]),
+  sentence: text(500),
+  limit: text(900),
+  relation_text: text(300),
+  relation_url: opt(300),
+  reach: text(300),
+  trails: z.array(text(20)).max(3),
+});
+
+export const coverageSchema = z.strictObject({
+  publisher: text(40),
+  state: z.enum(["examined", "partly", "not_examined", "not_found"]),
+  versions: z.number().int(),
+  detail: text(200),
 });
 
 export const evidenceSchema = z.strictObject({
@@ -93,7 +115,7 @@ export const outcomeSchema = z.enum([
 ]);
 
 export const findingSchema = z.strictObject({
-  schema: z.literal("sil-explorer/finding/v1"),
+  schema: z.enum(["sil-explorer/finding/v1", "sil-explorer/finding/v2"]),
   run_id: text(40),
   final: z.boolean(),
   origin: z.literal("live_research"),
@@ -113,14 +135,22 @@ export const findingSchema = z.strictObject({
     keywords: z.array(text(40)).max(3),
     examined_records: z.array(text(40)).max(20),
     window_days: z.number().int(),
+    // The question as it was understood: field keys, named publications in their order, the records it is about.
+    fields: z.array(text(20)).max(5).default([]),
+    publishers: z.array(text(40)).max(7).default([]),
+    directed: z.boolean().default(false),
+    records: z.array(text(40)).max(8).default([]),
   }),
   answer: text(1200),
+  // Results kept from before the conclusion existed have none; they show their answer text instead.
+  conclusion: conclusionSchema.nullable().default(null),
+  coverage: z.array(coverageSchema).max(12).default([]),
   comparisons: z.array(comparisonSchema).max(40),
   records: z
     .array(z.strictObject({ id: text(14), publisher: text(160), record: text(40), url: text(600) }))
     .max(200),
   links: z
-    .array(z.strictObject({ from: text(14), to: text(14), directed: z.boolean(), label: text(120) }))
+    .array(z.strictObject({ from: text(14), to: text(14), directed: z.boolean(), label: text(120), claims: z.array(text(20)).max(40).default([]) }))
     .max(300),
   sources: z
     .array(
@@ -169,6 +199,10 @@ export const statusSchema = z.strictObject({
     identifiers: z.array(text(40)).max(3),
     focus: z.array(text(40)).max(5),
     keywords: z.array(text(40)).max(3),
+    fields: z.array(text(20)).max(5).default([]),
+    publishers: z.array(text(40)).max(7).default([]),
+    directed: z.boolean().default(false),
+    window_days: z.number().int().nullable().default(null),
   }),
   progress: z.strictObject({
     requests: z.number().int(),
@@ -241,6 +275,8 @@ export const historySchema = z.strictObject({
 });
 
 export type Panel = z.infer<typeof panelSchema>;
+export type Conclusion = z.infer<typeof conclusionSchema>;
+export type Coverage = z.infer<typeof coverageSchema>;
 export type Comparison = z.infer<typeof comparisonSchema>;
 export type Evidence = z.infer<typeof evidenceSchema>;
 export type Finding = z.infer<typeof findingSchema>;

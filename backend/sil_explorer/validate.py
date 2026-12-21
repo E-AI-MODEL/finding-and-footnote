@@ -70,7 +70,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "observed_at": text(40),
            "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
                      "examined_records": arr(text(40), 20), "window_days": N, "fields": arr(text(20), 5),
-                     "publishers": arr(text(40), 7), "directed": B},
+                     "publishers": arr(text(40), 7), "directed": B, "records": arr(text(40), 8)},
            "answer": text(1200), "conclusion": opt(CONCLUSION), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
            "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 12),
            "records": arr({"id": text(14), "publisher": text(160), "record": text(40), "url": text(600)}, 200),

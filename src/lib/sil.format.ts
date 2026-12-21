@@ -27,14 +27,13 @@ export function diffParts(a: string, b: string): { head: string; midA: string; m
   };
 }
 
-export const ROLE_LABEL: Record<string, string> = {
-  source: "Oorspronkelijke bron",
-  later: "Nieuwere versie",
-  earlier: "Oudere versie",
-};
-
+/**
+ * The role of one side of a comparison. "Later" is only said of a later version of the same record;
+ * the receiving side of a documented hand-over is a follow-up publication, whatever its date.
+ */
 export function panelLabel(kind: string, role: string, index: number): string {
-  if (kind === "lineage" || kind === "revision") return ROLE_LABEL[role] ?? `Bron ${index + 1}`;
+  if (kind === "lineage") return role === "source" ? "Bron" : "Vervolgpublicatie";
+  if (kind === "revision") return role === "earlier" ? "Eerdere versie" : "Latere versie";
   return `Bron ${String.fromCharCode(65 + index)}`;
 }
 
@@ -104,17 +103,45 @@ export function verdict(comparisons: readonly { relevant: boolean; result: strin
 
 // The word that makes the research service look at one subject, per subject it reports.
 const SUBJECT: Record<string, { word: string; label: string }> = {
-  "de deadline": { word: "deadline", label: "Deadline van" },
+  "de hersteltermijn": { word: "deadline", label: "Hersteltermijn van" },
   "de ernst": { word: "ernst", label: "Ernst van" },
-  "kwetsbare versies": { word: "versies", label: "Kwetsbare versies van" },
-  "wat je moet doen": { word: "advies", label: "Advies bij" },
+  "getroffen versies": { word: "versies", label: "Getroffen versies van" },
+  "de maatregelen": { word: "advies", label: "Maatregelen bij" },
   "de status": { word: "status", label: "Status van" },
 };
+// Results kept from before the terms changed still carry the earlier labels.
+const EARLIER_SUBJECT: Record<string, string> = { "de deadline": "deadline", "kwetsbare versies": "versies", "wat je moet doen": "advies" };
+// The word that makes the research service recognise a publication, per name it reports.
+const PUBLISHER_WORD: Record<string, string> = {
+  "CISA KEV": "cisa",
+  NVD: "nvd",
+  "CVE Program": "cve program",
+  "GitHub Advisory Database": "github advisory",
+  "GitHub-meldingen": "github-meldingen",
+  "OSV.dev": "osv",
+  "FIRST EPSS": "first epss",
+};
 
-/** A search that asks the same thing again, built from what the service understood. The question itself is not kept. */
-export function scopeQuery(scope: Pick<Finding["scope"], "identifiers" | "focus" | "keywords">): string {
-  const words = scope.focus.map((label) => SUBJECT[label]?.word).filter((word): word is string => Boolean(word));
-  return [...scope.identifiers, ...scope.keywords, ...words].join(" ");
+type AskedScope = Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> & { publishers?: readonly string[]; directed?: boolean; window_days?: number | null };
+
+/**
+ * A search that asks the same thing again, built from what the service understood: the record, the field,
+ * the publications in their order and the period. The question itself is not kept.
+ */
+export function scopeQuery(scope: AskedScope): string {
+  const words = scope.focus.map((label) => SUBJECT[label]?.word ?? EARLIER_SUBJECT[label]).filter((word): word is string => Boolean(word));
+  const named = (scope.publishers ?? []).map((name) => PUBLISHER_WORD[name]).filter((word): word is string => Boolean(word));
+  const publishers = named.join(scope.directed ? " -> " : " ");
+  const period = scope.window_days && scope.window_days !== 30 ? `afgelopen ${scope.window_days} dagen` : "";
+  return [...scope.identifiers, ...scope.keywords, ...words, publishers, period].filter((part) => part !== "").join(" ");
+}
+
+const CASE_CODE = /^(SIL|TRACE|STUDY)[\s\u2010-\u2015-]*(\d{1,3})$/i;
+
+/** A dossier code typed as a search ("sil 1", "TRACE‑001"), in the dossier's own spelling; null for anything else. */
+export function dossierCode(typed: string): string | null {
+  const match = CASE_CODE.exec(typed.trim());
+  return match ? `${(match[1] ?? "").toUpperCase()}-${(match[2] ?? "").padStart(3, "0")}` : null;
 }
 
 /** Searches that follow from a result: other numbers it came across, and subjects not asked about yet. */
@@ -151,32 +178,4 @@ export function openLeads(finding: { open_questions: Finding["open_questions"]; 
 export function elapsed(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-/** The validated finding as a plain-text report. Adds nothing that is not in the finding. */
-export function findingToMarkdown(finding: Finding, results: Record<string, { text: string }>): string {
-  const lines = [
-    "# SIL Explorer: resultaat",
-    "",
-    `${finding.final ? "Gecontroleerd in de bronnen" : "Tussenstand van een lopende controle"} op ${formatMoment(finding.observed_at) ?? finding.observed_at}.`,
-    finding.scope.identifiers.length > 0 ? `Gezocht op: ${finding.scope.identifiers.join(", ")}.` : "",
-    "",
-    "## Antwoord",
-    "",
-    finding.answer,
-    "",
-    "## Vergelijkingen",
-  ];
-  for (const c of finding.comparisons) {
-    lines.push("", `### ${c.field_label} (${c.record}): ${results[c.result]?.text ?? c.result}`, "");
-    lines.push(c.relation.directed ? c.relation.label : "Vergeleken; niet bekend wie van wie overneemt", "");
-    c.panels.forEach((panel, i) => {
-      const moment = formatMoment(panel.effective_at ?? panel.published_at);
-      lines.push(`- ${panelLabel(c.kind, panel.role, i)}, ${panel.publisher}${moment ? `, ${moment}` : ""}: ${panel.value}`, `  ${panel.url}`);
-    });
-    for (const note of [c.timing, ...c.notes]) if (note) lines.push("", note);
-  }
-  lines.push("", "## Bronnen", "");
-  for (const s of finding.sources) lines.push(`- ${s.publisher} (${s.host}): ${s.retrieved} opgehaald`);
-  return `${lines.filter((line, i) => !(line === "" && lines[i - 1] === "")).join("\n")}\n`;
 }

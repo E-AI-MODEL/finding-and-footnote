@@ -11,6 +11,8 @@ export const recordSchema = z.object({
   finding: findingSchema.nullable(),
   parent_id: z.string().regex(/^[0-9a-f]{32}$/).optional(),
   lead: z.string().max(120).optional(),
+  // Opened from a shared report file: shown as it was written, never researched on this device.
+  imported: z.boolean().optional(),
 });
 export type RunRecord = z.infer<typeof recordSchema>;
 
