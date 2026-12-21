@@ -189,54 +189,28 @@ function Home() {
       </form>
 
       <section aria-labelledby="mogelijkheden" className="mt-8 border-t pt-6">
-        <h2 id="mogelijkheden" className="text-sm font-semibold">Dit kun je allemaal uitzoeken</h2>
-        <dl className="mt-5 grid gap-x-7 gap-y-6 sm:grid-cols-2">
-          <div>
-            <dt className="font-mono text-sm font-medium">Wat is aangepast?</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Vergelijk huidige en eerdere meldingen. Zie wijzigingen in deadlines, hersteladvies, beschrijvingen, verwijzingen, ernst en status — ook als een melding is ingetrokken of van een lijst is gehaald.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-mono text-sm font-medium">Blijft een andere bron achter?</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Volg gegevens van het CVE Program naar NVD, van GitHub naar OSV.dev en van CISA naar NVD. Zie welke waarden gelijk zijn, welke afwijken en hoe vers de overgenomen informatie is.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-mono text-sm font-medium">Welke versies zijn kwetsbaar?</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Leg de versie-informatie van het CVE Program, NVD, GitHub en OSV.dev naast elkaar. Bekijk de oorspronkelijke lijsten en de versies die alle bekeken bronnen noemen.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-mono text-sm font-medium">Waar staat nog een oude hersteltermijn?</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Na een wijziging bij CISA bekijken we openbare GitHub-meldingen over dezelfde kwetsbaarheid. Je ziet welke nog de oude datum tonen, welke de nieuwe hebben en welke beide laten zien.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-mono text-sm font-medium">Hoe ernstig is het volgens elke bron?</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Bekijk CVSS-scores en -vectoren, het soort fout, de EPSS-score en informatie over ransomware. Ook latere aanpassingen van deze gegevens komen in beeld.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-mono text-sm font-medium">Wat kun je verder onderzoeken?</dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Zoek op een onderwerp naar recent gewijzigde meldingen en volg nieuwe verwijzingen naar andere nummers. Met “Zoek dieper” start je vanuit een resultaat meteen een nieuwe controle.
-            </dd>
-          </div>
+        <h2 id="mogelijkheden" className="text-sm font-semibold">Dit vind je hier</h2>
+        <dl className="mt-4 grid gap-x-7 gap-y-4 sm:grid-cols-2">
+          {[
+            ["Wijzigingen", "Wat er in een beveiligingsadvies is aangepast, met de oude en de nieuwe waarde."],
+            ["Verschillen tussen bronnen", "Waar bronnen iets anders melden over dezelfde kwetsbaarheid."],
+            ["Getroffen versies", "Welke versies elke bron als kwetsbaar noemt."],
+            ["Hersteltermijnen", "De huidige termijn van CISA en plekken waar nog een oude datum staat."],
+            ["Ernst", "CVSS-score, EPSS-score, soort fout (CWE) en gebruik bij ransomware."],
+            ["Status", "Of een kwetsbaarheid is ingetrokken of afgewezen."],
+          ].map(([name, text]) => (
+            <div key={name}>
+              <dt className="text-sm font-medium">{name}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
+            </div>
+          ))}
         </dl>
-        <div className="mt-7 border-t pt-5">
-          <h3 className="text-sm font-semibold">Niet alleen een kort antwoord</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Open elke vergelijking voor de oude en nieuwe waarden, ga naar de exacte bron en bekijk het ophaalmoment en controlegetal. Je kunt het resultaat bewaren, downloaden en met “Zoek dieper” direct een volgende controle starten.
-          </p>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Beschikbare bronnen: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS en openbare GitHub-meldingen.
-          </p>
-        </div>
+        <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
+          Elk resultaat heeft een link naar de bron. Je kunt het bewaren, downloaden en met “Zoek dieper” verder zoeken.
+        </p>
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          Bronnen: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS en openbare GitHub-meldingen.
+        </p>
       </section>
 
       {(runs.length > 0 || unreachable) && (
