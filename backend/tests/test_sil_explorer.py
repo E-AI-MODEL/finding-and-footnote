@@ -260,10 +260,22 @@ class ServiceTests(Base):
         code, st = self.call("GET", f"/v1/runs/{rid}")
         self.assertEqual((st["state"], st["phase"], set(st)), ("queued", "queued", {
             "id", "state", "phase", "phase_label", "cancel_requested", "started_at", "updated_at", "progress",
-            "partial_available", "final_available", "outcome"}))
+            "partial_available", "final_available", "outcome", "created_at", "scope"}))
+        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["hersteldeadline"],
+                                       "keywords": []})
         self.assertEqual(self.call("GET", f"/v1/runs/{rid}/result")[1], {"id": rid, "available": False, "final": False, "finding": None})
         self.assertEqual(self.call("POST", f"/v1/runs/{rid}/cancel")[1]["state"], "cancelled")
         self.assertEqual(self.call("GET", "/v1/runs/" + "0" * 32)[0], 404)
+
+    def test_run_list_is_newest_first_and_holds_no_question_text(self):
+        self.assertEqual(self.call("GET", "/v1/runs")[1], {"runs": []})
+        first = self.call("POST", "/v1/runs", {"question": "Geheime formulering over CVE-2030-12345 deadline"})[1]["id"]
+        second = self.call("POST", "/v1/runs", {"question": "ernst van CVE-2030-54321"})[1]["id"]
+        code, body = self.call("GET", "/v1/runs")
+        self.assertEqual((code, [r["id"] for r in body["runs"]]), (200, [second, first]))
+        self.assertEqual(body["runs"][0]["scope"]["identifiers"], ["CVE-2030-54321"])
+        self.assertNotIn("Geheime", json.dumps(body))
+        self.assertEqual(self.call("GET", "/v1/runs", token=None)[0], 403)
 
     def test_bad_requests(self):
         self.assertEqual(self.call("POST", "/v1/runs", {"question": "x"})[0], 400)

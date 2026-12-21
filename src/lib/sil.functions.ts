@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { callBackend } from "./sil.server";
-import { historySchema, resultSchema, statusSchema } from "./sil.schema";
+import { historySchema, resultSchema, runListSchema, statusSchema } from "./sil.schema";
 
 const runId = z.object({ id: z.string().regex(/^[0-9a-f]{32}$/) });
 
@@ -13,6 +13,8 @@ export const startRun = createServerFn({ method: "POST" })
       body: { question: data.question },
     }),
   );
+
+export const listRuns = createServerFn({ method: "GET" }).handler(() => callBackend("/v1/runs", runListSchema));
 
 export const getRunStatus = createServerFn({ method: "GET" })
   .inputValidator((d) => runId.parse(d))

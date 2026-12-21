@@ -1,71 +1,121 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowDown, ArrowRight, Download, Ellipsis, Link2, Minus, RotateCw } from "lucide-react";
 import { useState } from "react";
 
-import { formatMoment } from "@/lib/sil.format";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { copyText, deliverFile } from "@/lib/sil.actions";
+import { findingToMarkdown, formatMoment, splitAnswer } from "@/lib/sil.format";
+import { EVIDENCE_STATUS, OUTCOME, RESULT } from "@/lib/sil.labels";
 import type { Finding } from "@/lib/sil.schema";
-import { ComparisonView } from "./ComparisonView";
+import { ComparisonView, RecordChip } from "./ComparisonView";
+import { CopyButton, GlideBar, SquashSwitch } from "./controls";
+import { EvidenceList } from "./EvidenceList";
 
-const STATUS: Record<Finding["evidence_status"], { text: string; sign: string }> = {
-  difference_observed: { text: "Verschil waargenomen in de onderzochte records", sign: "≠" },
-  change_observed: { text: "Wijziging waargenomen bij de bron", sign: "Δ" },
-  equal_in_examined_records: { text: "Geen verschil in de onderzochte records en velden", sign: "=" },
-  not_directly_comparable: { text: "Naast elkaar gezet, niet rechtstreeks vergelijkbaar", sign: "≈" },
-  none: { text: "Geen vergelijking vastgesteld", sign: "–" },
-};
+export const TABS = ["antwoord", "vergelijkingen", "bronnen", "bewijs"] as const;
+export type Tab = (typeof TABS)[number];
 
-export const OUTCOME: Record<string, { title: string; text: string }> = {
-  in_progress: { title: "Tussentijds resultaat", text: "Het onderzoek loopt nog. Dit zijn de vergelijkingen die al zijn gecontroleerd." },
-  completed: { title: "Onderzoek afgerond", text: "" },
-  partial: { title: "Onderzoek gedeeltelijk afgerond", text: "Niet alle bronnen of stappen konden binnen de grenzen worden onderzocht." },
-  no_sources: { title: "Geen relevante bronnen gevonden", text: "Dat er niets is gevonden, betekent niet dat er geen informatieverlies bestaat." },
-  no_difference: { title: "Geen verschil waargenomen", text: "Dit geldt alleen voor de onderzochte records en velden." },
-  insufficient_evidence: { title: "Onvoldoende bewijs", text: "Uit de opgehaalde records kon geen onderbouwde vergelijking worden opgebouwd." },
-  source_unavailable: { title: "Bron niet beschikbaar", text: "De bronnen waren niet bereikbaar. Er is geen eerder voorbeeld in de plaats getoond." },
-  rate_limited: { title: "Limiet van de bron bereikt", text: "De bronnen weigerden de verzoeken wegens een limiet. Probeer het later opnieuw." },
-  timeout: { title: "Tijdslimiet bereikt", text: "De beschikbare onderzoekstijd is verstreken. Hieronder staat wat tot dat moment is vastgesteld." },
-  cancelled: { title: "Onderzoek gestopt", text: "Je hebt het onderzoek gestopt. Hieronder staat wat tot dat moment is vastgesteld." },
-  backend_error: { title: "Onderzoeksdienst niet beschikbaar", text: "Het onderzoek is afgebroken door een storing. Er is geen resultaat en er is geen eerder voorbeeld in de plaats getoond." },
-};
+const item = "h-11 rounded-xl px-3";
+
+function Actions({ finding, id }: { finding: Finding; id: string }) {
+  const name = `sil-onderzoek-${id.slice(0, 8)}`;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
+        <Ellipsis className="size-4" aria-hidden="true" />
+        Meer
+        <span className="sr-only"> acties voor dit onderzoek</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-64 rounded-2xl p-1.5">
+        <DropdownMenuItem className={item} onSelect={() => void copyText(`${window.location.origin}/onderzoek/${id}`, "Link gekopieerd")}>
+          <Link2 aria-hidden="true" />
+          Kopieer link naar dit onderzoek
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={item}
+          onSelect={() => void deliverFile(new Blob([findingToMarkdown(finding, RESULT)], { type: "text/markdown;charset=utf-8" }), `${name}.md`)}
+        >
+          <Download aria-hidden="true" />
+          Bewaar als tekstverslag
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={item}
+          onSelect={() => void deliverFile(new Blob([JSON.stringify(finding, null, 2)], { type: "application/json" }), `${name}.json`)}
+        >
+          <Download aria-hidden="true" />
+          Bewaar alle gegevens (JSON)
+        </DropdownMenuItem>
+        {finding.scope.identifiers.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className={item}>
+              <Link to="/" search={{ q: finding.scope.identifiers.join(" ") }}>
+                <RotateCw aria-hidden="true" />
+                Nieuwe vraag over {finding.scope.identifiers.length === 1 ? "dit record" : "deze records"}
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 function Relations({ finding }: { finding: Finding }) {
   const [all, setAll] = useState(false);
   const byId = new Map(finding.records.map((r) => [r.id, r]));
   const directed = new Set(finding.links.filter((l) => l.directed).flatMap((l) => [`${l.from}|${l.to}`, `${l.to}|${l.from}`]));
   const unique = finding.links.filter((l) => l.directed || !directed.has(`${l.from}|${l.to}`));
-  const links = all ? unique : unique.slice(0, 6);
+  const links = all ? unique : unique.slice(0, 4);
   if (unique.length === 0) return null;
   return (
-    <section aria-labelledby="relaties" className="mt-12">
-      <h2 id="relaties" className="font-serif text-2xl font-semibold">
+    <section aria-labelledby="relaties" className="mt-10">
+      <h2 id="relaties" className="font-serif text-xl font-semibold">
         Publicaties en hun relaties
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Een pijl staat alleen waar een richting is vastgesteld. Een streep betekent dat records zijn vergeleken.
-      </p>
-      <ul className="mt-5 space-y-3">
+      <p className="mt-1 text-sm text-muted-foreground">Een pijl staat alleen waar een richting is vastgesteld. Anders zijn records alleen vergeleken.</p>
+      <ul className="mt-4 grid gap-2">
         {links.map((link) => {
           const from = byId.get(link.from);
           const to = byId.get(link.to);
           if (!from || !to) return null;
           return (
-            <li key={`${link.from}-${link.to}-${String(link.directed)}`} className="grid grid-cols-1 items-center gap-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-              <span className="border px-3 py-2">
-                {from.publisher} <span className="font-mono text-xs text-muted-foreground">{from.record}</span>
-              </span>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground sm:flex-col sm:gap-0 sm:px-2 sm:text-center">
-                <span aria-hidden="true" className="font-mono text-base text-foreground">
-                  {link.directed ? "──▶" : "───"}
-                </span>
-                <span className="max-w-48">{link.directed ? link.label : "Records vergeleken"}</span>
-              </span>
-              <span className="border px-3 py-2">
-                {to.publisher} <span className="font-mono text-xs text-muted-foreground">{to.record}</span>
+            <li
+              key={`${link.from}-${link.to}-${String(link.directed)}`}
+              className="grid grid-cols-1 items-center gap-2 rounded-2xl border bg-card p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4"
+            >
+              {[from, to].map((record, i) => (
+                <a
+                  key={record.id}
+                  href={record.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`press rounded-xl bg-secondary px-3 py-2 hover:bg-accent ${i === 1 ? "sm:col-start-3" : ""}`}
+                >
+                  <span className="block font-medium">{record.publisher}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">{record.record}</span>
+                  <span className="sr-only"> (opent in een nieuw venster)</span>
+                </a>
+              ))}
+              <span className="row-start-2 flex items-center gap-2 px-1 text-xs text-muted-foreground sm:col-start-2 sm:row-start-1 sm:max-w-44 sm:flex-col sm:gap-0.5 sm:text-center">
+                {link.directed ? (
+                  <>
+                    <ArrowDown className="size-4 text-foreground sm:hidden" aria-hidden="true" />
+                    <ArrowRight className="hidden size-4 text-foreground sm:block" aria-hidden="true" />
+                    {link.label}
+                  </>
+                ) : (
+                  <>
+                    <Minus className="size-4 text-foreground" aria-hidden="true" />
+                    Records vergeleken
+                  </>
+                )}
               </span>
             </li>
           );
         })}
       </ul>
-      {unique.length > 6 && (
-        <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-4 cursor-pointer text-sm underline underline-offset-2">
+      {unique.length > 4 && (
+        <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="press mt-3 h-9 cursor-pointer rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
           {all ? "Toon minder relaties" : `Toon alle ${unique.length} relaties`}
         </button>
       )}
@@ -73,156 +123,170 @@ function Relations({ finding }: { finding: Finding }) {
   );
 }
 
-export function FindingView({ finding }: { finding: Finding }) {
-  const [showEqual, setShowEqual] = useState(false);
-  const status = STATUS[finding.evidence_status];
-  const cut = finding.answer.search(/[.?!]”? (?=[A-ZÀ-Ý])/);
-  const lead = cut > 0 ? finding.answer.slice(0, finding.answer.indexOf(" ", cut)) : finding.answer;
-  const detail = cut > 0 ? finding.answer.slice(lead.length + 1) : "";
-  const outcome = OUTCOME[finding.outcome];
+function Comparisons({ finding, id }: { finding: Finding; id: string }) {
+  const [withEqual, setWithEqual] = useState(false);
   const main = finding.comparisons.filter((c) => c.relevant && c.result !== "equal");
-  const rest = finding.comparisons.filter((c) => !(c.relevant && c.result !== "equal"));
-  const first = main.length > 0 ? main : rest.slice(0, 3);
-  const more = main.length > 0 ? rest : rest.slice(3);
+  const list = main.length === 0 || withEqual ? finding.comparisons : main;
+  if (finding.comparisons.length === 0) return <p className="text-muted-foreground">Er is geen vergelijking vastgesteld.</p>;
   return (
     <div>
-      <section aria-labelledby="antwoord">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-          Nieuw uitgevoerd onderzoek{finding.final ? "" : " · tussentijds"}
-        </p>
-        <h1 id="antwoord" className="mt-3 font-serif text-2xl font-semibold leading-snug sm:text-3xl">
-          {lead}
-        </h1>
-        {detail && <p className="mt-4 max-w-3xl text-lg leading-relaxed">{detail}</p>}
-        <dl className="mt-6 grid grid-cols-1 gap-x-10 gap-y-3 border-y py-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">Bewijsstatus</dt>
-            <dd className="mt-0.5 font-medium">
-              <span aria-hidden="true" className="mr-2 font-mono">
-                {status.sign}
-              </span>
-              {status.text}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Waargenomen op</dt>
-            <dd className="mt-0.5 font-medium">{formatMoment(finding.observed_at)}</dd>
-          </div>
-        </dl>
-        {outcome && outcome.text && (
-          <p className="mt-4 text-sm">
-            <span className="font-medium">{outcome.title}. </span>
-            {outcome.text}
+      {main.length > 0 && main.length < finding.comparisons.length && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+          <SquashSwitch checked={withEqual} onChange={setWithEqual}>
+            Toon ook gelijke en minder relevante waarden
+          </SquashSwitch>
+          <p className="text-sm text-muted-foreground" role="status">
+            {list.length} van {finding.comparisons.length}
           </p>
-        )}
-      </section>
-
-      <Relations finding={finding} />
-
-      {first.length > 0 && (
-        <section aria-labelledby="vergelijkingen" className="mt-12">
-          <h2 id="vergelijkingen" className="font-serif text-2xl font-semibold">
-            Vergelijking
-          </h2>
-          {first.map((c) => (
-            <ComparisonView key={c.id} comparison={c} />
-          ))}
-          {more.length > 0 && (
-            <div className="mt-6">
-              <button type="button" onClick={() => setShowEqual(!showEqual)} aria-expanded={showEqual} className="cursor-pointer underline underline-offset-4">
-                {showEqual ? "Verberg de overige vergelijkingen" : `Toon de ${more.length} overige vergelijkingen, waaronder gelijke waarden`}
-              </button>
-              {showEqual && more.map((c) => <ComparisonView key={c.id} comparison={c} />)}
-            </div>
-          )}
-        </section>
+        </div>
       )}
+      <div className="grid gap-3">
+        {list.map((c) => (
+          <ComparisonView key={c.id} comparison={c} runId={id} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
-      <section aria-labelledby="niet-vastgesteld" className="mt-12 border-l-2 border-accent pl-5">
-        <h2 id="niet-vastgesteld" className="font-serif text-2xl font-semibold">
+function Answer({ finding, id }: { finding: Finding; id: string }) {
+  const status = EVIDENCE_STATUS[finding.evidence_status];
+  const { lead, detail } = splitAnswer(finding.answer);
+  const outcome = OUTCOME[finding.outcome];
+  return (
+    <div>
+      <h1 className="font-serif text-2xl leading-snug font-semibold sm:text-3xl">{lead}</h1>
+      {detail && <p className="mt-3 max-w-3xl text-[17px] leading-relaxed">{detail}</p>}
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        <CopyButton text={finding.answer} label="Kopieer het antwoord" done="Antwoord gekopieerd">
+          Kopieer antwoord
+        </CopyButton>
+        <Actions finding={finding} id={id} />
+      </div>
+      <dl className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="rounded-2xl bg-secondary p-4">
+          <dt className="text-xs text-muted-foreground">Bewijsstatus</dt>
+          <dd className="mt-1 font-medium">
+            <span aria-hidden="true" className="mr-2 font-mono">
+              {status.sign}
+            </span>
+            {status.text}
+          </dd>
+        </div>
+        <div className="rounded-2xl bg-secondary p-4">
+          <dt className="text-xs text-muted-foreground">Waargenomen op</dt>
+          <dd className="mt-1 font-medium">{formatMoment(finding.observed_at)}</dd>
+        </div>
+      </dl>
+      {outcome.text && (
+        <p className="mt-4 text-sm leading-relaxed">
+          <span className="font-semibold">{outcome.title}. </span>
+          {outcome.text}
+        </p>
+      )}
+      <section aria-labelledby="niet-vastgesteld" className="mt-8 rounded-3xl border border-brand/40 bg-card p-5">
+        <h2 id="niet-vastgesteld" className="font-serif text-xl font-semibold">
           Niet vastgesteld
         </h2>
-        <ul className="mt-4 space-y-2">
-          {finding.not_established.map((item) => (
-            <li key={item}>{item}</li>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-brand">
+          {finding.not_established.map((entry) => (
+            <li key={entry}>{entry}</li>
           ))}
         </ul>
       </section>
+      {finding.comparisons.length > 0 && (
+        <Link
+          to="/onderzoek/$id"
+          params={{ id }}
+          search={{ tab: "vergelijkingen" }}
+          resetScroll={false}
+          className="press mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+        >
+          Bekijk de {finding.comparisons.length === 1 ? "vergelijking" : `${finding.comparisons.length} vergelijkingen`}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
+      <Relations finding={finding} />
+    </div>
+  );
+}
 
-      <section aria-labelledby="bronnen" className="mt-12">
-        <h2 id="bronnen" className="font-serif text-2xl font-semibold">
-          Geraadpleegde bronnen
-        </h2>
-        <ul className="mt-4 divide-y border-y text-sm">
-          {finding.sources.map((s) => (
-            <li key={s.host} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2">
-              <span>
-                {s.publisher} <span className="font-mono text-xs text-muted-foreground">{s.host}</span>
+function Sources({ finding }: { finding: Finding }) {
+  return (
+    <div>
+      <ul className="grid gap-2">
+        {finding.sources.map((s) => {
+          const failed = s.problems.reduce((n, p) => n + p.count, 0);
+          return (
+            <li key={s.host} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card p-4">
+              <span className="min-w-0">
+                <span className="block font-medium">{s.publisher}</span>
+                <span className="block truncate font-mono text-xs text-muted-foreground">{s.host}</span>
               </span>
-              <span className="text-muted-foreground">
-                {s.retrieved} opgehaald
-                {s.problems.length > 0 && `, ${s.problems.reduce((n, p) => n + p.count, 0)} niet gelukt`}
+              <span className="text-right text-sm">
+                <span className="block font-medium">{s.retrieved} opgehaald</span>
+                {failed > 0 && <span className="block text-brand">{failed} niet gelukt</span>}
               </span>
             </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {finding.counts.observations} waarnemingen vastgelegd in {finding.counts.rounds} onderzoeksronde(s).
-        </p>
-      </section>
+          );
+        })}
+      </ul>
+      <p className="mt-4 text-sm text-muted-foreground">
+        {finding.counts.requests} verzoeken, {finding.counts.observations} waarnemingen vastgelegd in {finding.counts.rounds}{" "}
+        {finding.counts.rounds === 1 ? "onderzoeksronde" : "onderzoeksrondes"}.
+      </p>
+    </div>
+  );
+}
 
-      {finding.evidence.length > 0 && (
-        <details className="mt-12 border-y py-4">
-          <summary className="cursor-pointer font-serif text-xl font-semibold">Bekijk bewijs</summary>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Elke getoonde waarde verwijst naar een vastgelegde waarneming en naar de oorspronkelijke bytes van de bron,
-            herkenbaar aan hun SHA-256.
-          </p>
-          <ul className="mt-4 space-y-6">
-            {finding.evidence.map((e) => (
-              <li key={e.ref} className="text-sm">
-                <p className="font-medium">
-                  {e.publisher} · {e.field_label} · <span className="font-mono">{e.record}</span>
-                </p>
-                {e.fragment && (
-                  <blockquote className="mt-2 border-l-2 pl-3 font-mono text-xs leading-relaxed text-muted-foreground">
-                    …{e.fragment}…
-                  </blockquote>
-                )}
-                <dl className="mt-2 space-y-0.5 text-xs text-muted-foreground">
-                  <div>
-                    <dt className="inline">Vastgelegde waarde: </dt>
-                    <dd className="inline font-mono">{e.recorded_value}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Versie van: </dt>
-                    <dd className="inline">{formatMoment(e.version_at) ?? "niet bekend"}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Opgehaald op: </dt>
-                    <dd className="inline">{formatMoment(e.retrieved_at) ?? "niet bekend"}</dd>
-                  </div>
-                  {e.commit && (
-                    <div>
-                      <dt className="inline">Revisie: </dt>
-                      <dd className="inline font-mono">{e.commit}</dd>
-                    </div>
-                  )}
-                  {e.sha256 && (
-                    <div>
-                      <dt className="inline">SHA-256 van de bronbytes: </dt>
-                      <dd className="inline font-mono">{e.sha256}</dd>
-                    </div>
-                  )}
-                </dl>
-                <a href={e.source_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs underline underline-offset-2">
-                  Exacte bronverwijzing voor {e.field_label.toLowerCase()} bij {e.publisher}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+export function FindingView({ finding, id, tab, evidenceRef }: { finding: Finding; id: string; tab: Tab; evidenceRef: string | undefined }) {
+  const tabs: [Tab, string, number | null][] = [
+    ["antwoord", "Antwoord", null],
+    ["vergelijkingen", "Vergelijking", finding.comparisons.length],
+    ["bronnen", "Bronnen", finding.sources.length],
+    ["bewijs", "Bewijs", finding.evidence.length],
+  ];
+  return (
+    <div className="animate-in fade-in duration-500">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <p className="mr-1 text-xs font-semibold tracking-wide text-brand uppercase">Nieuw uitgevoerd onderzoek{finding.final ? "" : " · tussentijds"}</p>
+        {finding.scope.identifiers.map((record) => (
+          <RecordChip key={record} record={record} />
+        ))}
+      </div>
+      <nav aria-label="Onderdelen van het resultaat" className="sticky top-0 z-30 -mx-5 mt-3 bg-background/90 px-5 py-2 backdrop-blur-md">
+        <GlideBar activeKey={`${tab}-${finding.comparisons.length}-${finding.evidence.length}`} className="no-scrollbar flex overflow-x-auto rounded-full bg-secondary p-1">
+          {tabs.map(([key, label, count]) => (
+            <Link
+              key={key}
+              to="/onderzoek/$id"
+              params={{ id }}
+              search={key === "antwoord" ? {} : { tab: key }}
+              replace
+              resetScroll={false}
+              data-glide={tab === key ? "on" : "off"}
+              aria-current={tab === key ? "page" : undefined}
+              className={`inline-flex h-9 shrink-0 grow items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] whitespace-nowrap sm:px-3.5 ${tab === key ? "font-semibold" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {label}
+              {count !== null && (
+                <span className="hidden font-mono text-[11px] tabular-nums opacity-70 min-[420px]:inline">
+                  {count}
+                  <span className="sr-only"> onderdelen</span>
+                </span>
+              )}
+            </Link>
+          ))}
+        </GlideBar>
+      </nav>
+      <div key={tab} className="mt-5 animate-in fade-in duration-300">
+        {tab !== "antwoord" && <h1 className="sr-only">{tabs.find(([key]) => key === tab)?.[1]}</h1>}
+        {tab === "antwoord" && <Answer finding={finding} id={id} />}
+        {tab === "vergelijkingen" && <Comparisons finding={finding} id={id} />}
+        {tab === "bronnen" && <Sources finding={finding} />}
+        {tab === "bewijs" &&
+          (finding.evidence.length > 0 ? <EvidenceList evidence={finding.evidence} selected={evidenceRef} /> : <p className="text-muted-foreground">Er is geen bewijs vastgelegd.</p>)}
+      </div>
     </div>
   );
 }

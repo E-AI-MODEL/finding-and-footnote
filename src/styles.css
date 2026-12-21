@@ -42,7 +42,9 @@
   --font-serif: "Source Serif 4", Georgia, serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-accent-soft: var(--accent-soft);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -79,7 +81,7 @@
 }
 
 :root {
-  --radius: 0.25rem;
+  --radius: 0.75rem;
   --background: oklch(0.971 0.007 88);
   --foreground: oklch(0.255 0.012 160);
   --card: oklch(0.985 0.005 88);
@@ -92,9 +94,12 @@
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.94 0.009 88);
   --muted-foreground: oklch(0.45 0.012 160);
-  --accent: oklch(0.47 0.145 22);
-  --accent-foreground: oklch(0.985 0.005 88);
-  --accent-soft: oklch(0.93 0.03 22);
+  /* --accent is the neutral highlight of menus and lists; the muted red is --brand. */
+  --accent: oklch(0.925 0.011 88);
+  --accent-foreground: var(--foreground);
+  --brand: oklch(0.47 0.145 22);
+  --brand-foreground: oklch(0.985 0.005 88);
+  --brand-soft: oklch(0.93 0.03 22);
   --destructive: oklch(0.47 0.145 22);
   --destructive-foreground: oklch(0.985 0.005 88);
   --border: oklch(0.87 0.012 88);
@@ -149,6 +154,51 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@keyframes sil-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes sil-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+
+/* A pressed control gives way slightly. */
+@utility press {
+  transition:
+    transform 160ms cubic-bezier(0.3, 1.4, 0.5, 1),
+    background-color 160ms,
+    border-color 160ms;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility skeleton {
+  display: block;
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--secondary) 25%, var(--card) 50%, var(--secondary) 75%);
+  background-size: 200% 100%;
+  animation: sil-shimmer 1.6s linear infinite;
+}
+
+@utility slide-bar {
+  animation: sil-slide 1.4s ease-in-out infinite;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
 }
 
 @layer base {

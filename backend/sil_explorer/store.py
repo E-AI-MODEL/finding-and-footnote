@@ -108,8 +108,16 @@ def enqueue(root, rid, scope):
 
 def job(root, rid):
     with db(root) as c:
-        row = c.execute("SELECT id,created,updated,state FROM jobs WHERE id=?", (rid,)).fetchone()
+        row = c.execute("SELECT id,created,updated,state,scope FROM jobs WHERE id=?", (rid,)).fetchone()
     return dict(row) if row else None
+
+
+def recent_ids(root, limit=MAX_RUNS + MAX_ACTIVE + MAX_QUEUED):
+    """Newest first. Runs older than the retention window are not listed even before they are purged."""
+    with db(root) as c:
+        rows = c.execute("SELECT id FROM jobs WHERE state IN ('queued','running') OR updated>? ORDER BY created DESC LIMIT ?",
+                         (time.time() - MAX_AGE_SECONDS, limit)).fetchall()
+    return [row["id"] for row in rows]
 
 
 def set_state(root, rid, state, *, only_from=None, pid=None):

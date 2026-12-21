@@ -2,6 +2,12 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
 
+import { ChevronDown, ExternalLink, Search, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+
+import { CopyButton, ExpandSearch, Notice } from "@/components/sil/controls";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { findIdentifiers } from "@/lib/sil.format";
 import { getHistory } from "@/lib/sil.functions";
 import type { HistoryFinding } from "@/lib/sil.schema";
 
@@ -33,9 +39,9 @@ export const Route = createFileRoute("/eerder-onderzoek")({
 function HistoryError({ error }: ErrorComponentProps) {
   console.error(error);
   return (
-    <p role="alert" className="pt-16">
-      Het eerdere onderzoek kon niet worden geladen.
-    </p>
+    <div className="pt-8">
+      <Notice title="Eerder onderzoek niet geladen">Het eerdere onderzoek kon niet worden geladen.</Notice>
+    </div>
   );
 }
 
@@ -45,26 +51,154 @@ const CATEGORY: Record<HistoryFinding["category"], string> = {
   comparison_without_loss_classification: "Vergelijking zonder classificatie als informatieverlies",
 };
 
-const selectClass = "mt-1 h-10 w-full rounded-md border border-input bg-card px-2 text-sm";
+const pill = "press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
+const ALL = "alle";
+
+function Filter({ label, value, options, onChange }: { label: string; value: string | undefined; options: [string, string][]; onChange: (value: string) => void }) {
+  return (
+    <div>
+      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+      <Select value={value ?? ALL} onValueChange={(next) => onChange(next === ALL ? "" : next)}>
+        <SelectTrigger aria-label={label} className="h-11 rounded-full bg-card px-4 shadow-none">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="rounded-2xl">
+          <SelectItem value={ALL}>Alle</SelectItem>
+          {options.map(([id, text]) => (
+            <SelectItem key={id} value={id}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
+  const [open, setOpen] = useState(false);
+  const identifiers = findIdentifiers(`${f.title} ${f.finding} ${f.sources.map((s) => s.title).join(" ")}`).used;
+  return (
+    <li>
+      <article aria-labelledby={`${f.id}-titel`} className="rounded-3xl border bg-card">
+        <h2 id={`${f.id}-titel`}>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-3xl p-4 text-left sm:p-5"
+          >
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <span className="font-mono">{f.id}</span> · {CATEGORY[f.category]}
+              </span>
+              <span lang="en" className="mt-1.5 block font-serif text-xl leading-snug font-semibold">
+                {f.title}
+              </span>
+              <span className="mt-1.5 block text-sm text-muted-foreground">
+                {f.kind_label} · {f.loss_type_label}
+              </span>
+            </span>
+            <ChevronDown className={`mt-1 size-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+        </h2>
+        {open && (
+          <div className="animate-in px-4 pb-5 fade-in duration-300 sm:px-5">
+            <p lang="en" className="max-w-3xl leading-relaxed">
+              {f.finding}
+            </p>
+            <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+              <div className="rounded-2xl bg-secondary p-3">
+                <dt className="text-xs text-muted-foreground">Bewijsstatus (oorspronkelijk)</dt>
+                <dd lang="en" className="mt-0.5">
+                  {f.evidence_status_label}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-secondary p-3">
+                <dt className="text-xs text-muted-foreground">Partijen</dt>
+                <dd lang="en" className="mt-0.5">
+                  {f.parties.map((p) => `${p.name} (${p.role})`).join(", ")}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-secondary p-3">
+                <dt className="text-xs text-muted-foreground">Overdracht</dt>
+                <dd lang="en" className="mt-0.5">
+                  {f.handoff}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-3 rounded-2xl border border-brand/40 p-4 text-sm leading-relaxed">
+              <p className="font-semibold">Niet vastgesteld</p>
+              <p lang="en" className="mt-1">
+                {f.limit}
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              <CopyButton text={`${f.id}: ${f.title}\n\n${f.finding}\n\nNot established: ${f.limit}`} label="Kopieer deze bevinding" done="Bevinding gekopieerd">
+                Kopieer
+              </CopyButton>
+              <a href={`${pdfUrl}#page=${f.pdf_page}`} target="_blank" rel="noopener noreferrer" className={pill}>
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+                Dossier, p. {f.pdf_page}
+                <span className="sr-only"> (opent in een nieuw venster)</span>
+              </a>
+              {identifiers.length > 0 && (
+                <Link to="/" search={{ q: identifiers.join(" ") }} className={pill}>
+                  <Search className="size-3.5" aria-hidden="true" />
+                  Nu opnieuw onderzoeken
+                </Link>
+              )}
+            </div>
+            <details className="group mt-4 text-sm">
+              <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+                {f.sources.length} bronverwijzingen
+              </summary>
+              <ul className="mt-2 space-y-2 pl-6">
+                {f.sources.map((s) => (
+                  <li key={s.id} className="leading-relaxed">
+                    <span className="font-mono text-xs text-muted-foreground">{s.id}</span>{" "}
+                    {s.url ? (
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" lang="en" className="underline underline-offset-2">
+                        {s.title}
+                      </a>
+                    ) : (
+                      <span lang="en">{s.title}</span>
+                    )}
+                    {s.links > 1 && <span className="text-muted-foreground"> (+{s.links - 1} verwijzingen in het register)</span>}
+                    {s.recheck && <span className="text-muted-foreground"> · hercontrole: {s.recheck}</span>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        )}
+      </article>
+    </li>
+  );
+}
 
 function HistoryPage() {
   const { data: reply } = useSuspenseQuery(historyQuery);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const active = [search.bron, search.type, search.status].filter(Boolean).length;
+  const [filtersOpen, setFiltersOpen] = useState(active > 0);
 
   if (!reply.ok) {
     return (
-      <div className="pt-16">
+      <div className="mx-auto max-w-3xl pt-8 sm:pt-14">
         <h1 className="font-serif text-3xl font-semibold">Eerder onderzoek</h1>
-        <p role="alert" className="mt-6 border-l-2 border-accent pl-4">
-          Het eerdere onderzoek is nu niet beschikbaar: de onderzoeksdienst die het dossier controleert en aanlevert, is
-          niet bereikbaar.
-        </p>
+        <div className="mt-5">
+          <Notice title="Nu niet beschikbaar">
+            De onderzoeksdienst die het dossier controleert en aanlevert, is niet bereikbaar.
+          </Notice>
+        </div>
       </div>
     );
   }
   const dossier = reply.data;
-  const parties = [...new Set(dossier.findings.flatMap((f) => f.parties.map((p) => p.name)))].toSorted();
+  const parties: [string, string][] = [...new Set(dossier.findings.flatMap((f) => f.parties.map((p) => p.name)))].toSorted().map((p) => [p, p]);
   const types = [...new Map(dossier.findings.map((f) => [f.loss_type, f.loss_type_label])).entries()];
   const statuses = [...new Map(dossier.findings.map((f) => [f.evidence_status, f.evidence_status_label])).entries()];
   const needle = (search.id ?? "").trim().toLowerCase();
@@ -79,152 +213,84 @@ function HistoryPage() {
         f.sources.some((s) => s.title.toLowerCase().includes(needle))),
   );
   const set = (key: "bron" | "type" | "status" | "id", value: string) =>
-    navigate({ to: ".", search: (prev) => ({ ...prev, [key]: value || undefined }), replace: true });
+    void navigate({ to: ".", search: (prev) => ({ ...prev, [key]: value || undefined }), replace: true, resetScroll: false });
 
   return (
-    <div className="pt-12">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Eerder gedocumenteerd onderzoek · geen nieuw onderzoek
+    <div className="mx-auto max-w-3xl pt-8 sm:pt-14">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Eerder gedocumenteerd · geen nieuw onderzoek</p>
+      <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Eerder onderzoek</h1>
+      <p className="mt-3 leading-relaxed">
+        De {dossier.findings.length} onderzoekssporen uit dossier {dossier.dossier_version} ({dossier.edition_date}). Het zijn geen {dossier.findings.length}{" "}
+        bevestigde incidenten en ze begrenzen niet wat een nieuw onderzoek kan vinden. De teksten staan in het oorspronkelijke Engels.
       </p>
-      <h1 className="mt-3 font-serif text-3xl font-semibold sm:text-4xl">Eerder onderzoek</h1>
-      <p className="mt-4 max-w-3xl">
-        Dit zijn de {dossier.findings.length} onderzoekssporen uit dossier {dossier.dossier_version} (
-        {dossier.edition_date}). Ze laten zien wat de methode eerder heeft vastgelegd. Het zijn geen {dossier.findings.length}{" "}
-        bevestigde incidenten en ze begrenzen niet wat een nieuw onderzoek kan vinden. De teksten zijn in het
-        oorspronkelijke Engels overgenomen.
-      </p>
-      <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
-        De bestanden zijn bij het laden gecontroleerd tegen hun manifest ({dossier.files_checked} bestanden).{" "}
-        <a href={dossier.pdf_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          Dossier (PDF)
-        </a>
-        {" · "}
-        <a href={dossier.json_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          Bewijs (JSON)
-        </a>
-        {" · "}
-        <a href={dossier.manifest_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          Manifest
-        </a>
-      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {[
+          ["Dossier (PDF)", dossier.pdf_url],
+          ["Bewijs (JSON)", dossier.json_url],
+          ["Manifest", dossier.manifest_url],
+        ].map(([text, url]) => (
+          <a key={text} href={url} target="_blank" rel="noopener noreferrer" className={pill}>
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+            {text}
+            <span className="sr-only"> (opent in een nieuw venster)</span>
+          </a>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">Bij het laden gecontroleerd tegen het manifest ({dossier.files_checked} bestanden).</p>
 
-      <form className="mt-8 grid grid-cols-1 gap-4 border-y py-5 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()}>
-        <label className="text-sm font-medium">
-          Bron of partij
-          <select className={selectClass} value={search.bron ?? ""} onChange={(e) => void set("bron", e.target.value)}>
-            <option value="">Alle</option>
-            {parties.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          Soort bevinding
-          <select className={selectClass} value={search.type ?? ""} onChange={(e) => void set("type", e.target.value)}>
-            <option value="">Alle</option>
-            {types.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          Bewijsstatus
-          <select className={selectClass} value={search.status ?? ""} onChange={(e) => void set("status", e.target.value)}>
-            <option value="">Alle</option>
-            {statuses.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          Identifier of trefwoord
-          <input
-            type="search"
-            className={selectClass}
-            value={search.id ?? ""}
-            onChange={(e) => void set("id", e.target.value)}
-            placeholder="SIL-001 of CVE-…"
-          />
-        </label>
-      </form>
-      <p className="mt-3 text-sm text-muted-foreground" role="status">
+      <div className="sticky top-0 z-30 -mx-5 mt-6 bg-background/90 px-5 py-2 backdrop-blur-md">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Zoek in eerder onderzoek" placeholder="SIL-001, CVE-… of trefwoord" />
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className={`press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium ${active > 0 ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-accent"}`}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            Filters{active > 0 && ` (${active})`}
+          </button>
+        </div>
+      </div>
+      {filtersOpen && (
+        <div id="filters" className="mt-2 grid animate-in grid-cols-1 gap-3 rounded-3xl border bg-card p-4 fade-in duration-300 sm:grid-cols-3">
+          <Filter label="Bron of partij" value={search.bron} options={parties} onChange={(value) => set("bron", value)} />
+          <Filter label="Soort bevinding" value={search.type} options={types} onChange={(value) => set("type", value)} />
+          <Filter label="Bewijsstatus" value={search.status} options={statuses} onChange={(value) => set("status", value)} />
+          {active > 0 && (
+            <button
+              type="button"
+              onClick={() => void navigate({ to: ".", search: (prev) => ({ id: prev.id }), replace: true, resetScroll: false })}
+              className="press h-9 cursor-pointer justify-self-start rounded-full px-3 text-[13px] font-medium underline underline-offset-4"
+            >
+              Wis filters
+            </button>
+          )}
+        </div>
+      )}
+      <p className="mt-4 text-sm text-muted-foreground" role="status">
         {shown.length} van {dossier.findings.length} getoond
       </p>
 
-      <ul className="mt-2">
+      <ul className="mt-3 grid gap-2">
         {shown.map((f) => (
-          <li key={f.id} className="border-b py-8">
-            <article aria-labelledby={`${f.id}-titel`}>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <span className="font-mono">{f.id}</span> · {f.kind_label} · {CATEGORY[f.category]}
-              </p>
-              <h2 id={`${f.id}-titel`} lang="en" className="mt-2 font-serif text-2xl font-semibold">
-                {f.title}
-              </h2>
-              <p lang="en" className="mt-3 max-w-3xl">
-                {f.finding}
-              </p>
-              <dl className="mt-4 grid grid-cols-1 gap-x-10 gap-y-3 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">Soort bevinding</dt>
-                  <dd>{f.loss_type_label}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Bewijsstatus (oorspronkelijk)</dt>
-                  <dd lang="en">{f.evidence_status_label}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Partijen</dt>
-                  <dd lang="en">{f.parties.map((p) => `${p.name} (${p.role})`).join(", ")}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Overdracht</dt>
-                  <dd lang="en">{f.handoff}</dd>
-                </div>
-              </dl>
-              <div className="mt-4 border-l-2 border-accent pl-4 text-sm">
-                <p className="font-medium">Niet vastgesteld</p>
-                <p lang="en" className="mt-1">
-                  {f.limit}
-                </p>
-              </div>
-              <details className="mt-4 text-sm">
-                <summary className="cursor-pointer underline underline-offset-2">
-                  Bekijk de {f.sources.length} bronverwijzingen (dossier p. {f.pdf_page})
-                </summary>
-                <ul className="mt-3 space-y-1.5">
-                  {f.sources.map((s) => (
-                    <li key={s.id}>
-                      <span className="font-mono text-xs text-muted-foreground">{s.id}</span>{" "}
-                      {s.url ? (
-                        <a href={s.url} target="_blank" rel="noopener noreferrer" lang="en" className="underline underline-offset-2">
-                          {s.title}
-                        </a>
-                      ) : (
-                        <span lang="en">{s.title}</span>
-                      )}
-                      {s.links > 1 && <span className="text-muted-foreground"> (+{s.links - 1} verwijzingen in het register)</span>}
-                      {s.recheck && <span className="text-muted-foreground"> · hercontrole: {s.recheck}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </article>
-          </li>
+          <HistoryCard key={f.id} f={f} pdfUrl={dossier.pdf_url} />
         ))}
       </ul>
-      {shown.length === 0 && <p className="py-8">Geen eerder onderzoek dat aan deze filters voldoet.</p>}
-      <p className="mt-10">
-        <Link to="/" className="underline underline-offset-4">
-          Stel een nieuwe vraag
-        </Link>
-      </p>
+      {shown.length === 0 && (
+        <div className="mt-2 rounded-2xl border border-dashed p-8 text-center">
+          <p className="font-serif text-xl font-semibold">Niets gevonden</p>
+          <p className="mt-1 text-sm text-muted-foreground">Geen eerder onderzoek past bij deze zoekterm en filters.</p>
+          <button
+            type="button"
+            onClick={() => void navigate({ to: ".", search: {}, replace: true, resetScroll: false })}
+            className="press mt-4 h-11 cursor-pointer rounded-full border border-input bg-card px-5 text-sm font-medium hover:bg-accent"
+          >
+            Toon alles
+          </button>
+        </div>
+      )}
     </div>
   );
 }

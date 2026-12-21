@@ -58,7 +58,8 @@ All routes need `Authorization: Bearer <token>`. JSON only, no query strings.
 | Route | Purpose |
 | --- | --- |
 | `POST /v1/runs` `{"question": "…"}` | Start a run. `202 {"id","state":"queued"}`; `503 {"code":"busy"}` when the queue is full |
-| `GET /v1/runs/{id}` | Operational status only: `state`, `phase`, `progress`, `partial_available`, `final_available`, `outcome` |
+| `GET /v1/runs` | `{"runs": [...]}`: the status of every run inside the retention window, newest first |
+| `GET /v1/runs/{id}` | Operational status: `state`, `phase`, `progress`, `partial_available`, `final_available`, `outcome`, `created_at` and the interpreted `scope` (identifiers, fields, keywords; never the question text) |
 | `GET /v1/runs/{id}/result` | `{"available","final","finding"}`; the finding is validated, partial while running |
 | `POST /v1/runs/{id}/cancel` | Stop; findings validated so far stay readable |
 | `GET /v1/runs/{id}/evidence` | Evidence items referenced by the finding |

@@ -42,6 +42,16 @@ The first two ran concurrently with the third queued (limit of 2). Every final f
 "Bekijk bewijs". No horizontal overflow, no console errors. Server-function responses and page HTML contained
 no backend address, access key, journal identifiers or prompts. History page: 15 entries, filters work.
 
+### Interface revision (21 December 2026, 393 px and 1280 px, live service)
+
+Fixture tests: 31 OK (added: run list is newest first and holds no question text). Frontend tests: 9 OK.
+Browser, against the live service: example fills the field and the identifier is recognised; the run list
+opens a finished run; the answer is copied to the clipboard; the text report downloads; the switch shows the
+remaining comparisons; "Bewijs" on a value opens that evidence item; evidence search; a real run on
+GHSA-jfh8-c2jp-5v3q was not stopped by a tap and was stopped by holding the button, and its validated partial
+result stayed readable; history filters and cards. No horizontal overflow, no console errors.
+Not checked: the share sheet on a real phone (the report was delivered as a download in the test browser).
+
 ## Not verified
 
 - The Docker image was not built; no hosted deployment exists yet.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffParts, panelLabel } from "@/lib/sil.format";
+import { diffParts, findIdentifiers, panelLabel } from "@/lib/sil.format";
 import { findingSchema } from "@/lib/sil.schema";
 
 describe("difference highlighting", () => {
@@ -27,5 +27,19 @@ describe("panel labels", () => {
 describe("public finding contract", () => {
   it("rejects a response with fields outside the contract", () => {
     expect(findingSchema.safeParse({ schema: "sil-explorer/finding/v1", prompt: "internal" }).success).toBe(false);
+  });
+});
+
+describe("identifier hint", () => {
+  it("recognises CVE and GHSA identifiers the way the research service does", () => {
+    expect(findIdentifiers("deadline van cve-2021-44228 en ghsa-JFH8-c2jp-5v3q?").used).toEqual(["CVE-2021-44228", "GHSA-jfh8-c2jp-5v3q"]);
+  });
+  it("examines at most three and names the rest", () => {
+    const found = findIdentifiers("CVE-2024-0004 CVE-2024-0001 CVE-2024-0003 CVE-2024-0002 CVE-2024-0001");
+    expect(found.used).toEqual(["CVE-2024-0001", "CVE-2024-0002", "CVE-2024-0003"]);
+    expect(found.dropped).toEqual(["CVE-2024-0004"]);
+  });
+  it("finds nothing in a question without an identifier", () => {
+    expect(findIdentifiers("Kwam de aangepaste deadline ook elders terecht?").used).toEqual([]);
   });
 });

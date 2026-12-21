@@ -10,6 +10,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { MainNav } from "@/components/sil/MainNav";
+import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -25,7 +27,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Naar de startpagina
           </Link>
@@ -57,13 +59,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Opnieuw proberen
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             Naar de startpagina
           </a>
@@ -136,24 +138,17 @@ function RootComponent() {
         Naar de inhoud
       </a>
       <header className="border-b">
-        <div className="mx-auto flex max-w-5xl items-baseline justify-between gap-4 px-5 py-4">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5 sm:h-16">
           <Link to="/" className="font-serif text-lg font-semibold tracking-tight">
             SIL Explorer
           </Link>
-          <nav aria-label="Hoofdnavigatie">
-            <Link
-              to="/eerder-onderzoek"
-              className="text-sm underline-offset-4 hover:underline"
-              activeProps={{ className: "underline" }}
-            >
-              Eerder onderzoek
-            </Link>
-          </nav>
+          <MainNav />
         </div>
       </header>
-      <main id="inhoud" className="mx-auto max-w-5xl px-5 pb-24">
+      <main id="inhoud" className="mx-auto max-w-5xl px-5 pb-32 sm:pb-24">
         <Outlet />
       </main>
+      <Toaster position="top-center" />
     </QueryClientProvider>
   );
 }

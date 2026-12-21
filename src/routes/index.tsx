@@ -1,13 +1,18 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent } from "react";
+import { ArrowRight, ArrowUpLeft, Crosshair, LoaderCircle, Telescope, X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
-import { startRun } from "@/lib/sil.functions";
-import type { BackendProblem } from "@/lib/sil.schema";
+import { Chip } from "@/components/sil/controls";
+import { RunRow } from "@/components/sil/RunList";
+import { findIdentifiers } from "@/lib/sil.format";
+import { listRuns, startRun } from "@/lib/sil.functions";
+import { PROBLEM } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/")({
+  validateSearch: z.object({ q: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "SIL Explorer: is de wijziging ook daar aangekomen?" },
@@ -29,110 +34,195 @@ export const Route = createFileRoute("/")({
 });
 
 const EXAMPLES = [
+  "Beschrijven NVD en GitHub dezelfde getroffen versies van CVE-2021-44228?",
+  "Is de ernst van GHSA-jfh8-c2jp-5v3q overal gelijk?",
   "Kwam de aangepaste deadline ook in andere publicaties terecht?",
-  "Beschrijven deze bronnen dezelfde getroffen softwareversies?",
-  "Is de gewijzigde beveiligingsinstructie ook elders overgenomen?",
 ];
-
-const PROBLEM: Record<BackendProblem, string> = {
-  not_configured:
-    "Live onderzoek is nu niet beschikbaar: de onderzoeksdienst is nog niet gekoppeld. Er worden geen eerdere voorbeelden in de plaats getoond.",
-  backend_unavailable:
-    "Live onderzoek is nu niet beschikbaar: de onderzoeksdienst is niet bereikbaar. Er worden geen eerdere voorbeelden in de plaats getoond.",
-  busy: "Er lopen op dit moment te veel onderzoeken. Probeer het over enkele minuten opnieuw.",
-  rejected: "Deze vraag kon niet worden verwerkt. Stel een vraag van 3 tot 600 tekens.",
-  not_found: "Het onderzoek is niet gevonden.",
-  invalid_response: "De onderzoeksdienst gaf een antwoord dat niet aan de afspraken voldoet. Het is niet getoond.",
-};
+const MAX = 600;
 
 function Home() {
-  const [question, setQuestion] = useState("");
+  const { q } = Route.useSearch();
+  const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
+  const field = useRef<HTMLTextAreaElement>(null);
   const navigate = useNavigate();
   const start = useServerFn(startRun);
+  const list = useServerFn(listRuns);
   const run = useMutation({
-    mutationFn: (q: string) => start({ data: { question: q } }),
+    mutationFn: (text: string) => start({ data: { question: text } }),
     onSuccess: async (reply) => {
       if (reply.ok) await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
     },
   });
+  const recent = useQuery({ queryKey: ["runs"], queryFn: () => list(), staleTime: 5000 });
+  const starting = run.isPending || Boolean(run.data?.ok);
   const problem = run.data && !run.data.ok ? PROBLEM[run.data.problem] : run.isError ? PROBLEM.backend_unavailable : null;
-  const tooShort = question.trim().length < 3;
+  const trimmed = question.trim();
+  const tooShort = trimmed.length < 3;
+  const found = findIdentifiers(question);
+  const runs = recent.data?.ok ? recent.data.data.runs.slice(0, 3) : [];
+  const unreachable = recent.data && !recent.data.ok;
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!tooShort && !run.isPending) run.mutate(question.trim());
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [question]);
+
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    if (!tooShort && !starting) run.mutate(trimmed);
   }
 
   return (
-    <div className="mx-auto max-w-2xl pt-16 sm:pt-28">
-      <h1 className="font-serif text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-        Is de wijziging ook daar aangekomen?
-      </h1>
-      <p className="mt-5 text-lg text-muted-foreground">
-        Beveiligingsinformatie wordt gepubliceerd, overgenomen en opnieuw verspreid. Stel een vraag en bekijk wat
-        de openbare records laten zien.
+    <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
+      <h1 className="font-serif text-[2rem] font-semibold leading-[1.15] tracking-tight sm:text-5xl">Is de wijziging ook daar aangekomen?</h1>
+      <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
+        Stel een vraag over gepubliceerde beveiligingsinformatie. De openbare bronnen worden nu opgehaald en vergeleken.
       </p>
 
-      <form onSubmit={submit} className="mt-10" noValidate>
-        <label htmlFor="vraag" className="text-sm font-medium">
-          Je vraag
-        </label>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <input
-            id="vraag"
-            name="vraag"
-            type="text"
-            value={question}
-            maxLength={600}
-            autoComplete="off"
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Stel een vraag, voer een identifier in of noem twee publicaties."
-            aria-describedby={problem ? "vraag-melding" : "vraag-hulp"}
-            className="h-12 min-w-0 flex-1 rounded-md border border-input bg-card px-4 text-base placeholder:text-muted-foreground"
-          />
-          <Button type="submit" size="lg" className="h-12 shadow-none" disabled={tooShort || run.isPending}>
-            {run.isPending ? "Bezig met starten…" : "Zoek in bronnen"}
-          </Button>
+      <form onSubmit={submit} className="mt-7" noValidate>
+        <div className="rounded-3xl border border-input bg-card p-2 shadow-xs focus-within:border-foreground">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
+            <textarea
+              ref={field}
+              id="vraag"
+              name="vraag"
+              rows={2}
+              value={question}
+              maxLength={MAX}
+              autoComplete="off"
+              enterKeyHint="search"
+              aria-label="Je vraag"
+              aria-describedby="vraag-hulp"
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) submit(event);
+              }}
+              placeholder="Bijvoorbeeld: is de deadline van CVE-2021-44228 overal gelijk?"
+              className="max-h-60 min-h-16 w-full resize-none bg-transparent px-3 py-2.5 text-[17px] leading-snug outline-hidden placeholder:text-muted-foreground"
+            />
+            {question !== "" && (
+              <button
+                type="button"
+                aria-label="Vraag leegmaken"
+                onClick={() => {
+                  setQuestion("");
+                  field.current?.focus();
+                }}
+                className="press grid size-10 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 px-1 pb-1">
+            <div id="vraag-hulp" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+              {found.used.length > 0 ? (
+                <>
+                  <Crosshair className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Gericht op</span>
+                  {found.used.map((id) => (
+                    <Chip key={id} className="font-mono text-foreground">
+                      {id}
+                    </Chip>
+                  ))}
+                  {found.dropped.length > 0 && <span>Hooguit drie tegelijk: {found.dropped.join(", ")} valt af.</span>}
+                </>
+              ) : (
+                <>
+                  <Telescope className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Geen CVE of GHSA genoemd: breed onderzoek. Met een identifier wordt het gerichter.</span>
+                </>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={tooShort || starting}
+              className="press relative inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-primary px-6 text-base font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100 sm:w-auto"
+              data-busy={starting}
+            >
+              {starting ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  Onderzoek wordt gestart…
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-primary-foreground/20">
+                    <span className="slide-bar block h-full w-1/3 rounded-full bg-primary-foreground" />
+                  </span>
+                </>
+              ) : (
+                <>
+                  Zoek in bronnen
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </div>
         </div>
-        <p id="vraag-hulp" className="mt-2 text-sm text-muted-foreground">
-          Noem een identifier zoals CVE-2021-44228 voor een gericht onderzoek. Een onderzoek duurt hooguit vijf minuten.
+        <p className="mt-2 px-3 text-xs text-muted-foreground">
+          Een onderzoek duurt hooguit vijf minuten. {question.length > MAX - 100 && `${question.length} van ${MAX} tekens.`}
         </p>
-        <div aria-live="polite">
+        <div aria-live="assertive">
           {problem && (
-            <p id="vraag-melding" role="alert" className="mt-4 border-l-2 border-accent pl-3 text-sm">
+            <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
               {problem}
             </p>
           )}
         </div>
       </form>
 
-      <section aria-labelledby="voorbeelden" className="mt-12">
-        <h2 id="voorbeelden" className="text-sm font-medium text-muted-foreground">
-          Voorbeeldvragen
+      <section aria-labelledby="voorbeelden" className="mt-10">
+        <h2 id="voorbeelden" className="text-sm font-semibold">
+          Begin met een voorbeeld
         </h2>
-        <ul className="mt-3 divide-y border-y">
+        <ul className="mt-3 grid gap-2">
           {EXAMPLES.map((example) => (
             <li key={example}>
               <button
                 type="button"
                 onClick={() => {
                   setQuestion(example);
-                  document.getElementById("vraag")?.focus();
+                  field.current?.focus();
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="w-full cursor-pointer py-3 text-left font-serif text-lg hover:text-accent"
+                className="press grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left text-[15px] leading-snug hover:bg-accent/50"
               >
-                {example}
+                <ArrowUpLeft className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span>
+                  {example}
+                  <span className="sr-only"> (zet deze vraag in het veld)</span>
+                </span>
               </button>
             </li>
           ))}
         </ul>
       </section>
 
-      <p className="mt-10">
-        <Link to="/eerder-onderzoek" className="underline underline-offset-4 hover:text-accent">
-          Bekijk eerder onderzoek
-        </Link>
-      </p>
+      {(runs.length > 0 || unreachable) && (
+        <section aria-labelledby="laatste" className="mt-10">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="laatste" className="text-sm font-semibold">
+              Laatste onderzoeken
+            </h2>
+            {runs.length > 0 && (
+              <Link to="/onderzoeken" className="text-sm font-medium underline underline-offset-4">
+                Alle onderzoeken
+              </Link>
+            )}
+          </div>
+          {unreachable ? (
+            <p className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
+              De onderzoeksdienst is nu niet bereikbaar. Een nieuwe vraag kan daardoor niet worden onderzocht.
+            </p>
+          ) : (
+            <ul className="mt-3 grid animate-in gap-2 fade-in duration-500">
+              {runs.map((item) => (
+                <RunRow key={item.id} run={item} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

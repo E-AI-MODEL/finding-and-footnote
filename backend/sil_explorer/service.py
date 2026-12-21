@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 from socketserver import ThreadingMixIn
@@ -57,7 +58,17 @@ def public_status(root, rid):
     if state == "cancelled" and outcome is None:
         outcome = "cancelled"
     prog = st.get("progress") or {}
-    return {"id": rid, "state": state, "phase": phase, "phase_label": PHASE_LABEL.get(phase, phase),
+    try:
+        scope = json.loads(job["scope"])
+    except ValueError:
+        scope = {}
+    return {"id": rid, "state": state,
+            "created_at": datetime.fromtimestamp(job["created"], timezone.utc).isoformat(timespec="seconds"),
+            # The interpreted scope only: the question text itself is never stored.
+            "scope": {"mode": str(scope.get("mode", ""))[:12],
+                      "identifiers": [str(v)[:40] for v in scope.get("identifiers", [])][:3],
+                      "focus": [str(v)[:40] for v in scope.get("focus_labels", [])][:5],
+                      "keywords": [str(v)[:40] for v in scope.get("keywords", [])][:3]}, "phase": phase, "phase_label": PHASE_LABEL.get(phase, phase),
             "cancel_requested": (base / "cancel").exists() and state in store.ACTIVE,
             "started_at": st.get("started_at"), "updated_at": st.get("updated_at"),
             "progress": {k: int(prog.get(k, 0)) for k in ("requests", "round", "records", "comparisons")},
@@ -116,6 +127,14 @@ def make_application(root=None):
                 except store.Busy:
                     raise Rejected("Er lopen al te veel onderzoeken. Probeer het later opnieuw.", 429) from None
                 return response(start, 202, {"id": rid, "state": "queued"})
+            if method == "GET" and path == "/v1/runs":
+                runs = []
+                for rid in store.recent_ids(root):
+                    try:
+                        runs.append(public_status(root, rid))
+                    except Rejected:      # purged between the listing and the read
+                        pass
+                return response(start, 200, {"runs": runs})
             match = RUN.fullmatch(path)
             if not match:
                 raise Rejected("Niet gevonden.", 404)

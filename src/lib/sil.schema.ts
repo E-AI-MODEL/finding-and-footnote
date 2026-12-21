@@ -152,6 +152,13 @@ export const statusSchema = z.strictObject({
   cancel_requested: z.boolean(),
   started_at: opt(40),
   updated_at: opt(40),
+  created_at: text(40),
+  scope: z.strictObject({
+    mode: text(12),
+    identifiers: z.array(text(40)).max(3),
+    focus: z.array(text(40)).max(5),
+    keywords: z.array(text(40)).max(3),
+  }),
   progress: z.strictObject({
     requests: z.number().int(),
     round: z.number().int(),
@@ -162,6 +169,8 @@ export const statusSchema = z.strictObject({
   final_available: z.boolean(),
   outcome: z.union([outcomeSchema, z.literal("backend_error")]).nullable(),
 });
+
+export const runListSchema = z.strictObject({ runs: z.array(statusSchema).max(60) });
 
 export const resultSchema = z.strictObject({
   id: z.string().regex(/^[0-9a-f]{32}$/),
