@@ -13,79 +13,79 @@ const same = (query: string): Suggestion => ({ label: query, query });
 export const THEMES: Theme[] = [
   {
     key: "deadlines",
-    name: "Hersteltermijnen",
-    hint: "De uiterste datum waarop een kwetsbaarheid verholpen moet zijn, en of die datum is gewijzigd.",
-    sources: ["CISA KEV", "NVD", "openbare GitHub-meldingen"],
-    items: [{ label: "Gewijzigde hersteltermijnen", query: "nieuwe deadline" }, same("CVE-2023-20867 deadline"), same("CVE-2021-44228 deadline")],
+    name: "Remediation due dates",
+    hint: "The date by which a vulnerability must be remediated, and whether that date changed.",
+    sources: ["CISA KEV", "NVD", "public GitHub issues"],
+    items: [{ label: "Changed due dates", query: "changed due date" }, same("CVE-2023-20867 due date"), same("CVE-2021-44228 due date")],
   },
   {
-    key: "advies",
-    name: "Maatregelen",
-    hint: "De voorgeschreven maatregelen, en of die later zijn gewijzigd.",
+    key: "action",
+    name: "Required action",
+    hint: "The required action, and whether it was changed later.",
     sources: ["CISA KEV", "NVD"],
-    items: [{ label: "Gewijzigde maatregelen", query: "nieuw advies" }, same("CVE-2021-44228 advies"), same("CVE-2023-20867 advies")],
+    items: [{ label: "Changed required actions", query: "changed required action" }, same("CVE-2021-44228 required action"), same("CVE-2023-20867 required action")],
   },
   {
-    key: "versies",
-    name: "Getroffen versies",
-    hint: "Welke versies volgens elke bron kwetsbaar zijn en in welke versie het is verholpen.",
+    key: "versions",
+    name: "Affected versions",
+    hint: "Which versions each source lists as affected, and where it is fixed.",
     sources: ["CVE Program", "NVD", "GitHub Advisory Database", "OSV.dev"],
     items: [
-      { label: "Gewijzigde versiegegevens", query: "gewijzigde versies" },
-      same("CVE-2021-44228 versies"),
-      same("GHSA-jfh8-c2jp-5v3q versies"),
-      same("CVE-2024-3094 versies"),
+      { label: "Changed version data", query: "changed affected versions" },
+      same("CVE-2021-44228 affected versions"),
+      same("GHSA-jfh8-c2jp-5v3q affected versions"),
+      same("CVE-2024-3094 affected versions"),
     ],
   },
   {
-    key: "ernst",
-    name: "Ernst",
-    hint: "CVSS-score, kans op misbruik (EPSS) en type zwakte (CWE), per bron naast elkaar.",
+    key: "severity",
+    name: "Severity",
+    hint: "CVSS, exploit probability (EPSS) and weakness type (CWE), per source.",
     sources: ["CVE Program", "NVD", "GitHub Advisory Database", "FIRST EPSS"],
     items: [
-      { label: "Gewijzigde ernstscores", query: "gewijzigde ernst" },
-      { label: "CVSS-score", query: "cvss" },
-      { label: "EPSS-score", query: "epss" },
-      { label: "Soort fout (CWE)", query: "cwe" },
-      same("CVE-2021-44228 ernst"),
-      same("CVE-2024-3094 ernst"),
-      same("CVE-2022-22965 ernst"),
+      { label: "Changed severity", query: "changed severity" },
+      { label: "CVSS", query: "cvss" },
+      { label: "EPSS score", query: "epss" },
+      { label: "Weakness (CWE)", query: "cwe" },
+      same("CVE-2021-44228 severity"),
+      same("CVE-2024-3094 severity"),
+      same("CVE-2022-22965 severity"),
     ],
   },
   {
     key: "status",
-    name: "Ingetrokken en afgewezen",
-    hint: "Meldingen die zijn ingetrokken of afgewezen, of waarvan de status is gewijzigd.",
+    name: "Withdrawn and rejected",
+    hint: "Advisories that were withdrawn or rejected, or whose status changed.",
     sources: ["CVE Program", "NVD", "GitHub Advisory Database", "OSV.dev", "CISA KEV"],
-    items: [{ label: "Ingetrokken meldingen", query: "ingetrokken" }, { label: "Afgewezen meldingen", query: "afgewezen" }, same("CVE-2021-44228 status")],
+    items: [{ label: "Withdrawn advisories", query: "withdrawn" }, { label: "Rejected records", query: "rejected" }, same("CVE-2021-44228 status")],
   },
   {
     key: "software",
-    name: "Software en bibliotheken",
-    hint: "Recent gewijzigde meldingen over veelgebruikte software en softwarebibliotheken.",
-    sources: ["NVD"],
-    items: ["log4j", "openssl", "xz utils", "spring", "wordpress", "chrome", "kernel"].map(same),
+    name: "Software and packages",
+    hint: "Records for one product or package only. A package URL such as pkg:npm/axios also searches GitHub advisories for that package.",
+    sources: ["NVD", "GitHub Advisory Database"],
+    items: ["log4j", "openssl", "xz utils", "pkg:npm/axios", "wordpress", "chrome", "kernel"].map(same),
   },
   {
-    key: "netwerk",
-    name: "Netwerk en VPN",
-    hint: "Recent gewijzigde meldingen over firewalls, VPN-oplossingen en mailservers.",
+    key: "network",
+    name: "Network and VPN",
+    hint: "Records for one firewall, VPN or mail product only.",
     sources: ["NVD"],
-    items: ["ivanti", "fortinet", "citrix", "palo alto", "vmware", "exchange"].map(same),
+    items: ["ivanti", "fortinet", "citrix", "palo alto", "mitel micollab", "exchange"].map(same),
   },
 ];
 
 /** What changed recently, without naming anything. */
-export const BROAD: Suggestion = { label: "Alle recente wijzigingen", query: "wat is gewijzigd" };
+export const BROAD: Suggestion = { label: "All recent changes", query: "what changed" };
 
 /** Entries linked to ransomware campaigns. */
-export const RANSOMWARE: Suggestion = { label: "Gebruikt bij ransomware", query: "ransomware" };
+export const RANSOMWARE: Suggestion = { label: "Known ransomware use", query: "ransomware" };
 
 const SUBJECTS: Suggestion[] = [
-  { label: "Hersteltermijn", query: "deadline" },
-  { label: "Maatregelen", query: "advies" },
-  { label: "Getroffen versies", query: "versies" },
-  { label: "Ernst", query: "ernst" },
+  { label: "Remediation due date", query: "due date" },
+  { label: "Required action", query: "required action" },
+  { label: "Affected versions", query: "affected versions" },
+  { label: "Severity", query: "severity" },
   { label: "Status", query: "status" },
 ];
 

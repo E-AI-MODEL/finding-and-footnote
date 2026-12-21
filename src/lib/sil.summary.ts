@@ -1,27 +1,41 @@
-import { formatMoment } from "./sil.format";
-import type { Comparison, Finding } from "./sil.schema";
+import { formatMoment, formatTime } from "./sil.format";
+import { listValue, readable } from "./sil.readable";
+import type { Comparison, Finding, Panel } from "./sil.schema";
 
-// The terms Dutch security advisories use, per field the research service reports.
-const FIELD_NL: Record<string, string> = {
-  due_date: "Hersteltermijn",
-  cisa_action_due: "Hersteltermijn",
-  required_action: "Maatregelen",
-  cisa_required_action: "Maatregelen",
-  vulnerability_name: "Naam van de kwetsbaarheid",
-  cisa_vulnerability_name: "Naam van de kwetsbaarheid",
-  date_added: "Op de CISA KEV-lijst sinds",
-  cisa_exploit_add: "Op de CISA KEV-lijst sinds",
-  listed: "Op de CISA KEV-lijst",
-  affected_versions: "Getroffen versies",
-  cna_affected: "Getroffen producten en versies",
-  affected: "Getroffen pakketten en versies",
-  affected_events: "Getroffen pakketten en versies",
-  cpe_ranges: "Getroffen versies (CPE)",
-  cpe_criteria: "Getroffen producten (CPE)",
+// The terms security advisories use, per field the research service reports.
+const FIELD_EN: Record<string, string> = {
+  due_date: "Remediation due date",
+  cisa_action_due: "Remediation due date",
+  required_action: "Required action",
+  cisa_required_action: "Required action",
+  vulnerability_name: "Vulnerability name",
+  cisa_vulnerability_name: "Vulnerability name",
+  date_added: "Added to CISA KEV",
+  cisa_exploit_add: "Added to CISA KEV",
+  listed: "On CISA KEV catalog",
+  ransomware_use: "Known ransomware use",
+  severity: "Severity",
+  cwes: "Weakness (CWE)",
+  withdrawn_at: "Withdrawn at",
+  epss_percentage: "EPSS score",
+  references: "References",
+  references_count: "Reference count",
+  details_sha: "Description",
+  summary: "Summary",
+  aliases: "Aliases",
+  cve_id: "CVE ID",
+  state: "Record state",
+  vuln_status: "NVD status",
+  affected_versions: "Affected versions",
+  cna_affected: "Affected products and versions",
+  affected: "Affected packages and versions",
+  affected_events: "Affected packages and versions",
+  cpe_ranges: "Affected versions (CPE)",
+  cpe_criteria: "Affected products (CPE)",
 };
 
 export function fieldLabel(field: string, fallback: string): string {
-  return FIELD_NL[field] ?? fallback;
+  return FIELD_EN[field] ?? fallback;
 }
 
 /** The organisation behind a source, without the note on which copy was read. */
@@ -29,15 +43,87 @@ export function publisherName(publisher: string): string {
   return publisher.replace(/ \(.*\)$/, "");
 }
 
-export type Fact = { key: string; label: string; value: string; source: string; url: string; differs: boolean };
+// Words two publishers use for one severity level. Mirrors SEVERITY_LEVEL in backend/sil_explorer/conclude.py.
+const SEVERITY_LEVEL: Record<string, string> = { moderate: "medium" };
+
+/** Two severity words for one level, such as medium and moderate: a difference in terminology, not in assessment. */
+export function terminologyOnly(c: Pick<Comparison, "field" | "kind" | "result" | "panels">): boolean {
+  if (c.field !== "severity" || (c.kind !== "lineage" && c.kind !== "plain") || c.result !== "different") return false;
+  const a = c.panels[0]?.value.trim().toLowerCase() ?? "";
+  const b = c.panels.at(-1)?.value.trim().toLowerCase() ?? "";
+  return a !== b && (SEVERITY_LEVEL[a] ?? a) === (SEVERITY_LEVEL[b] ?? b);
+}
+
+const DISCREPANCY = new Set(["different", "earlier_value_shown", "both_values_shown", "value_not_found"]);
+// Bookkeeping fields: a change here rarely matters to the reader, so it comes last.
+const MINOR = new Set(["references", "references_count", "aliases", "cve_id", "notes", "nvd_published_at"]);
+
+function empty(panel: Panel): boolean {
+  return !panel.value_present || panel.value === "null" || panel.value === "" || panel.value === "empty";
+}
+
+export type Groups = {
+  /** Two sources state different values at the same point in time. */
+  discrepancies: Comparison[];
+  /** One source changed its own record between two versions. */
+  changes: Comparison[];
+  /** Different words for the same level. */
+  terminology: Comparison[];
+  /** Equal values, and fields no source has a value for. */
+  equal: Comparison[];
+};
+
+function rank(c: Comparison): number {
+  return (c.relevant ? 0 : 2) + (MINOR.has(c.field) ? 1 : 0);
+}
+
+/** Every comparison except the version tables, sorted into what kind of difference it is. Nothing is dropped. */
+export function groupComparisons(comparisons: readonly Comparison[]): Groups {
+  const groups: Groups = { discrepancies: [], changes: [], terminology: [], equal: [] };
+  for (const c of comparisons) {
+    if (c.kind === "side_by_side") continue;
+    if (terminologyOnly(c)) groups.terminology.push(c);
+    else if (c.kind === "revision") groups.changes.push(c);
+    else if (DISCREPANCY.has(c.result)) groups.discrepancies.push(c);
+    else groups.equal.push(c);
+  }
+  const sort = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b));
+  return { discrepancies: sort(groups.discrepancies), changes: sort(groups.changes), terminology: groups.terminology, equal: sort(groups.equal) };
+}
+
+/** Whether a comparison has no value on any side, such as "withdrawn" on an active advisory. */
+export function allEmpty(c: Comparison): boolean {
+  return c.panels.every(empty);
+}
+
+export function tally(comparisons: readonly Comparison[]): { changed: number; different: number; equal: number; terminology: number } {
+  const g = groupComparisons(comparisons);
+  return { changed: g.changes.length, different: g.discrepancies.length, equal: g.equal.length, terminology: g.terminology.length };
+}
+
+/** Changes and differences worth reading, most important first, one per field and outcome. */
+export function notable(comparisons: readonly Comparison[]): Comparison[] {
+  const g = groupComparisons(comparisons);
+  const seen = new Set<string>();
+  return [...g.discrepancies, ...g.changes]
+    .filter((c) => {
+      const key = `${c.field}|${c.record}|${c.result}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .toSorted((a, b) => rank(a) - rank(b));
+}
+
+export type Fact = { key: string; label: string; value: string; source: string; url: string; differs: boolean; badge?: boolean };
 
 type Current = { value: string; source: string; url: string; differs: boolean };
 
 type Facts = Pick<Finding, "comparisons"> & { scope?: Pick<Finding["scope"], "identifiers" | "records"> };
 
 /**
- * The one vulnerability the key facts are about: the numbers the question named and the other numbers the
- * sources give them. Without a named number there is one only when every comparison is about the same record.
+ * The one vulnerability the key facts are about: the IDs the query named and the aliases the sources give them.
+ * Without a named ID there is one only when every comparison is about the same record.
  * Values of two separate records are never read as two sources disagreeing about one.
  */
 function subject(finding: Facts): Set<string> | null {
@@ -47,27 +133,28 @@ function subject(finding: Facts): Set<string> | null {
   return records.size === 1 ? records : null;
 }
 
-/** What the sources say now about one field of one record: the newest side of a change, both sides of a comparison. */
-function current(finding: Facts, fields: readonly string[]): Current | null {
+function panelsOf(finding: Facts, fields: readonly string[], keepEmpty = false): Panel[] {
   const records = subject(finding);
-  if (!records) return null;
-  const panels = finding.comparisons
+  if (!records) return [];
+  return finding.comparisons
     .filter((c) => fields.includes(c.field) && (c.kind === "revision" || c.kind === "lineage" || c.kind === "plain"))
     .filter((c) => c.panels.every((p) => records.has(p.record)))
     .flatMap((c) => (c.kind === "revision" ? c.panels.slice(-1) : c.panels))
-    .filter((p) => p.value_present && p.value !== "null" && p.value !== "");
-  const first = panels[0];
-  if (!first) return null;
-  return {
-    value: first.value,
-    source: publisherName(first.publisher),
-    url: first.url,
-    differs: new Set(panels.map((p) => p.value)).size > 1,
-  };
+    .filter((p) => keepEmpty || !empty(p));
 }
 
-const SEVERITY: Record<string, string> = { critical: "Kritiek", high: "Hoog", medium: "Middel", moderate: "Middel", low: "Laag" };
-const RANSOMWARE: Record<string, string> = { known: "Ja", unknown: "Niet bekend" };
+/** What the sources say now about one field of one record: the newest side of a change, both sides of a comparison. */
+function current(finding: Facts, fields: readonly string[]): Current | null {
+  const panels = panelsOf(finding, fields);
+  // The publisher's own site leads when it is among the sources.
+  const first = panels.find((p) => p.channel === "kev-feed") ?? panels[0];
+  if (!first) return null;
+  const norm = (value: string) => (fields.includes("severity") ? (SEVERITY_LEVEL[value.toLowerCase()] ?? value.toLowerCase()) : value);
+  return { value: first.value, source: first.publisher, url: first.url, differs: new Set(panels.map((p) => norm(p.value))).size > 1 };
+}
+
+const SEVERITY: Record<string, string> = { critical: "Critical", high: "High", medium: "Medium", moderate: "Medium (moderate)", low: "Low" };
+const RANSOMWARE: Record<string, string> = { known: "Known", unknown: "Unknown" };
 
 /** The name the sources give the vulnerability, when one of them has it. */
 export function vulnerabilityName(finding: Facts): string | null {
@@ -78,75 +165,109 @@ export function vulnerabilityName(finding: Facts): string | null {
 export function keyFacts(finding: Facts): Fact[] {
   const get = (...fields: string[]) => current(finding, fields);
   const facts: Fact[] = [];
-  const add = (key: string, label: string, found: Current | null, value?: string | null) => {
-    if (found && value !== null) facts.push({ key, label, value: value ?? found.value, source: found.source, url: found.url, differs: found.differs });
+  const add = (key: string, label: string, found: Current | null, value?: string | null, badge = false) => {
+    if (found && value !== null) facts.push({ key, label, value: value ?? found.value, source: found.source, url: found.url, differs: found.differs, ...(badge ? { badge } : {}) });
   };
 
   const severity = get("severity");
-  add("ernst", "Ernst", severity, severity ? (SEVERITY[severity.value.toLowerCase()] ?? severity.value) : null);
+  add("severity", "Severity", severity, severity ? (SEVERITY[severity.value.toLowerCase()] ?? severity.value) : null);
 
   const listed = get("listed");
   const since = get("date_added", "cisa_exploit_add");
   if (listed) {
     const date = since ? formatMoment(since.value) : null;
-    add("misbruik", "Actief misbruikt", listed, listed.value === "true" ? `Ja, op de CISA KEV-lijst${date ? ` sinds ${date}` : ""}` : "Niet op de CISA KEV-lijst");
+    add("exploited", "Actively exploited", listed, listed.value === "true" ? `Yes, on CISA KEV${date ? ` since ${date}` : ""}` : "Not on CISA KEV");
   } else if (since) {
-    add("misbruik", "Actief misbruikt", since, `Ja, op de CISA KEV-lijst sinds ${formatMoment(since.value) ?? since.value}`);
+    add("exploited", "Actively exploited", since, `Yes, on CISA KEV since ${formatMoment(since.value) ?? since.value}`);
   }
 
   const due = get("due_date", "cisa_action_due");
-  add("termijn", "Hersteltermijn", due, due ? (formatMoment(due.value) ?? due.value) : null);
+  add("due", "Remediation due date", due, due ? (formatMoment(due.value) ?? due.value) : null);
 
   const ransomware = get("ransomware_use");
-  add("ransomware", "Gebruikt bij ransomware", ransomware, ransomware ? (RANSOMWARE[ransomware.value.toLowerCase()] ?? ransomware.value) : null);
+  add("ransomware", "Known ransomware use", ransomware, ransomware ? (RANSOMWARE[ransomware.value.toLowerCase()] ?? ransomware.value) : null);
 
-  add("epss", "EPSS-score", get("epss_percentage"));
+  add("epss", "EPSS score", get("epss_percentage"));
 
   const cwes = get("cwes");
-  add("cwe", "Soort fout (CWE)", cwes, cwes ? cwes.value.split(",").join(", ") : null);
+  add("cwe", "Weakness (CWE)", cwes, cwes ? cwes.value.split(",").join(", ") : null);
 
+  // Withdrawn or rejected is a fact; an advisory no source has withdrawn is simply active.
   const withdrawn = get("withdrawn_at");
-  add("ingetrokken", "Ingetrokken op", withdrawn, withdrawn ? (formatMoment(withdrawn.value) ?? withdrawn.value) : null);
-
   const state = get("state");
-  if (state?.value.toUpperCase() === "REJECTED") add("afgewezen", "Status", state, "Afgewezen");
+  const asked = panelsOf(finding, ["withdrawn_at"], true)[0];
+  if (withdrawn) add("status", "Status", withdrawn, `Withdrawn ${formatMoment(withdrawn.value) ?? withdrawn.value}`, true);
+  else if (state?.value.toUpperCase() === "REJECTED") add("status", "Status", state, "Rejected", true);
+  else if (asked) facts.push({ key: "status", label: "Status", value: "Active", source: asked.publisher, url: asked.url, differs: false, badge: true });
 
-  add("maatregelen", "Maatregelen", get("required_action", "cisa_required_action"));
+  add("action", "Required action", get("required_action", "cisa_required_action"));
   return facts;
 }
 
 /** The comparison that lays the affected versions of each source side by side. */
 export function versionsComparison(finding: Facts): Comparison | null {
   const records = subject(finding);
-  if (!records) return null;
-  return finding.comparisons.find((c) => c.kind === "side_by_side" && c.field === "affected_versions" && records.has(c.record)) ?? null;
+  const all = finding.comparisons.filter((c) => c.kind === "side_by_side" && c.field === "affected_versions");
+  return (records ? all.find((c) => records.has(c.record)) : undefined) ?? all[0] ?? null;
 }
 
-// Bookkeeping fields: a change here rarely matters to the reader, so it comes last.
-const MINOR = new Set(["references", "references_count", "details_sha", "aliases", "cve_id", "notes"]);
-const DIFFERENT = new Set(["different", "earlier_value_shown", "both_values_shown", "value_not_found"]);
+export type VersionRow = { source: string; product: string; range: string; fixed: string; date: string | null; url: string; cut: boolean };
 
-function rank(c: Comparison): number {
-  return (c.relevant ? 0 : 2) + (MINOR.has(c.field) ? 1 : 0);
-}
-
-/** Changes and differences worth reading, most important first, one per field and outcome. */
-export function notable(comparisons: readonly Comparison[]): Comparison[] {
-  const seen = new Set<string>();
-  const hits = comparisons.filter((c) => {
-    if (c.result !== "changed" && !DIFFERENT.has(c.result)) return false;
-    const key = `${c.field}|${c.record}|${c.result}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
+/** Affected versions as table rows: one line per source and product, in ranges a person can read. */
+export function versionRows(c: Comparison): VersionRow[] {
+  return c.panels.flatMap((panel) => {
+    const data = panel.value_present ? readable(panel.value, panel.channel) : null;
+    const date = formatMoment(panel.effective_at)?.split(",")[0] ?? null;
+    if (!data) return [{ source: panel.publisher, product: "", range: panel.value.length > 160 ? `${panel.value.slice(0, 160)}…` : panel.value, fixed: "", date, url: panel.url, cut: false }];
+    return data.rows.map((row) => ({ source: panel.publisher, product: row.title, range: row.range || "all listed versions", fixed: row.fixed, date, url: panel.url, cut: data.cut }));
   });
-  return hits.toSorted((a, b) => rank(a) - rank(b));
 }
 
-export function tally(comparisons: readonly Comparison[]): { changed: number; different: number; equal: number } {
-  return {
-    changed: comparisons.filter((c) => c.result === "changed").length,
-    different: comparisons.filter((c) => DIFFERENT.has(c.result)).length,
-    equal: comparisons.filter((c) => c.result === "equal").length,
-  };
+export type TimelineEntry = { label: string; at: string; shown: string; url: string };
+
+/**
+ * When each source first published the subject, in order of time. This is a publication timeline taken from the
+ * sources' own timestamps. It says nothing about which source took the record from which.
+ */
+export function timeline(finding: Facts): TimelineEntry[] {
+  const records = subject(finding);
+  if (!records) return [];
+  const first = new Map<string, { at: string; url: string }>();
+  for (const c of finding.comparisons) {
+    for (const p of c.panels) {
+      if (!records.has(p.record) || !p.published_at || p.channel === "github-issue") continue;
+      const name = publisherName(p.publisher);
+      const known = first.get(name);
+      if (!known || p.published_at < known.at) first.set(name, { at: p.published_at, url: p.url });
+    }
+  }
+  const added = current(finding, ["date_added", "cisa_exploit_add"]);
+  if (added && /^\d{4}-\d{2}-\d{2}$/.test(added.value)) first.set("CISA KEV added", { at: added.value, url: added.url });
+  const entries = [...first.entries()].map(([label, value]) => ({ label, ...value })).toSorted((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  const days = new Set(entries.map((e) => e.at.slice(0, 10)));
+  return entries.map((e) => {
+    const time = formatTime(e.at);
+    const date = formatMoment(e.at.slice(0, 10)) ?? e.at.slice(0, 10);
+    return { ...e, shown: days.size === 1 && time ? `${time} UTC` : time ? `${date}, ${time} UTC` : date };
+  });
+}
+
+/** Reference links of one side of a comparison, without the type word the source puts in front. */
+export function referenceLinks(value: string): { items: string[]; cut: boolean } | null {
+  const list = listValue(value);
+  if (!list) return null;
+  return { items: list.items.map((item) => item.replace(/^[A-Z_]+ (?=https?:\/\/)/, "")), cut: list.cut };
+}
+
+/** Which reference links a later version added and which it removed. */
+export function referenceChanges(before: string, after: string): { added: string[]; removed: string[] } | null {
+  const a = referenceLinks(before);
+  const b = referenceLinks(after);
+  if (!a || !b) return null;
+  return { added: b.items.filter((item) => !a.items.includes(item)), removed: a.items.filter((item) => !b.items.includes(item)) };
+}
+
+/** Whether a value is still the digest of a text: the text itself could not be read back from the capture. */
+export function isDigest(value: string): boolean {
+  return /^(sha256:)?[0-9a-f]{64}$/.test(value);
 }

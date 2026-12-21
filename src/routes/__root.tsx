@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { MainNav } from "@/components/sil/MainNav";
+import { TOPBAR_ACTIONS, TOPBAR_CONTEXT } from "@/components/sil/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -20,16 +21,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Pagina niet gevonden</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Deze pagina bestaat niet of is verplaatst.
+          This page does not exist or has moved.
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Naar de startpagina
+            Go to the start page
           </Link>
         </div>
       </div>
@@ -48,10 +49,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Deze pagina is niet geladen
+          This page did not load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Er ging iets mis. Probeer het opnieuw of ga terug naar de startpagina.
+          Something went wrong. Try again or go back to the start page.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -61,13 +62,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Opnieuw proberen
+            Try again
           </button>
           <a
             href="/"
             className="inline-flex h-11 items-center justify-center rounded-full border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Naar de startpagina
+            Go to the start page
           </a>
         </div>
       </div>
@@ -84,10 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "SIL Explorer" },
-      { name: "description", content: "Vind wijzigingen, verschillen en verouderde informatie in openbare beveiligingsbronnen." },
+      { name: "description", content: "Find changes, discrepancies and stale data across public vulnerability sources." },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "SIL Explorer" },
-      { property: "og:description", content: "Vind wijzigingen, verschillen en verouderde informatie in openbare beveiligingsbronnen." },
+      { property: "og:description", content: "Find changes, discrepancies and stale data across public vulnerability sources." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -113,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="nl">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
@@ -132,20 +133,24 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a
-        href="#inhoud"
+        href="#content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-background focus:px-3 focus:py-2"
       >
-        Naar de inhoud
+        Skip to content
       </a>
-      <header className="border-b bg-card/70">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5 sm:h-16">
-          <Link to="/" className="font-mono text-base font-medium tracking-tight">
-            SIL Explorer
-          </Link>
-          <MainNav />
+      <header className="group sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
+        <div className="mx-auto grid h-[52px] max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 sm:px-5">
+          <div className="flex items-center gap-2">
+            <MainNav />
+            <Link to="/" className="font-mono text-[15px] font-medium tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">
+              SIL Explorer
+            </Link>
+          </div>
+          <div id={TOPBAR_CONTEXT} className="flex min-w-0 items-center gap-2" />
+          <div id={TOPBAR_ACTIONS} className="flex items-center gap-1.5" />
         </div>
       </header>
-      <main id="inhoud" className="mx-auto max-w-5xl px-5 pb-32 sm:pb-24">
+      <main id="content" className="mx-auto max-w-5xl px-4 pb-20 sm:px-5">
         <Outlet />
       </main>
       <Toaster position="top-center" />

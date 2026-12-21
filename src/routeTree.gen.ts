@@ -10,16 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
 import { Route as OnderzoekenRouteImport } from './routes/onderzoeken'
+import { Route as ResultsRouteImport } from './routes/results'
 import { Route as ApiGithubRouteImport } from './routes/api/github'
 import { Route as ApiSourceRouteImport } from './routes/api/source'
 import { Route as ApiTrendingRouteImport } from './routes/api/trending'
 import { Route as OnderzoekIdRouteImport } from './routes/onderzoek.$id'
+import { Route as ResultIdRouteImport } from './routes/result.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EerderOnderzoekRoute = EerderOnderzoekRouteImport.update({
@@ -30,6 +38,11 @@ const EerderOnderzoekRoute = EerderOnderzoekRouteImport.update({
 const OnderzoekenRoute = OnderzoekenRouteImport.update({
   id: '/onderzoeken',
   path: '/onderzoeken',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResultsRoute = ResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubRoute = ApiGithubRouteImport.update({
@@ -52,73 +65,99 @@ const OnderzoekIdRoute = OnderzoekIdRouteImport.update({
   path: '/onderzoek/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResultIdRoute = ResultIdRouteImport.update({
+  id: '/result/$id',
+  path: '/result/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
   '/api/source': typeof ApiSourceRoute
   '/api/trending': typeof ApiTrendingRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
+  '/result/$id': typeof ResultIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
   '/api/source': typeof ApiSourceRoute
   '/api/trending': typeof ApiTrendingRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
+  '/result/$id': typeof ResultIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
   '/api/source': typeof ApiSourceRoute
   '/api/trending': typeof ApiTrendingRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
+  '/result/$id': typeof ResultIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/archive'
     | '/eerder-onderzoek'
     | '/onderzoeken'
+    | '/results'
     | '/api/github'
     | '/api/source'
     | '/api/trending'
     | '/onderzoek/$id'
+    | '/result/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/archive'
     | '/eerder-onderzoek'
     | '/onderzoeken'
+    | '/results'
     | '/api/github'
     | '/api/source'
     | '/api/trending'
     | '/onderzoek/$id'
+    | '/result/$id'
   id:
     | '__root__'
     | '/'
+    | '/archive'
     | '/eerder-onderzoek'
     | '/onderzoeken'
+    | '/results'
     | '/api/github'
     | '/api/source'
     | '/api/trending'
     | '/onderzoek/$id'
+    | '/result/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArchiveRoute: typeof ArchiveRoute
   EerderOnderzoekRoute: typeof EerderOnderzoekRoute
   OnderzoekenRoute: typeof OnderzoekenRoute
+  ResultsRoute: typeof ResultsRoute
   ApiGithubRoute: typeof ApiGithubRoute
   ApiSourceRoute: typeof ApiSourceRoute
   ApiTrendingRoute: typeof ApiTrendingRoute
   OnderzoekIdRoute: typeof OnderzoekIdRoute
+  ResultIdRoute: typeof ResultIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -128,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/eerder-onderzoek': {
@@ -142,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/onderzoeken'
       fullPath: '/onderzoeken'
       preLoaderRoute: typeof OnderzoekenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/results': {
+      id: '/results'
+      path: '/results'
+      fullPath: '/results'
+      preLoaderRoute: typeof ResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github': {
@@ -172,17 +225,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnderzoekIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/result/$id': {
+      id: '/result/$id'
+      path: '/result/$id'
+      fullPath: '/result/$id'
+      preLoaderRoute: typeof ResultIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArchiveRoute: ArchiveRoute,
   EerderOnderzoekRoute: EerderOnderzoekRoute,
   OnderzoekenRoute: OnderzoekenRoute,
+  ResultsRoute: ResultsRoute,
   ApiGithubRoute: ApiGithubRoute,
   ApiSourceRoute: ApiSourceRoute,
   ApiTrendingRoute: ApiTrendingRoute,
   OnderzoekIdRoute: OnderzoekIdRoute,
+  ResultIdRoute: ResultIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
