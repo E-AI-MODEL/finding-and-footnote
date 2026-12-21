@@ -176,6 +176,37 @@
   animation: sil-slide 1.4s ease-in-out infinite;
 }
 
+/* A row in a TiltList leans with the scroll speed. */
+@utility tilt-row {
+  transform: perspective(900px) rotateX(calc(var(--tilt, 0) * 1deg));
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes sil-wave {
+  to {
+    transform: translateX(24px);
+  }
+}
+
+@keyframes sil-pop {
+  45% {
+    transform: scale(1.28);
+  }
+}
+
+@utility heart-level {
+  transition: transform 700ms cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+@utility heart-wave {
+  animation: sil-wave 0.5s linear 3;
+}
+
+@utility heart-pop {
+  transform-origin: center;
+  animation: sil-pop 520ms cubic-bezier(0.3, 1.4, 0.5, 1) 380ms;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
 }

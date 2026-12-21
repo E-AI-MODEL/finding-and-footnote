@@ -4,9 +4,10 @@ import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
 import { Notice } from "@/components/sil/controls";
+import { LiquidHeart } from "@/components/sil/motion";
 import { FindingView, TABS, type Tab } from "@/components/sil/FindingView";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
-import { cancelRun, getRunResult, getRunStatus } from "@/lib/sil.engine";
+import { cancelRun, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
 import { isActive, OUTCOME, runStateText } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/onderzoek/$id")({
@@ -69,6 +70,14 @@ function RunPage() {
     mutationFn: () => cancelRun({ data: { id } }),
     onSettled: () => Promise.all([client.invalidateQueries({ queryKey: ["run", id] }), client.invalidateQueries({ queryKey: ["runs"] })]),
   });
+  const saved = useQuery({ queryKey: ["run", id, "saved"], queryFn: () => isSaved({ data: { id } }) });
+  const keep = useMutation({
+    mutationFn: (on: boolean) => setSaved({ data: { id, on } }),
+    onSuccess: (now) => {
+      client.setQueryData(["run", id, "saved"], now);
+      return client.invalidateQueries({ queryKey: ["runs"] });
+    },
+  });
   const finding = result.data?.ok ? result.data.data.finding : null;
   const back = (
     <Link to="/onderzoeken" className="press -ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted-foreground hover:text-foreground">
@@ -93,7 +102,7 @@ function RunPage() {
         <div className="mt-4">
           {problem === "not_found" ? (
             <Notice title="Dit resultaat is er niet meer" action={<NextSteps />}>
-              Resultaten worden na drie dagen verwijderd.
+              Resultaten worden na drie dagen verwijderd, tenzij je ze bewaart.
             </Notice>
           ) : problem === "invalid_response" ? (
             <Notice title="Antwoord niet getoond" action={<NextSteps />}>
@@ -115,7 +124,12 @@ function RunPage() {
 
   return (
     <div className="pt-4 sm:pt-8">
-      {back}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <div>{back}</div>
+        {!active && finding && saved.data !== undefined && (
+          <LiquidHeart on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />
+        )}
+      </div>
       <div aria-live="polite" className="sr-only">
         {active ? runStateText(run) : `Klaar: ${ended.title}`}
       </div>

@@ -1,13 +1,14 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, LoaderCircle, Search, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
+import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
 import { RunRow } from "@/components/sil/RunList";
 import { findIdentifiers } from "@/lib/sil.format";
 import { listRuns, startRun, warmEngine } from "@/lib/sil.engine";
-import { PROBLEM } from "@/lib/sil.labels";
+import { isActive, PROBLEM, runStateText, STEPS } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/")({
   validateSearch: z.object({ q: z.string().optional() }),
@@ -39,31 +40,45 @@ function Home() {
   const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const client = useQueryClient();
   // Load the research engine while the visitor is still typing.
   useEffect(() => warmEngine(), []);
   const run = useMutation({
     mutationFn: (text: string) => startRun({ data: { question: text } }),
     onSuccess: async (reply) => {
-      if (reply.ok) await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
+      if (!reply.ok) return;
+      // The list must know about the new search, so the button can show its progress.
+      void client.invalidateQueries({ queryKey: ["runs"] });
+      await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
     },
   });
-  const recent = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(), staleTime: 5000 });
+  const recent = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(),
+    staleTime: 5000,
+    refetchInterval: (query) => {
+      const reply = query.state.data;
+      return reply?.ok && reply.data.runs.some(isActive) ? 2000 : false;
+    },
+  });
   const starting = run.isPending || Boolean(run.data?.ok);
   const problem = run.data && !run.data.ok ? PROBLEM[run.data.problem] : run.isError ? PROBLEM.backend_unavailable : null;
   const trimmed = question.trim();
   const tooShort = trimmed.length < 2;
   const found = findIdentifiers(question);
   const runs = recent.data?.ok ? recent.data.data.runs.slice(0, 3) : [];
+  const saved = new Set(recent.data?.ok ? recent.data.data.saved : []);
   const unreachable = recent.data && !recent.data.ok;
+  // Only one search runs at a time: while it runs, the search button shows how far it is.
+  const busyRun = recent.data?.ok ? recent.data.data.runs.find(isActive) : undefined;
+  const step = busyRun ? Math.max(STEPS.findIndex(([key]) => key === busyRun.phase), 0) : 0;
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (!tooShort && !starting) run.mutate(trimmed);
+    if (!tooShort && !starting && !busyRun) run.mutate(trimmed);
   }
 
   function search(text: string) {
     setQuestion(text);
-    if (!starting) run.mutate(text);
+    if (!starting && !busyRun) run.mutate(text);
   }
 
   return (
@@ -110,26 +125,43 @@ function Home() {
           ) : (
             <span />
           )}
-          <button
-            type="submit"
-            disabled={tooShort || starting}
-            aria-label={starting ? "Bezig met starten" : "Zoek"}
-            className="press grid size-11 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100"
-            data-busy={starting}
-          >
-            {starting ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-5" aria-hidden="true" />}
-          </button>
+          <Magnetic className="-my-1.5 py-1.5">
+            {busyRun ? (
+              <Link
+                to="/onderzoek/$id"
+                params={{ id: busyRun.id }}
+                aria-label={`Bezig, stap ${step + 1} van ${STEPS.length}. Kijk mee`}
+                className="press grid size-11 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <ProgressRing share={busyRun.state === "queued" ? 0.04 : (step + 0.5) / STEPS.length}>
+                  <span className="font-mono text-[13px] font-medium tabular-nums">{step + 1}</span>
+                </ProgressRing>
+              </Link>
+            ) : (
+              <button
+                type="submit"
+                disabled={tooShort || starting}
+                aria-label={starting ? "Bezig met starten" : "Zoek"}
+                className="press grid size-11 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100"
+                data-busy={starting}
+              >
+                {starting ? <ProgressRing share={null} /> : <ArrowRight className="size-5" aria-hidden="true" />}
+              </button>
+            )}
+          </Magnetic>
         </div>
         <p className="mt-2 min-h-5 px-4 text-xs text-muted-foreground" aria-live="polite">
-          {starting ? "Bezig met starten…" : found.used.length > 0 ? `We zoeken op ${found.used.join(", ")}` : ""}
-          {!starting && found.dropped.length > 0 && ` (maximaal drie per keer)`}
+          {busyRun
+            ? `Er loopt al een zoekopdracht: ${runStateText(busyRun).toLowerCase()} (stap ${step + 1} van ${STEPS.length}). Tik op de cirkel om mee te kijken.`
+            : starting ? "Bezig met starten…" : found.used.length > 0 ? `We zoeken op ${found.used.join(", ")}` : ""}
+          {!starting && !busyRun && found.dropped.length > 0 && ` (maximaal drie per keer)`}
         </p>
         <ul aria-label="Voorbeelden" className="mt-2 flex flex-wrap gap-2">
           {EXAMPLES.map((example) => (
             <li key={example}>
               <button
                 type="button"
-                disabled={starting}
+                disabled={starting || Boolean(busyRun)}
                 onClick={() => search(example)}
                 className="press glass-surface inline-flex h-11 cursor-pointer items-center rounded-full border px-4 font-mono text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -188,11 +220,11 @@ function Home() {
               Zoeken kan nu even niet. Controleer je internetverbinding.
             </p>
           ) : (
-            <ul className="mt-3 grid animate-in gap-2 fade-in duration-500">
+            <TiltList className="mt-3 grid animate-in gap-2 fade-in duration-500">
               {runs.map((item) => (
-                <RunRow key={item.id} run={item} />
+                <RunRow key={item.id} run={item} saved={saved.has(item.id)} />
               ))}
-            </ul>
+            </TiltList>
           )}
         </section>
       )}

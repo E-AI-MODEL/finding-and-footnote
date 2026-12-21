@@ -2,13 +2,12 @@
 // Every status and finding is checked against the strict schema before it is kept or shown.
 import { z } from "zod";
 import { manifest } from "./engine/manifest";
+import { sortKept } from "./engine/keep";
 import type { FromWorker, ToWorker } from "./engine/protocol";
 import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
 import { findingSchema, historySchema, statusSchema, type BackendProblem, type History, type Reply, type RunResult, type RunStatus } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
-const KEEP_MS = 72 * 3600 * 1000;
-const KEEP_RUNS = 30;
 const STALE_MS = 90_000;
 
 const fromWorker = z.union([
@@ -219,7 +218,34 @@ export async function startRun({ data }: { data: { question: string } }): Promis
   return { ok: true, data: { id, state: "queued" } };
 }
 
-export async function listRuns(): Promise<Reply<{ runs: RunStatus[] }>> {
+const savedSchema = z.array(z.string());
+
+async function savedIds(): Promise<string[]> {
+  const parsed = savedSchema.safeParse(await readValue("saved").catch(() => null));
+  return parsed.success ? parsed.data : [];
+}
+
+/** Whether the visitor chose to keep this result longer than three days. */
+export async function isSaved({ data }: { data: { id: string } }): Promise<boolean> {
+  if (!supported()) return false;
+  return (await savedIds()).includes(data.id);
+}
+
+/** Saves or releases a result; answers whether it is saved afterwards. */
+export async function setSaved({ data }: { data: { id: string; on: boolean } }): Promise<boolean> {
+  if (!supported()) return false;
+  const before = await savedIds();
+  const after = before.filter((id) => id !== data.id);
+  if (data.on) after.push(data.id);
+  try {
+    await writeValue("saved", after);
+    return data.on;
+  } catch {
+    return before.includes(data.id);
+  }
+}
+
+export async function listRuns(): Promise<Reply<{ runs: RunStatus[]; saved: string[] }>> {
   if (!supported()) return fail("backend_unavailable");
   let stored: RunRecord[];
   try {
@@ -230,16 +256,17 @@ export async function listRuns(): Promise<Reply<{ runs: RunStatus[] }>> {
   const merged = new Map(stored.map((record) => [record.id, record]));
   for (const [id, record] of live) merged.set(id, record);
   const newest = [...merged.values()].toSorted((a, b) => b.created - a.created);
-  const kept: RunRecord[] = [];
-  for (const record of newest) {
-    const busy = record.status.state === "queued" || record.status.state === "running";
-    if (busy || (kept.length < KEEP_RUNS && Date.now() - record.created < KEEP_MS)) kept.push(settle(record));
-    else {
-      live.delete(record.id);
-      void removeRun(record.id).catch(() => undefined);
-    }
+  const saved = await savedIds();
+  const { kept, dropped } = sortKept(newest, {
+    saved: new Set(saved),
+    busy: (record) => record.status.state === "queued" || record.status.state === "running",
+    now: Date.now(),
+  });
+  for (const record of dropped) {
+    live.delete(record.id);
+    void removeRun(record.id).catch(() => undefined);
   }
-  return { ok: true, data: { runs: kept.map((record) => record.status) } };
+  return { ok: true, data: { runs: kept.map((record) => settle(record).status), saved } };
 }
 
 export async function getRunStatus({ data }: { data: { id: string } }): Promise<Reply<RunStatus>> {

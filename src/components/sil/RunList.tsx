@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, ChevronRight, CircleCheck, CircleSlash, Clock, LoaderCircle } from "lucide-react";
+import { AlertCircle, ChevronRight, CircleCheck, CircleSlash, Clock, Heart, LoaderCircle } from "lucide-react";
 
 import { formatLocal } from "@/lib/sil.format";
 import { isActive, runStateText, runTitle } from "@/lib/sil.labels";
@@ -14,10 +14,10 @@ function StateIcon({ run }: { run: RunStatus }) {
   return <AlertCircle className={`${cls} text-brand`} aria-hidden="true" />;
 }
 
-export function RunRow({ run }: { run: RunStatus }) {
+export function RunRow({ run, saved = false }: { run: RunStatus; saved?: boolean }) {
   const hasResult = run.final_available || run.partial_available;
   return (
-    <li>
+    <li className="tilt-row">
       <Link
         to="/onderzoek/$id"
         params={{ id: run.id }}
@@ -31,6 +31,12 @@ export function RunRow({ run }: { run: RunStatus }) {
               <StateIcon run={run} />
               {runStateText(run)}
             </span>
+            {saved && (
+              <span className="inline-flex items-center gap-1 font-medium">
+                <Heart className="size-3.5 fill-current text-brand" aria-hidden="true" />
+                Bewaard
+              </span>
+            )}
             <span className="text-muted-foreground">
               {formatLocal(run.created_at)}
               {hasResult && ` · ${run.progress.comparisons} ${run.progress.comparisons === 1 ? "vergelijking" : "vergelijkingen"}`}

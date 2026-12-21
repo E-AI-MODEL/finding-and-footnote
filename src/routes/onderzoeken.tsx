@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 
 import { Notice } from "@/components/sil/controls";
+import { Magnetic, TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { listRuns } from "@/lib/sil.engine";
 import { isActive } from "@/lib/sil.labels";
@@ -34,6 +35,7 @@ function RunsPage() {
     },
   });
   const items = runs.data?.ok ? runs.data.data.runs : [];
+  const saved = new Set(runs.data?.ok ? runs.data.data.saved : []);
   const active = items.filter(isActive);
   const done = items.filter((run) => !isActive(run));
 
@@ -41,13 +43,15 @@ function RunsPage() {
     <div className="mx-auto max-w-2xl pt-8 sm:pt-14">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Resultaten</h1>
-        <Link to="/" className={newQuestion}>
-          <Plus className="size-4" aria-hidden="true" />
-          Nieuwe vraag
-        </Link>
+        <Magnetic className="-m-2 p-2">
+          <Link to="/" className={newQuestion}>
+            <Plus className="size-4" aria-hidden="true" />
+            Nieuwe vraag
+          </Link>
+        </Magnetic>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Resultaten blijven drie dagen bewaard. Je vraag zelf slaan we niet op.
+        Resultaten blijven drie dagen staan. Tik bij een resultaat op het hartje om het te houden. Je vraag zelf slaan we niet op.
       </p>
 
       {runs.isPending && (
@@ -78,11 +82,11 @@ function RunsPage() {
           <h2 id="lopend" className="text-sm font-semibold">
             Bezig ({active.length})
           </h2>
-          <ul className="mt-3 grid gap-2">
+          <TiltList className="mt-3 grid gap-2">
             {active.map((run) => (
-              <RunRow key={run.id} run={run} />
+              <RunRow key={run.id} run={run} saved={saved.has(run.id)} />
             ))}
-          </ul>
+          </TiltList>
         </section>
       )}
       {done.length > 0 && (
@@ -90,11 +94,11 @@ function RunsPage() {
           <h2 id="klaar" className="text-sm font-semibold">
             Klaar ({done.length})
           </h2>
-          <ul className="mt-3 grid gap-2">
+          <TiltList className="mt-3 grid gap-2">
             {done.map((run) => (
-              <RunRow key={run.id} run={run} />
+              <RunRow key={run.id} run={run} saved={saved.has(run.id)} />
             ))}
-          </ul>
+          </TiltList>
         </section>
       )}
     </div>
