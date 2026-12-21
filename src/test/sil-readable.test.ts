@@ -20,9 +20,21 @@ describe("readable version data", () => {
   it("names NVD products and their version range", () => {
     const value = '[["cpe:2.3:a:apache:log4j:*:*:*:*:*:*:*:*","2.0.1",null,null,"2.3.1",true],["cpe:2.3:a:apache:log4j:2.0:beta9:*:*:*:*:*:*",null,null,null,null,true]]';
     expect(ranges(value, "nvd-api")).toEqual([
-      ["apache log4j", ">= 2.0.1, < 2.3.1", "2.3.1"],
-      ["apache log4j 2.0 beta9", "", ""],
+      ["apache log4j", ">= 2.0.1, < 2.3.1", ""],
+      ["apache log4j 2.0 beta9", "= 2.0", ""],
     ]);
+  });
+  it("does not infer a CVE fix from an exclusive upper bound", () => {
+    const value = JSON.stringify([["Vendor", "Product", null, [JSON.stringify({ version: "1", lessThan: "2", status: "affected" })]]]);
+    expect(ranges(value, "cve-services")).toEqual([["Vendor · Product", ">= 1, < 2", ""]]);
+  });
+  it("does not pair flattened OSV events into invented ranges", () => {
+    const value = JSON.stringify([["npm", "test", [{ introduced: "1" }, { introduced: "3" }, { fixed: "2" }, { fixed: "4" }].map((event) => JSON.stringify(event))]]);
+    expect(readable(value, "osv-api")?.rows[0]?.range).toContain("Range pairing unavailable");
+    expect(readable(value, "osv-api")?.rows[0]?.fixed).toBe("");
+  });
+  it("keeps the final complete list item without a closing array", () => {
+    expect(listValue('["a","b"…')).toEqual({ items: ["a", "b"], cut: true });
   });
   it("keeps GitHub's own range and names the fix", () => {
     expect(ranges('[["npm","axios",">= 1.0.0, < 1.15.0","1.15.0"]]', "github-api")).toEqual([["npm · axios", ">= 1.0.0, < 1.15.0", "1.15.0"]]);

@@ -23,9 +23,16 @@ export const deepSearchInputSchema = z.strictObject({
 export type DeepSearchInput = z.infer<typeof deepSearchInputSchema>;
 export type DeepCandidate = DeepSearchInput["candidates"][number];
 
+const MAX_CHAIN_QUERIES = 11;
+
+export function deepSearchLimitReached(finding: Finding, explored: readonly string[]): boolean {
+  return new Set([scopeQuery(finding.scope), ...explored]).size >= MAX_CHAIN_QUERIES;
+}
+
 /** Existing engine leads only, minus the searches already done. The raw question is neither needed nor included. */
 export function deepSearchInput(finding: Finding, explored: readonly string[] = []): DeepSearchInput | null {
   const seen = new Set([scopeQuery(finding.scope), ...explored]);
+  if (deepSearchLimitReached(finding, explored)) return null;
   const leads = [
     ...openLeads(finding).flatMap((lead) => (lead.query === null ? [] : [{ query: lead.query, label: lead.text, basis: lead.text }])),
     ...followUps(finding.scope).map((lead) => ({ ...lead, basis: lead.label })),
@@ -53,22 +60,33 @@ export type DeeperGain = { differences: number; comparisons: number; records: st
 const DIFFERS = new Set(["changed", "different", "earlier_value_shown", "both_values_shown"]);
 
 function comparisonKey(c: Finding["comparisons"][number]): string {
-  return [c.record, c.field, c.kind, c.result, ...c.panels.map((panel) => `${panel.publisher}:${panel.value}`)].join("|");
+  const panels = c.panels.map((p) => JSON.stringify([p.publisher, p.channel, p.record, p.value_present, p.value]));
+  return JSON.stringify([c.record, c.field, c.kind, c.result, c.kind !== "revision" && !c.relation.directed ? panels.toSorted() : panels]);
 }
 
 function evidenceKey(e: Finding["evidence"][number]): string {
-  return [e.source_url, e.locator, e.field, e.recorded_value].join("|");
+  return JSON.stringify([e.source_url, e.locator, e.field, e.recorded_value]);
 }
 
 /** What a deeper search holds that the result it started from did not. Counted from the two checked results only. */
 export function deeperGain(before: Finding, after: Finding): DeeperGain {
   const hadComparisons = new Set(before.comparisons.map(comparisonKey));
   const hadEvidence = new Set(before.evidence.map(evidenceKey));
-  const fresh = after.comparisons.filter((c) => !hadComparisons.has(comparisonKey(c)));
+  const fresh = after.comparisons.filter((c) => {
+    const key = comparisonKey(c);
+    if (hadComparisons.has(key)) return false;
+    hadComparisons.add(key);
+    return true;
+  });
   return {
     differences: fresh.filter((c) => DIFFERS.has(c.result)).length,
     comparisons: fresh.length,
-    records: after.scope.examined_records.filter((record) => !before.scope.examined_records.includes(record)),
-    evidence: after.evidence.filter((e) => !hadEvidence.has(evidenceKey(e))).length,
+    records: [...new Set(after.scope.examined_records)].filter((record) => !before.scope.examined_records.includes(record)),
+    evidence: after.evidence.filter((e) => {
+      const key = evidenceKey(e);
+      if (hadEvidence.has(key)) return false;
+      hadEvidence.add(key);
+      return true;
+    }).length,
   };
 }

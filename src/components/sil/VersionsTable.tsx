@@ -71,7 +71,7 @@ export function VersionsTable({ comparison: c }: { comparison: Comparison }) {
       {cut && !raw && <p className="mt-2 text-[13px] text-muted-foreground">One or more sources list more than fits here. Open the source for the full list.</p>}
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 text-sm">
         <p>
-          <span className="font-medium">Versions every source names: </span>
+          <span className="font-medium">Version strings present in every source representation: </span>
           <span className="font-mono">{shared.join(", ") || "none"}</span>
         </p>
         {shared.length > 0 && <CopyButton text={shared.join(", ")} label="Copy these versions" done="Versions copied" />}

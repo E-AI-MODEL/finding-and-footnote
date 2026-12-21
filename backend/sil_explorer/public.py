@@ -151,18 +151,32 @@ def version_tokens(text):
     return sorted(set(VERSION.findall(text or "")))
 
 
-def fragment(value, capture_sha, captures_dir):
-    """A short excerpt of the captured bytes around the recorded value, when it occurs there literally."""
+def fragment(value, capture_sha, captures_dir, *, channel=None, ident=None, field=None):
+    """Excerpt only from the identified record and field; never search a whole catalog."""
     if not capture_sha or not isinstance(value, str) or not 6 <= len(value) <= 200 or value in {"null", "true", "false", "empty"}:
         return None
     try:
-        text = (Path(captures_dir) / f"{capture_sha}.bin").read_bytes().decode("utf-8", "replace")
-    except OSError:
-        return None
-    at = text.find(value)
-    if at < 0:
-        return None
-    return clean(text[max(0, at - 100): at + len(value) + 100], 420)
+        data = (Path(captures_dir) / f"{capture_sha}.bin").read_bytes()
+        if sha256(data) != capture_sha:
+            return None
+        doc = json.loads(data)
+        if channel in {"kev-git", "kev-feed"}:
+            records = [r for r in doc.get("vulnerabilities", []) if isinstance(r, dict) and r.get("cveID") == ident]
+            key = next((k for k, f in S.KEV_FIELDS if f == field), None)
+            if len(records) != 1 or key is None or records[0].get(key) != value:
+                return None
+            # Re-serialize only the matching record, retaining the field name.
+            return clean(json.dumps({key: value}, ensure_ascii=False), 420)
+        if channel == "github-issue":
+            body = (doc.get("title") or "") + "\n" + (doc.get("body") or "")
+            if ident not in S.identifiers(body) or value not in body:
+                return None
+            at = body.index(value)
+            return clean(body[max(0, at - 100):at + len(value) + 100], 420)
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    # Other channels have a precise locator and hash, not an unscoped excerpt.
+    return None
 
 
 class Builder:
@@ -208,7 +222,7 @@ class Builder:
             "field_label": FIELD.get(name, name), "recorded_value": obs["value"], "version_at": obs["version_at"],
             "source_url": clean(v.get("url") or "", 600), "locator": clean(obs["locator"], 900), "sha256": v.get("capture"),
             "retrieved_at": self.retrieved.get(v.get("capture")), "commit": (v.get("meta") or {}).get("commit"),
-            "fragment": None if name in COMPUTED else fragment(obs["value"], v.get("capture"), self.captures)}
+            "fragment": None if name in COMPUTED else fragment(obs["value"], v.get("capture"), self.captures, channel=channel, ident=ident, field=name)}
         return {"role": role, "publisher": PUBLISHER.get(channel, channel), "channel": channel, "record": ident,
                 "value": clean(value, MAX_DISPLAY), "value_present": True, "published_at": v.get("published_at"),
                 "effective_at": v.get("version_at"), "observed_at": self.retrieved.get(v.get("capture")),
@@ -349,11 +363,11 @@ class Builder:
                 obs = self.state["observations"][oid]
                 ref = "ev:" + oid[4:16]
                 self.evidence[ref] = {"ref": ref, "observation": oid, "publisher": f"{m['repo']} (GitHub issue #{m['number']})",
-                                      "record": obs["record"], "field": "issue_text", "field_label": "GitHub issue text",
+                                      "record": obs["record"], "field": obs["field"], "field_label": "GitHub issue observation",
                                       "recorded_value": obs["value"], "version_at": obs["version_at"], "source_url": clean(m["url"], 600),
                                       "locator": clean(obs["locator"], 900), "sha256": m.get("capture"),
                                       "retrieved_at": self.retrieved.get(m.get("capture")), "commit": None,
-                                      "fragment": fragment(m["old_value"] if m["shows_old"] else m["new_value"], m.get("capture"), self.captures)}
+                                      "fragment": fragment(m["old_value"] if m["shows_old"] else m["new_value"], m.get("capture"), self.captures, channel="github-issue", ident=rev["identifier"])}
                 text = {"earlier_value_shown": f"shows the old date {m['old_value']}", "new_value_shown": f"shows the new date {m['new_value']}",
                         "both_values_shown": f"shows both {m['old_value']} and {m['new_value']}",
                         "value_not_found": "neither date appears in the text"}[shown]
@@ -426,7 +440,9 @@ class Builder:
                 if m["status"] == "observed":
                     h["ok"] += 1
                 elif m["path"].startswith("/search/"):
-                    h["search_failed"] += 1
+                    if m["status"] != "no_result":
+                        h["search_failed"] += 1
+                        h["failed"][m["status"]] = h["failed"].get(m["status"], 0) + 1
                 else:
                     h["failed"][m["status"]] = h["failed"].get(m["status"], 0) + 1
         sources = [{"publisher": HOST_PUBLISHER.get(h, h), "host": h, "retrieved": v["ok"],
@@ -584,14 +600,17 @@ class Builder:
                 out.append(f"No earlier version of {cve} in the CISA KEV catalog could be retrieved, so whether anything changed before is not known.")
             elif b.get("note") == "unchanged_since_first_version":
                 out.append(f"{cve} in the CISA KEV catalog was compared with the version of {b['first_version_at'][:10]}. The versions in between were not checked separately.")
-        if p.stop_reason in {"runtime_budget", "request_budget", "action_budget", "round_budget"} or dropped:
-            out.append("The check stopped at its time or request limit. Nothing further was searched.")
+        stop = {"runtime_budget": "time", "request_budget": "request", "action_budget": "action", "round_budget": "research round"}.get(p.stop_reason)
+        if stop:
+            out.append(f"The check stopped at its {stop} limit. Nothing further was searched.")
         if dropped:
             out.append(("One comparison is" if dropped == 1 else f"{dropped} comparisons are")
                        + " not shown: the result would become too large.")
         matched, shown = int(getattr(p, "matched", 0) or 0), len([r for r in self.examined(comps) if r.startswith("CVE-")])
         if matched > shown > 0:
-            out.append(f"The search matched {matched} records. The {shown} most relevant were checked; name a CVE ID or a version for the others.")
+            out.append(f"The search matched {matched} records. The result includes comparisons for {shown}; name a CVE ID or a version for the others.")
+        if getattr(p, "keyword_fallback", False):
+            out.append("No matching records were modified in the requested period; the search also checked older matching records.")
         out.extend(p.scope.get("not_examined") or [])
         return [clean(x, 400) for x in out][:16]
 

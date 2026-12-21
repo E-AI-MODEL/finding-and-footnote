@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sil_explorer import browser, history, store  # noqa: E402
 from sil_explorer.interpret import interpret  # noqa: E402
 from sil_explorer.pipeline import ALLOWED_HOSTS, BUDGETS, Hooks, QuestionPipeline, guarded_transport  # noqa: E402
-from sil_explorer.public import build  # noqa: E402
+from sil_explorer.public import build, fragment, sha256  # noqa: E402
 from sil_explorer.validate import FINDING, check_schema, validate  # noqa: E402
 from world import CVE, INJECTION, World  # noqa: E402
 
@@ -207,6 +207,23 @@ class ValidatorTests(Base):
         i = self.index("lineage")
         self.removed(lambda f: f["comparisons"][i]["panels"][0].update(evidence_ref="ev:000000000000"), "not included")
         self.removed(lambda f: f["evidence"][0].update(observation="obs:" + "0" * 32), "not in the journal")
+
+    def test_evidence_locator_record_field_and_capture_are_bound_to_observation(self):
+        for key, wrong in (("locator", "https://example.org/other"), ("record", "CVE-2030-99999"),
+                           ("field", "unrelated"), ("sha256", "0" * 64)):
+            self.removed(lambda f: f["evidence"][0].update({key: wrong}), "differs from the journal")
+
+    def test_fragment_is_bound_to_exact_record_and_field(self):
+        data = json.dumps({"vulnerabilities": [
+            {"cveID": "CVE-2030-0001", "vendorProject": "Wrong vendor", "knownRansomwareCampaignUse": "Unknown"},
+            {"cveID": "CVE-2030-0002", "vendorProject": "Right vendor", "knownRansomwareCampaignUse": "Unknown"},
+        ]}).encode()
+        digest = sha256(data)
+        captures = Path(self.tmp.name)
+        (captures / f"{digest}.bin").write_bytes(data)
+        excerpt = fragment("Unknown", digest, captures, channel="kev-git", ident="CVE-2030-0002", field="ransomware_use")
+        self.assertEqual(excerpt, '{"knownRansomwareCampaignUse": "Unknown"}')
+        self.assertIsNone(fragment("Unknown", digest, captures, channel="kev-git", ident="CVE-2030-9999", field="ransomware_use"))
 
     def test_changed_value_is_caught(self):
         i = self.index("lineage")

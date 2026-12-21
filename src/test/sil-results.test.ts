@@ -132,6 +132,7 @@ describe("deeper search", () => {
       { id: "child", parent_id: "root", lead: "CVE-2030-12345 severity", status: { state: "finished", scope: scope(["severity"]) } },
       { id: "grandchild", parent_id: "child", lead: "GHSA-jfh8-c2jp-5v3q", status: { state: "running", scope: { ...scope([]), identifiers: ["GHSA-jfh8-c2jp-5v3q"] } } },
       { id: "stopped", parent_id: "root", lead: "CVE-2030-12345 affected versions", status: { state: "cancelled", scope: scope(["affected versions"]) } },
+      { id: "partial", parent_id: "root", lead: "CVE-2030-12345 affected versions", status: { state: "finished", outcome: "partial", scope: scope(["affected versions"]) } },
       { id: "elsewhere", status: { state: "finished", scope: { ...scope([]), identifiers: ["CVE-2031-0001"] } } },
     ];
     const fromRoot = exploredQueries(records, "root");
@@ -152,6 +153,7 @@ describe("deeper search", () => {
       evidence: [proof("a"), proof("b"), proof("c")],
     };
     expect(deeperGain(before, after)).toEqual({ differences: 1, comparisons: 2, records: ["CVE-2030-99999"], evidence: 2 });
+    expect(deeperGain(before, { ...after, comparisons: [...after.comparisons, ...after.comparisons], evidence: [...after.evidence, ...after.evidence] })).toEqual(deeperGain(before, after));
     expect(deeperGain(after, after)).toEqual({ differences: 0, comparisons: 0, records: [], evidence: 0 });
   });
 });

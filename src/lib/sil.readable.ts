@@ -24,7 +24,9 @@ function parse(text: string): unknown {
 function parseLoose(text: string): { value: unknown; cut: boolean } | null {
   const whole = parse(text);
   if (whole !== undefined) return { value: whole, cut: false };
-  const stops: { at: number; close: string }[] = [];
+  // Only close the outer array after a complete item. Never invent a partial
+  // nested record by closing its braces.
+  const stops: number[] = [];
   const open: string[] = [];
   let inString = false;
   let escaped = false;
@@ -37,11 +39,15 @@ function parseLoose(text: string): { value: unknown; cut: boolean } | null {
     } else if (ch === '"') inString = true;
     else if (ch === "[") open.push("]");
     else if (ch === "{") open.push("}");
-    else if (ch === "]" || ch === "}") open.pop();
-    else if (ch === ",") stops.push({ at: i, close: open.toReversed().join("") });
+    else if (ch === "]" || ch === "}") {
+      open.pop();
+      if (open.length === 1 && open[0] === "]") stops.push(i + 1);
+    }
+    else if (ch === "," && open.length === 1 && open[0] === "]") stops.push(i);
   }
-  for (const stop of stops.toReversed().slice(0, 40)) {
-    const value = parse(text.slice(0, stop.at) + stop.close);
+  if (!inString && open.length === 1 && open[0] === "]") stops.push(text.trimEnd().length);
+  for (const stop of stops.toReversed()) {
+    const value = parse(text.slice(0, stop) + "]");
     if (value !== undefined) return { value, cut: true };
   }
   return null;
@@ -90,17 +96,23 @@ function cveRange(input: unknown): Range | null {
   const changes = Array.isArray(v["changes"]) ? v["changes"].map(unwrap).filter(isRecord) : [];
   const fixedAt = changes.filter((c) => text(c["status"]) === "unaffected").map((c) => text(c["at"])).filter(Boolean);
   const note = status && status !== "affected" ? ` (${STATUS[status] ?? status})` : "";
-  return range ? { range: range + note, fixed: fixedAt.join(", ") || (status === "affected" ? below : "") } : null;
+  return range ? { range: range + note, fixed: fixedAt.join(", ") } : null;
 }
 
 /** The events of one OSV range, in any order: introduced, fixed, last_affected, limit. */
 function osvRange(events: unknown[]): Range | null {
   const all = events.map(unwrap).filter(isRecord);
   const pick = (key: string) => all.map((e) => text(e[key])).filter(Boolean);
-  const introduced = pick("introduced").filter((v) => v !== "0");
+  const starts = pick("introduced");
+  const introduced = starts.filter((v) => v !== "0");
   const fixed = pick("fixed");
   const last = pick("last_affected");
   const limit = pick("limit");
+  if (starts.length > 1 || fixed.length + last.length + limit.length > 1) {
+    // The pinned extractor sorts and flattens events across ranges. Their original
+    // pairing cannot be recovered from this representation alone.
+    return { range: "Range pairing unavailable; " + join(all.flatMap((e) => Object.entries(e).filter(([key, value]) => ["introduced", "fixed", "last_affected", "limit"].includes(key) && scalar(value)).map(([key, value]) => `${key}: ${text(value)}`))), fixed: "" };
+  }
   const range = join([introduced.length > 0 ? `>= ${introduced.join(" / ")}` : "", fixed.length > 0 ? `< ${fixed.join(" / ")}` : "", last.length > 0 ? `<= ${last.join(" / ")}` : "", fixed.length === 0 && last.length === 0 && limit.length > 0 ? `< ${limit.join(" / ")}` : ""]);
   if (!range && all.length === 0) return null;
   return { range: range || "all versions", fixed: fixed.join(", ") };
@@ -124,7 +136,9 @@ function row(item: unknown, channel: string): ReadableRow[] {
     const [fromIncl, fromExcl, toIncl, toExcl] = [cells[1], cells[2], cells[3], cells[4]].map((cell) => (scalar(cell) ? String(cell) : ""));
     const range = join([fromIncl ? `>= ${fromIncl}` : "", fromExcl ? `> ${fromExcl}` : "", toIncl ? `<= ${toIncl}` : "", toExcl ? `< ${toExcl}` : ""]);
     const note = cells[5] === false ? "not vulnerable itself" : "";
-    return make(cpeName(head), range || note ? [{ range: join([range, note]), fixed: toExcl ?? "" }] : []);
+    const version = head.split(":")[5];
+    const exact = version && version !== "*" && version !== "-" ? `= ${version}` : "";
+    return make(cpeName(head), [{ range: join([range || exact || "all listed versions", note]), fixed: "" }]);
   }
   const title = cells.filter(scalar).filter((_, i) => channel !== "github-api" || i < 2).join(" · ");
   if (channel === "github-api" && cells.length === 4 && !cells.some(Array.isArray)) {
@@ -146,8 +160,7 @@ export function readable(value: string, channel: string): Readable | null {
   if (!value.startsWith("[")) return null;
   const parsed = parseLoose(value.endsWith("…") ? value.slice(0, -1) : value);
   if (!parsed || !Array.isArray(parsed.value)) return null;
-  // The last item of a value that was cut off is incomplete, so it is left out rather than shown half.
-  const items: unknown[] = parsed.cut ? parsed.value.slice(0, -1) : parsed.value;
+  const items: unknown[] = parsed.value;
   const rows = items.flatMap((item) => row(item, channel));
   return rows.length > 0 ? { rows, cut: parsed.cut || value.endsWith("…") } : null;
 }
@@ -157,7 +170,7 @@ export function listValue(value: string): { items: string[]; cut: boolean } | nu
   if (!value.startsWith("[")) return null;
   const parsed = parseLoose(value.endsWith("…") ? value.slice(0, -1) : value);
   if (!parsed || !Array.isArray(parsed.value)) return null;
-  const all: unknown[] = parsed.cut ? parsed.value.slice(0, -1) : parsed.value;
+  const all: unknown[] = parsed.value;
   const items = all.filter((item): item is string => typeof item === "string");
   return items.length === all.length && items.length > 0 ? { items, cut: parsed.cut || value.endsWith("…") } : null;
 }

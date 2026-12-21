@@ -166,7 +166,7 @@ function RunPage() {
       </TopBarSlot>
       <TopBarSlot slot={TOPBAR_ACTIONS}>
         {!active && finding && saved.data !== undefined && <LiquidHeart on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
-        {finding && <ExportMenu finding={finding} id={id} onAgain={!active && finding.final && rerun !== "" && again.busy === null ? () => again.start(rerun) : null} />}
+        {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun !== "" && again.busy === null ? () => again.start(rerun) : null} />}
       </TopBarSlot>
       <div aria-live="polite" className="sr-only">
         {active ? runStateText(run) : `Done: ${pill.text}`}
@@ -215,6 +215,7 @@ function RunPage() {
             id={id}
             evidenceRef={search.ref}
             explored={chain.data?.explored}
+            imported={chain.data?.imported === true}
             active={active}
             proof={search.proof === true}
             onProof={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, proof: on ? true : undefined }), replace: true, resetScroll: false })}

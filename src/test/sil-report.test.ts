@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { dossierCode, scopeQuery } from "@/lib/sil.format";
 import { caseRecheck, caseText } from "@/lib/sil.history";
 import { sourceWarnings, statusPill } from "@/lib/sil.labels";
-import { claimOrder, copySummary, evidenceNumbers, findingToExport, findingToMarkdown, readReport, REPORT_SCHEMA } from "@/lib/sil.report";
+import { claimOrder, copySummary, evidenceNumbers, findingToExport, findingToMarkdown, readReport, readReportBundle, REPORT_SCHEMA } from "@/lib/sil.report";
 import { findingSchema, type Comparison, type HistoryFinding, type Panel } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts } from "@/lib/sil.summary";
 
@@ -66,7 +66,7 @@ describe("finished with a source limit", () => {
     }
     expect(out.data.claims[0]?.values.map((v) => v.evidence)).toEqual(refs);
     expect(out.data.schema).toBe(REPORT_SCHEMA);
-    expect(out.data.engine.rules).toBe("sil-explorer/finding/v2");
+    expect(out.data.engine?.rules).toBe("sil-explorer/finding/v2");
   });
 
   it("holds no prompt, raw question or internal state", () => {
@@ -140,6 +140,15 @@ describe("opening a shared report", () => {
     expect(readReport(readFileSync(resolve("docs/example-report.json"), "utf8"))?.conclusion?.outcome).toBe("same_value");
   });
 
+  it("preserves the original engine, including unknown provenance", () => {
+    const engine = { name: "Original", repository: "repo", commit: "abc123", rules: "old" };
+    const bundle = readReportBundle(JSON.stringify(findingToExport(limited, engine)));
+    expect(bundle?.engine).toEqual(engine);
+    expect(findingToExport(limited, bundle?.engine).engine).toEqual(engine);
+    expect(findingToMarkdown(limited, engine)).toContain("not rechecked");
+    expect(findingToExport(limited, null).engine).toBeNull();
+    expect(readReportBundle(JSON.stringify({ schema: REPORT_SCHEMA, finding: limited }))?.engine).toBeNull();
+  });
   it("refuses a file that is not a report or that links outside the sources", () => {
     expect(readReport("not json")).toBeNull();
     expect(readReport(JSON.stringify(limited))).toBeNull();
@@ -166,6 +175,8 @@ describe("two separate records", () => {
 
   it("are never one source difference", () => {
     expect(keyFacts({ comparisons })).toEqual([]);
+    expect(keyFacts({ comparisons, scope: { identifiers: [], records: ["CVE-2030-0001", "CVE-2030-0002"] } })).toEqual([]);
+    expect(keyFacts({ comparisons, scope: { identifiers: ["CVE-2030-0001", "CVE-2030-0002"], records: ["CVE-2030-0001", "CVE-2030-0002"] } })).toEqual([]);
     const one = keyFacts({ comparisons, scope: { identifiers: ["CVE-2030-0001"], records: ["CVE-2030-0001"] } });
     expect(one.map((f) => [f.label, f.value, f.differs])).toEqual([["Remediation due date", "1 February 2030", false]]);
   });

@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from . import use_ngbse
 from .conclude import derive
-from .public import (FIELD, REVERSED, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, clean, expand, sha256, version_tokens)
+from .public import (FIELD, REVERSED, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, clean, expand, fragment, sha256, version_tokens)
 
 use_ngbse()
 from ngbse.ledger import Ledger  # noqa: E402
@@ -152,8 +152,15 @@ class Validator:
         digest = locator_sha(obs["locator"])
         if digest is None or not self.capture_ok(digest):
             return "captured bytes missing or altered"
-        if ev["sha256"] is not None and not self.capture_ok(ev["sha256"]):
-            return "captured bytes missing or altered"
+        if ev["sha256"] != digest or ev["locator"] != clean(obs["locator"], 900):
+            return "evidence capture or locator differs from the journal"
+        if ev["record"] != obs["record"] or ev["field"] != obs["field"]:
+            return "evidence record or field differs from the journal"
+        commit = re.search(r";commit=([0-9a-f]{40})", obs["locator"])
+        if ev["commit"] != (commit.group(1) if commit else None):
+            return "evidence commit differs from the journal"
+        if not obs["field"].startswith("issue_") and ev["source_url"] != clean(obs["locator"].split("#sha256=", 1)[0], 600):
+            return "evidence source differs from the journal"
         if not url_ok(ev["source_url"]):
             return "source URL outside the approved hosts"
         return None
@@ -176,6 +183,13 @@ class Validator:
                 return "panel refers to evidence that is not included"
             if c["kind"] == "mention" and pn["channel"] == "github-issue":
                 continue
+            if ev["publisher"] != pn["publisher"] or pn["publisher"] != PUBLISHER.get(pn["channel"], pn["channel"]):
+                return "panel publisher differs from its evidence"
+            if ev["version_at"] != pn["effective_at"]:
+                return "panel version date differs from its evidence (reversed or substituted)"
+            if ev["fragment"] is not None and ev["fragment"] != fragment(ev["recorded_value"], ev["sha256"], self.captures,
+                    channel=pn["channel"], ident=pn["record"], field=ev["field"]):
+                return "evidence fragment does not match the identified record and field"
             shown = clean(expand(ev["recorded_value"], ev["sha256"], pn["channel"], pn["record"], ev["field"], self.captures), MAX_DISPLAY)
             if shown != pn["value"] or ev["record"] != pn["record"]:
                 return "panel value differs from its evidence"
@@ -191,6 +205,8 @@ class Validator:
             a, b = panels
             if rel["type"] != "same_record" or a["channel"] != b["channel"] or a["record"] != b["record"]:
                 return "a revision compares two versions of one record"
+            if any(evidence[p["evidence_ref"]]["field"] != c["field"] for p in panels if p["evidence_ref"]):
+                return "revision field differs from its evidence"
             if values[0] == values[1]:
                 return "revision without a changed value"
             try:
@@ -222,8 +238,12 @@ class Validator:
             if not any(pair == ([f, f] if isinstance(f, str) else list(f)) for f in edge["fields"]):
                 return "fields do not match the documented lineage edge"
             a, b = (p["record"] for p in panels)
-            if a != b and {a[:4].upper(), b[:4].upper()} != {"CVE-", "GHSA"}:
-                return "a hand-over compares one record with itself"
+            if a != b:
+                alias, cve = (a, b) if a.startswith("GHSA-") else (b, a)
+                if not (alias.startswith("GHSA-") and cve.startswith("CVE-") and any(
+                        o["record"] == alias and o["field"] in {"cve_id", "aliases"}
+                        and cve in re.split(r"[,\s]+", o["value"]) for o in self.observations.values())):
+                    return "a hand-over compares one record with itself"
         elif c["kind"] == "plain":
             fa, fb = (evidence[p["evidence_ref"]] for p in panels)
             if rel["type"] != "compared" or c["timing"] is not None:
@@ -235,13 +255,17 @@ class Validator:
         elif c["kind"] == "mention":
             issue = panels[1]
             ev = evidence.get(issue["evidence_ref"]) if issue["evidence_ref"] else None
-            if rel["type"] != "compared" or ev is None or not isinstance(c["analysis"], dict):
+            if len(panels) != 2 or rel["type"] != "compared" or ev is None or not isinstance(c["analysis"], dict):
                 return "mention without issue evidence"
             try:
                 doc = json.loads((self.captures / f"{ev['sha256']}.bin").read_bytes())
             except (OSError, ValueError, TypeError):
                 return "issue capture unreadable"
             body = (doc.get("title") or "") + "\n" + (doc.get("body") or "")
+            if (issue["record"] != c["record"] or ev["record"] != c["record"] or issue["publisher"] != ev["publisher"]
+                    or issue["url"] != ev["source_url"] or issue["effective_at"] != ev["version_at"]
+                    or c["record"] not in body):
+                return "issue evidence does not match the named record"
             old, new = c["analysis"].get("old_value"), c["analysis"].get("new_value")
             if not isinstance(old, str) or not isinstance(new, str) or new != values[0]:
                 return "mention values do not match the source record"

@@ -5,8 +5,8 @@ import { z } from "zod";
 import { manifest } from "./engine/manifest";
 import { formatMoment, panelLabel } from "./sil.format";
 import { RESULT, TERMINOLOGY } from "./sil.labels";
-import { findingSchema, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
-import { fieldLabel, groupComparisons, keyFacts, terminologyOnly, timeline, versionRows, versionsComparison, vulnerabilityName } from "./sil.summary";
+import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
+import { fieldLabel, groupComparisons, keyFacts, terminologyOnly, timeline, versionRows, versionsComparisons, vulnerabilityName } from "./sil.summary";
 
 export const REPORT_SCHEMA = "sil-explorer/report/v2";
 
@@ -84,9 +84,9 @@ function coverageLine(coverage: readonly Coverage[]): string {
 }
 
 /** The text behind "Copy summary": the conclusion never travels without its limitation and its sources. */
-export function copySummary(finding: Finding): string {
+export function copySummary(finding: Finding, imported = false): string {
   const c = finding.conclusion;
-  if (!c) return finding.answer;
+  if (!c) return imported ? finding.answer + "\nOpened from a report file; not rechecked." : finding.answer;
   const numbers = evidenceNumbers(finding);
   const lines = [c.sentence];
   if (c.limit) lines.push(`Note: ${c.limit}`);
@@ -100,7 +100,7 @@ export function copySummary(finding: Finding): string {
     lines.push(`Source relation: ${c.relation_text}${c.relation_url ? ` ${c.relation_url}` : ""}`);
   }
   if (finding.coverage.length > 0) lines.push(`Checked: ${coverageLine(finding.coverage)}.`);
-  lines.push(`${finding.final ? "Verified" : "Interim result"} on ${formatMoment(finding.observed_at) ?? finding.observed_at} with SIL Explorer.`);
+  lines.push(`${imported ? "As recorded in the imported file (not rechecked)" : finding.final ? "Verified" : "Interim result"} on ${formatMoment(finding.observed_at) ?? finding.observed_at} with SIL Explorer.`);
   return lines.join("\n");
 }
 
@@ -147,18 +147,18 @@ function summaryRow(c: Comparison, n: number, numbers: Map<string, string>): str
 }
 
 /** The checked finding as a full report that can be read and checked without the app. Adds nothing that is not in the finding. */
-export function findingToMarkdown(finding: Finding): string {
+export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null): string {
   const c = finding.conclusion;
   const numbers = evidenceNumbers(finding);
   const scope = finding.scope;
   const groups = groupComparisons(finding.comparisons);
-  const versions = versionsComparison(finding);
+  const versions = versionsComparisons(finding);
   const facts = keyFacts(finding);
   const times = timeline(finding);
   const lines = [
     `# SIL Explorer report: ${reportTitle(finding)}`,
     "",
-    `${finding.final ? "Verified against the sources" : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. Engine NGBSE20.3 at commit ${manifest.commit}.`,
+    `${engine !== undefined ? "Recorded in the imported file (not rechecked)" : finding.final ? "Verified against the sources" : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${engine === undefined ? "Engine NGBSE20.3 at commit " + manifest.commit : engine === null ? "Original engine not recorded." : "Reported engine " + engine.name + " at commit " + engine.commit + "."}`,
     "",
     "## 1. Executive summary",
     "",
@@ -177,14 +177,14 @@ export function findingToMarkdown(finding: Finding): string {
     `- Window: changes of the last ${scope.window_days} days`,
   );
   if (scope.examined_records.length > 0) lines.push(`- Records checked: ${scope.examined_records.join(", ")}`);
-  if (scope.mode === "keyword" && scope.matched > scope.examined_records.length && scope.examined_records.length > 0) lines.push(`- The search matched ${scope.matched} records; the most relevant were checked: ${scope.examined_records.join(", ")}.`);
+  if (scope.mode === "keyword" && scope.matched > scope.examined_records.length && scope.examined_records.length > 0) lines.push(`- The search matched ${scope.matched} records; records checked within the search limits: ${scope.examined_records.join(", ")}.`);
   lines.push("", "### Key facts", "");
   if (facts.length === 0) lines.push("No key facts were recorded for this query.");
   else lines.push(...table(["Fact", "Value", "Source", "Sources agree"], facts.map((f) => [cell(f.label), cell(f.value), cell(`${f.source} ${f.url}`), f.differs ? "no" : "yes"])));
 
   lines.push("", "## 2. Comparison", "");
-  lines.push(`${groups.discrepancies.length} cross-source ${groups.discrepancies.length === 1 ? "discrepancy" : "discrepancies"}, ${groups.changes.length} version ${groups.changes.length === 1 ? "change" : "changes"}, ${groups.terminology.length} terminology ${groups.terminology.length === 1 ? "difference" : "differences"}, ${groups.equal.length} equal.`);
-  const ordered = [...groups.discrepancies, ...groups.changes, ...groups.terminology, ...groups.equal];
+  lines.push(`${groups.discrepancies.length} cross-source ${groups.discrepancies.length === 1 ? "discrepancy" : "discrepancies"}, ${groups.changes.length} version ${groups.changes.length === 1 ? "change" : "changes"}, ${groups.terminology.length} terminology ${groups.terminology.length === 1 ? "difference" : "differences"}, ${groups.equal.length} equal, ${groups.other.length} other.`);
+  const ordered = [...groups.discrepancies, ...groups.changes, ...groups.terminology, ...groups.equal, ...groups.other];
   const head = ["#", "Field", "Record", "Result", "Values", "Relation", "Evidence"];
   let n = 0;
   const section = (title: string, list: Comparison[], offset: number) => {
@@ -195,15 +195,16 @@ export function findingToMarkdown(finding: Finding): string {
   section("Version changes", groups.changes, groups.discrepancies.length);
   section("Terminology differences (same level)", groups.terminology, groups.discrepancies.length + groups.changes.length);
   section("Equal values", groups.equal, groups.discrepancies.length + groups.changes.length + groups.terminology.length);
-  if (ordered.length === 0) lines.push("", "Nothing could be compared.");
-  if (versions) {
-    lines.push("", "### Affected versions", "", versions.statement, "");
-    lines.push(...table(["Source", "Product", "Affected range", "Fixed in", "Version date"], versionRows(versions).map((r) => [cell(r.source), cell(r.product), cell(r.range), cell(r.fixed), cell(r.date)])));
-    if (versions.analysis?.shared_versions) lines.push("", `Versions every source names: ${versions.analysis.shared_versions.join(", ") || "none"}.`);
+  section("Other comparisons", groups.other, ordered.length - groups.other.length);
+  if (ordered.length === 0 && versions.length === 0) lines.push("", "Nothing could be compared.");
+  for (const comparison of versions) {
+    lines.push("", `### Affected versions: ${comparison.record}`, "", comparison.statement, "");
+    lines.push(...table(["Source", "Product", "Affected range", "Fixed in", "Version date"], versionRows(comparison).map((r) => [cell(r.source), cell(r.product), cell(r.range), cell(r.fixed), cell(r.date)])));
+    if (comparison.analysis?.shared_versions) lines.push("", `Version strings present in every source representation: ${comparison.analysis.shared_versions.join(", ") || "none"}.`);
   }
-  if (ordered.length > 0 || versions) {
+  if (ordered.length > 0 || versions.length > 0) {
     lines.push("", "### Details per comparison");
-    for (const item of [...ordered, ...(versions ? [versions] : [])]) lines.push(...detailLines(item, (n += 1), numbers));
+    for (const item of [...ordered, ...versions]) lines.push(...detailLines(item, (n += 1), numbers));
   }
 
   lines.push("", "## 3. Sources checked", "");
@@ -244,10 +245,10 @@ export function findingToMarkdown(finding: Finding): string {
 }
 
 /** The complete audit bundle: stable English keys, the same evidence numbers, and the checked finding itself, unredacted. */
-export function findingToExport(finding: Finding) {
+export function findingToExport(finding: Finding, engine?: ReportEngine | null) {
   const numbers = evidenceNumbers(finding);
   const order = claimOrder(finding);
-  const versions = versionsComparison(finding);
+  const versions = versionsComparisons(finding);
   const claims = [...order.trail, ...order.asked, ...order.aside].map((c, i) => ({
     number: i + 1,
     id: c.id,
@@ -280,7 +281,7 @@ export function findingToExport(finding: Finding) {
   }));
   return {
     schema: REPORT_SCHEMA,
-    engine: { name: "NGBSE20.3", repository: manifest.repository, commit: manifest.commit, rules: finding.schema },
+    engine: engine === undefined ? { name: "NGBSE20.3", repository: manifest.repository, commit: manifest.commit, rules: finding.schema } : engine,
     status: finding.final ? "final" : "interim",
     outcome: finding.outcome,
     checked_at: finding.observed_at,
@@ -289,7 +290,7 @@ export function findingToExport(finding: Finding) {
     conclusion: finding.conclusion,
     key_facts: keyFacts(finding).map((f) => ({ key: f.key, label: f.label, value: f.value, source: f.source, url: f.url, sources_agree: !f.differs })),
     publication_timeline: timeline(finding).map((t) => ({ source: t.label, published_at: t.at, url: t.url })),
-    affected_versions: versions ? versionRows(versions).map((r) => ({ source: r.source, product: r.product, affected_range: r.range, fixed_in: r.fixed, version_date: r.date, url: r.url })) : [],
+    affected_versions: versions.flatMap((comparison) => versionRows(comparison).map((r) => ({ record: comparison.record, source: r.source, product: r.product, affected_range: r.range, fixed_in: r.fixed, version_date: r.date, url: r.url }))),
     claims,
     evidence: finding.evidence.map((e) => ({
       number: numbers.get(e.ref) ?? null,
@@ -333,10 +334,10 @@ function safeUrl(value: string | null): boolean {
 }
 
 // Reports saved before the bundle was extended (v1) hold the same finding and still open.
-const reportSchema = z.object({ schema: z.enum(["sil-explorer/report/v1", REPORT_SCHEMA]), finding: findingSchema });
+const reportSchema = z.object({ schema: z.enum(["sil-explorer/report/v1", REPORT_SCHEMA]), finding: findingSchema, engine: reportEngineSchema.nullable().optional() });
 
 /** Reads a report file. Returns the finding it holds, or null when the file is not a report or links anywhere else. */
-export function readReport(text: string): Finding | null {
+export function readReportBundle(text: string): { finding: Finding; engine: ReportEngine | null } | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -354,5 +355,9 @@ export function readReport(text: string): Finding | null {
   ];
   const refs = new Set(f.evidence.map((e) => e.ref));
   const known = f.comparisons.every((c) => c.panels.every((p) => p.evidence_ref === null || refs.has(p.evidence_ref)));
-  return links.every(safeUrl) && known ? f : null;
+  return links.every(safeUrl) && known ? { finding: f, engine: parsed.data.engine ?? null } : null;
+}
+
+export function readReport(text: string): Finding | null {
+  return readReportBundle(text)?.finding ?? null;
 }
