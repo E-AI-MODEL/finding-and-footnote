@@ -73,7 +73,7 @@ class ResearchTests(Base):
         issue = comps(f, "mention")[0]                      # a GitHub issue, not an alert
         self.assertEqual(issue["result"], "earlier_value_shown")
         self.assertFalse(issue["relation"]["directed"])
-        self.assertEqual(issue["relation"]["label"], "Records vergeleken")
+        self.assertEqual(issue["relation"]["label"], "Vergeleken")
         self.assertEqual(f["outcome"], "completed")
         self.assertTrue(any("beveiligingsteam" in x for x in f["not_established"]))   # no team behaviour inferred
         self.assertTrue(any("onafhankelijke bevestiging" in x for x in f["not_established"]))  # shared origin
@@ -86,13 +86,13 @@ class ResearchTests(Base):
         text = json.dumps(f, ensure_ascii=False).lower()
         for word in ("informatieverlies vastgesteld", "veroorzaakt", "doordat", "omdat nvd"):
             self.assertNotIn(word, text)
-        self.assertTrue(any("waarom de waarden verschillen" in x for x in f["not_established"]))
+        self.assertTrue(any("Waarom de bronnen verschillen" in x for x in f["not_established"]))
 
     def test_no_difference_is_limited_to_examined_records(self):
         _, _, f, _ = run(self.tmp.name, World(kev_old="2030-02-01", issue_text="nothing relevant"))
         self.assertEqual(f["outcome"], "no_difference")
         self.assertEqual(comps(f, "revision"), [])
-        self.assertTrue(any("alleen voor de onderzochte records" in x for x in f["not_established"]))
+        self.assertTrue(any("gelijk in wat is bekeken" in x for x in f["not_established"]))
 
     def test_missing_timestamp_gives_no_comparison_for_that_record(self):
         _, _, f, _ = run(self.tmp.name, World(undated_nvd=True))
@@ -102,7 +102,7 @@ class ResearchTests(Base):
         world = World(fail={h: "unreachable" for h in ALLOWED_HOSTS})
         _, _, f, _ = run(self.tmp.name, world)
         self.assertEqual((f["outcome"], f["comparisons"], f["evidence_status"]), ("source_unavailable", [], "none"))
-        self.assertTrue(any("betekent niet dat er geen informatieverlies" in x for x in f["not_established"]))
+        self.assertTrue(any("betekent niet dat er niets aan de hand is" in x for x in f["not_established"]))
 
     def test_rate_limit(self):
         _, _, f, _ = run(self.tmp.name, World(fail={h: "rate_limited" for h in ALLOWED_HOSTS}))
@@ -261,7 +261,7 @@ class ServiceTests(Base):
         self.assertEqual((st["state"], st["phase"], set(st)), ("queued", "queued", {
             "id", "state", "phase", "phase_label", "cancel_requested", "started_at", "updated_at", "progress",
             "partial_available", "final_available", "outcome", "created_at", "scope"}))
-        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["hersteldeadline"],
+        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["de deadline"],
                                        "keywords": []})
         self.assertEqual(self.call("GET", f"/v1/runs/{rid}/result")[1], {"id": rid, "available": False, "final": False, "finding": None})
         self.assertEqual(self.call("POST", f"/v1/runs/{rid}/cancel")[1]["state"], "cancelled")

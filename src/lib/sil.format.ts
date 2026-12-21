@@ -28,14 +28,14 @@ export function diffParts(a: string, b: string): { head: string; midA: string; m
 }
 
 export const ROLE_LABEL: Record<string, string> = {
-  source: "Bij de bron",
-  later: "In de latere versie",
-  earlier: "In de eerdere versie",
+  source: "Oorspronkelijke bron",
+  later: "Nieuwere versie",
+  earlier: "Oudere versie",
 };
 
 export function panelLabel(kind: string, role: string, index: number): string {
-  if (kind === "lineage" || kind === "revision") return ROLE_LABEL[role] ?? `Publicatie ${index + 1}`;
-  return `Publicatie ${String.fromCharCode(65 + index)}`;
+  if (kind === "lineage" || kind === "revision") return ROLE_LABEL[role] ?? `Bron ${index + 1}`;
+  return `Bron ${String.fromCharCode(65 + index)}`;
 }
 
 const LOCAL = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -77,16 +77,16 @@ export function elapsed(seconds: number): string {
 /** The validated finding as a plain-text report. Adds nothing that is not in the finding. */
 export function findingToMarkdown(finding: Finding, results: Record<string, { text: string }>): string {
   const lines = [
-    "# SIL Explorer: onderzoek",
+    "# SIL Explorer: resultaat",
     "",
-    `${finding.final ? "Nieuw uitgevoerd onderzoek" : "Tussentijds resultaat van een lopend onderzoek"}, waargenomen op ${formatMoment(finding.observed_at) ?? finding.observed_at}.`,
-    finding.scope.identifiers.length > 0 ? `Onderzochte identifiers: ${finding.scope.identifiers.join(", ")}.` : "",
+    `${finding.final ? "Gecontroleerd in de bronnen" : "Tussenstand van een lopende controle"} op ${formatMoment(finding.observed_at) ?? finding.observed_at}.`,
+    finding.scope.identifiers.length > 0 ? `Gezocht op: ${finding.scope.identifiers.join(", ")}.` : "",
     "",
     "## Antwoord",
     "",
     finding.answer,
     "",
-    "## Niet vastgesteld",
+    "## Wat we niet weten",
     "",
     ...finding.not_established.map((item) => `- ${item}`),
     "",
@@ -94,14 +94,14 @@ export function findingToMarkdown(finding: Finding, results: Record<string, { te
   ];
   for (const c of finding.comparisons) {
     lines.push("", `### ${c.field_label} (${c.record}): ${results[c.result]?.text ?? c.result}`, "");
-    lines.push(c.relation.directed ? `Relatie: ${c.relation.label}` : "Relatie: records vergeleken, geen richting vastgesteld", "");
+    lines.push(c.relation.directed ? c.relation.label : "Vergeleken; niet bekend wie van wie overneemt", "");
     c.panels.forEach((panel, i) => {
       const moment = formatMoment(panel.effective_at ?? panel.published_at);
       lines.push(`- ${panelLabel(c.kind, panel.role, i)}, ${panel.publisher}${moment ? `, ${moment}` : ""}: ${panel.value}`, `  ${panel.url}`);
     });
     for (const note of [c.timing, ...c.notes]) if (note) lines.push("", note);
   }
-  lines.push("", "## Geraadpleegde bronnen", "");
+  lines.push("", "## Bronnen", "");
   for (const s of finding.sources) lines.push(`- ${s.publisher} (${s.host}): ${s.retrieved} opgehaald`);
   return `${lines.filter((line, i) => !(line === "" && lines[i - 1] === "")).join("\n")}\n`;
 }

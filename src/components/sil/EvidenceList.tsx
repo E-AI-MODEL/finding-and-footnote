@@ -10,11 +10,11 @@ const PAGE = 20;
 function EvidenceItem({ e, highlighted }: { e: Evidence; highlighted: boolean }) {
   const [open, setOpen] = useState(highlighted);
   const rows: [string, string | null, boolean][] = [
-    ["Vastgelegde waarde", e.recorded_value, true],
+    ["Wat de bron meldde", e.recorded_value, true],
     ["Versie van", formatMoment(e.version_at), false],
     ["Opgehaald op", formatMoment(e.retrieved_at), false],
-    ["Revisie", e.commit, true],
-    ["SHA-256 van de bronbytes", e.sha256, true],
+    ["Versie in het archief van de bron", e.commit, true],
+    ["Controlegetal (SHA-256)", e.sha256, true],
   ];
   return (
     <li id={`bewijs-${e.ref}`} className={`scroll-mt-24 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
@@ -30,7 +30,7 @@ function EvidenceItem({ e, highlighted }: { e: Evidence; highlighted: boolean })
           </span>
           <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
             {e.record}
-            {highlighted && " · gekozen in de vergelijking"}
+            {highlighted && " · hoort bij de waarde die je koos"}
           </span>
         </span>
         <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -54,8 +54,8 @@ function EvidenceItem({ e, highlighted }: { e: Evidence; highlighted: boolean })
                 SHA-256
               </CopyButton>
             )}
-            <CopyButton text={e.source_url} label="Kopieer bronverwijzing" done="Bronverwijzing gekopieerd">
-              Verwijzing
+            <CopyButton text={e.source_url} label="Kopieer de link naar de bron" done="Link gekopieerd">
+              Link
             </CopyButton>
             <a
               href={e.source_url}
@@ -94,12 +94,12 @@ export function EvidenceList({ evidence, selected }: { evidence: Evidence[]; sel
   return (
     <div>
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Elke getoonde waarde verwijst naar een vastgelegde waarneming en naar de oorspronkelijke bytes van de bron, herkenbaar aan hun SHA-256.
+        Hier zie je precies wat elke bron meldde en waar dat staat. Met het controlegetal kun je nagaan dat de tekst van de bron niet is veranderd.
       </p>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <ExpandSearch value={needle} onChange={setNeedle} label="Zoek in het bewijs" placeholder="Bron, veld of record" />
         <p className="text-sm text-muted-foreground" role="status">
-          {term ? `${matches.length} van ${evidence.length}` : `${evidence.length} waarnemingen`}
+          {term ? `${matches.length} van ${evidence.length}` : `${evidence.length} stuks`}
         </p>
       </div>
       <ul className="mt-4 grid gap-2">
@@ -108,7 +108,7 @@ export function EvidenceList({ evidence, selected }: { evidence: Evidence[]; sel
           <EvidenceItem key={e.ref} e={e} highlighted={false} />
         ))}
       </ul>
-      {matches.length === 0 && !chosen && <p className="mt-6 text-sm">Geen bewijs dat bij deze zoekterm past.</p>}
+      {matches.length === 0 && !chosen && <p className="mt-6 text-sm">Niets gevonden met dit zoekwoord.</p>}
       {matches.length > limit && (
         <button
           type="button"

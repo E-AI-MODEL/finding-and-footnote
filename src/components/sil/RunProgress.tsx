@@ -19,19 +19,19 @@ function Elapsed({ since }: { since: string }) {
 export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stopping: boolean; onStop: () => void }) {
   const index = run.state === "running" ? STEPS.findIndex(([key]) => key === run.phase) : -1;
   const stats: [string, number][] = [
-    ["Verzoeken", run.progress.requests],
-    ["Records", run.progress.records],
+    ["Opgevraagd", run.progress.requests],
+    ["Gevonden", run.progress.records],
     ["Vergeleken", run.progress.comparisons],
   ];
   return (
     <section aria-labelledby="voortgang" className="rounded-3xl border bg-card p-5 sm:p-7">
       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {run.state === "queued" ? "Wacht op een vrije plek" : `Stap ${index + 1} van ${STEPS.length} · ronde ${Math.max(run.progress.round, 1)}`}
+        {run.state === "queued" ? "Even geduld" : `Stap ${index + 1} van ${STEPS.length}`}
       </p>
       <h1 id="voortgang" className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">
-        {run.state === "queued" ? "In de wachtrij" : run.phase_label}
+        {run.state === "queued" ? "Je bent zo aan de beurt" : (STEPS[index]?.[1] ?? "Bezig")}
       </h1>
-      <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="Stappen van het onderzoek">
+      <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="Stappen">
         {STEPS.map(([key, label], i) => (
           <li key={key} aria-current={i === index ? "step" : undefined}>
             <span className={`relative block h-2 overflow-hidden rounded-full ${i < index ? "bg-primary" : "bg-secondary"}`}>
@@ -57,10 +57,10 @@ export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stoppin
         <p className="text-sm leading-relaxed text-muted-foreground">
           {run.started_at && (
             <>
-              Bezig sinds <Elapsed since={run.started_at} />, hooguit vijf minuten.{" "}
+              Bezig sinds <Elapsed since={run.started_at} />. Dit duurt hooguit vijf minuten.{" "}
             </>
           )}
-          Stappen kunnen zich herhalen: na een vergelijking volgt soms een nieuwe zoekronde. Je kunt deze pagina verlaten; het onderzoek loopt door.
+          Je kunt deze pagina sluiten; het gaat gewoon door.
         </p>
         <HoldButton label="Houd ingedrukt om te stoppen" busyLabel="Bezig met stoppen…" busy={stopping || run.cancel_requested} onConfirm={onStop} />
       </div>

@@ -58,3 +58,11 @@ Not checked: the share sheet on a real phone (the report was delivered as a down
 - The published app (Cloudflare runtime) calling a hosted service over HTTPS.
 - Screen-reader behaviour with a real screen reader (structure and live regions were checked in the accessibility tree only).
 - Runs with a `GITHUB_TOKEN`.
+
+### Wording revision (21 December 2026)
+
+All interface texts and the sentences the service writes into a result were rewritten in plain Dutch; no rule
+or comparison changed. Fixture tests: 31 OK. Frontend tests: 9 OK. Browser at 393 px against the live service:
+a real run on the no-identifier deadline example finished and showed the new wording on the question, progress,
+result, results list and archive screens. Publisher names (such as "CISA KEV (mirror cisagov/kev-data)") and
+the English dossier texts were left as they are.

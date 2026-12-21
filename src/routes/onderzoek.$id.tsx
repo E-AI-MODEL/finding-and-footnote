@@ -8,16 +8,16 @@ import { Notice } from "@/components/sil/controls";
 import { FindingView, TABS, type Tab } from "@/components/sil/FindingView";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
 import { cancelRun, getRunResult, getRunStatus } from "@/lib/sil.functions";
-import { isActive, OUTCOME } from "@/lib/sil.labels";
+import { isActive, OUTCOME, runStateText } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/onderzoek/$id")({
   validateSearch: z.object({ tab: z.string().optional(), ref: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Onderzoek | SIL Explorer" },
-      { name: "description", content: "Voortgang en resultaat van een onderzoek in openbare beveiligingsbronnen." },
-      { property: "og:title", content: "Onderzoek | SIL Explorer" },
-      { property: "og:description", content: "Voortgang en resultaat van een onderzoek in openbare beveiligingsbronnen." },
+      { title: "Resultaat | SIL Explorer" },
+      { name: "description", content: "Voortgang en resultaat van een controle." },
+      { property: "og:title", content: "Resultaat | SIL Explorer" },
+      { property: "og:description", content: "Voortgang en resultaat van een controle." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -36,7 +36,7 @@ function NextSteps() {
         Stel een nieuwe vraag
       </Link>
       <Link to="/onderzoeken" className={secondary}>
-        Alle onderzoeken
+        Alle resultaten
       </Link>
     </>
   );
@@ -77,13 +77,13 @@ function RunPage() {
   const back = (
     <Link to="/onderzoeken" className="press -ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeft className="size-4" aria-hidden="true" />
-      Onderzoeken
+      Resultaten
     </Link>
   );
 
   if (status.isPending) {
     return (
-      <div className="pt-4 sm:pt-8" role="status" aria-label="Onderzoek laden">
+      <div className="pt-4 sm:pt-8" role="status" aria-label="Resultaat laden">
         {back}
         <ResultSkeleton />
       </div>
@@ -96,16 +96,16 @@ function RunPage() {
         {back}
         <div className="mt-4">
           {problem === "not_found" ? (
-            <Notice title="Onderzoek niet gevonden" action={<NextSteps />}>
-              Dit onderzoek bestaat niet of is na de bewaartermijn van drie dagen verwijderd.
+            <Notice title="Dit resultaat is er niet meer" action={<NextSteps />}>
+              Resultaten worden na drie dagen verwijderd.
             </Notice>
           ) : problem === "invalid_response" ? (
             <Notice title="Antwoord niet getoond" action={<NextSteps />}>
-              De onderzoeksdienst gaf een antwoord dat niet aan de afspraken voldoet. Het is niet getoond.
+              Het antwoord kwam beschadigd binnen en is daarom niet getoond. Probeer het opnieuw.
             </Notice>
           ) : (
-            <Notice title="Onderzoeksdienst niet beschikbaar" action={<NextSteps />}>
-              De onderzoeksdienst is nu niet bereikbaar. Er is geen resultaat en er wordt geen eerder voorbeeld in de plaats getoond.
+            <Notice title="Even niet bereikbaar" action={<NextSteps />}>
+              De dienst die de bronnen ophaalt is niet bereikbaar. Probeer het later opnieuw.
             </Notice>
           )}
         </div>
@@ -121,7 +121,7 @@ function RunPage() {
     <div className="pt-4 sm:pt-8">
       {back}
       <div aria-live="polite" className="sr-only">
-        {active ? run.phase_label : `Onderzoek beëindigd: ${ended.title}`}
+        {active ? runStateText(run) : `Klaar: ${ended.title}`}
       </div>
 
       {active && (
@@ -134,11 +134,11 @@ function RunPage() {
         <div className="mt-4">
           {invalidResult ? (
             <Notice title="Resultaat niet getoond" action={<NextSteps />}>
-              Het resultaat voldeed niet aan de afspraken voor openbare antwoorden en is daarom niet getoond.
+              Het resultaat kwam beschadigd binnen en is daarom niet getoond.
             </Notice>
           ) : (
             <Notice title={ended.title} action={<NextSteps />}>
-              {ended.text || "Er is geen gecontroleerd resultaat beschikbaar."}
+              {ended.text || "Er is geen resultaat."}
             </Notice>
           )}
         </div>
@@ -149,7 +149,7 @@ function RunPage() {
         <div className={active ? "" : "mt-3"}>
           {!active && failed && (
             <p role="alert" className="mb-5 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
-              Het onderzoek is afgebroken door een storing. Hieronder staat het laatste gecontroleerde tussenresultaat.
+              Er ging iets mis voordat de controle klaar was. Je ziet wat tot dan toe is gevonden.
             </p>
           )}
           <FindingView finding={finding} id={id} tab={tab} evidenceRef={search.ref} />
@@ -162,7 +162,7 @@ function RunPage() {
       )}
       {active && !finding && (
         <div>
-          <p className="text-sm text-muted-foreground">Zodra de eerste vergelijkingen zijn gecontroleerd, verschijnen ze hier.</p>
+          <p className="text-sm text-muted-foreground">De eerste resultaten verschijnen hier zodra ze klaar zijn.</p>
           <ResultSkeleton />
         </div>
       )}

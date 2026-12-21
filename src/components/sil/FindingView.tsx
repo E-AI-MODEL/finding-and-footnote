@@ -23,26 +23,26 @@ function Actions({ finding, id }: { finding: Finding; id: string }) {
       <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
         <Ellipsis className="size-4" aria-hidden="true" />
         Meer
-        <span className="sr-only"> acties voor dit onderzoek</span>
+        <span className="sr-only"> acties</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-64 rounded-2xl p-1.5">
         <DropdownMenuItem className={item} onSelect={() => void copyText(`${window.location.origin}/onderzoek/${id}`, "Link gekopieerd")}>
           <Link2 aria-hidden="true" />
-          Kopieer link naar dit onderzoek
+          Kopieer link
         </DropdownMenuItem>
         <DropdownMenuItem
           className={item}
           onSelect={() => void deliverFile(new Blob([findingToMarkdown(finding, RESULT)], { type: "text/markdown;charset=utf-8" }), `${name}.md`)}
         >
           <Download aria-hidden="true" />
-          Bewaar als tekstverslag
+          Download als tekst
         </DropdownMenuItem>
         <DropdownMenuItem
           className={item}
           onSelect={() => void deliverFile(new Blob([JSON.stringify(finding, null, 2)], { type: "application/json" }), `${name}.json`)}
         >
           <Download aria-hidden="true" />
-          Bewaar alle gegevens (JSON)
+          Download alle gegevens (JSON)
         </DropdownMenuItem>
         {finding.scope.identifiers.length > 0 && (
           <>
@@ -50,7 +50,7 @@ function Actions({ finding, id }: { finding: Finding; id: string }) {
             <DropdownMenuItem asChild className={item}>
               <Link to="/" search={{ q: finding.scope.identifiers.join(" ") }}>
                 <RotateCw aria-hidden="true" />
-                Nieuwe vraag over {finding.scope.identifiers.length === 1 ? "dit record" : "deze records"}
+                Opnieuw controleren
               </Link>
             </DropdownMenuItem>
           </>
@@ -70,9 +70,9 @@ function Relations({ finding }: { finding: Finding }) {
   return (
     <section aria-labelledby="relaties" className="mt-10">
       <h2 id="relaties" className="font-serif text-xl font-semibold">
-        Publicaties en hun relaties
+        Welke bronnen zijn vergeleken
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Een pijl staat alleen waar een richting is vastgesteld. Anders zijn records alleen vergeleken.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Een pijl betekent: de ene bron neemt het over van de andere. Zonder pijl zijn ze alleen naast elkaar gelegd.</p>
       <ul className="mt-4 grid gap-2">
         {links.map((link) => {
           const from = byId.get(link.from);
@@ -106,7 +106,7 @@ function Relations({ finding }: { finding: Finding }) {
                 ) : (
                   <>
                     <Minus className="size-4 text-foreground" aria-hidden="true" />
-                    Records vergeleken
+                    Vergeleken
                   </>
                 )}
               </span>
@@ -116,7 +116,7 @@ function Relations({ finding }: { finding: Finding }) {
       </ul>
       {unique.length > 4 && (
         <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="press mt-3 h-9 cursor-pointer rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
-          {all ? "Toon minder relaties" : `Toon alle ${unique.length} relaties`}
+          {all ? "Toon minder" : `Toon alle ${unique.length}`}
         </button>
       )}
     </section>
@@ -127,13 +127,13 @@ function Comparisons({ finding, id }: { finding: Finding; id: string }) {
   const [withEqual, setWithEqual] = useState(false);
   const main = finding.comparisons.filter((c) => c.relevant && c.result !== "equal");
   const list = main.length === 0 || withEqual ? finding.comparisons : main;
-  if (finding.comparisons.length === 0) return <p className="text-muted-foreground">Er is geen vergelijking vastgesteld.</p>;
+  if (finding.comparisons.length === 0) return <p className="text-muted-foreground">Er viel niets te vergelijken.</p>;
   return (
     <div>
       {main.length > 0 && main.length < finding.comparisons.length && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
           <SquashSwitch checked={withEqual} onChange={setWithEqual}>
-            Toon ook gelijke en minder relevante waarden
+            Toon ook wat gelijk is
           </SquashSwitch>
           <p className="text-sm text-muted-foreground" role="status">
             {list.length} van {finding.comparisons.length}
@@ -165,7 +165,7 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
       </div>
       <dl className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="rounded-2xl bg-secondary p-4">
-          <dt className="text-xs text-muted-foreground">Bewijsstatus</dt>
+          <dt className="text-xs text-muted-foreground">Uitkomst</dt>
           <dd className="mt-1 font-medium">
             <span aria-hidden="true" className="mr-2 font-mono">
               {status.sign}
@@ -174,7 +174,7 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
           </dd>
         </div>
         <div className="rounded-2xl bg-secondary p-4">
-          <dt className="text-xs text-muted-foreground">Waargenomen op</dt>
+          <dt className="text-xs text-muted-foreground">Gecontroleerd op</dt>
           <dd className="mt-1 font-medium">{formatMoment(finding.observed_at)}</dd>
         </div>
       </dl>
@@ -186,7 +186,7 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
       )}
       <section aria-labelledby="niet-vastgesteld" className="mt-8 rounded-3xl border border-brand/40 bg-card p-5">
         <h2 id="niet-vastgesteld" className="font-serif text-xl font-semibold">
-          Niet vastgesteld
+          Wat we niet weten
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-brand">
           {finding.not_established.map((entry) => (
@@ -232,8 +232,7 @@ function Sources({ finding }: { finding: Finding }) {
         })}
       </ul>
       <p className="mt-4 text-sm text-muted-foreground">
-        {finding.counts.requests} verzoeken, {finding.counts.observations} waarnemingen vastgelegd in {finding.counts.rounds}{" "}
-        {finding.counts.rounds === 1 ? "onderzoeksronde" : "onderzoeksrondes"}.
+        In totaal {finding.counts.requests} keer een bron opgevraagd.
       </p>
     </div>
   );
@@ -249,12 +248,12 @@ export function FindingView({ finding, id, tab, evidenceRef }: { finding: Findin
   return (
     <div className="animate-in fade-in duration-500">
       <div className="flex flex-wrap items-center gap-1.5">
-        <p className="mr-1 text-xs font-semibold tracking-wide text-brand uppercase">Nieuw uitgevoerd onderzoek{finding.final ? "" : " · tussentijds"}</p>
+        <p className="mr-1 text-xs font-semibold tracking-wide text-brand uppercase">{finding.final ? "Nagekeken in de bronnen" : "Tussenstand · nog bezig"}</p>
         {finding.scope.identifiers.map((record) => (
           <RecordChip key={record} record={record} />
         ))}
       </div>
-      <nav aria-label="Onderdelen van het resultaat" className="sticky top-0 z-30 -mx-5 mt-3 bg-background/90 px-5 py-2 backdrop-blur-md">
+      <nav aria-label="Resultaat" className="sticky top-0 z-30 -mx-5 mt-3 bg-background/90 px-5 py-2 backdrop-blur-md">
         <GlideBar activeKey={`${tab}-${finding.comparisons.length}-${finding.evidence.length}`} className="no-scrollbar flex overflow-x-auto rounded-full bg-secondary p-1">
           {tabs.map(([key, label, count]) => (
             <Link
@@ -285,7 +284,7 @@ export function FindingView({ finding, id, tab, evidenceRef }: { finding: Findin
         {tab === "vergelijkingen" && <Comparisons finding={finding} id={id} />}
         {tab === "bronnen" && <Sources finding={finding} />}
         {tab === "bewijs" &&
-          (finding.evidence.length > 0 ? <EvidenceList evidence={finding.evidence} selected={evidenceRef} /> : <p className="text-muted-foreground">Er is geen bewijs vastgelegd.</p>)}
+          (finding.evidence.length > 0 ? <EvidenceList evidence={finding.evidence} selected={evidenceRef} /> : <p className="text-muted-foreground">Er is geen bewijs.</p>)}
       </div>
     </div>
   );

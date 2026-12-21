@@ -28,8 +28,8 @@ FOCUS = {
     "severity": ("ernst", "severity", "cvss", "score", "vector", "kritiek", "critical", "epss", "cwe"),
     "status": ("ingetrokken", "withdrawn", "rejected", "afgewezen", "status", "ransomware"),
 }
-FOCUS_LABEL = {"deadline": "hersteldeadline", "instruction": "beveiligingsinstructie", "versions": "getroffen versies",
-               "severity": "ernst en score", "status": "status van het record"}
+FOCUS_LABEL = {"deadline": "de deadline", "instruction": "wat je moet doen", "versions": "kwetsbare versies",
+               "severity": "de ernst", "status": "de status"}
 STOP = set("""de het een en of van in op te is dat die dit deze ook naar voor met als aan bij er nog niet wel door om tot uit
 over zijn was werd wordt worden heeft hebben kan kunnen andere ander dezelfde elders terecht aangekomen overgenomen beschrijven
 bronnen bron publicatie publicaties record records database databases wijziging gewijzigde aangepaste kwam staat klopt ook daar
@@ -77,5 +77,5 @@ def interpret(question):
         mode = "topic"
     return {"mode": mode, "identifiers": identifiers, "focus": focus, "focus_labels": [FOCUS_LABEL[f] for f in focus],
             "keywords": keywords if mode == "keyword" else [],
-            "not_examined": ([f"Meer dan {MAX_IDENTIFIERS} identifiers genoemd; niet onderzocht: {', '.join(dropped)}"] if dropped else [])
-            + ([f"Adres op een niet-toegestane of niet-herkende locatie is niet opgehaald: {h}" for h in sorted(set(ignored_urls))][:3])}
+            "not_examined": ([f"Je noemde meer dan {MAX_IDENTIFIERS} nummers. Niet bekeken: {', '.join(dropped)}"] if dropped else [])
+            + ([f"Deze link is niet geopend, omdat de site niet op de lijst met bronnen staat: {h}" for h in sorted(set(ignored_urls))][:3])}

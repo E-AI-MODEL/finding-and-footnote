@@ -44,7 +44,7 @@ export function RecordChip({ record }: { record: string }) {
           <DropdownMenuItem asChild className="h-10 rounded-xl px-3">
             <Link to="/" search={{ q: record }}>
               <Search aria-hidden="true" />
-              Nieuwe vraag over dit record
+              Stel een vraag over dit nummer
             </Link>
           </DropdownMenuItem>
         )}
@@ -90,7 +90,7 @@ function PanelView({ panel, label, other, mark, runId }: { panel: Panel; label: 
   const dates = [
     ["Gepubliceerd", formatMoment(panel.published_at)],
     ["Versie van", formatMoment(panel.effective_at)],
-    ["Waargenomen", formatMoment(panel.observed_at)],
+    ["Opgehaald", formatMoment(panel.observed_at)],
   ].filter((entry): entry is [string, string] => entry[1] !== null);
   return (
     <div className="flex min-w-0 flex-col rounded-2xl border bg-background p-4">
@@ -144,11 +144,11 @@ export function ComparisonView({ comparison: c, runId }: { comparison: Compariso
             {c.relation.label}
           </span>
         ) : (
-          <span>Records vergeleken</span>
+          <span>Vergeleken</span>
         )}
         {c.relation.documentation && (
           <a href={c.relation.documentation} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-            documentatie van deze relatie
+            uitleg hierover
           </a>
         )}
       </div>
@@ -167,11 +167,11 @@ export function ComparisonView({ comparison: c, runId }: { comparison: Compariso
       {c.analysis?.shared_versions && (
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 text-sm">
           <p>
-            <span className="font-medium">Versienummers die in alle beschrijvingen voorkomen: </span>
+            <span className="font-medium">Versies die alle bronnen noemen: </span>
             <span className="font-mono">{c.analysis.shared_versions.join(", ") || "geen"}</span>
           </p>
           {c.analysis.shared_versions.length > 0 && (
-            <CopyButton text={c.analysis.shared_versions.join(", ")} label="Kopieer de gedeelde versienummers" done="Versienummers gekopieerd" />
+            <CopyButton text={c.analysis.shared_versions.join(", ")} label="Kopieer deze versies" done="Versies gekopieerd" />
           )}
         </div>
       )}

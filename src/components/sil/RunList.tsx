@@ -25,7 +25,7 @@ export function RunRow({ run }: { run: RunStatus }) {
       >
         <span className="min-w-0">
           <span className={`block truncate font-medium ${run.scope.identifiers.length > 0 ? "font-mono text-[15px]" : ""}`}>{runTitle(run.scope)}</span>
-          {run.scope.focus.length > 0 && <span className="mt-0.5 block truncate text-sm text-muted-foreground">Over: {run.scope.focus.join(", ")}</span>}
+          {run.scope.focus.length > 0 && <span className="mt-0.5 block truncate text-sm text-muted-foreground">Over {run.scope.focus.join(", ")}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
             <span className="inline-flex items-center gap-1.5 font-medium">
               <StateIcon run={run} />
@@ -38,7 +38,7 @@ export function RunRow({ run }: { run: RunStatus }) {
           </span>
         </span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="sr-only">{isActive(run) ? "Volg dit onderzoek" : "Open dit onderzoek"}</span>
+        <span className="sr-only">{isActive(run) ? "Volg de voortgang" : "Open dit resultaat"}</span>
       </Link>
     </li>
   );

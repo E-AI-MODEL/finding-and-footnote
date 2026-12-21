@@ -5,7 +5,7 @@ import { GlideBar } from "./controls";
 
 const ITEMS = [
   { to: "/", label: "Nieuwe vraag", icon: Search },
-  { to: "/onderzoeken", label: "Onderzoeken", icon: ListChecks },
+  { to: "/onderzoeken", label: "Resultaten", icon: ListChecks },
   { to: "/eerder-onderzoek", label: "Eerder onderzoek", icon: Archive },
 ] as const;
 

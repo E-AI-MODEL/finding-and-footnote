@@ -24,9 +24,9 @@ export const Route = createFileRoute("/eerder-onderzoek")({
   head: () => ({
     meta: [
       { title: "Eerder onderzoek | SIL Explorer" },
-      { name: "description", content: "Eerder gedocumenteerd onderzoek naar verlies van beveiligingsinformatie, uit dossier 4.1." },
+      { name: "description", content: "Gevallen die eerder zijn uitgezocht en vastgelegd." },
       { property: "og:title", content: "Eerder onderzoek | SIL Explorer" },
-      { property: "og:description", content: "Eerder gedocumenteerd onderzoek naar verlies van beveiligingsinformatie, uit dossier 4.1." },
+      { property: "og:description", content: "Gevallen die eerder zijn uitgezocht en vastgelegd." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -46,9 +46,9 @@ function HistoryError({ error }: ErrorComponentProps) {
 }
 
 const CATEGORY: Record<HistoryFinding["category"], string> = {
-  historical_documented: "Eerder gedocumenteerd onderzoek",
-  historical_hypothesis: "Historische hypothese",
-  comparison_without_loss_classification: "Vergelijking zonder classificatie als informatieverlies",
+  historical_documented: "Eerder vastgelegd",
+  historical_hypothesis: "Vermoeden",
+  comparison_without_loss_classification: "Alleen vergeleken",
 };
 
 const pill = "press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
@@ -109,32 +109,32 @@ function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
               <div className="rounded-2xl bg-secondary p-3">
-                <dt className="text-xs text-muted-foreground">Bewijsstatus (oorspronkelijk)</dt>
+                <dt className="text-xs text-muted-foreground">Hoe zeker</dt>
                 <dd lang="en" className="mt-0.5">
                   {f.evidence_status_label}
                 </dd>
               </div>
               <div className="rounded-2xl bg-secondary p-3">
-                <dt className="text-xs text-muted-foreground">Partijen</dt>
+                <dt className="text-xs text-muted-foreground">Wie</dt>
                 <dd lang="en" className="mt-0.5">
                   {f.parties.map((p) => `${p.name} (${p.role})`).join(", ")}
                 </dd>
               </div>
               <div className="rounded-2xl bg-secondary p-3">
-                <dt className="text-xs text-muted-foreground">Overdracht</dt>
+                <dt className="text-xs text-muted-foreground">Van wie naar wie</dt>
                 <dd lang="en" className="mt-0.5">
                   {f.handoff}
                 </dd>
               </div>
             </dl>
             <div className="mt-3 rounded-2xl border border-brand/40 p-4 text-sm leading-relaxed">
-              <p className="font-semibold">Niet vastgesteld</p>
+              <p className="font-semibold">Wat we niet weten</p>
               <p lang="en" className="mt-1">
                 {f.limit}
               </p>
             </div>
             <div className="mt-4 flex flex-wrap gap-1.5">
-              <CopyButton text={`${f.id}: ${f.title}\n\n${f.finding}\n\nNot established: ${f.limit}`} label="Kopieer deze bevinding" done="Bevinding gekopieerd">
+              <CopyButton text={`${f.id}: ${f.title}\n\n${f.finding}\n\nNot established: ${f.limit}`} label="Kopieer dit geval" done="Gekopieerd">
                 Kopieer
               </CopyButton>
               <a href={`${pdfUrl}#page=${f.pdf_page}`} target="_blank" rel="noopener noreferrer" className={pill}>
@@ -145,14 +145,14 @@ function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
               {identifiers.length > 0 && (
                 <Link to="/" search={{ q: identifiers.join(" ") }} className={pill}>
                   <Search className="size-3.5" aria-hidden="true" />
-                  Nu opnieuw onderzoeken
+                  Nu opnieuw controleren
                 </Link>
               )}
             </div>
             <details className="group mt-4 text-sm">
               <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-                {f.sources.length} bronverwijzingen
+                {f.sources.length} bronnen
               </summary>
               <ul className="mt-2 space-y-2 pl-6">
                 {f.sources.map((s) => (
@@ -165,8 +165,8 @@ function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
                     ) : (
                       <span lang="en">{s.title}</span>
                     )}
-                    {s.links > 1 && <span className="text-muted-foreground"> (+{s.links - 1} verwijzingen in het register)</span>}
-                    {s.recheck && <span className="text-muted-foreground"> · hercontrole: {s.recheck}</span>}
+                    {s.links > 1 && <span className="text-muted-foreground"> (+{s.links - 1} meer)</span>}
+                    {s.recheck && <span className="text-muted-foreground"> · opnieuw nagekeken: {s.recheck}</span>}
                   </li>
                 ))}
               </ul>
@@ -191,7 +191,7 @@ function HistoryPage() {
         <h1 className="font-serif text-3xl font-semibold">Eerder onderzoek</h1>
         <div className="mt-5">
           <Notice title="Nu niet beschikbaar">
-            De onderzoeksdienst die het dossier controleert en aanlevert, is niet bereikbaar.
+            De dienst die het archief aanlevert is niet bereikbaar. Probeer het later opnieuw.
           </Notice>
         </div>
       </div>
@@ -217,11 +217,11 @@ function HistoryPage() {
 
   return (
     <div className="mx-auto max-w-3xl pt-8 sm:pt-14">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Eerder gedocumenteerd · geen nieuw onderzoek</p>
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Archief · niet opnieuw nagekeken</p>
       <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Eerder onderzoek</h1>
       <p className="mt-3 leading-relaxed">
-        De {dossier.findings.length} onderzoekssporen uit dossier {dossier.dossier_version} ({dossier.edition_date}). Het zijn geen {dossier.findings.length}{" "}
-        bevestigde incidenten en ze begrenzen niet wat een nieuw onderzoek kan vinden. De teksten staan in het oorspronkelijke Engels.
+        {dossier.findings.length} gevallen die eerder zijn uitgezocht (dossier {dossier.dossier_version}, {dossier.edition_date}). Niet elk geval is een bewezen fout; per geval staat hoe
+        zeker het is. De teksten zijn in het Engels.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         {[
@@ -236,11 +236,11 @@ function HistoryPage() {
           </a>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Bij het laden gecontroleerd tegen het manifest ({dossier.files_checked} bestanden).</p>
+      <p className="mt-2 text-xs text-muted-foreground">De echtheid van deze bestanden is bij het openen gecontroleerd.</p>
 
       <div className="sticky top-0 z-30 -mx-5 mt-6 bg-background/90 px-5 py-2 backdrop-blur-md">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-          <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Zoek in eerder onderzoek" placeholder="SIL-001, CVE-… of trefwoord" />
+          <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Zoek in eerder onderzoek" placeholder="Zoek op nummer of woord" />
           <button
             type="button"
             aria-expanded={filtersOpen}
@@ -255,9 +255,9 @@ function HistoryPage() {
       </div>
       {filtersOpen && (
         <div id="filters" className="mt-2 grid animate-in grid-cols-1 gap-3 rounded-3xl border bg-card p-4 fade-in duration-300 sm:grid-cols-3">
-          <Filter label="Bron of partij" value={search.bron} options={parties} onChange={(value) => set("bron", value)} />
-          <Filter label="Soort bevinding" value={search.type} options={types} onChange={(value) => set("type", value)} />
-          <Filter label="Bewijsstatus" value={search.status} options={statuses} onChange={(value) => set("status", value)} />
+          <Filter label="Organisatie" value={search.bron} options={parties} onChange={(value) => set("bron", value)} />
+          <Filter label="Soort" value={search.type} options={types} onChange={(value) => set("type", value)} />
+          <Filter label="Hoe zeker" value={search.status} options={statuses} onChange={(value) => set("status", value)} />
           {active > 0 && (
             <button
               type="button"
@@ -281,7 +281,7 @@ function HistoryPage() {
       {shown.length === 0 && (
         <div className="mt-2 rounded-2xl border border-dashed p-8 text-center">
           <p className="font-serif text-xl font-semibold">Niets gevonden</p>
-          <p className="mt-1 text-sm text-muted-foreground">Geen eerder onderzoek past bij deze zoekterm en filters.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Niets past bij je zoekwoord en filters.</p>
           <button
             type="button"
             onClick={() => void navigate({ to: ".", search: {}, replace: true, resetScroll: false })}

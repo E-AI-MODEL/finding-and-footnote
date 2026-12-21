@@ -11,10 +11,10 @@ import { isActive } from "@/lib/sil.labels";
 export const Route = createFileRoute("/onderzoeken")({
   head: () => ({
     meta: [
-      { title: "Onderzoeken | SIL Explorer" },
-      { name: "description", content: "Lopende en recent uitgevoerde onderzoeken in openbare beveiligingsbronnen." },
-      { property: "og:title", content: "Onderzoeken | SIL Explorer" },
-      { property: "og:description", content: "Lopende en recent uitgevoerde onderzoeken in openbare beveiligingsbronnen." },
+      { title: "Resultaten | SIL Explorer" },
+      { name: "description", content: "Je lopende en eerdere controles." },
+      { property: "og:title", content: "Resultaten | SIL Explorer" },
+      { property: "og:description", content: "Je lopende en eerdere controles." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -42,18 +42,18 @@ function RunsPage() {
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-14">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Onderzoeken</h1>
+        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Resultaten</h1>
         <Link to="/" className={newQuestion}>
           <Plus className="size-4" aria-hidden="true" />
           Nieuwe vraag
         </Link>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Onderzoeken blijven drie dagen staan en verdwijnen daarna met hun bewijs. De tekst van je vraag wordt niet bewaard, alleen wat eruit is afgeleid.
+        Resultaten blijven drie dagen bewaard. Je vraag zelf slaan we niet op.
       </p>
 
       {runs.isPending && (
-        <ul className="mt-6 grid gap-2" aria-label="Onderzoeken laden">
+        <ul className="mt-6 grid gap-2" aria-label="Resultaten laden">
           <RunRowSkeleton />
           <RunRowSkeleton />
           <RunRowSkeleton />
@@ -61,15 +61,15 @@ function RunsPage() {
       )}
       {(runs.isError || (runs.data && !runs.data.ok)) && (
         <div className="mt-6">
-          <Notice title="Onderzoeksdienst niet bereikbaar">
-            De lijst kan nu niet worden opgehaald. Er worden geen eerdere voorbeelden in de plaats getoond.
+          <Notice title="Even niet bereikbaar">
+            De lijst kan nu niet worden opgehaald. Probeer het later opnieuw.
           </Notice>
         </div>
       )}
       {runs.data?.ok && items.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed p-8 text-center">
-          <p className="font-serif text-xl font-semibold">Nog geen onderzoeken</p>
-          <p className="mt-1 text-sm text-muted-foreground">Stel je eerste vraag; het resultaat verschijnt hier.</p>
+          <p className="font-serif text-xl font-semibold">Nog geen resultaten</p>
+          <p className="mt-1 text-sm text-muted-foreground">Stel je eerste vraag. Het antwoord komt hier te staan.</p>
           <Link to="/" className={`${newQuestion} mt-5`}>
             Stel een vraag
           </Link>
@@ -78,7 +78,7 @@ function RunsPage() {
       {active.length > 0 && (
         <section aria-labelledby="lopend" className="mt-7 animate-in fade-in duration-500">
           <h2 id="lopend" className="text-sm font-semibold">
-            Loopt nu ({active.length})
+            Bezig ({active.length})
           </h2>
           <ul className="mt-3 grid gap-2">
             {active.map((run) => (
@@ -90,7 +90,7 @@ function RunsPage() {
       {done.length > 0 && (
         <section aria-labelledby="klaar" className="mt-7 animate-in fade-in duration-500">
           <h2 id="klaar" className="text-sm font-semibold">
-            Beëindigd ({done.length})
+            Klaar ({done.length})
           </h2>
           <ul className="mt-3 grid gap-2">
             {done.map((run) => (

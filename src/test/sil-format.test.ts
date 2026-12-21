@@ -15,12 +15,12 @@ describe("difference highlighting", () => {
 
 describe("panel labels", () => {
   it("uses source and later version only for an established relationship", () => {
-    expect(panelLabel("lineage", "source", 0)).toBe("Bij de bron");
-    expect(panelLabel("lineage", "later", 1)).toBe("In de latere versie");
+    expect(panelLabel("lineage", "source", 0)).toBe("Oorspronkelijke bron");
+    expect(panelLabel("lineage", "later", 1)).toBe("Nieuwere versie");
   });
   it("uses neutral labels for records that were merely compared", () => {
-    expect(panelLabel("mention", "a", 0)).toBe("Publicatie A");
-    expect(panelLabel("side_by_side", "c", 2)).toBe("Publicatie C");
+    expect(panelLabel("mention", "a", 0)).toBe("Bron A");
+    expect(panelLabel("side_by_side", "c", 2)).toBe("Bron C");
   });
 });
 

@@ -283,7 +283,7 @@ def validate(run_dir, finding, edges, *, final):
         used = {p["evidence_ref"] for c in kept for p in c["panels"] if p["evidence_ref"]}
         finding = {**finding, "comparisons": kept, "evidence": [e for e in finding["evidence"] if e["ref"] in used],
                    "not_established": (finding["not_established"] + [
-                       f"{len(report['removed'])} vergelijking(en) zijn niet getoond omdat de controle tegen het bewijs niet slaagde."])[:16]}
+                       f"{len(report['removed'])} vergelijking(en) zijn niet getoond: ze klopten niet met het bewijs."])[:16]}
         ids = set()
         for c in kept:
             for p in c["panels"]:
@@ -296,7 +296,7 @@ def validate(run_dir, finding, edges, *, final):
         if not kept:
             finding["outcome"] = "insufficient_evidence" if final else finding["outcome"]
             finding["evidence_status"] = "none"
-            finding["answer"] = "De opgebouwde vergelijkingen hielden geen stand bij de controle tegen het bewijs en worden niet getoond."
+            finding["answer"] = "De vergelijkingen klopten niet met het bewijs en worden daarom niet getoond."
         if check_schema(finding, FINDING):
             return None, report
     return finding, report

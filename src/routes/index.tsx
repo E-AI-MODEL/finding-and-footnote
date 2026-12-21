@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, ArrowUpLeft, Crosshair, LoaderCircle, Telescope, X } from "lucide-react";
+import { ArrowRight, ArrowUpLeft, Crosshair, LoaderCircle, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
@@ -15,16 +15,16 @@ export const Route = createFileRoute("/")({
   validateSearch: z.object({ q: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "SIL Explorer: is de wijziging ook daar aangekomen?" },
+      { title: "SIL Explorer: controleer een beveiligingslek" },
       {
         name: "description",
         content:
-          "Stel een vraag over gepubliceerde beveiligingsinformatie. SIL Explorer zoekt de openbare records op, vergelijkt ze en toont wat is vastgesteld.",
+          "Vul een CVE-nummer in of stel je vraag. Je ziet of de officiële bronnen hetzelfde melden, en waar ze verschillen.",
       },
-      { property: "og:title", content: "SIL Explorer: is de wijziging ook daar aangekomen?" },
+      { property: "og:title", content: "SIL Explorer: controleer een beveiligingslek" },
       {
         property: "og:description",
-        content: "Onderzoek of gewijzigde beveiligingsinformatie ook in andere publicaties is aangekomen.",
+        content: "Controleer of bronnen hetzelfde melden over een beveiligingslek, en waar ze verschillen.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -34,9 +34,9 @@ export const Route = createFileRoute("/")({
 });
 
 const EXAMPLES = [
-  "Beschrijven NVD en GitHub dezelfde getroffen versies van CVE-2021-44228?",
-  "Is de ernst van GHSA-jfh8-c2jp-5v3q overal gelijk?",
-  "Kwam de aangepaste deadline ook in andere publicaties terecht?",
+  "Noemen NVD en GitHub dezelfde kwetsbare versies bij CVE-2021-44228?",
+  "Is GHSA-jfh8-c2jp-5v3q overal even ernstig?",
+  "Kwam een aangepaste deadline ook bij andere bronnen terecht?",
 ];
 const MAX = 600;
 
@@ -76,9 +76,9 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
-      <h1 className="font-serif text-[2rem] font-semibold leading-[1.15] tracking-tight sm:text-5xl">Is de wijziging ook daar aangekomen?</h1>
+      <h1 className="font-serif text-[2rem] font-semibold leading-[1.15] tracking-tight sm:text-5xl">Controleer een beveiligingslek</h1>
       <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
-        Stel een vraag over gepubliceerde beveiligingsinformatie. De openbare bronnen worden nu opgehaald en vergeleken.
+        Vul een CVE-nummer in of stel je vraag. Je ziet of de officiële bronnen hetzelfde melden, en waar ze verschillen.
       </p>
 
       <form onSubmit={submit} className="mt-7" noValidate>
@@ -94,12 +94,13 @@ function Home() {
               autoComplete="off"
               enterKeyHint="search"
               aria-label="Je vraag"
+              suppressHydrationWarning
               aria-describedby="vraag-hulp"
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) submit(event);
               }}
-              placeholder="Bijvoorbeeld: is de deadline van CVE-2021-44228 overal gelijk?"
+              placeholder="Bijv. CVE-2021-44228, of: is de deadline overal hetzelfde?"
               className="max-h-60 min-h-16 w-full resize-none bg-transparent px-3 py-2.5 text-[17px] leading-snug outline-hidden placeholder:text-muted-foreground"
             />
             {question !== "" && (
@@ -121,19 +122,16 @@ function Home() {
               {found.used.length > 0 ? (
                 <>
                   <Crosshair className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>Gericht op</span>
+                  <span>We zoeken op</span>
                   {found.used.map((id) => (
                     <Chip key={id} className="font-mono text-foreground">
                       {id}
                     </Chip>
                   ))}
-                  {found.dropped.length > 0 && <span>Hooguit drie tegelijk: {found.dropped.join(", ")} valt af.</span>}
+                  {found.dropped.length > 0 && <span>Maximaal drie per keer. Niet meegenomen: {found.dropped.join(", ")}.</span>}
                 </>
               ) : (
-                <>
-                  <Telescope className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>Geen CVE of GHSA genoemd: breed onderzoek. Met een identifier wordt het gerichter.</span>
-                </>
+<span>Tip: met een CVE-nummer krijg je een preciezer antwoord.</span>
               )}
             </div>
             <button
@@ -145,14 +143,14 @@ function Home() {
               {starting ? (
                 <>
                   <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                  Onderzoek wordt gestart…
+                  Bezig met starten…
                   <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-primary-foreground/20">
                     <span className="slide-bar block h-full w-1/3 rounded-full bg-primary-foreground" />
                   </span>
                 </>
               ) : (
                 <>
-                  Zoek in bronnen
+                  Controleer
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </>
               )}
@@ -160,7 +158,7 @@ function Home() {
           </div>
         </div>
         <p className="mt-2 px-3 text-xs text-muted-foreground">
-          Een onderzoek duurt hooguit vijf minuten. {question.length > MAX - 100 && `${question.length} van ${MAX} tekens.`}
+          Dit duurt hooguit vijf minuten. {question.length > MAX - 100 && `${question.length} van ${MAX} tekens.`}
         </p>
         <div aria-live="assertive">
           {problem && (
@@ -173,7 +171,7 @@ function Home() {
 
       <section aria-labelledby="voorbeelden" className="mt-10">
         <h2 id="voorbeelden" className="text-sm font-semibold">
-          Begin met een voorbeeld
+          Voorbeelden
         </h2>
         <ul className="mt-3 grid gap-2">
           {EXAMPLES.map((example) => (
@@ -202,17 +200,17 @@ function Home() {
         <section aria-labelledby="laatste" className="mt-10">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="laatste" className="text-sm font-semibold">
-              Laatste onderzoeken
+              Je laatste resultaten
             </h2>
             {runs.length > 0 && (
               <Link to="/onderzoeken" className="text-sm font-medium underline underline-offset-4">
-                Alle onderzoeken
+                Alles bekijken
               </Link>
             )}
           </div>
           {unreachable ? (
             <p className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
-              De onderzoeksdienst is nu niet bereikbaar. Een nieuwe vraag kan daardoor niet worden onderzocht.
+              Controleren kan nu even niet: de dienst die de bronnen ophaalt is niet bereikbaar.
             </p>
           ) : (
             <ul className="mt-3 grid animate-in gap-2 fade-in duration-500">

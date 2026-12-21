@@ -25,19 +25,19 @@ PUBLISHER = {"github-api": "GitHub Advisory Database (API)", "advisory-db-git": 
              "cvelist-git": "CVE Program (cvelistV5-repository)", "kev-git": "CISA KEV (mirror cisagov/kev-data)",
              "kev-csv": "CISA KEV (CSV in de mirror)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
              "github-issue": "GitHub-issue"}
-FIELD = {"due_date": "Hersteldeadline", "cisa_action_due": "Hersteldeadline", "date_added": "Datum van opname",
-         "cisa_exploit_add": "Datum van opname", "required_action": "Vereiste actie", "cisa_required_action": "Vereiste actie",
-         "ransomware_use": "Gebruik in ransomwarecampagnes", "listed": "Opgenomen in de catalogus",
-         "vulnerability_name": "Naam van de kwetsbaarheid", "cisa_vulnerability_name": "Naam van de kwetsbaarheid",
+FIELD = {"due_date": "Deadline om te herstellen", "cisa_action_due": "Deadline om te herstellen", "date_added": "Op de lijst gezet op",
+         "cisa_exploit_add": "Op de lijst gezet op", "required_action": "Wat je moet doen", "cisa_required_action": "Wat je moet doen",
+         "ransomware_use": "Gebruikt bij ransomware", "listed": "Staat op de lijst",
+         "vulnerability_name": "Naam van het lek", "cisa_vulnerability_name": "Naam van het lek",
          "notes": "Notities", "short_description": "Korte beschrijving", "vendor_project": "Leverancier", "product": "Product",
          "forensic_triage": "Forensische triage", "severity": "Ernst", "cvss_v3_vector": "CVSS v3-vector",
-         "cvss_v4_vector": "CVSS v4-vector", "cwes": "Type zwakte (CWE)", "withdrawn_at": "Ingetrokken op",
-         "cve_id": "CVE-identifier", "epss_percentage": "EPSS-score", "cna_affected": "Getroffen producten en versies",
-         "affected": "Getroffen pakketten en versies", "affected_events": "Getroffen pakketten en versies",
-         "affected_db_specific": "Aanvullende versie-informatie", "cpe_ranges": "Getroffen versies (CPE)",
-         "cpe_criteria": "Getroffen producten (CPE)", "references": "Verwijzingen", "references_count": "Aantal verwijzingen",
-         "state": "Status van het record", "assigner": "Toewijzende organisatie", "summary": "Samenvatting",
-         "details_sha": "Beschrijving (digitale vingerafdruk)", "aliases": "Aliassen",
+         "cvss_v4_vector": "CVSS v4-vector", "cwes": "Soort fout (CWE)", "withdrawn_at": "Ingetrokken op",
+         "cve_id": "CVE-nummer", "epss_percentage": "EPSS-score", "cna_affected": "Kwetsbare producten en versies",
+         "affected": "Kwetsbare pakketten en versies", "affected_events": "Kwetsbare pakketten en versies",
+         "affected_db_specific": "Aanvullende versie-informatie", "cpe_ranges": "Kwetsbare versies (CPE)",
+         "cpe_criteria": "Kwetsbare producten (CPE)", "references": "Verwijzingen", "references_count": "Aantal verwijzingen",
+         "state": "Status van de melding", "assigner": "Uitgegeven door", "summary": "Samenvatting",
+         "details_sha": "Beschrijving (controlegetal)", "aliases": "Andere nummers",
          "cna_cvssv3_1_vector": "CVSS v3.1-vector", "cna_cvssv3_0_vector": "CVSS v3.0-vector",
          "cna_cvssv4_0_vector": "CVSS v4.0-vector", "nvd_cvss31_secondary_vector": "CVSS v3.1-vector",
          "vuln_status": "Status in NVD", "nvd_published_at": "Publicatie in NVD"}
@@ -47,18 +47,18 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due", "date_added", "cisa_
                 "severity": {"severity", "cvss_v3_vector", "cvss_v4_vector", "epss_percentage", "cwes", "cna_cvssv3_1_vector",
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status"}}
-EDGE_LABEL = {"E1": "Hetzelfde advies via de API en via de openbare repository",
+EDGE_LABEL = {"E1": "Dezelfde melding, op twee plekken bij GitHub",
               "E2": "OSV.dev neemt GitHub-adviezen over", "E3": "GitHub toont een EPSS-waarde van FIRST",
-              "E4": "NVD neemt records van het CVE Program over", "E5": "NVD toont KEV-gegevens van CISA",
-              "E6": "Dezelfde catalogusversie als JSON en CSV", "E7": "De mirror volgt de catalogus op cisa.gov"}
-TIMING = {"within_expected_refresh": "De latere versie is ouder dan de wijziging bij de bron en valt binnen de gebruikelijke verversingstermijn.",
-          "persistence_candidate": "De latere versie is ouder dan de wijziging bij de bron en de gebruikelijke verversingstermijn is verstreken.",
-          "differs_after_refresh": "De latere versie dateert van na de waarde bij de bron en toont toch een andere waarde.",
-          "timing_unknown": "De tijdsvolgorde tussen beide records is niet vast te stellen."}
-FRESHNESS = {"current_priority": "Wijziging van de afgelopen 7 dagen", "current": "Wijziging van de afgelopen 30 dagen",
-             "historical": "Wijziging van langer dan 30 dagen geleden", "stale_republished": "Oudere wijziging, onlangs opnieuw gepubliceerd",
-             "modification_unverified": "Recente versie, inhoudelijke wijziging niet vastgesteld",
-             "undated_review": "Geen datering beschikbaar", "future_rejected": "Datering ligt na het peilmoment"}
+              "E4": "NVD neemt meldingen van het CVE Program over", "E5": "NVD toont KEV-gegevens van CISA",
+              "E6": "Dezelfde lijst in twee bestandsvormen", "E7": "De kopie volgt de lijst op cisa.gov"}
+TIMING = {"within_expected_refresh": "De overgenomen versie is van vóór de aanpassing. Dat is nog binnen de tijd die bijwerken meestal kost.",
+          "persistence_candidate": "De overgenomen versie is van vóór de aanpassing, en langer niet bijgewerkt dan gebruikelijk.",
+          "differs_after_refresh": "De overgenomen versie is nieuwer dan die van de bron en toont toch iets anders.",
+          "timing_unknown": "Welke van de twee het eerst kwam, is niet te zien."}
+FRESHNESS = {"current_priority": "Aangepast in de afgelopen 7 dagen", "current": "Aangepast in de afgelopen 30 dagen",
+             "historical": "Aangepast langer dan 30 dagen geleden", "stale_republished": "Oudere aanpassing, pas opnieuw gepubliceerd",
+             "modification_unverified": "Nieuwe versie; of de inhoud is aangepast, is niet te zien",
+             "undated_review": "Geen datum bekend", "future_rejected": "De datum ligt in de toekomst"}
 SIDE_BY_SIDE = (("cve-services", "cna_affected"), ("nvd-api", "cpe_ranges"), ("github-api", "affected"), ("osv-api", "affected_events"))
 VERSION = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?:[-.]?[A-Za-z0-9]+)?(?![\w.]*\.\d)")
 HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub (bestanden)", "api.osv.dev": "OSV.dev",
@@ -196,20 +196,20 @@ class Builder:
                 continue
             old, new = versions[-2], versions[-1]
             bracket = self.p.kev_brackets.get(ident, {}) if channel == "kev-git" else {}
-            notes = ["Het tijdstip is dat waarop de repository de wijziging vastlegde, niet dat van het besluit van de uitgever."]
+            notes = ["Het tijdstip is het moment waarop de aanpassing is opgeslagen, niet het moment waarop de bron het besluit nam."]
             if bracket.get("note") == "changed" and not bracket.get("adjacent"):
-                notes.append(f"De wijziging ligt tussen {bracket['last_old_version_at']} en {bracket['first_new_version_at']}; "
-                             "tussenliggende versies zijn binnen het budget niet onderzocht.")
+                notes.append(f"De aanpassing gebeurde tussen {bracket['last_old_version_at']} en {bracket['first_new_version_at']}. "
+                             "De versies daartussen zijn niet bekeken.")
             removed = channel == "kev-git" and new["fields"].get("listed", [None])[0] == "false"
             if removed:
-                notes.append("Het record staat niet meer in de latere versie van de catalogus; de overige velden zijn daarmee vervallen.")
+                notes.append("Dit nummer staat niet meer in de nieuwere versie van de lijst. De andere gegevens zijn daarmee ook weg.")
             for name in (["listed"] if removed else sorted(rev["changed"], key=lambda f: (not self.relevant(f), f))):
                 a = self.panel("earlier", old["fields"][name][1]) if name in old["fields"] else self.absent_panel("earlier", ident, channel, old)
                 b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
                 out.append({"id": "c:" + sha256(f"rev|{key}|{name}".encode())[:12], "kind": "revision", "result": "changed",
                             "field": name, "field_label": FIELD.get(name, name), "record": ident,
                             "relevant": removed or self.relevant(name),
-                            "relation": {"type": "same_record", "directed": True, "label": "Latere versie van hetzelfde record",
+                            "relation": {"type": "same_record", "directed": True, "label": "Nieuwere versie van dezelfde melding",
                                          "documentation": None, "edge": None},
                             "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
                             "notes": notes, "analysis": None})
@@ -256,28 +256,28 @@ class Builder:
                 obs = self.state["observations"][oid]
                 ref = "ev:" + oid[4:16]
                 self.evidence[ref] = {"ref": ref, "observation": oid, "publisher": f"{m['repo']} (GitHub-issue #{m['number']})",
-                                      "record": obs["record"], "field": "issue_text", "field_label": "Tekst van het issue",
+                                      "record": obs["record"], "field": "issue_text", "field_label": "Tekst van de GitHub-melding",
                                       "recorded_value": obs["value"], "version_at": obs["version_at"], "source_url": clean(m["url"], 600),
                                       "locator": clean(obs["locator"], 900), "sha256": m.get("capture"),
                                       "retrieved_at": self.retrieved.get(m.get("capture")), "commit": None,
                                       "fragment": fragment(m["old_value"] if m["shows_old"] else m["new_value"], m.get("capture"), self.captures)}
-                text = {"earlier_value_shown": f"toont de eerdere datum {m['old_value']}", "new_value_shown": f"toont de nieuwe datum {m['new_value']}",
+                text = {"earlier_value_shown": f"toont de oude datum {m['old_value']}", "new_value_shown": f"toont de nieuwe datum {m['new_value']}",
                         "both_values_shown": f"toont zowel {m['old_value']} als {m['new_value']}",
-                        "value_not_found": "geen van beide datums gevonden in de tekst"}[shown]
+                        "value_not_found": "geen van beide datums staat in de tekst"}[shown]
                 issue = {"role": "b", "publisher": f"{m['repo']} (GitHub-issue #{m['number']})", "channel": "github-issue",
                          "record": rev["identifier"], "value": text, "value_present": shown != "value_not_found",
                          "published_at": m.get("created_at"), "effective_at": m.get("updated_at"),
                          "observed_at": self.retrieved.get(m.get("capture")), "url": clean(m["url"], 600), "evidence_ref": ref}
                 a = self.panel("a", versions[-1]["fields"]["due_date"][1])
-                notes = ["Een issue dat de identifier noemt, toont niet aan dat deze partij gegevens van deze bron afneemt."]
+                notes = ["Dat een GitHub-melding dit nummer noemt, bewijst niet dat deze partij gegevens van deze bron haalt."]
                 if m.get("persistence_candidate"):
-                    notes.append("Het issue is geopend vóór de wijziging, staat nog open en toont alleen de eerdere datum.")
+                    notes.append("De melding is geopend vóór de aanpassing, staat nog open en toont alleen de oude datum.")
                 if m.get("stale_after_revision"):
-                    notes.append("Het issue is geopend na de wijziging en toont toch alleen de eerdere datum.")
+                    notes.append("De melding is geopend na de aanpassing en toont toch alleen de oude datum.")
                 out.append({"id": "c:" + sha256(f"men|{key}|{m['url']}".encode())[:12], "kind": "mention", "result": shown,
                             "field": "due_date", "field_label": FIELD["due_date"], "record": rev["identifier"],
                             "relevant": self.relevant("due_date"),
-                            "relation": {"type": "compared", "directed": False, "label": "Records vergeleken", "documentation": None, "edge": None},
+                            "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
                             "panels": [a, issue], "timing": None, "freshness": None, "notes": notes,
                             "analysis": {"old_value": m["old_value"], "new_value": m["new_value"], "issue_state": m.get("state"),
                                          "created_before_revision": bool(m.get("created_before_revision"))}})
@@ -303,12 +303,12 @@ class Builder:
             shared = sorted(set(tokens[0]).intersection(*tokens[1:]))
             complete = all(not p["value"].endswith("…") and not p["value"].startswith("sha256:") for p, _ in panels)
             out.append({"id": "c:" + sha256(f"sbs|{root}".encode())[:12], "kind": "side_by_side", "result": "not_directly_comparable",
-                        "field": "affected_versions", "field_label": "Getroffen versies", "record": root,
+                        "field": "affected_versions", "field_label": "Kwetsbare versies", "record": root,
                         "relevant": self.relevant(*[n for _, n in panels]),
-                        "relation": {"type": "compared", "directed": False, "label": "Records vergeleken", "documentation": None, "edge": None},
+                        "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
                         "panels": [p for p, _ in panels], "timing": None, "freshness": None,
-                        "notes": ["De publicaties gebruiken elk een eigen notatie; de waarden zijn naast elkaar gezet en niet inhoudelijk gelijkgesteld.",
-                                  "Geen van de beschrijvingen is hiermee als technisch juist aangemerkt."],
+                        "notes": ["De bronnen schrijven dit elk op hun eigen manier op. De waarden staan naast elkaar, maar zijn niet als gelijk beoordeeld.",
+                                  "We zeggen hiermee niet welke beschrijving technisch klopt."],
                         "analysis": {"shared_versions": shared[:40], "complete": complete,
                                      "only_in": [{"role": p["role"], "versions": sorted(set(t) - set(shared))[:40]} for (p, _), t in zip(panels, tokens)]}})
         return out
@@ -399,32 +399,32 @@ class Builder:
         focus = ", ".join(self.p.scope["focus_labels"])
         parts = []
         if self.focus_fields and not any(c["relevant"] for c in comps) and comps:
-            parts.append(f"Over {focus} bevatten de onderzochte records geen vergelijkbare gegevens.")
+            parts.append(f"Over {focus} vonden we niets dat te vergelijken is.")
         revs = [c for c in rel if c["kind"] == "revision"]
         for c in revs[:2]:
             a, b = c["panels"]
             if c["field"] == "listed":
                 parts.append(f"{c['record']} staat {'niet meer' if b['value'] == 'false' else 'nu'} in {a['publisher']}"
-                             f" (eerdere versie: {a['effective_at'][:10]}, latere versie: {b['effective_at'][:10]}).")
+                             f". Dat veranderde tussen {a['effective_at'][:10]} en {b['effective_at'][:10]}.")
             elif len(a["value"]) <= 70 and len(b["value"]) <= 70:
-                parts.append(f"In {a['publisher']} is {c['field_label'].lower()} van {c['record']} gewijzigd van “{short(a['value'])}” naar “{short(b['value'])}”.")
+                parts.append(f"{a['publisher']} heeft “{c['field_label'].lower()}” van {c['record']} aangepast van “{short(a['value'])}” naar “{short(b['value'])}”.")
             else:
-                parts.append(f"In {a['publisher']} is {c['field_label'].lower()} van {c['record']} gewijzigd.")
+                parts.append(f"{a['publisher']} heeft “{c['field_label'].lower()}” van {c['record']} aangepast.")
         if len(revs) > 2:
-            parts.append(f"Daarnaast zijn nog {len(revs) - 2} veld(en) gewijzigd.")
+            parts.append(f"Er zijn nog {len(revs) - 2} andere gegevens aangepast.")
         men = [c for c in rel if c["kind"] == "mention"]
         stale = sum(c["result"] == "earlier_value_shown" for c in men)
         if stale:
-            parts.append(f"In {stale} van de {len(men)} onderzochte issue(s) werd nog de eerdere datum aangetroffen.")
+            parts.append(f"In {stale} van de {len(men)} bekeken GitHub-meldingen staat nog de oude datum.")
         elif men:
-            parts.append(f"In de {len(men)} onderzochte issue(s) werd de eerdere datum niet als enige aangetroffen.")
+            parts.append(f"In de {len(men)} bekeken GitHub-meldingen staat niet alleen de oude datum.")
         lin = [c for c in rel if c["kind"] == "lineage"]
         diffs = [c for c in lin if c["result"] == "different"]
         for c in diffs[:2]:
             a, b = c["panels"]
-            parts.append(f"{c['field_label']} van {c['record']} verschilt tussen {a['publisher']} en {b['publisher']}.")
+            parts.append(f"“{c['field_label']}” van {c['record']} is niet hetzelfde bij {a['publisher']} en {b['publisher']}.")
         if len(diffs) > 2:
-            parts.append(f"Er zijn nog {len(diffs) - 2} andere verschillen tussen records gevonden.")
+            parts.append(f"Er zijn nog {len(diffs) - 2} andere verschillen gevonden.")
         eq = [c for c in lin if c["result"] == "equal"]
         if eq and self.focus_fields and not diffs:
             groups = {}
@@ -434,67 +434,67 @@ class Builder:
                     if pn["publisher"] not in g:
                         g.append(pn["publisher"])
             for (label, record, value), pubs in list(groups.items())[:2]:
-                parts.append(f"{label} van {record} is gelijk in {', '.join(pubs[:-1])} en {pubs[-1]}: “{short(value)}”.")
+                parts.append(f"“{label}” van {record} is hetzelfde bij {', '.join(pubs[:-1])} en {pubs[-1]}: “{short(value)}”.")
             if len(groups) > 2:
-                parts.append(f"Ook {len(groups) - 2} andere vergeleken gegevens zijn gelijk.")
+                parts.append(f"Ook {len(groups) - 2} andere gegevens zijn hetzelfde.")
         elif eq:
-            parts.append(f"{len(eq)} vergeleken veld(en) zijn gelijk tussen de onderzochte publicaties.")
+            parts.append(f"{len(eq)} vergeleken gegevens zijn hetzelfde bij de bekeken bronnen.")
         for c in [c for c in rel if c["kind"] == "side_by_side"][:1]:
             shared = c["analysis"]["shared_versions"]
             pubs = [pn["publisher"] for pn in c["panels"]]
-            parts.append(f"{', '.join(pubs[:-1])} en {pubs[-1]} beschrijven de getroffen versies van {c['record']} elk in een eigen notatie; "
-                         "de beschrijvingen staan naast elkaar en zijn niet inhoudelijk gelijkgesteld. "
-                         + (f"In alle beschrijvingen komen deze versienummers voor: {', '.join(shared[:6])}." if shared
-                            else "Er is geen versienummer dat in alle beschrijvingen voorkomt."))
+            parts.append(f"{', '.join(pubs[:-1])} en {pubs[-1]} schrijven de kwetsbare versies van {c['record']} elk op hun eigen manier op. "
+                         "We hebben ze naast elkaar gezet, maar niet als gelijk beoordeeld. "
+                         + (f"Deze versies noemen ze allemaal: {', '.join(shared[:6])}." if shared
+                            else "Er is geen versie die ze allemaal noemen."))
         other = [c for c in comps if not c["relevant"] and c["result"] in {"changed", "different"}]
         if self.focus_fields and other and any(c["relevant"] for c in comps):
             c = other[0]
-            parts.append(f"Buiten de vraag vielen {len(other)} andere wijziging(en) of verschil(len) op, waaronder "
-                         f"{c['field_label'].lower()} in {c['panels'][-1]['publisher']}.")
+            parts.append(f"Verder viel op: {len(other)} andere aanpassing(en) of verschil(len), bijvoorbeeld "
+                         f"“{c['field_label'].lower()}” bij {c['panels'][-1]['publisher']}.")
         if not parts:
-            parts.append({"no_sources": "Er zijn geen relevante openbare records gevonden voor deze vraag.",
-                          "insufficient_evidence": "Er zijn records opgehaald, maar daaruit kon geen vergelijking worden opgebouwd.",
-                          "rate_limited": "Het onderzoek is niet uitgevoerd: de bronnen weigerden de verzoeken wegens een limiet.",
-                          "source_unavailable": "Het onderzoek is niet uitgevoerd: de bronnen waren niet bereikbaar.",
-                          "timeout": "De beschikbare onderzoekstijd is verstreken voordat een vergelijking kon worden opgebouwd.",
-                          "cancelled": "Het onderzoek is gestopt voordat een vergelijking kon worden opgebouwd.",
-                          "in_progress": "Er zijn nog geen gecontroleerde vergelijkingen."}.get(outcome, "Er is geen vergelijking opgebouwd."))
+            parts.append({"no_sources": "We vonden geen bronnen bij deze vraag.",
+                          "insufficient_evidence": "We vonden wel bronnen, maar niets dat te vergelijken is.",
+                          "rate_limited": "Het is niet gelukt: de bronnen laten even geen nieuwe aanvragen toe.",
+                          "source_unavailable": "Het is niet gelukt: de bronnen waren niet bereikbaar.",
+                          "timeout": "De tijd was op voordat we iets konden vergelijken.",
+                          "cancelled": "Gestopt voordat we iets konden vergelijken.",
+                          "in_progress": "Nog niets om te tonen."}.get(outcome, "We konden niets vergelijken."))
         return clean(" ".join(parts), 1200)
 
     def not_established(self, comps, hosts, dropped):
         p, out = self.p, []
-        out.append("Niet vastgesteld is welke publicatie door een beveiligingsteam werd gebruikt, of wat een team heeft gezien of gedaan.")
-        out.append("Niet vastgesteld is of een gepubliceerde waarde technisch juist is. Vastgelegd is alleen wat is gepubliceerd.")
+        out.append("Welke bron een beveiligingsteam heeft gebruikt, en wat zo'n team heeft gezien of gedaan.")
+        out.append("Of wat een bron meldt ook technisch klopt. Je ziet alleen wat er staat.")
         kinds = {c["kind"] for c in comps}
         results = {c["result"] for c in comps}
         if "different" in results:
-            out.append("Niet vastgesteld is waarom de waarden verschillen. Mogelijk is de latere versie nog niet ververst, beoordeelt de partij zelfstandig, of verschilt alleen de notatie.")
+            out.append("Waarom de bronnen verschillen. Het kan zijn dat een bron nog niet is bijgewerkt, een eigen oordeel geeft, of het alleen anders opschrijft.")
         if "revision" in kinds:
-            out.append("Niet vastgesteld is waarom de uitgever het record heeft gewijzigd.")
+            out.append("Waarom de bron de melding heeft aangepast.")
         if "mention" in kinds:
-            out.append("Niet vastgesteld is of de partijen achter de onderzochte issues hun gegevens van deze bron afnemen.")
+            out.append("Of de partijen achter de bekeken GitHub-meldingen hun gegevens van deze bron halen.")
         if "equal" in results:
-            out.append("Gelijke waarden gelden alleen voor de onderzochte records en velden. Records die van dezelfde bron zijn afgeleid, tellen niet als onafhankelijke bevestiging.")
+            out.append("Gelijk betekent: gelijk in wat is bekeken. Bronnen die van elkaar overnemen, tellen niet als onafhankelijke bevestiging.")
         if not comps:
-            out.append("Dat er geen vergelijking is opgebouwd, betekent niet dat er geen informatieverlies bestaat.")
+            out.append("Dat er niets te vergelijken was, betekent niet dat er niets aan de hand is.")
         for h, v in sorted(hosts.items()):
             if v["search_failed"]:
-                out.append(f"{v['search_failed']} vervolgzoekactie(s) bij {HOST_PUBLISHER.get(h, h)} zijn geweigerd of mislukt; mogelijke vermeldingen elders zijn daardoor niet gevonden.")
+                out.append(f"{v['search_failed']} keer verder zoeken bij {HOST_PUBLISHER.get(h, h)} is niet gelukt. Vermeldingen op andere plekken kunnen daardoor zijn gemist.")
             bad = {k: n for k, n in v["failed"].items() if k != "no_result"}
             if bad:
-                why = "limiet bereikt" if "rate_limited" in bad else "niet bereikbaar of geweigerd"
-                out.append(f"Niet volledig onderzocht: {HOST_PUBLISHER.get(h, h)} ({why}; {sum(bad.values())} verzoek(en)).")
+                why = "limiet bereikt" if "rate_limited" in bad else "niet bereikbaar"
+                out.append(f"Niet alles nagekeken bij {HOST_PUBLISHER.get(h, h)}: {why} ({sum(bad.values())} keer).")
         for cve, b in sorted(p.kev_brackets.items()):
             if b.get("note") == "not_listed":
-                out.append(f"{cve} staat niet in de onderzochte versie van de CISA KEV-catalogus.")
+                out.append(f"{cve} staat niet in de bekeken versie van de CISA KEV-lijst.")
             elif b.get("note") == "no_earlier_mirror_version":
-                out.append(f"Van de KEV-vermelding van {cve} kon geen eerdere versie worden opgehaald; een eerdere wijziging is daarom niet onderzocht.")
+                out.append(f"Van {cve} in de CISA KEV-lijst was geen oudere versie op te halen. Of er eerder iets is aangepast, is daarom niet bekend.")
             elif b.get("note") == "unchanged_since_first_version":
-                out.append(f"De KEV-vermelding van {cve} is vergeleken met de versie van {b['first_version_at'][:10]}; tussenliggende versies zijn niet afzonderlijk onderzocht.")
+                out.append(f"{cve} in de CISA KEV-lijst is vergeleken met de versie van {b['first_version_at'][:10]}. De versies daartussen zijn niet apart bekeken.")
         if p.stop_reason in {"runtime_budget", "request_budget", "action_budget", "round_budget"} or dropped:
-            out.append("Het onderzoek is gestopt bij de vastgestelde grens voor tijd, verzoeken of onderzoeksrondes; verder onderzoek is niet uitgevoerd.")
+            out.append("Er is gestopt bij de grens voor tijd of aantal aanvragen. Verder is er niet gezocht.")
         if dropped:
-            out.append(f"{dropped} vergelijking(en) zijn niet getoond vanwege de maximale omvang van het resultaat.")
+            out.append(f"{dropped} vergelijking(en) zijn niet getoond: het resultaat zou anders te groot worden.")
         out.extend(p.scope.get("not_examined") or [])
         return [clean(x, 400) for x in out][:16]
 
