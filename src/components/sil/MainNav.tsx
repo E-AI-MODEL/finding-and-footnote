@@ -25,7 +25,7 @@ export function MainNav() {
     >
       <GlideBar
         activeKey={current}
-        className="grid grid-cols-3 rounded-full border bg-secondary/90 p-1 shadow-lg backdrop-blur-md sm:flex sm:bg-secondary sm:shadow-none"
+        className="glass-surface grid grid-cols-3 rounded-2xl border p-1 sm:flex"
       >
         {ITEMS.map(({ to, label, icon: Icon }) => {
           const active = current === to;
@@ -35,7 +35,7 @@ export function MainNav() {
               to={to}
               data-glide={active ? "on" : "off"}
               aria-current={active ? "page" : undefined}
-              className={`press flex h-12 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] leading-none sm:h-9 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-[13px] ${active ? "font-semibold" : "text-muted-foreground hover:text-foreground"}`}
+              className={`press flex h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-[11px] leading-none sm:h-9 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-[13px] ${active ? "font-semibold" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Icon className="size-4.5 sm:size-4" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
               {label}

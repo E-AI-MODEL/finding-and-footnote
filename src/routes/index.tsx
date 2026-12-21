@@ -76,13 +76,13 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
-      <h1 className="font-serif text-[2rem] font-semibold leading-[1.15] tracking-tight sm:text-5xl">Controleer een beveiligingslek</h1>
+      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Controleer een beveiligingslek</h1>
       <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
         Vul een CVE-nummer in of stel je vraag. Je ziet of de officiële bronnen hetzelfde melden, en waar ze verschillen.
       </p>
 
       <form onSubmit={submit} className="mt-7" noValidate>
-        <div className="rounded-3xl border border-input bg-card p-2 shadow-xs focus-within:border-foreground">
+        <div className="glass-surface rounded-2xl border border-input p-2 focus-within:border-ring">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
             <textarea
               ref={field}
@@ -137,7 +137,7 @@ function Home() {
             <button
               type="submit"
               disabled={tooShort || starting}
-              className="press relative inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-primary px-6 text-base font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100 sm:w-auto"
+              className="press relative inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl bg-primary px-6 font-mono text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100 sm:w-auto"
               data-busy={starting}
             >
               {starting ? (
@@ -183,7 +183,7 @@ function Home() {
                   field.current?.focus();
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="press grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left text-[15px] leading-snug hover:bg-accent/50"
+                className="press grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 glass-surface rounded-xl border px-4 py-3 text-left text-[15px] leading-snug hover:bg-accent/50"
               >
                 <ArrowUpLeft className="size-4 text-muted-foreground" aria-hidden="true" />
                 <span>
