@@ -54,6 +54,17 @@ class InterpretTests(unittest.TestCase):
         sc = interpret("Beschrijven deze bronnen dezelfde getroffen softwareversies?")
         self.assertEqual((sc["mode"], sc["identifiers"], sc["focus"]), ("topic", [], ["versions"]))
 
+    def test_short_search_terms_are_enough(self):
+        for typed, expected in (("log4j", ("keyword", [], ["log4j"])), ("xz", ("keyword", [], ["xz"])),
+                                ("2021-44228", ("identifier", ["CVE-2021-44228"], [])),
+                                ("cve 2021 44228", ("identifier", ["CVE-2021-44228"], [])),
+                                ("ghsa jfh8 c2jp 5v3q", ("identifier", ["GHSA-jfh8-c2jp-5v3q"], [])),
+                                ("deadline aangepast", ("topic", [], []))):
+            sc = interpret(typed)
+            self.assertEqual((sc["mode"], sc["identifiers"], sc["keywords"]), expected, typed)
+        self.assertEqual(interpret("openssl ernst")["focus"], ["severity"])
+        self.assertEqual(interpret("gepubliceerd op 2024-12-31")["identifiers"], [])
+
     def test_rejects_unusable_input(self):
         for bad in ("", "x", "a" * 601, None, "tab\x00null"):
             with self.assertRaises(ValueError):

@@ -54,7 +54,11 @@ const GHSA = /\bGHSA(?:-[23456789cfghjmpqrvwx]{4}){3}\b/gi;
  * Identifiers a text names, as a hint while typing. The research service decides for itself
  * (backend/sil_explorer/interpret.py); it examines at most three.
  */
-export function findIdentifiers(text: string): { used: string[]; dropped: string[] } {
+export function findIdentifiers(typed: string): { used: string[]; dropped: string[] } {
+  const text = typed
+    .replace(/\bCVE[\s_:-]*((?:19|20)\d{2})[\s_-]+(\d{4,7})\b/gi, "CVE-$1-$2")
+    .replace(/(?<![\w.-])((?:19|20)\d{2})-(\d{4,7})(?![\w-])/g, "CVE-$1-$2")
+    .replace(/\bGHSA((?:[\s_-]+[23456789cfghjmpqrvwx]{4}){3})\b/gi, (_, tail: string) => `GHSA-${(tail.toLowerCase().match(/[0-9a-z]{4}/g) ?? []).join("-")}`);
   const cves = [...new Set((text.match(CVE) ?? []).map((m) => m.toUpperCase()))].toSorted();
   const ghsas = [...new Set((text.match(GHSA) ?? []).map((m) => `GHSA${m.slice(4).toLowerCase()}`))].toSorted();
   const all = [...cves, ...ghsas];

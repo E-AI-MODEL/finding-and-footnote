@@ -39,6 +39,12 @@ describe("identifier hint", () => {
     expect(found.used).toEqual(["CVE-2024-0001", "CVE-2024-0002", "CVE-2024-0003"]);
     expect(found.dropped).toEqual(["CVE-2024-0004"]);
   });
+  it("understands loosely typed numbers", () => {
+    expect(findIdentifiers("2021-44228").used).toEqual(["CVE-2021-44228"]);
+    expect(findIdentifiers("cve 2021 44228").used).toEqual(["CVE-2021-44228"]);
+    expect(findIdentifiers("ghsa jfh8 c2jp 5v3q").used).toEqual(["GHSA-jfh8-c2jp-5v3q"]);
+    expect(findIdentifiers("gepubliceerd op 2024-12-31").used).toEqual([]);
+  });
   it("finds nothing in a question without an identifier", () => {
     expect(findIdentifiers("Kwam de aangepaste deadline ook elders terecht?").used).toEqual([]);
   });

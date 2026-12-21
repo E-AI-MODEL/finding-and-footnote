@@ -6,7 +6,7 @@ import { historySchema, resultSchema, runListSchema, statusSchema } from "./sil.
 const runId = z.object({ id: z.string().regex(/^[0-9a-f]{32}$/) });
 
 export const startRun = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ question: z.string().trim().min(3).max(600) }).parse(d))
+  .inputValidator((d) => z.object({ question: z.string().trim().min(2).max(600) }).parse(d))
   .handler(({ data }) =>
     callBackend("/v1/runs", z.strictObject({ id: runId.shape.id, state: z.literal("queued") }), {
       method: "POST",
