@@ -33,7 +33,7 @@ export type StartSearch = ReturnType<typeof useStartSearch>;
 export function Leads({ leads, search }: { leads: { label: string; query: string }[]; search: StartSearch }) {
   if (leads.length === 0) return null;
   return (
-    <section aria-labelledby="verder" className="mt-8">
+    <section aria-labelledby="verder" className="mt-8 max-w-3xl">
       <h2 id="verder" className="font-serif text-xl font-semibold">
         Verder zoeken
       </h2>
@@ -54,6 +54,43 @@ export function Leads({ leads, search }: { leads: { label: string; query: string
                 <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
               )}
             </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What the research could not answer, in its own questions. Where a narrower search exists, one tap starts it. */
+export function OpenQuestions({ questions, search }: { questions: { text: string; query: string | null }[]; search: StartSearch }) {
+  if (questions.length === 0) return null;
+  return (
+    <section aria-labelledby="open" className="mt-8 max-w-3xl">
+      <h2 id="open" className="font-serif text-xl font-semibold">
+        Vragen die nog openstaan
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">Dit kwam uit het zoeken naar voren, maar de bronnen geven er geen antwoord op.</p>
+      <ul className="mt-3 grid gap-2">
+        {questions.map((question) => (
+          <li key={question.text} className="rounded-2xl border bg-card px-4 py-3 text-[15px] leading-relaxed">
+            <p>{question.text}</p>
+            {question.query !== null && (
+              <button
+                type="button"
+                disabled={search.busy !== null}
+                onClick={() => {
+                  if (question.query !== null) search.start(question.query);
+                }}
+                className="press mt-2 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Zoek verder op {question.query}
+                {search.busy === question.query ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                )}
+              </button>
+            )}
           </li>
         ))}
       </ul>

@@ -89,6 +89,11 @@ class ResearchTests(Base):
         self.assertEqual(f["outcome"], "completed")
         self.assertTrue(any("beveiligingsteam" in x for x in f["not_established"]))   # no team behaviour inferred
         self.assertTrue(any("onafhankelijke bevestiging" in x for x in f["not_established"]))  # shared origin
+        # the engine's own open questions reach the reader, as questions and never as findings
+        asked = {q["text"]: q for q in f["open_questions"]}
+        why = f"Waarom is “deadline om te herstellen” van {CVE} aangepast? De bron geeft geen reden."
+        self.assertEqual(asked[why], {"text": why, "record": CVE, "subject": "deadline"})
+        self.assertIn(f"Haalt example/alerts zijn gegevens over {CVE} bij deze bron? Dat is niet aangetoond.", asked)
 
     def test_difference_downstream_is_not_called_loss_or_cause(self):
         _, _, f, _ = run(self.tmp.name, World(nvd_due="2030-01-22"))

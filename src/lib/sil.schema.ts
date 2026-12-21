@@ -133,6 +133,17 @@ export const findingSchema = z.strictObject({
     )
     .max(12),
   not_established: z.array(text(400)).max(16),
+  // Results kept from before this field existed have none.
+  open_questions: z
+    .array(
+      z.strictObject({
+        text: text(300),
+        record: text(40),
+        subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable(),
+      }),
+    )
+    .max(8)
+    .default([]),
   evidence: z.array(evidenceSchema).max(320),
   counts: z.strictObject({
     requests: z.number().int(),

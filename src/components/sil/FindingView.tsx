@@ -4,13 +4,13 @@ import { useState } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
-import { answerSentences, findingToMarkdown, followUps, formatMoment, scopeQuery, verdict } from "@/lib/sil.format";
+import { answerSentences, findingToMarkdown, followUps, formatMoment, openLeads, scopeQuery, verdict } from "@/lib/sil.format";
 import { OUTCOME, RESULT, VERDICT } from "@/lib/sil.labels";
 import type { Finding } from "@/lib/sil.schema";
 import { ComparisonView, RecordChip } from "./ComparisonView";
 import { CopyButton, GlideBar, SquashSwitch } from "./controls";
 import { EvidenceList } from "./EvidenceList";
-import { Leads, useStartSearch } from "./Leads";
+import { Leads, OpenQuestions, useStartSearch } from "./Leads";
 
 export const TABS = ["antwoord", "vergelijkingen", "bronnen", "bewijs"] as const;
 export type Tab = (typeof TABS)[number];
@@ -194,7 +194,9 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
       </h1>
       {finding.outcome === "no_difference" && <p className="mt-1 text-sm text-muted-foreground">{outcome.text}</p>}
       <div className="mt-4 max-w-3xl space-y-3 text-[16px] leading-relaxed">
-        {answerSentences(finding.answer).map((sentence) => (
+        {answerSentences(finding.answer)
+          .filter((sentence) => found.aside === 0 || found.kind === "none" || !sentence.startsWith("Buiten je vraag"))
+          .map((sentence) => (
           <p key={sentence}>{sentence}</p>
         ))}
       </div>
@@ -234,6 +236,7 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
           {search.problem}
         </p>
       )}
+      {finding.final && <OpenQuestions questions={openLeads(finding)} search={search} />}
       {finding.final && <Leads leads={followUps(finding.scope)} search={search} />}
       <details className="group mt-8 rounded-3xl border bg-card p-5">
         <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 [&::-webkit-details-marker]:hidden">

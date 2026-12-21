@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerSentences, diffParts, findIdentifiers, followUps, panelLabel, scopeQuery, verdict } from "@/lib/sil.format";
+import { answerSentences, diffParts, findIdentifiers, followUps, openLeads, panelLabel, scopeQuery, verdict } from "@/lib/sil.format";
 import { findingSchema } from "@/lib/sil.schema";
 
 describe("difference highlighting", () => {
@@ -91,5 +91,21 @@ describe("searching further from a result", () => {
     expect(leads[0]?.query).toBe("CVE-2023-20867 ernst");
     expect(leads.map((lead) => lead.query)).toContain("CVE-2023-20867 ernst");
     expect(leads.map((lead) => lead.query)).not.toContain("CVE-2023-20867 deadline");
+  });
+});
+
+describe("questions the research left open", () => {
+  const scope = { identifiers: ["CVE-2030-12345"], focus: ["de deadline"], keywords: [] };
+  it("offers a narrower search, but not the search that was just done", () => {
+    const leads = openLeads({
+      scope,
+      open_questions: [
+        { text: "Waarom is de deadline aangepast?", record: "CVE-2030-12345", subject: "deadline" },
+        { text: "Waarom is de ernst aangepast?", record: "CVE-2030-12345", subject: "severity" },
+        { text: "Haalt example/alerts zijn gegevens bij deze bron?", record: "CVE-2030-12345", subject: null },
+        { text: "Had het verschil gevolgen?", record: "CVE-2030-12345", subject: null },
+      ],
+    });
+    expect(leads.map((lead) => lead.query)).toEqual([null, "CVE-2030-12345 ernst", "CVE-2030-12345", null]);
   });
 });

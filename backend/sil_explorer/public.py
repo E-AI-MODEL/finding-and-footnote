@@ -15,6 +15,7 @@ from . import use_ngbse
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
+from ngbse import gaps as gap_engine  # noqa: E402
 
 SCHEMA_ID = "sil-explorer/finding/v1"
 MAX_DISPLAY = 1500
@@ -47,6 +48,9 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due", "date_added", "cisa_
                 "severity": {"severity", "cvss_v3_vector", "cvss_v4_vector", "epss_percentage", "cwes", "cna_cvssv3_1_vector",
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status"}}
+FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
+MAX_QUESTIONS = 8
+REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
 EDGE_LABEL = {"E1": "Dezelfde melding, op twee plekken bij GitHub",
               "E2": "OSV.dev neemt meldingen van GitHub over", "E3": "GitHub toont een EPSS-waarde van FIRST",
               "E4": "NVD neemt meldingen van het CVE Program over", "E5": "NVD toont KEV-gegevens van CISA",
@@ -69,6 +73,11 @@ HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitH
 def clean(text, limit):
     text = "".join(ch if ch >= " " and ch != "\x7f" else " " for ch in str(text))
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def low(label):
+    """A label inside a sentence: lower-case start, but abbreviations such as CVSS stay as they are."""
+    return label[:1].lower() + label[1:] if label[1:2].islower() else label
 
 
 def sha256(data):
@@ -357,7 +366,8 @@ class Builder:
                           "window_days": p.window.days},
                 "answer": self.answer(comps, outcome), "comparisons": comps,
                 "records": list(records.values()), "links": list(links.values()), "sources": sources,
-                "not_established": self.not_established(comps, hosts, dropped), "evidence": evidence,
+                "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
+                "evidence": evidence,
                 "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
                            "comparisons": len(comps), "different": sum(c["result"] in {"different", "changed", "earlier_value_shown"} for c in comps),
                            "equal": sum(c["result"] == "equal" for c in comps), "rounds": p.round}}
@@ -407,9 +417,9 @@ class Builder:
                 parts.append(f"{c['record']} staat {'niet meer' if b['value'] == 'false' else 'nu'} in {a['publisher']}"
                              f". Dat veranderde tussen {a['effective_at'][:10]} en {b['effective_at'][:10]}.")
             elif len(a["value"]) <= 70 and len(b["value"]) <= 70:
-                parts.append(f"{a['publisher']} heeft “{c['field_label'].lower()}” van {c['record']} aangepast van “{short(a['value'])}” naar “{short(b['value'])}”.")
+                parts.append(f"{a['publisher']} heeft “{low(c['field_label'])}” van {c['record']} aangepast van “{short(a['value'])}” naar “{short(b['value'])}”.")
             else:
-                parts.append(f"{a['publisher']} heeft “{c['field_label'].lower()}” van {c['record']} aangepast.")
+                parts.append(f"{a['publisher']} heeft “{low(c['field_label'])}” van {c['record']} aangepast.")
         if len(revs) > 2:
             parts.append(f"Er zijn nog {len(revs) - 2} andere gegevens aangepast.")
         men = [c for c in rel if c["kind"] == "mention"]
@@ -449,7 +459,7 @@ class Builder:
         other = [c for c in comps if not c["relevant"] and c["result"] in {"changed", "different"}]
         if self.focus_fields and other and any(c["relevant"] for c in comps):
             c = other[0]
-            where = f"“{c['field_label'].lower()}” bij {c['panels'][-1]['publisher']}"
+            where = f"“{low(c['field_label'])}” bij {c['panels'][-1]['publisher']}"
             parts.append(f"Buiten je vraag viel nog iets op: {where}." if len(other) == 1
                          else f"Buiten je vraag vielen nog {len(other)} dingen op, bijvoorbeeld {where}.")
         if not parts:
@@ -461,6 +471,70 @@ class Builder:
                           "cancelled": "Gestopt voordat we iets konden vergelijken.",
                           "in_progress": "Nog niets om te tonen."}.get(outcome, "We konden niets vergelijken."))
         return clean(" ".join(parts), 1200)
+
+    def open_questions(self):
+        """The engine's own open questions (its gap detector on the journal), in fixed Dutch sentences.
+        A question is not a finding: it says what the sources did not answer. Questions about one
+        record are taken together, so the reader gets one line per record and kind."""
+        if not self.final:
+            return []
+        snap = self.p.ledger.read()
+        s, groups = snap["state"], {}
+
+        def note(kind, record, item, subject=None):
+            if S.CVE.fullmatch(record) or S.GHSA.fullmatch(record):
+                group = groups.setdefault((kind, record), {"items": [], "subjects": set()})
+                if item not in group["items"]:
+                    group["items"].append(item)
+                group["subjects"].add(subject)
+
+        for gap in gap_engine.detect(snap):
+            obs = [s["observations"][r] for r in gap.basis if r in s["observations"]]
+            if gap.type == "claim_evidence":
+                statement = next((s["claims"][r]["statement"] for r in gap.basis if r in s["claims"]), "")
+                record = next((o["record"] for o in obs), None) or next(iter(S.identifiers(statement)), None)
+                repo = REPO.match(statement)
+                if record and repo:
+                    note("relation", record, repo.group(1))
+                elif record and statement.startswith("[difference]"):
+                    note("difference", record, None)
+                elif record and statement.startswith("[consequence]"):
+                    note("consequence", record, None)
+                continue
+            if gap.type.startswith("expected_"):
+                exp = next((s["expectations"][r] for r in gap.basis if r in s["expectations"]), None)
+                record, name = (exp["record"], exp["field"]) if exp else (None, None)
+            else:
+                record, name = (obs[0]["record"], obs[0]["field"]) if obs else (None, None)
+                if obs and s["sources"].get(obs[0]["source_id"], {}).get("origin") == "first-epss":
+                    continue                      # EPSS is recomputed daily; a change there is expected
+            if record and name in FIELD and gap.type in {"temporal_change", "version_conflict", "expected_temporal"}:
+                note(gap.type, record, f"“{low(FIELD[name])}”", FIELD_SUBJECT.get(name))
+            elif record and name in FIELD and gap.type.startswith("expected_"):
+                note("expected", record, f"“{low(FIELD[name])}”", FIELD_SUBJECT.get(name))
+
+        def listed(items, rest):
+            shown = items[:3]
+            more = len(items) - len(shown)
+            if more:
+                return ", ".join(shown) + f" en nog {more} {rest}"
+            return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " en " + shown[-1]
+
+        out = []
+        for (kind, record), group in groups.items():
+            items, many = group["items"], len(group["items"]) > 1
+            subject = next(iter(group["subjects"])) if len(group["subjects"]) == 1 else None
+            text = {
+                "relation": lambda: f"{'Halen' if many else 'Haalt'} {listed(items, 'andere')} {'hun' if many else 'zijn'} gegevens over {record} bij deze bron? Dat is niet aangetoond.",
+                "difference": lambda: f"Waarom verschillen de bronnen over {record}? Daar is geen uitleg bij gevonden.",
+                "consequence": lambda: f"Had het verschil bij {record} gevolgen? Dat is niet aangetoond.",
+                "temporal_change": lambda: f"Waarom {'zijn' if many else 'is'} {listed(items, 'andere gegevens')} van {record} aangepast? De bron geeft geen reden.",
+                "version_conflict": lambda: f"Voor {listed(items, 'andere gegevens')} van {record} staan twee waarden met hetzelfde tijdstip. Welke geldt, is niet bekend.",
+                "expected_temporal": lambda: f"Van {listed(items, 'andere gegevens')} van {record} is maar één versie gevonden. Of het eerder anders was, is niet bekend.",
+                "expected": lambda: f"{listed(items, 'andere gegevens')} van {record} {'zijn' if many else 'is'} niet gevonden.",
+            }[kind]()
+            out.append({"text": clean(text[0].upper() + text[1:], 300), "record": record, "subject": subject})
+        return out[:MAX_QUESTIONS]
 
     def not_established(self, comps, hosts, dropped):
         p, out = self.p, []

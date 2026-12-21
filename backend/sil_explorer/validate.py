@@ -30,6 +30,7 @@ STATUSES = {"difference_observed", "change_observed", "equal_in_examined_records
 KINDS = {"revision": {"changed"}, "lineage": {"equal", "different"},
          "mention": {"earlier_value_shown", "new_value_shown", "both_values_shown", "value_not_found"},
          "side_by_side": {"not_directly_comparable"}}
+SUBJECTS = {None, "deadline", "instruction", "versions", "severity", "status"}
 ROLES = {"revision": ["earlier", "later"], "lineage": ["source", "later"]}
 
 S, N, B = "str", "int", "bool"
@@ -68,7 +69,8 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120)}, 300),
            "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
                            "problems": arr({"status": text(30), "count": N}, 8)}, 12),
-           "not_established": arr(text(400), 16), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
+           "not_established": arr(text(400), 16),
+           "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
            "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
 
 
@@ -262,6 +264,10 @@ def validate(run_dir, finding, edges, *, final):
             report["schema_problems"] = ["run verification failed: " + "; ".join(run["problems"])[:300]]
             return None, report
         result = json.loads((Path(run_dir) / "result.json").read_text())
+    # An open question may only name a record the journal holds an observation of.
+    known = {o["record"] for o in v.observations.values()}
+    if any(q["record"] not in known or q["subject"] not in SUBJECTS for q in finding["open_questions"]):
+        finding = {**finding, "open_questions": [q for q in finding["open_questions"] if q["record"] in known and q["subject"] in SUBJECTS]}
     evidence, bad_refs = {}, {}
     for ev in finding["evidence"]:
         problem = v.evidence_problem(ev)

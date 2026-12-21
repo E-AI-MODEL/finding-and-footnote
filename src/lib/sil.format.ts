@@ -135,6 +135,19 @@ export function followUps(scope: Pick<Finding["scope"], "identifiers" | "focus" 
   return [...subjects, ...others];
 }
 
+const SUBJECT_WORD = { deadline: "deadline", instruction: "advies", versions: "versies", severity: "ernst", status: "status" } as const;
+
+/** The questions the research itself left open. Each gets a search, unless that search is the one just done. */
+export function openLeads(finding: { open_questions: Finding["open_questions"]; scope: Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> }): { text: string; query: string | null }[] {
+  const used = new Set([scopeQuery(finding.scope)]);
+  return finding.open_questions.map((question) => {
+    const query = question.subject ? `${question.record} ${SUBJECT_WORD[question.subject]}` : question.record;
+    const fresh = !used.has(query);
+    used.add(query);
+    return { text: question.text, query: fresh ? query : null };
+  });
+}
+
 export function elapsed(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -156,6 +169,7 @@ export function findingToMarkdown(finding: Finding, results: Record<string, { te
     "",
     ...finding.not_established.map((item) => `- ${item}`),
     "",
+    ...(finding.open_questions.length > 0 ? ["## Vragen die nog openstaan", "", ...finding.open_questions.map((q) => `- ${q.text}`), ""] : []),
     "## Vergelijkingen",
   ];
   for (const c of finding.comparisons) {
