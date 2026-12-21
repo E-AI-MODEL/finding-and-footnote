@@ -9,7 +9,7 @@ export const panelSchema = z.strictObject({
   publisher: text(160),
   channel: text(40),
   record: text(40),
-  value: text(1500),
+  value: text(4000),
   value_present: z.boolean(),
   published_at: opt(40),
   effective_at: opt(40),
@@ -140,6 +140,8 @@ export const findingSchema = z.strictObject({
     publishers: z.array(text(40)).max(7).default([]),
     directed: z.boolean().default(false),
     records: z.array(text(40)).max(8).default([]),
+    // How many records a product or package search matched at the sources; more than were checked means a capped search.
+    matched: z.number().int().default(0),
   }),
   answer: text(1200),
   // Results kept from before the conclusion existed have none; they show their answer text instead.

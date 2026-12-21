@@ -110,7 +110,8 @@ export function LiquidHeart({ on, busy, onChange }: { on: boolean; busy: boolean
         </g>
         <path d={HEART} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {on ? "Bewaard" : "Bewaar"}
+      <span className="hidden sm:inline">{on ? "Saved" : "Save"}</span>
+      <span className="sr-only sm:hidden">{on ? "Saved" : "Save"}</span>
     </button>
   );
 }

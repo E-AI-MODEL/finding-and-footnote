@@ -111,10 +111,10 @@ export function HoldButton({
           className="absolute inset-0 origin-left bg-brand-soft ease-linear"
           style={{ transform: `scaleX(${holding ? 1 : 0})`, transitionProperty: "transform", transitionDuration: holding ? `${HOLD_MS}ms` : "160ms" }}
         />
-        <span className="relative">{busy ? busyLabel : armed ? "Druk nogmaals om te bevestigen" : label}</span>
+        <span className="relative">{busy ? busyLabel : armed ? "Press again to confirm" : label}</span>
       </button>
       <p id={hintId} className={cn("text-xs", hint ? "font-medium text-foreground" : "text-muted-foreground")}>
-        Houd de knop een seconde ingedrukt.
+        Hold the button for one second.
       </p>
     </div>
   );
@@ -189,7 +189,7 @@ export function ExpandSearch({
       {value !== "" && (
         <button
           type="button"
-          aria-label="Zoekveld leegmaken"
+          aria-label="Clear search"
           onClick={() => {
             onChange("");
             input.current?.blur();

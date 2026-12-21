@@ -1,9 +1,9 @@
 import type { Finding } from "./sil.schema";
 
-const DATE = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const TIME = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 
-/** A recorded timestamp as a Dutch date; time is shown only when the source gave one. */
+/** A recorded timestamp as a date in UTC; time is shown only when the source gave one. */
 export function formatMoment(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value.length === 10 ? `${value}T00:00:00Z` : value);
@@ -27,17 +27,79 @@ export function diffParts(a: string, b: string): { head: string; midA: string; m
   };
 }
 
-/**
- * The role of one side of a comparison. "Later" is only said of a later version of the same record;
- * the receiving side of a documented hand-over is a follow-up publication, whatever its date.
- */
-export function panelLabel(kind: string, role: string, index: number): string {
-  if (kind === "lineage") return role === "source" ? "Bron" : "Vervolgpublicatie";
-  if (kind === "revision") return role === "earlier" ? "Eerdere versie" : "Latere versie";
-  return `Bron ${String.fromCharCode(65 + index)}`;
+/** The time of day of a recorded timestamp in UTC, or null when the source gave a date only. */
+export function formatTime(value: string | null): string | null {
+  if (!value || value.length <= 10 || /T00:00:00(\.0+)?(Z|\+00:00)$/.test(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : TIME.format(date);
 }
 
-const LOCAL = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export type DiffPart = { text: string; kind: "same" | "added" | "removed" };
+
+const WORD_LIMIT = 700;
+
+/**
+ * What changed between two texts, word by word: the words only the earlier text has, the words only the later
+ * text has and what they share. Texts too long to compare word by word are split at their common start and end.
+ */
+export function wordDiff(before: string, after: string): DiffPart[] {
+  const a = before.match(/\s+|[^\s]+/g) ?? [];
+  const b = after.match(/\s+|[^\s]+/g) ?? [];
+  if (a.length > WORD_LIMIT || b.length > WORD_LIMIT) {
+    const parts = diffParts(before, after);
+    const out: DiffPart[] = [];
+    if (parts.head) out.push({ text: parts.head, kind: "same" });
+    if (parts.midA) out.push({ text: parts.midA, kind: "removed" });
+    if (parts.midB) out.push({ text: parts.midB, kind: "added" });
+    if (parts.tail) out.push({ text: parts.tail, kind: "same" });
+    return out;
+  }
+  const width = b.length + 1;
+  const table = new Uint16Array((a.length + 1) * width);
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      table[i * width + j] = a[i] === b[j] ? (table[(i + 1) * width + j + 1] ?? 0) + 1 : Math.max(table[(i + 1) * width + j] ?? 0, table[i * width + j + 1] ?? 0);
+    }
+  }
+  const out: DiffPart[] = [];
+  const push = (text: string, kind: DiffPart["kind"]) => {
+    const last = out.at(-1);
+    if (last && last.kind === kind) last.text += text;
+    else out.push({ text, kind });
+  };
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const left = a[i] ?? "";
+    const right = b[j] ?? "";
+    if (left === right) {
+      push(left, "same");
+      i += 1;
+      j += 1;
+    } else if ((table[(i + 1) * width + j] ?? 0) >= (table[i * width + j + 1] ?? 0)) {
+      push(left, "removed");
+      i += 1;
+    } else {
+      push(right, "added");
+      j += 1;
+    }
+  }
+  while (i < a.length) push(a[(i += 1) - 1] ?? "", "removed");
+  while (j < b.length) push(b[(j += 1) - 1] ?? "", "added");
+  return out;
+}
+
+/**
+ * The role of one side of a comparison. "Later" is only said of a later version of the same record.
+ * In a documented hand-over the publisher's own site is the primary source; the receiving side is downstream.
+ */
+export function panelLabel(kind: string, role: string, index: number, channel = ""): string {
+  if (kind === "lineage") return role === "source" ? (channel === "kev-feed" ? "Primary source" : "Upstream source") : "Downstream";
+  if (kind === "revision") return role === "earlier" ? "Earlier version" : "Later version";
+  return `Source ${String.fromCharCode(65 + index)}`;
+}
+
+const LOCAL = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** A moment in the viewer's own time zone. Client-rendered lists only: the server's zone differs. */
 export function formatLocal(value: string | null): string | null {
@@ -101,38 +163,48 @@ export function verdict(comparisons: readonly { relevant: boolean; result: strin
   return { kind, aside };
 }
 
-// The word that makes the research service look at one subject, per subject it reports.
-const SUBJECT: Record<string, { word: string; label: string }> = {
-  "de hersteltermijn": { word: "deadline", label: "Hersteltermijn van" },
-  "de ernst": { word: "ernst", label: "Ernst van" },
-  "getroffen versies": { word: "versies", label: "Getroffen versies van" },
-  "de maatregelen": { word: "advies", label: "Maatregelen bij" },
-  "de status": { word: "status", label: "Status van" },
+// The word that makes the research service look at one field, per field key it reports (backend/sil_explorer/interpret.py).
+const FIELD_WORD: Record<string, { word: string; label: string }> = {
+  deadline: { word: "due date", label: "Remediation due date of" },
+  severity: { word: "severity", label: "Severity of" },
+  versions: { word: "affected versions", label: "Affected versions of" },
+  instruction: { word: "required action", label: "Required action for" },
+  status: { word: "status", label: "Status of" },
 };
-// Results kept from before the terms changed still carry the earlier labels.
-const EARLIER_SUBJECT: Record<string, string> = { "de deadline": "deadline", "kwetsbare versies": "versies", "wat je moet doen": "advies" };
+// The field a focus label stands for. Results kept from before the switch to English still carry Dutch labels.
+const LABEL_FIELD: Record<string, string> = {
+  "remediation due date": "deadline", "required action": "instruction", "affected versions": "versions", severity: "severity", status: "status",
+  "de hersteltermijn": "deadline", "de deadline": "deadline", "de ernst": "severity", "getroffen versies": "versions", "kwetsbare versies": "versions",
+  "de maatregelen": "instruction", "wat je moet doen": "instruction", "de status": "status",
+};
 // The word that makes the research service recognise a publication, per name it reports.
 const PUBLISHER_WORD: Record<string, string> = {
   "CISA KEV": "cisa",
   NVD: "nvd",
   "CVE Program": "cve program",
   "GitHub Advisory Database": "github advisory",
-  "GitHub-meldingen": "github-meldingen",
+  "GitHub issues": "github issues",
+  "GitHub-meldingen": "github issues",
   "OSV.dev": "osv",
   "FIRST EPSS": "first epss",
 };
 
-type AskedScope = Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> & { publishers?: readonly string[]; directed?: boolean; window_days?: number | null };
+type AskedScope = Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> & { fields?: readonly string[]; publishers?: readonly string[]; directed?: boolean; window_days?: number | null };
+
+function askedFields(scope: Pick<AskedScope, "focus" | "fields">): string[] {
+  const keys = scope.fields && scope.fields.length > 0 ? scope.fields : scope.focus.map((label) => LABEL_FIELD[label] ?? "");
+  return keys.filter((key) => key in FIELD_WORD);
+}
 
 /**
  * A search that asks the same thing again, built from what the service understood: the record, the field,
  * the publications in their order and the period. The question itself is not kept.
  */
 export function scopeQuery(scope: AskedScope): string {
-  const words = scope.focus.map((label) => SUBJECT[label]?.word ?? EARLIER_SUBJECT[label]).filter((word): word is string => Boolean(word));
+  const words = askedFields(scope).map((key) => FIELD_WORD[key]?.word ?? "");
   const named = (scope.publishers ?? []).map((name) => PUBLISHER_WORD[name]).filter((word): word is string => Boolean(word));
   const publishers = named.join(scope.directed ? " -> " : " ");
-  const period = scope.window_days && scope.window_days !== 30 ? `afgelopen ${scope.window_days} dagen` : "";
+  const period = scope.window_days && scope.window_days !== 30 ? `last ${scope.window_days} days` : "";
   return [...scope.identifiers, ...scope.keywords, ...words, publishers, period].filter((part) => part !== "").join(" ");
 }
 
@@ -144,31 +216,37 @@ export function dossierCode(typed: string): string | null {
   return match ? `${(match[1] ?? "").toUpperCase()}-${(match[2] ?? "").padStart(3, "0")}` : null;
 }
 
-/** Searches that follow from a result: other numbers it came across, and subjects not asked about yet. */
-export function followUps(scope: Pick<Finding["scope"], "identifiers" | "focus" | "examined_records">): { label: string; query: string }[] {
-  const { identifiers, focus, examined_records: examined } = scope;
+type LeadScope = Pick<Finding["scope"], "identifiers" | "focus" | "examined_records"> & { fields?: readonly string[]; mode?: string; records?: readonly string[] };
+
+/**
+ * Searches that follow from a result: fields not asked about yet, and other IDs of the same subject. For a named
+ * advisory only its own aliases are offered; records it merely links to are not, so a deeper search stays on the subject.
+ */
+export function followUps(scope: LeadScope): { label: string; query: string }[] {
+  const { identifiers, examined_records: examined } = scope;
+  const asked = askedFields(scope);
+  const own = new Set(scope.records ?? []);
   const others = examined
     .filter((record) => !identifiers.includes(record) && findIdentifiers(record).used.length > 0)
+    .filter((record) => scope.mode !== "identifier" || own.has(record))
     .slice(0, 4)
-    .map((record) => ({ label: `Ook tegengekomen: ${record}`, query: record }));
+    .map((record) => ({ label: `Also covered: ${record}`, query: record }));
   const subjects = identifiers
     .slice(0, 2)
     .flatMap((id) =>
-      Object.entries(SUBJECT)
-        .filter(([label, subject]) => !focus.includes(label) && !focus.some((earlier) => EARLIER_SUBJECT[earlier] === subject.word))
-        .map(([, subject]) => ({ label: `${subject.label} ${id}`, query: `${id} ${subject.word}` })),
+      Object.entries(FIELD_WORD)
+        .filter(([key]) => !asked.includes(key))
+        .map(([, field]) => ({ label: `${field.label} ${id}`, query: `${id} ${field.word}` })),
     )
     .slice(0, 5);
   return [...subjects, ...others];
 }
 
-const SUBJECT_WORD = { deadline: "deadline", instruction: "advies", versions: "versies", severity: "ernst", status: "status" } as const;
-
 /** The questions the research itself left open. Each gets a search, unless that search is the one just done. */
-export function openLeads(finding: { open_questions: Finding["open_questions"]; scope: Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> }): { text: string; query: string | null }[] {
+export function openLeads(finding: { open_questions: Finding["open_questions"]; scope: AskedScope }): { text: string; query: string | null }[] {
   const used = new Set([scopeQuery(finding.scope)]);
   return finding.open_questions.map((question) => {
-    const query = question.subject ? `${question.record} ${SUBJECT_WORD[question.subject]}` : question.record;
+    const query = question.subject ? `${question.record} ${FIELD_WORD[question.subject]?.word ?? ""}`.trim() : question.record;
     const fresh = !used.has(query);
     used.add(query);
     return { text: question.text, query: fresh ? query : null };

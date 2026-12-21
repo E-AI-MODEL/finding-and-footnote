@@ -1,13 +1,13 @@
 import { toast } from "sonner";
 
 /** Copies text and tells the user whether it worked. Call from a click handler. */
-export async function copyText(text: string, done = "Gekopieerd"): Promise<boolean> {
+export async function copyText(text: string, done = "Copied"): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     toast.success(done);
     return true;
   } catch {
-    toast.error("Kopiëren is niet gelukt. Selecteer de tekst en kopieer handmatig.");
+    toast.error("Copy failed. Select the text and copy it manually.");
     return false;
   }
 }

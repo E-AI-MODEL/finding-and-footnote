@@ -1,56 +1,86 @@
 import type { Verdict } from "./sil.format";
-import type { BackendProblem, Comparison, RunStatus } from "./sil.schema";
+import type { BackendProblem, Comparison, Finding, RunStatus } from "./sil.schema";
 
 export const VERDICT: Record<Verdict, { text: string; sign: string }> = {
-  different: { text: "De bronnen melden niet hetzelfde", sign: "≠" },
-  changed: { text: "De melding is aangepast", sign: "Δ" },
-  equal: { text: "Geen verschil gevonden", sign: "=" },
-  side_by_side: { text: "Naast elkaar gezet", sign: "≈" },
-  none: { text: "Niets te vergelijken", sign: "–" },
+  different: { text: "The sources do not agree", sign: "≠" },
+  changed: { text: "The record was changed", sign: "Δ" },
+  equal: { text: "No difference found", sign: "=" },
+  side_by_side: { text: "Shown side by side", sign: "≈" },
+  none: { text: "Nothing to compare", sign: "–" },
 };
 
 export const RESULT: Record<Comparison["result"], { text: string; sign: string }> = {
-  changed: { text: "Gewijzigd", sign: "≠" },
-  different: { text: "Verschillend", sign: "≠" },
-  equal: { text: "Gelijk", sign: "=" },
-  earlier_value_shown: { text: "Toont nog de oude waarde", sign: "≠" },
-  new_value_shown: { text: "Toont de nieuwe waarde", sign: "=" },
-  both_values_shown: { text: "Toont beide waarden", sign: "±" },
-  value_not_found: { text: "Waarde niet gevonden", sign: "?" },
-  not_directly_comparable: { text: "Niet één-op-één te vergelijken", sign: "≈" },
+  changed: { text: "Changed", sign: "Δ" },
+  different: { text: "Different", sign: "≠" },
+  equal: { text: "Equal", sign: "=" },
+  earlier_value_shown: { text: "Still shows the old value", sign: "≠" },
+  new_value_shown: { text: "Shows the new value", sign: "=" },
+  both_values_shown: { text: "Shows both values", sign: "±" },
+  value_not_found: { text: "Value not found", sign: "?" },
+  not_directly_comparable: { text: "Not directly comparable", sign: "≈" },
 };
+
+/** Two words for one severity level, such as medium and moderate. */
+export const TERMINOLOGY = { text: "Terminology difference (same level)", sign: "≈" };
 
 type Outcome = NonNullable<RunStatus["outcome"]> | "in_progress";
 
 export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
-  in_progress: { title: "Tussenstand", text: "De controle loopt nog. Dit is wat tot nu toe klaar is." },
-  completed: { title: "Afgerond", text: "" },
-  partial: { title: "Gedeeltelijk afgerond", text: "Niet alles kon worden nagekeken. Je ziet wat wel is gelukt." },
-  no_sources: { title: "Niets gevonden", text: "We vonden geen bronnen bij deze vraag. Dat betekent niet dat er niets aan de hand is." },
-  no_difference: { title: "Geen verschil gevonden", text: "Dit geldt alleen voor wat is bekeken." },
-  insufficient_evidence: { title: "Te weinig gevonden", text: "Er was te weinig om de bronnen eerlijk te vergelijken." },
-  source_unavailable: { title: "Bronnen niet bereikbaar", text: "De bronnen gaven geen antwoord. Probeer het later opnieuw." },
-  rate_limited: { title: "Te veel aanvragen", text: "De bronnen laten even geen nieuwe aanvragen toe. Probeer het over een uur opnieuw." },
-  timeout: { title: "Tijd op", text: "De vijf minuten zijn om. Je ziet wat tot dan toe is gevonden." },
-  cancelled: { title: "Gestopt", text: "Je hebt de controle gestopt. Je ziet wat tot dan toe is gevonden." },
-  backend_error: { title: "Mislukt door een storing", text: "Er ging iets mis aan onze kant. Stel je vraag opnieuw." },
+  in_progress: { title: "In progress", text: "The check is still running. This is what is ready so far." },
+  completed: { title: "Completed", text: "" },
+  partial: { title: "Completed with warnings", text: "Not every source could be checked. You see what did succeed." },
+  no_sources: { title: "Nothing found", text: "No sources were found for this query. That does not mean nothing is wrong." },
+  no_difference: { title: "Completed", text: "No difference found. This holds only for what was checked." },
+  insufficient_evidence: { title: "Not enough found", text: "There was too little to compare the sources fairly." },
+  source_unavailable: { title: "Sources unreachable", text: "The sources did not respond. Try again later." },
+  rate_limited: { title: "Rate limited", text: "The sources are rate limiting requests. Try again in an hour." },
+  timeout: { title: "Completed with warnings", text: "The five-minute limit was reached. You see what was found until then." },
+  cancelled: { title: "Stopped", text: "You stopped the check. You see what was found until then." },
+  backend_error: { title: "Failed", text: "Something went wrong on our side. Run the query again." },
 };
 
+export type Pill = { text: string; tone: "ok" | "warn" | "busy" | "muted" };
+
+/** The one status a run or result shows. A running check is never also called completed. */
+export function statusPill(outcome: Outcome | null, active: boolean): Pill {
+  if (active || outcome === "in_progress" || outcome === null) return { text: active || outcome === "in_progress" ? "In progress" : "Stopped", tone: active || outcome === "in_progress" ? "busy" : "muted" };
+  if (outcome === "completed" || outcome === "no_difference") return { text: "Completed", tone: "ok" };
+  if (outcome === "partial" || outcome === "timeout") return { text: "Completed with warnings", tone: "warn" };
+  if (outcome === "cancelled") return { text: "Stopped", tone: "muted" };
+  return { text: OUTCOME[outcome].title, tone: "warn" };
+}
+
+const WHY: Record<string, string> = {
+  rate_limited: "rate limited",
+  unreachable: "unreachable",
+  blocked: "request refused",
+  error: "retrieval error",
+  budget_exhausted: "request limit reached",
+};
+
+/** The sources that did not fully answer, each with the reason, taken from what the run recorded. */
+export function sourceWarnings(finding: Pick<Finding, "coverage" | "sources">): { source: string; reason: string }[] {
+  const fromCoverage = finding.coverage.filter((c) => c.state === "partly" || c.state === "not_examined").map((c) => ({ source: c.publisher, reason: c.detail }));
+  if (fromCoverage.length > 0) return fromCoverage;
+  return finding.sources
+    .filter((s) => s.problems.length > 0)
+    .map((s) => ({ source: s.publisher, reason: s.problems.map((p) => `${p.count} × ${WHY[p.status] ?? p.status}`).join(", ") }));
+}
+
 export const PROBLEM: Record<BackendProblem, string> = {
-  backend_unavailable:
-    "Zoeken kon niet starten. Controleer je internetverbinding en probeer het opnieuw.",
-  busy: "Er loopt al een zoekopdracht. Wacht tot die klaar is of stop hem eerst.",
-  rejected: "Deze vraag is te kort of te lang. Gebruik 2 tot 600 tekens.",
-  not_found: "Dit resultaat bestaat niet meer.",
-  invalid_response: "Het antwoord kwam beschadigd binnen en is daarom niet getoond. Probeer het opnieuw.",
+  backend_unavailable: "The search could not start. Check your internet connection and try again.",
+  busy: "A check is already running. Wait until it is done or stop it first.",
+  rejected: "This query is too short or too long. Use 2 to 600 characters.",
+  not_found: "This result no longer exists.",
+  invalid_response: "The response arrived damaged and is not shown. Try again.",
 };
 
 export const STEPS = [
-  ["preparing", "Voorbereiden"],
-  ["searching", "Bronnen zoeken"],
-  ["fetching", "Meldingen ophalen"],
-  ["comparing", "Vergelijken"],
-  ["checking", "Nakijken"],
+  ["preparing", "Preparing"],
+  ["searching", "Searching sources"],
+  ["fetching", "Fetching records"],
+  ["comparing", "Comparing"],
+  ["checking", "Verifying"],
 ] as const;
 
 export function isActive(run: RunStatus): boolean {
@@ -59,13 +89,13 @@ export function isActive(run: RunStatus): boolean {
 
 /** What one line of a run list says about a run, in words. */
 export function runStateText(run: RunStatus): string {
-  if (run.state === "queued") return "In de wachtrij";
-  if (run.state === "running") return run.cancel_requested ? "Bezig met stoppen" : (STEPS.find(([key]) => key === run.phase)?.[1] ?? "Bezig");
+  if (run.state === "queued") return "Queued";
+  if (run.state === "running") return run.cancel_requested ? "Stopping" : (STEPS.find(([key]) => key === run.phase)?.[1] ?? "In progress");
   return OUTCOME[run.outcome ?? "cancelled"].title;
 }
 
-export function runTitle(scope: RunStatus["scope"]): string {
+export function runTitle(scope: Pick<RunStatus["scope"], "identifiers" | "keywords">): string {
   if (scope.identifiers.length > 0) return scope.identifiers.join(", ");
-  if (scope.keywords.length > 0) return `Gezocht op: ${scope.keywords.join(", ")}`;
-  return "Algemene vraag";
+  if (scope.keywords.length > 0) return scope.keywords.join(" ");
+  return "Recent changes";
 }
