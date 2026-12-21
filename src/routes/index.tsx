@@ -6,21 +6,23 @@ import { z } from "zod";
 
 import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
 import { RunRow } from "@/components/sil/RunList";
+import { Suggestions } from "@/components/sil/Suggestions";
 import { findIdentifiers } from "@/lib/sil.format";
 import { listRuns, startRun, warmEngine } from "@/lib/sil.engine";
 import { isActive, PROBLEM, runStateText, STEPS } from "@/lib/sil.labels";
+import { missingSubjects } from "@/lib/sil.themes";
 
 export const Route = createFileRoute("/")({
   validateSearch: z.object({ q: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "SIL Explorer: vind wijzigingen, verschillen en verouderde informatie" },
+      { title: "SIL Explorer: Security Information Loss opsporen" },
       {
         name: "description",
         content:
           "Onderzoek actuele en eerdere beveiligingsmeldingen, vergelijk bronnen en vind verouderde deadlines, verschillende versies en gewijzigde ernst.",
       },
-      { property: "og:title", content: "SIL Explorer: vind wijzigingen, verschillen en verouderde informatie" },
+      { property: "og:title", content: "SIL Explorer: Security Information Loss opsporen" },
       {
         property: "og:description",
         content: "Spoor aanpassingen en verschillen op, volg gegevens tussen bronnen en bekijk elk gevonden gegeven met de exacte bron erbij.",
@@ -32,7 +34,6 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const EXAMPLES = ["log4j", "CVE-2023-20867 deadline", "CVE-2021-44228 ernst", "CVE-2021-44228 versies"];
 const MAX = 600;
 
 function Home() {
@@ -69,6 +70,9 @@ function Home() {
   const unreachable = recent.data && !recent.data.ok;
   // Only one search runs at a time: while it runs, the search button shows how far it is.
   const busyRun = recent.data?.ok ? recent.data.data.runs.find(isActive) : undefined;
+  const lastId = recent.data?.ok ? (recent.data.data.runs.find((item) => item.final_available)?.id ?? null) : null;
+  // A typed number can be narrowed to one subject with a tap.
+  const narrow = found.used.length > 0 && !starting && !busyRun ? missingSubjects(question) : [];
   const step = busyRun ? Math.max(STEPS.findIndex(([key]) => key === busyRun.phase), 0) : 0;
 
   function submit(event?: FormEvent) {
@@ -83,9 +87,12 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
-      <h1 className="font-mono text-[1.75rem] font-medium leading-[1.25] tracking-tight sm:text-[2.75rem]">Vind wat er verandert, afwijkt en achterblijft</h1>
-      <p className="mt-3 text-[17px] leading-relaxed text-muted-foreground">
-        Zoek op een naam, nummer of onderwerp. SIL Explorer bekijkt actuele en eerdere beveiligingsmeldingen, vergelijkt bronnen met elkaar en laat zien waar oude informatie nog voorkomt.
+      <h1>
+        <span className="block font-mono text-5xl font-medium leading-none tracking-tight sm:text-7xl">SIL</span>
+        <span className="mt-3 block text-xl font-semibold leading-snug tracking-tight text-balance sm:text-2xl">Security Information Loss</span>
+      </h1>
+      <p className="mt-3 text-[17px] leading-relaxed text-pretty text-muted-foreground">
+        Beveiligingsinformatie die onderweg verandert, afwijkt of achterblijft. Zoek op een naam, nummer of onderwerp en zie waar bronnen elkaar tegenspreken.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-7" noValidate>
@@ -156,20 +163,22 @@ function Home() {
             : starting ? "Bezig met starten…" : found.used.length > 0 ? `We zoeken op ${found.used.join(", ")}` : ""}
           {!starting && !busyRun && found.dropped.length > 0 && ` (maximaal drie per keer)`}
         </p>
-        <ul aria-label="Voorbeelden" className="mt-2 flex flex-wrap gap-2">
-          {EXAMPLES.map((example) => (
-            <li key={example}>
-              <button
-                type="button"
-                disabled={starting || Boolean(busyRun)}
-                onClick={() => search(example)}
-                className="press glass-surface inline-flex h-11 cursor-pointer items-center rounded-full border px-4 font-mono text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {example}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {narrow.length > 0 && (
+          <ul aria-label="Verfijnen" className="mb-1 flex flex-wrap gap-2">
+            {narrow.map((word) => (
+              <li key={word}>
+                <button
+                  type="button"
+                  onClick={() => setQuestion(`${trimmed} ${word}`)}
+                  className="press inline-flex h-11 cursor-pointer items-center rounded-full border border-dashed border-input px-4 font-mono text-sm hover:bg-accent/50"
+                >
+                  + {word}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Suggestions lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
         <div aria-live="assertive">
           {problem && (
             <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">

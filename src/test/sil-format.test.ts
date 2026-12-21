@@ -109,3 +109,21 @@ describe("questions the research left open", () => {
     expect(leads.map((lead) => lead.query)).toEqual([null, "CVE-2030-12345 ernst", "CVE-2030-12345", null]);
   });
 });
+
+const entry = (cveID: string, product: string, dateAdded: string) => ({ cveID, vendorProject: "Mitel", product, dateAdded, dueDate: "2027-01-01" });
+
+describe("search suggestions", () => {
+  it("offers only the subjects a typed search does not name yet", async () => {
+    const { missingSubjects } = await import("@/lib/sil.themes");
+    expect(missingSubjects("CVE-2021-44228 Deadline")).toEqual(["advies", "versies", "ernst", "status"]);
+  });
+  it("lists the newest CISA entries first, one per product", async () => {
+    const { newestKev } = await import("@/lib/sil.themes");
+    const doc = { vulnerabilities: [entry("CVE-2020-1111", "Old", "2020-01-01"), entry("CVE-2026-2222", "MiCollab", "2026-12-18"), entry("CVE-2026-3333", "MiCollab", "2026-12-18")] };
+    expect(newestKev(doc, 5)).toEqual([
+      { cve: "CVE-2026-3333", name: "Mitel MiCollab", added: "2026-12-18" },
+      { cve: "CVE-2020-1111", name: "Mitel Old", added: "2020-01-01" },
+    ]);
+    expect(newestKev({ vulnerabilities: "nope" }, 5)).toBeNull();
+  });
+});

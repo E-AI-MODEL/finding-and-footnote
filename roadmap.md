@@ -7,3 +7,5 @@
 - [x] Interface herzien (21 dec 2026): menu, overzicht van onderzoeken, tabbladen, kopiëren, bewaren, ingedrukt houden om te stoppen. Alle tien patronen uit de inspiratielijst zitten erin.
 - [x] Gebruik op telefoon nagelopen (21 dec 2026): kort antwoord met losse zinnen, versies leesbaar, melding bij de GitHub-limiet, verder zoeken vanuit een resultaat, juiste aantallen in de lijst. Niet getest: de melding bij de limiet in een echte zoekopdracht.
 - [x] De open vragen van de motor zelf staan in een resultaat (21 dec 2026), per melding gebundeld, met een knop om verder te zoeken. Nagelopen met twee echte zoekopdrachten.
+- [x] Startpagina (21 dec 2026): titel "SIL, Security Information Loss", suggesties per thema, actuele lekken van de CISA-lijst en vervolgstappen bij het eigen laatste resultaat. Nagelopen op telefoon en computer met twee echte zoekopdrachten; nog niet gepubliceerd.
+- [ ] "Veel gezocht door alle bezoekers" (wacht op: akkoord van de eigenaar, want daarvoor worden zoekopdrachten centraal geteld).
