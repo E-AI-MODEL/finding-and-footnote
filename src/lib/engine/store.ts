@@ -8,6 +8,7 @@ export const recordSchema = z.object({
   created: z.number(),
   status: statusSchema,
   finding: findingSchema.nullable(),
+  parent_id: z.string().regex(/^[0-9a-f]{32}$/).optional(),
 });
 export type RunRecord = z.infer<typeof recordSchema>;
 

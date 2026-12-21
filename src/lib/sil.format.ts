@@ -165,11 +165,6 @@ export function findingToMarkdown(finding: Finding, results: Record<string, { te
     "",
     finding.answer,
     "",
-    "## Wat we niet weten",
-    "",
-    ...finding.not_established.map((item) => `- ${item}`),
-    "",
-    ...(finding.open_questions.length > 0 ? ["## Vragen die nog openstaan", "", ...finding.open_questions.map((q) => `- ${q.text}`), ""] : []),
     "## Vergelijkingen",
   ];
   for (const c of finding.comparisons) {

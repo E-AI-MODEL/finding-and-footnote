@@ -7,7 +7,7 @@ import { Notice } from "@/components/sil/controls";
 import { LiquidHeart } from "@/components/sil/motion";
 import { FindingView, TABS, type Tab } from "@/components/sil/FindingView";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
-import { cancelRun, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
+import { cancelRun, getRunParent, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
 import { isActive, OUTCOME, runStateText } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/onderzoek/$id")({
@@ -71,6 +71,7 @@ function RunPage() {
     onSettled: () => Promise.all([client.invalidateQueries({ queryKey: ["run", id] }), client.invalidateQueries({ queryKey: ["runs"] })]),
   });
   const saved = useQuery({ queryKey: ["run", id, "saved"], queryFn: () => isSaved({ data: { id } }) });
+  const parent = useQuery({ queryKey: ["run", id, "parent"], queryFn: () => getRunParent({ data: { id } }) });
   const keep = useMutation({
     mutationFn: (on: boolean) => setSaved({ data: { id, on } }),
     onSuccess: (now) => {
@@ -161,6 +162,16 @@ function RunPage() {
             <p role="alert" className="mb-5 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
               Er ging iets mis voordat de controle klaar was. Je ziet wat tot dan toe is gevonden.
             </p>
+          )}
+          {parent.data && (
+            <Link
+              to="/onderzoek/$id"
+              params={{ id: parent.data }}
+              className="press mb-4 inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Vorige resultaat
+            </Link>
           )}
           <FindingView finding={finding} id={id} tab={tab} evidenceRef={search.ref} />
           {!active && (

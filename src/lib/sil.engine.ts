@@ -181,9 +181,10 @@ export function warmEngine() {
   if (supported()) engine ??= boot();
 }
 
-export async function startRun({ data }: { data: { question: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
+export async function startRun({ data }: { data: { question: string; parentId?: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
+  if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
   engine ??= boot();
   const target = engine;
   const answer = await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000);
@@ -214,7 +215,7 @@ export async function startRun({ data }: { data: { question: string } }): Promis
     outcome: null,
   });
   if (!status.success) return fail("invalid_response");
-  save({ id, created: Date.now(), status: status.data, finding: null });
+  save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId } : {}) });
   active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), RUN_LIMIT_MS) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };
@@ -275,6 +276,13 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
   if (!supported()) return fail("backend_unavailable");
   const record = await find(data.id);
   return record ? { ok: true, data: record.status } : fail("not_found");
+}
+
+/** The local result this deeper search started from, if any. */
+export async function getRunParent({ data }: { data: { id: string } }): Promise<string | null> {
+  if (!supported()) return null;
+  const record = await find(data.id);
+  return record?.parent_id ?? null;
 }
 
 export async function getRunResult({ data }: { data: { id: string } }): Promise<Reply<RunResult>> {

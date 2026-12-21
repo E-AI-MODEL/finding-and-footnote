@@ -126,14 +126,8 @@ function HistoryCard({ f, pdfUrl }: { f: HistoryFinding; pdfUrl: string }) {
                 </dd>
               </div>
             </dl>
-            <div className="mt-3 rounded-2xl border border-brand/40 p-4 text-sm leading-relaxed">
-              <p className="font-semibold">Wat we niet weten</p>
-              <p lang="en" className="mt-1">
-                {f.limit}
-              </p>
-            </div>
             <div className="mt-4 flex flex-wrap gap-1.5">
-              <CopyButton text={`${f.id}: ${f.title}\n\n${f.finding}\n\nNot established: ${f.limit}`} label="Kopieer dit geval" done="Gekopieerd">
+              <CopyButton text={`${f.id}: ${f.title}\n\n${f.finding}`} label="Kopieer dit geval" done="Gekopieerd">
                 Kopieer
               </CopyButton>
               <a href={`${pdfUrl}#page=${f.pdf_page}`} target="_blank" rel="noopener noreferrer" className={pill}>

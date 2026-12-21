@@ -215,14 +215,14 @@ function Home() {
           <div>
             <dt className="font-mono text-sm font-medium">Wat kun je verder onderzoeken?</dt>
             <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Zoek op een onderwerp naar recent gewijzigde meldingen, volg nieuwe verwijzingen naar andere nummers en gebruik open vragen uit je resultaat meteen voor een volgende zoekopdracht.
+              Zoek op een onderwerp naar recent gewijzigde meldingen en volg nieuwe verwijzingen naar andere nummers. Met “Zoek dieper” start je vanuit een resultaat meteen een nieuwe controle.
             </dd>
           </div>
         </dl>
         <div className="mt-7 border-t pt-5">
           <h3 className="text-sm font-semibold">Niet alleen een kort antwoord</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Open elke vergelijking voor de oude en nieuwe waarden, ga naar de exacte bron en bekijk het ophaalmoment en controlegetal. Je kunt het resultaat bewaren, downloaden en vanuit de open vragen direct verder zoeken.
+            Open elke vergelijking voor de oude en nieuwe waarden, ga naar de exacte bron en bekijk het ophaalmoment en controlegetal. Je kunt het resultaat bewaren, downloaden en met “Zoek dieper” direct een volgende controle starten.
           </p>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Beschikbare bronnen: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS en openbare GitHub-meldingen.

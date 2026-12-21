@@ -1,16 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, ArrowDown, ArrowRight, ChevronDown, Download, Ellipsis, Link2, Minus, RotateCw } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowRight, Download, Ellipsis, Link2, Minus, RotateCw } from "lucide-react";
 import { useState } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
-import { answerSentences, findingToMarkdown, followUps, formatMoment, openLeads, scopeQuery, verdict } from "@/lib/sil.format";
+import { answerSentences, findingToMarkdown, formatMoment, scopeQuery, verdict } from "@/lib/sil.format";
 import { OUTCOME, RESULT, VERDICT } from "@/lib/sil.labels";
 import type { Finding } from "@/lib/sil.schema";
 import { ComparisonView, RecordChip } from "./ComparisonView";
 import { CopyButton, GlideBar, SquashSwitch } from "./controls";
+import { DeepSearch } from "./DeepSearch";
 import { EvidenceList } from "./EvidenceList";
-import { Leads, OpenQuestions, useStartSearch } from "./Leads";
+import { useStartSearch } from "./Leads";
 
 export const TABS = ["antwoord", "vergelijkingen", "bronnen", "bewijs"] as const;
 export type Tab = (typeof TABS)[number];
@@ -212,18 +213,21 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       )}
-      {count > 0 && (
-        <Link
-          to="/onderzoek/$id"
-          params={{ id }}
-          search={{ tab: "vergelijkingen" }}
-          resetScroll={false}
-          className="press mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
-        >
-          Bekijk de {count === 1 ? "vergelijking" : `${count} vergelijkingen`}
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-      )}
+      <div className="mt-5 flex flex-wrap items-start gap-2">
+        {count > 0 && (
+          <Link
+            to="/onderzoek/$id"
+            params={{ id }}
+            search={{ tab: "vergelijkingen" }}
+            resetScroll={false}
+            className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
+          >
+            Bekijk de {count === 1 ? "vergelijking" : `${count} vergelijkingen`}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        )}
+        {finding.final && <DeepSearch finding={finding} id={id} search={search} />}
+      </div>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         <CopyButton text={finding.answer} label="Kopieer het antwoord" done="Antwoord gekopieerd">
           Kopieer antwoord
@@ -236,19 +240,6 @@ function Answer({ finding, id }: { finding: Finding; id: string }) {
           {search.problem}
         </p>
       )}
-      {finding.final && <OpenQuestions questions={openLeads(finding)} search={search} />}
-      {finding.final && <Leads leads={followUps(finding.scope)} search={search} />}
-      <details className="group mt-8 rounded-3xl border bg-card p-5">
-        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 [&::-webkit-details-marker]:hidden">
-          <h2 className="font-serif text-xl font-semibold">Wat we niet weten</h2>
-          <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed marker:text-brand">
-          {finding.not_established.map((entry) => (
-            <li key={entry}>{entry}</li>
-          ))}
-        </ul>
-      </details>
       <Relations finding={finding} />
     </div>
   );
