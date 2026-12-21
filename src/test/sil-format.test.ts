@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerSentences, diffParts, findIdentifiers, followUps, openLeads, panelLabel, scopeQuery, verdict } from "@/lib/sil.format";
+import { answerSentences, diffParts, findIdentifiers, followUps, formatMoment, openLeads, panelLabel, scopeQuery, verdict, wordDiff } from "@/lib/sil.format";
 import { findingSchema } from "@/lib/sil.schema";
 
 describe("difference highlighting", () => {
@@ -14,13 +14,37 @@ describe("difference highlighting", () => {
 });
 
 describe("panel labels", () => {
-  it("uses source and later version only for an established relationship", () => {
-    expect(panelLabel("lineage", "source", 0)).toBe("Bron");
-    expect(panelLabel("lineage", "later", 1)).toBe("Vervolgpublicatie");
+  it("names upstream and downstream only for an established relationship", () => {
+    expect(panelLabel("lineage", "source", 0)).toBe("Upstream source");
+    expect(panelLabel("lineage", "later", 1)).toBe("Downstream");
+    expect(panelLabel("revision", "earlier", 0)).toBe("Earlier version");
+  });
+  it("calls cisa.gov the primary source of its own catalog", () => {
+    expect(panelLabel("lineage", "source", 0, "kev-feed")).toBe("Primary source");
+    expect(panelLabel("lineage", "later", 1, "kev-git")).toBe("Downstream");
   });
   it("uses neutral labels for records that were merely compared", () => {
-    expect(panelLabel("mention", "a", 0)).toBe("Bron A");
-    expect(panelLabel("side_by_side", "c", 2)).toBe("Bron C");
+    expect(panelLabel("mention", "a", 0)).toBe("Source A");
+    expect(panelLabel("side_by_side", "c", 2)).toBe("Source C");
+  });
+});
+
+describe("description diff", () => {
+  it("shows the words that changed, not two checksums", () => {
+    const parts = wordDiff("A flaw allows remote code execution in the parser.", "A flaw allows local privilege escalation in the parser.");
+    expect(parts.filter((p) => p.kind === "removed").map((p) => p.text.trim())).toEqual(["remote code execution"]);
+    expect(parts.filter((p) => p.kind === "added").map((p) => p.text.trim())).toEqual(["local privilege escalation"]);
+    expect(parts.filter((p) => p.kind !== "removed").map((p) => p.text).join("")).toBe("A flaw allows local privilege escalation in the parser.");
+  });
+  it("marks nothing in an unchanged text", () => {
+    expect(wordDiff("Same text.", "Same text.")).toEqual([{ text: "Same text.", kind: "same" }]);
+  });
+});
+
+describe("dates", () => {
+  it("are written in English, in UTC", () => {
+    expect(formatMoment("2023-07-14")).toBe("14 July 2023");
+    expect(formatMoment("2021-12-10T15:19:00+00:00")).toBe("10 December 2021, 15:19 UTC");
   });
 });
 
@@ -32,7 +56,7 @@ describe("public finding contract", () => {
 
 describe("identifier hint", () => {
   it("recognises CVE and GHSA identifiers the way the research service does", () => {
-    expect(findIdentifiers("deadline van cve-2021-44228 en ghsa-JFH8-c2jp-5v3q?").used).toEqual(["CVE-2021-44228", "GHSA-jfh8-c2jp-5v3q"]);
+    expect(findIdentifiers("deadline of cve-2021-44228 and ghsa-JFH8-c2jp-5v3q?").used).toEqual(["CVE-2021-44228", "GHSA-jfh8-c2jp-5v3q"]);
   });
   it("examines at most three and names the rest", () => {
     const found = findIdentifiers("CVE-2024-0004 CVE-2024-0001 CVE-2024-0003 CVE-2024-0002 CVE-2024-0001");
@@ -43,10 +67,10 @@ describe("identifier hint", () => {
     expect(findIdentifiers("2021-44228").used).toEqual(["CVE-2021-44228"]);
     expect(findIdentifiers("cve 2021 44228").used).toEqual(["CVE-2021-44228"]);
     expect(findIdentifiers("ghsa jfh8 c2jp 5v3q").used).toEqual(["GHSA-jfh8-c2jp-5v3q"]);
-    expect(findIdentifiers("gepubliceerd op 2024-12-31").used).toEqual([]);
+    expect(findIdentifiers("published on 2024-12-31").used).toEqual([]);
   });
   it("finds nothing in a question without an identifier", () => {
-    expect(findIdentifiers("Kwam de aangepaste deadline ook elders terecht?").used).toEqual([]);
+    expect(findIdentifiers("Did the revised deadline reach other sources?").used).toEqual([]);
   });
 });
 
@@ -72,41 +96,49 @@ describe("answer headline", () => {
 
 describe("answer sentences", () => {
   it("splits the answer into sentences and keeps a quoted source value whole", () => {
-    const answer = "“Wat je moet doen” is aangepast naar “Apply updates. Then restart.”. “Deadline” is hetzelfde bij NVD en OSV.dev: “2023-07-14”.";
+    const answer = "“Required action” was changed to “Apply updates. Then restart.”. “Due date” is the same at NVD and OSV.dev: “2023-07-14”.";
     expect(answerSentences(answer)).toEqual([
-      "“Wat je moet doen” is aangepast naar “Apply updates. Then restart.”.",
-      "“Deadline” is hetzelfde bij NVD en OSV.dev: “2023-07-14”.",
+      "“Required action” was changed to “Apply updates. Then restart.”.",
+      "“Due date” is the same at NVD and OSV.dev: “2023-07-14”.",
     ]);
   });
 });
 
 describe("searching further from a result", () => {
   it("asks the same thing again from what was understood", () => {
-    expect(scopeQuery({ identifiers: ["CVE-2023-20867"], focus: ["de deadline"], keywords: [] })).toBe("CVE-2023-20867 deadline");
+    expect(scopeQuery({ identifiers: ["CVE-2023-20867"], focus: ["remediation due date"], keywords: [] })).toBe("CVE-2023-20867 due date");
     expect(scopeQuery({ identifiers: [], focus: [], keywords: ["log4j"] })).toBe("log4j");
+    expect(scopeQuery({ identifiers: [], focus: [], keywords: ["pkg:npm/axios"] })).toBe("pkg:npm/axios");
   });
-  it("offers other numbers that were found and subjects not asked about yet", () => {
-    const leads = followUps({ identifiers: ["CVE-2023-20867"], focus: ["de deadline"], examined_records: ["CVE-2023-20867", "GHSA-jfh8-c2jp-5v3q"] });
-    expect(leads.at(-1)).toEqual({ label: "Ook tegengekomen: GHSA-jfh8-c2jp-5v3q", query: "GHSA-jfh8-c2jp-5v3q" });
-    expect(leads[0]?.query).toBe("CVE-2023-20867 ernst");
-    expect(leads.map((lead) => lead.query)).toContain("CVE-2023-20867 ernst");
-    expect(leads.map((lead) => lead.query)).not.toContain("CVE-2023-20867 deadline");
+  it("still re-runs a result saved with the earlier Dutch labels", () => {
+    expect(scopeQuery({ identifiers: ["CVE-2023-20867"], focus: ["de hersteltermijn"], keywords: [], publishers: ["GitHub-meldingen"] })).toBe("CVE-2023-20867 due date github issues");
+  });
+  it("offers fields not asked about yet and other IDs of the same subject", () => {
+    const leads = followUps({ identifiers: ["CVE-2023-20867"], focus: ["remediation due date"], examined_records: ["CVE-2023-20867", "GHSA-jfh8-c2jp-5v3q"] });
+    expect(leads.at(-1)).toEqual({ label: "Also covered: GHSA-jfh8-c2jp-5v3q", query: "GHSA-jfh8-c2jp-5v3q" });
+    expect(leads[0]?.query).toBe("CVE-2023-20867 severity");
+    expect(leads.map((lead) => lead.query)).not.toContain("CVE-2023-20867 due date");
+  });
+  it("leaves out records a named advisory merely links to", () => {
+    const leads = followUps({ mode: "identifier", identifiers: ["CVE-2023-20867"], focus: [], records: ["CVE-2023-20867", "GHSA-jfh8-c2jp-5v3q"], examined_records: ["CVE-2023-20867", "GHSA-jfh8-c2jp-5v3q", "CVE-2019-0001"] });
+    expect(leads.map((lead) => lead.query)).toContain("GHSA-jfh8-c2jp-5v3q");
+    expect(leads.map((lead) => lead.query)).not.toContain("CVE-2019-0001");
   });
 });
 
 describe("questions the research left open", () => {
-  const scope = { identifiers: ["CVE-2030-12345"], focus: ["de deadline"], keywords: [] };
+  const scope = { identifiers: ["CVE-2030-12345"], focus: ["remediation due date"], keywords: [] };
   it("offers a narrower search, but not the search that was just done", () => {
     const leads = openLeads({
       scope,
       open_questions: [
-        { text: "Waarom is de deadline aangepast?", record: "CVE-2030-12345", subject: "deadline" },
-        { text: "Waarom is de ernst aangepast?", record: "CVE-2030-12345", subject: "severity" },
-        { text: "Haalt example/alerts zijn gegevens bij deze bron?", record: "CVE-2030-12345", subject: null },
-        { text: "Had het verschil gevolgen?", record: "CVE-2030-12345", subject: null },
+        { text: "Why was the due date changed?", record: "CVE-2030-12345", subject: "deadline" },
+        { text: "Why was the severity changed?", record: "CVE-2030-12345", subject: "severity" },
+        { text: "Does example/alerts take its data from this source?", record: "CVE-2030-12345", subject: null },
+        { text: "Did the difference have consequences?", record: "CVE-2030-12345", subject: null },
       ],
     });
-    expect(leads.map((lead) => lead.query)).toEqual([null, "CVE-2030-12345 ernst", "CVE-2030-12345", null]);
+    expect(leads.map((lead) => lead.query)).toEqual([null, "CVE-2030-12345 severity", "CVE-2030-12345", null]);
   });
 });
 
@@ -115,10 +147,10 @@ const entry = (cveID: string, product: string, dateAdded: string) => ({ cveID, v
 describe("search suggestions", () => {
   it("offers only the subjects a typed search does not name yet", async () => {
     const { missingSubjects } = await import("@/lib/sil.themes");
-    expect(missingSubjects("CVE-2021-44228 Deadline")).toEqual([
-      { label: "Maatregelen", query: "advies" },
-      { label: "Getroffen versies", query: "versies" },
-      { label: "Ernst", query: "ernst" },
+    expect(missingSubjects("CVE-2021-44228 Due Date")).toEqual([
+      { label: "Required action", query: "required action" },
+      { label: "Affected versions", query: "affected versions" },
+      { label: "Severity", query: "severity" },
       { label: "Status", query: "status" },
     ]);
   });

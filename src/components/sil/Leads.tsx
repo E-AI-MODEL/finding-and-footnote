@@ -15,7 +15,7 @@ export function useStartSearch() {
     onSuccess: async (reply) => {
       if (!reply.ok) return;
       void client.invalidateQueries({ queryKey: ["runs"] });
-      await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
+      await navigate({ to: "/result/$id", params: { id: reply.data.id } });
     },
   });
   const busy = run.isPending || Boolean(run.data?.ok);

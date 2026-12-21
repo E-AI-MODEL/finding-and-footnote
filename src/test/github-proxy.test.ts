@@ -8,6 +8,8 @@ describe("planGithubRequest", () => {
       mustBePublic: null,
     });
     expect(planGithubRequest("/advisories/GHSA-qm59-f7vh-3m2p")?.target).toBe("/advisories/GHSA-qm59-f7vh-3m2p");
+    // A package search names one package; the advisory database is public by nature.
+    expect(planGithubRequest("/advisories?affects=axios&ecosystem=npm&per_page=3")?.target).toBe("/advisories?affects=axios&ecosystem=npm&per_page=3");
   });
 
   it("allows commit history only for the fixed public repositories", () => {

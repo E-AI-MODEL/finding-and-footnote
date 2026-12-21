@@ -27,38 +27,38 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
   const finding = last.data?.ok ? last.data.data.finding : null;
   const own: Suggestion[] = finding ? followUps(finding.scope).slice(0, 6) : [];
   const tabs = [
-    { key: "nu", name: "Actief misbruikt" },
-    ...(own.length > 0 ? [{ key: "jij", name: "Vervolgonderzoek" }] : []),
+    { key: "now", name: "Actively exploited" },
+    ...(own.length > 0 ? [{ key: "yours", name: "Follow-ups" }] : []),
     ...THEMES.map(({ key, name }) => ({ key, name })),
   ];
-  const active = tabs.some((t) => t.key === themeKey) ? themeKey : "nu";
+  const active = tabs.some((t) => t.key === themeKey) ? themeKey : "now";
   const theme = THEMES.find((t) => t.key === active);
   const hint =
-    active === "nu"
-      ? "Recent toegevoegd aan de CISA-lijst van actief misbruikte kwetsbaarheden."
-      : active === "jij"
-        ? "Vervolgvragen bij je laatste resultaat."
+    active === "now"
+      ? "Recently added to the CISA catalog of known exploited vulnerabilities."
+      : active === "yours"
+        ? "Follow-up queries for your latest result."
         : (theme?.hint ?? "");
-  const sources = active === "nu" ? ["CISA KEV"] : (theme?.sources ?? []);
+  const sources = active === "now" ? ["CISA KEV"] : (theme?.sources ?? []);
   const items: (Suggestion & { note?: string })[] =
-    active === "nu"
-      ? [...(trending.data ?? []).map((t) => ({ label: t.name, query: t.cve, note: `${t.cve} · toegevoegd op ${formatMoment(t.added) ?? t.added}` })), RANSOMWARE, BROAD]
-      : active === "jij"
+    active === "now"
+      ? [...(trending.data ?? []).map((t) => ({ label: t.name, query: t.cve, note: `${t.cve} · added ${formatMoment(t.added) ?? t.added}` })), RANSOMWARE, BROAD]
+      : active === "yours"
         ? own
         : (theme?.items ?? []);
 
-  const activeName = tabs.find((t) => t.key === active)?.name ?? "Suggesties";
+  const activeName = tabs.find((t) => t.key === active)?.name ?? "Suggestions";
 
   return (
-    <section aria-label="Thema's en subfilters" className="mt-5">
-      <h2 className="px-1 text-sm font-semibold">1. Kies een thema</h2>
+    <section aria-label="Topics and filters" className="mt-5">
+      <h2 className="px-1 text-sm font-semibold">1. Pick a topic</h2>
       <GlideBar activeKey={`${active}:${tabs.length}`} className="no-scrollbar -mx-4 mt-1 flex gap-1 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {tabs.map((t) => (
           <Link
             key={t.key}
             to="/"
             replace
-            search={(prev) => ({ ...prev, thema: t.key === "nu" ? undefined : t.key })}
+            search={(prev) => ({ ...prev, theme: t.key === "now" ? undefined : t.key })}
             aria-current={t.key === active ? "true" : undefined}
             data-glide={t.key === active ? "on" : "off"}
             className={cn(
@@ -70,24 +70,24 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
           </Link>
         ))}
       </GlideBar>
-      <h3 className="mt-4 px-1 text-sm font-semibold">2. Kies een subfilter <span className="font-normal text-muted-foreground">bij {activeName}</span></h3>
+      <h3 className="mt-4 px-1 text-sm font-semibold">2. Pick a filter <span className="font-normal text-muted-foreground">in {activeName}</span></h3>
       <p className="mt-2 px-1 text-[13px] leading-relaxed text-muted-foreground">{hint}</p>
       {sources.length > 0 && (
         <p className="mt-1 px-1 font-mono text-xs leading-relaxed text-muted-foreground">
-          {sources.length > 1 ? "Bronnen" : "Bron"}: {sources.join(" · ")}
+          {sources.length > 1 ? "Sources" : "Source"}: {sources.join(" · ")}
         </p>
       )}
-      {active === "nu" && trending.isPending && (
+      {active === "now" && trending.isPending && (
         <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
           {[40, 52, 36].map((width) => (
             <span key={width} className="skeleton h-11 rounded-full" style={{ width: `${width}%` }} />
           ))}
         </div>
       )}
-      {active === "nu" && trending.isError && (
-        <p className="mt-3 px-1 text-[13px] text-muted-foreground">De CISA-lijst is op dit moment niet bereikbaar.</p>
+      {active === "now" && trending.isError && (
+        <p className="mt-3 px-1 text-[13px] text-muted-foreground">The CISA catalog is unreachable right now.</p>
       )}
-      <ul aria-label={`Subfilters bij ${activeName}`} className="mt-3 flex flex-wrap gap-2">
+      <ul aria-label={`Filters in ${activeName}`} className="mt-3 flex flex-wrap gap-2">
         {items.map((item) => (
           <li key={item.query} className="max-w-full">
             <button type="button" disabled={disabled} onClick={() => onPick(item.query)} className={cn(CHIP, item.note ? "flex-col items-start gap-0 rounded-2xl" : item.label === item.query && "font-mono")}>

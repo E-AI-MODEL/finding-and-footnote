@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { dossierCode, scopeQuery } from "@/lib/sil.format";
 import { caseRecheck, caseText } from "@/lib/sil.history";
-import { RESULT } from "@/lib/sil.labels";
+import { sourceWarnings, statusPill } from "@/lib/sil.labels";
 import { claimOrder, copySummary, evidenceNumbers, findingToExport, findingToMarkdown, readReport, REPORT_SCHEMA } from "@/lib/sil.report";
 import { findingSchema, type Comparison, type HistoryFinding, type Panel } from "@/lib/sil.schema";
-import { keyFacts } from "@/lib/sil.summary";
+import { groupComparisons, keyFacts } from "@/lib/sil.summary";
 
 // Findings the research engine built and validated from an invented source world (backend/tests/world.py).
 function fixture(name: string) {
@@ -17,13 +17,14 @@ function fixture(name: string) {
   return findingSchema.parse(raw);
 }
 
-const limited = fixture("bronlimiet");
-const valid = fixture("overdracht-geldig");
-const rejected = fixture("overdracht-afgekeurd");
+const limited = fixture("source-limit");
+const valid = fixture("handover-valid");
+const rejected = fixture("handover-rejected");
+const full = fixture("full-check");
 
 function outputs(finding: ReturnType<typeof fixture>) {
   const data = findingToExport(finding);
-  return { copy: copySummary(finding), markdown: findingToMarkdown(finding, RESULT), json: JSON.stringify(data), data };
+  return { copy: copySummary(finding), markdown: findingToMarkdown(finding), json: JSON.stringify(data), data };
 }
 
 describe("finished with a source limit", () => {
@@ -33,17 +34,20 @@ describe("finished with a source limit", () => {
     expect(limited.outcome).toBe("partial");
     expect(limited.conclusion?.outcome).toBe("same_value");
     for (const text of [out.copy, out.markdown, out.json]) {
-      expect(text).toContain("dezelfde waarde voor de hersteltermijn: 1 februari 2030");
-      expect(text).toContain("GitHub-meldingen (limiet bereikt)");
+      expect(text).toContain("the same value for the remediation due date of CVE-2030-12345: 1 February 2030");
+      expect(text).toContain("GitHub issues (rate limited)");
     }
-    expect(out.copy.split("\n")[1]).toMatch(/^Let op: /);
+    expect(out.copy.split("\n")[1]).toMatch(/^Note: /);
   });
 
   it("keeps what was looked at apart from the answer", () => {
-    expect(out.data.coverage.find((c) => c.publisher === "GitHub-meldingen")?.state).toBe("not_examined");
+    expect(out.data.coverage.find((c) => c.publisher === "GitHub issues")?.state).toBe("not_examined");
     expect(out.data.coverage.filter((c) => c.state === "examined").map((c) => c.publisher)).toEqual(expect.arrayContaining(["CISA KEV", "NVD"]));
-    expect(out.markdown).toContain("## Wat is bekeken");
-    expect(out.markdown).toContain("## Bronproblemen");
+    expect(out.markdown).toContain("## 3. Sources checked");
+    expect(out.markdown).toContain("### API call summary");
+    expect(sourceWarnings(limited)).toEqual([{ source: "GitHub issues", reason: "Rate limited" }]);
+    expect(statusPill(limited.outcome, false).text).toBe("Completed with warnings");
+    expect(statusPill(limited.outcome, true).text).toBe("In progress");       // never both at once
   });
 
   it("uses the same evidence numbers on screen, in the report and in the data", () => {
@@ -52,9 +56,10 @@ describe("finished with a source limit", () => {
     const refs = trail?.panels.map((p) => numbers.get(p.evidence_ref ?? "")) ?? [];
     expect(refs.length).toBe(2);
     for (const number of refs) {
-      expect(number).toMatch(/^B\d+$/);
+      expect(number).toMatch(/^E\d+$/);
       expect(out.copy).toContain(`[${number}]`);
-      expect(out.markdown).toContain(`bewijs ${number}`);
+      expect(out.markdown).toContain(`evidence ${number}`);
+      expect(out.markdown).toContain(`| ${number} |`);
       expect(out.data.evidence.some((e) => e.number === number)).toBe(true);
     }
     expect(out.data.claims[0]?.values.map((v) => v.evidence)).toEqual(refs);
@@ -76,25 +81,53 @@ describe("a hand-over that failed validation", () => {
     const kept = rejected.comparisons.find((c) => c.id === id);
     expect(kept?.kind).toBe("plain");
     expect(kept?.panels.map((p) => p.value)).toEqual(valid.comparisons.find((c) => c.id === id)?.panels.map((p) => p.value));
-    for (const text of [after.copy, after.markdown, after.json]) expect(text).toContain("een andere waarde voor de hersteltermijn");
+    for (const text of [after.copy, after.markdown, after.json]) expect(text).toContain("different values for the remediation due date");
     expect(after.data.claims[0]?.values.every((v) => v.evidence !== null)).toBe(true);
   });
 
   it("drops the arrow, the hand-over sentence and the status that came with it", () => {
     expect(valid.conclusion?.relation).toBe("documented");
     expect(rejected.conclusion?.relation).toBe("observed_only");
-    expect(before.copy).toContain("NVD toont KEV-gegevens van CISA");
-    expect(before.copy).toContain("Vervolgpublicatie");
-    expect(after.copy).not.toContain("NVD toont KEV-gegevens van CISA");
-    expect(after.copy).not.toContain("Vervolgpublicatie");
-    expect(after.copy).toContain("niet aangetoond");
+    expect(before.copy).toContain("NVD shows KEV data from CISA");
+    expect(before.copy).toContain("Downstream");
+    expect(after.copy).not.toContain("NVD shows KEV data from CISA");
+    expect(after.copy).not.toContain("Downstream");
+    expect(after.copy).toContain("propagation between these sources is not proven");
     const claim = after.data.claims.find((c) => c.id === id);
-    expect(claim?.relation).toEqual({ type: "compared", directed: false, label: "Vergeleken", documentation: null });
-    expect(after.markdown.split("### 1.")[1]?.split("###")[0]).toContain("alleen vergeleken");
-    expect(after.markdown.split("### 1.")[1]?.split("###")[0]).not.toContain("onderbouwing:");
+    expect(claim?.relation).toEqual({ type: "compared", directed: false, label: "Compared", documentation: null });
+    const detail = (text: string) => text.split("### Details per comparison")[1]?.split("#### 2.")[0] ?? "";
+    expect(detail(before.markdown)).toContain("Proven propagation: NVD shows KEV data from CISA");
+    expect(detail(after.markdown)).toContain("Compared; propagation not proven");
+    expect(detail(after.markdown)).not.toContain("documentation:");
     expect(rejected.links.filter((l) => l.directed).every((l) => !l.claims.includes(id))).toBe(true);
-    expect(before.copy).toContain("Informatieverlies is hiermee niet aangetoond");
+    expect(before.copy).toContain("Information loss is not shown by this");
     expect(after.data.conclusion?.loss).toBe("not_claimed");
+  });
+});
+
+describe("the complete export", () => {
+  const out = outputs(full);
+
+  it("puts all four sections in one Markdown file, differences first", () => {
+    const at = (text: string) => out.markdown.indexOf(text);
+    for (const section of ["## 1. Executive summary", "### Key facts", "## 2. Comparison", "### Details per comparison", "## 3. Sources checked", "### API call summary", "## 4. Evidence"]) expect(at(section)).toBeGreaterThan(-1);
+    expect(at("### Cross-source discrepancies")).toBeLessThan(at("### Version changes"));
+    expect(at("### Version changes")).toBeLessThan(at("### Equal values"));
+    expect(out.markdown).toContain("| ID | Source | Field | Value | Version date | Retrieved | Commit / SHA-256 | Link |");
+  });
+
+  it("leaves nothing out of the JSON bundle: every comparison, every evidence item with commit and checksum", () => {
+    expect(out.data.claims.length).toBe(full.comparisons.length);
+    expect(out.data.evidence.length).toBe(full.evidence.length);
+    expect(out.data.evidence.every((e) => "sha256" in e && "fixed_commit" in e && "retrieved_at" in e && "locator" in e)).toBe(true);
+    expect(out.data.finding).toEqual(full);
+    const groups = groupComparisons(full.comparisons);
+    expect(groups.discrepancies.length + groups.changes.length + groups.terminology.length + groups.equal.length).toBe(full.comparisons.length);
+  });
+
+  it("shows cisa.gov as the primary source and its GitHub mirror as downstream", () => {
+    const feed = out.data.claims.find((c) => c.relation.label === "The GitHub mirror follows the catalog on cisa.gov");
+    expect(feed?.values.map((v) => [v.role_label, v.publisher])).toEqual([["Primary source", "CISA KEV (cisa.gov)"], ["Downstream", "CISA KEV (GitHub mirror)"]]);
   });
 });
 
@@ -103,11 +136,11 @@ describe("opening a shared report", () => {
 
   it("reads back the same finding without asking any source", () => {
     expect(readReport(text)).toEqual(limited);
-    expect(readReport(readFileSync(resolve("docs/voorbeeld-verslag.json"), "utf8"))?.conclusion?.outcome).toBe("same_value");
+    expect(readReport(readFileSync(resolve("docs/example-report.json"), "utf8"))?.conclusion?.outcome).toBe("same_value");
   });
 
   it("refuses a file that is not a report or that links outside the sources", () => {
-    expect(readReport("geen json")).toBeNull();
+    expect(readReport("not json")).toBeNull();
     expect(readReport(JSON.stringify(limited))).toBeNull();
     expect(readReport(text.replaceAll("https://nvd.nist.gov/vuln/detail/", "https://evil.example/"))).toBeNull();
     expect(readReport(text.replaceAll('"schema":"sil-explorer/finding/v2"', '"schema":"sil-explorer/finding/v2","prompt":"x"'))).toBeNull();
@@ -120,7 +153,7 @@ function panel(record: string, publisher: string, value: string): Panel {
 
 function deadline(id: string, record: string, value: string): Comparison {
   return {
-    id, kind: "lineage", result: "equal", field: "due_date", field_label: "Hersteltermijn", record, relevant: true,
+    id, kind: "lineage", result: "equal", field: "due_date", field_label: "Remediation due date", record, relevant: true,
     relation: { type: "documented_lineage", directed: true, label: "", documentation: null, edge: "E5" },
     panels: [panel(record, "CISA KEV", value), panel(record, "NVD", value)],
     timing: null, freshness: null, notes: [], analysis: null, statement: "",
@@ -133,17 +166,17 @@ describe("two separate records", () => {
   it("are never one source difference", () => {
     expect(keyFacts({ comparisons })).toEqual([]);
     const one = keyFacts({ comparisons, scope: { identifiers: ["CVE-2030-0001"], records: ["CVE-2030-0001"] } });
-    expect(one.map((f) => [f.label, f.value, f.differs])).toEqual([["Hersteltermijn", "1 februari 2030", false]]);
+    expect(one.map((f) => [f.label, f.value, f.differs])).toEqual([["Remediation due date", "1 February 2030", false]]);
   });
 });
 
 describe("the question kept until a re-check", () => {
   it("keeps field, publications, their order and the period", () => {
-    const scope = { identifiers: ["CVE-2030-12345"], keywords: [], focus: ["de hersteltermijn"], publishers: ["CISA KEV", "NVD"], directed: true, window_days: 14 };
-    expect(scopeQuery(scope)).toBe("CVE-2030-12345 deadline cisa -> nvd afgelopen 14 dagen");
-    expect(scopeQuery({ ...scope, publishers: ["NVD", "CISA KEV"] })).toBe("CVE-2030-12345 deadline nvd -> cisa afgelopen 14 dagen");
-    expect(scopeQuery({ ...scope, directed: false, window_days: 30 })).toBe("CVE-2030-12345 deadline cisa nvd");
-    expect(scopeQuery(limited.scope)).toBe("CVE-2030-12345 deadline");
+    const scope = { identifiers: ["CVE-2030-12345"], keywords: [], focus: ["remediation due date"], fields: ["deadline"], publishers: ["CISA KEV", "NVD"], directed: true, window_days: 14 };
+    expect(scopeQuery(scope)).toBe("CVE-2030-12345 due date cisa -> nvd last 14 days");
+    expect(scopeQuery({ ...scope, publishers: ["NVD", "CISA KEV"] })).toBe("CVE-2030-12345 due date nvd -> cisa last 14 days");
+    expect(scopeQuery({ ...scope, directed: false, window_days: 30 })).toBe("CVE-2030-12345 due date cisa nvd");
+    expect(scopeQuery(limited.scope)).toBe("CVE-2030-12345 due date");
   });
 
   it("opens a dossier code as a historical case, never as a search", () => {
@@ -157,8 +190,8 @@ describe("the question kept until a re-check", () => {
 });
 
 const historic = (over: Partial<HistoryFinding>): HistoryFinding => ({
-  id: "SIL-001", kind: "case_study", kind_label: "Eén geval uitgezocht", title: "An update that did not reach an earlier alert",
-  loss_type: "temporal_loss", loss_type_label: "Verschil in tijd", evidence_status: "source_observed_and_import_modeled",
+  id: "SIL-001", kind: "case_study", kind_label: "Single case study", title: "An update that did not reach an earlier alert",
+  loss_type: "temporal_loss", loss_type_label: "Temporal loss", evidence_status: "source_observed_and_import_modeled",
   evidence_status_label: "Source observed; imports modeled", category: "historical_documented",
   parties: [{ name: "CISA", role: "publisher" }, { name: "public dashboard", role: "recipient" }], handoff: "Catalogue revision → published alert",
   finding: "The public catalogue changed.", limit: "They do not show what an operator saw or decided.",
@@ -176,7 +209,7 @@ const dossier = { dossier_version: "4.1", edition_date: "2026-12-20", pdf_url: "
 describe("the archive", () => {
   it("re-checks SIL-001 with its field and both sides, and names what it cannot aim at", () => {
     const recheck = caseRecheck(historic({}));
-    expect(recheck?.query).toBe("CVE-2026-86950 deadline cisa github-meldingen");
+    expect(recheck?.query).toBe("CVE-2026-86950 due date cisa github issues");
     expect(recheck?.issues).toEqual(["https://github.com/RogoLabs/VulnRadar-Demo/issues/251", "https://github.com/silent1189/VulnRadar/issues/42"]);
     expect(recheck?.skipped).toBe(1);
     expect(caseRecheck(historic({ title: "No number", sources: [] }))).toBeNull();
@@ -184,16 +217,16 @@ describe("the archive", () => {
 
   it("never copies a suspicion or a comparison without its qualification and source", () => {
     const guess = caseText(historic({ id: "SIL-006", category: "historical_hypothesis", evidence_status_label: "Hypothesis with historical observations" }), dossier);
-    expect(guess.split("\n")[0]).toBe("SIL-006 · Vermoeden: An update that did not reach an earlier alert");
-    expect(guess).toContain("Dit is een vermoeden, geen vastgestelde bevinding.");
+    expect(guess.split("\n")[0]).toBe("SIL-006 · Hypothesis: An update that did not reach an earlier alert");
+    expect(guess).toContain("This is a hypothesis, not an established finding.");
     const trace = caseText(historic({ id: "TRACE-001", category: "comparison_without_loss_classification", pdf_page: 9 }), dossier);
-    expect(trace).toContain("TRACE-001 · Alleen vergeleken");
-    expect(trace).toContain("er is geen informatieverlies vastgesteld");
+    expect(trace).toContain("TRACE-001 · Comparison only");
+    expect(trace).toContain("no information loss was established");
     for (const text of [guess, trace, caseText(historic({}), dossier)]) {
-      expect(text).toContain("SIL-dossier 4.1 (2026-12-20)");
-      expect(text).toContain("Niet opnieuw gecontroleerd");
-      expect(text).toContain("Beperking: They do not show what an operator saw or decided.");
+      expect(text).toContain("SIL dossier 4.1 (2026-12-20)");
+      expect(text).toContain("Not re-checked");
+      expect(text).toContain("Limitation: They do not show what an operator saw or decided.");
     }
-    expect(caseText(historic({}), dossier)).toContain("SIL-001 · Eerder vastgesteld");
+    expect(caseText(historic({}), dossier)).toContain("SIL-001 · Previously established");
   });
 });

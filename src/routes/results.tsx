@@ -12,10 +12,10 @@ import { isActive } from "@/lib/sil.labels";
 export const Route = createFileRoute("/results")({
   head: () => ({
     meta: [
-      { title: "Resultaten | SIL Explorer" },
-      { name: "description", content: "Je lopende en eerdere controles." },
-      { property: "og:title", content: "Resultaten | SIL Explorer" },
-      { property: "og:description", content: "Je lopende en eerdere controles." },
+      { title: "Recent investigations | SIL Explorer" },
+      { name: "description", content: "Your running and finished checks." },
+      { property: "og:title", content: "Recent investigations | SIL Explorer" },
+      { property: "og:description", content: "Your running and finished checks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -45,7 +45,7 @@ function RunsPage() {
     onSuccess: async (reply) => {
       if (!reply?.ok) return;
       void client.invalidateQueries({ queryKey: ["runs"] });
-      await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
+      await navigate({ to: "/result/$id", params: { id: reply.data.id } });
     },
   });
   const items = runs.data?.ok ? runs.data.data.runs : [];
@@ -56,22 +56,22 @@ function RunsPage() {
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-14">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Resultaten</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Recent investigations</h1>
         <Magnetic className="-m-2 p-2">
           <Link to="/" className={newQuestion}>
             <Plus className="size-4" aria-hidden="true" />
-            Nieuwe vraag
+            New query
           </Link>
         </Magnetic>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Resultaten blijven drie dagen staan. Tik bij een resultaat op het hartje om het te houden. Je vraag zelf slaan we niet op.
+        Results stay for three days. Save a result to keep it. Your query text is not stored.
       </p>
 
       <div className="mt-4">
         <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
           <FileUp className="size-4" aria-hidden="true" />
-          Open een verslag (JSON)
+          Open a report (JSON)
           <input
             type="file"
             accept="application/json,.json"
@@ -83,16 +83,16 @@ function RunsPage() {
             }}
           />
         </label>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Een gedeeld verslag opent zoals het is opgeslagen. Er wordt niets opnieuw opgevraagd.</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A shared report opens as it was saved. Nothing is requested from the sources again.</p>
         {(open.isError || (open.isSuccess && !open.data?.ok)) && (
           <p role="alert" className="mt-2 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
-            Dit bestand is geen verslag van SIL Explorer, of het is beschadigd. Het is niet geopend.
+            This file is not a SIL Explorer report, or it is damaged. It was not opened.
           </p>
         )}
       </div>
 
       {runs.isPending && (
-        <ul className="mt-6 grid gap-2" aria-label="Resultaten laden">
+        <ul className="mt-6 grid gap-2" aria-label="Loading results">
           <RunRowSkeleton />
           <RunRowSkeleton />
           <RunRowSkeleton />
@@ -100,24 +100,24 @@ function RunsPage() {
       )}
       {(runs.isError || (runs.data && !runs.data.ok)) && (
         <div className="mt-6">
-          <Notice title="Even niet bereikbaar">
-            De lijst kan nu niet worden opgehaald. Probeer het later opnieuw.
+          <Notice title="Unreachable right now">
+            The list cannot be loaded right now. Try again later.
           </Notice>
         </div>
       )}
       {runs.data?.ok && items.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed p-8 text-center">
-          <p className="font-serif text-xl font-semibold">Nog geen resultaten</p>
-          <p className="mt-1 text-sm text-muted-foreground">Stel je eerste vraag. Het antwoord komt hier te staan.</p>
+          <p className="text-lg font-semibold">No results yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">Run your first query. The result appears here.</p>
           <Link to="/" className={`${newQuestion} mt-5`}>
-            Stel een vraag
+            New query
           </Link>
         </div>
       )}
       {active.length > 0 && (
-        <section aria-labelledby="lopend" className="mt-7 animate-in fade-in duration-500">
-          <h2 id="lopend" className="text-sm font-semibold">
-            Bezig ({active.length})
+        <section aria-labelledby="running" className="mt-7 animate-in fade-in duration-500">
+          <h2 id="running" className="text-sm font-semibold">
+            In progress ({active.length})
           </h2>
           <TiltList className="mt-3 grid gap-2">
             {active.map((run) => (
@@ -127,9 +127,9 @@ function RunsPage() {
         </section>
       )}
       {done.length > 0 && (
-        <section aria-labelledby="klaar" className="mt-7 animate-in fade-in duration-500">
-          <h2 id="klaar" className="text-sm font-semibold">
-            Klaar ({done.length})
+        <section aria-labelledby="done" className="mt-7 animate-in fade-in duration-500">
+          <h2 id="done" className="text-sm font-semibold">
+            Done ({done.length})
           </h2>
           <TiltList className="mt-3 grid gap-2">
             {done.map((run) => (

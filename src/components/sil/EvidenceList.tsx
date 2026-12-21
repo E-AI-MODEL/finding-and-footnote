@@ -3,72 +3,74 @@ import { useEffect, useState } from "react";
 
 import { formatMoment } from "@/lib/sil.format";
 import type { Evidence } from "@/lib/sil.schema";
+import { isDigest } from "@/lib/sil.summary";
 import { CopyButton, ExpandSearch } from "./controls";
 
 const PAGE = 20;
 
-function EvidenceItem({ e, highlighted, number }: { e: Evidence; highlighted: boolean; number: string | undefined }) {
+type ItemProps = { e: Evidence; highlighted: boolean; number: string | undefined; shown: string | undefined; proof: boolean };
+
+function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
   const [open, setOpen] = useState(highlighted);
-  const rows: [string, string | null, boolean][] = [
-    ["Wat de bron meldde", e.recorded_value, true],
-    ["Versie van", formatMoment(e.version_at), false],
-    ["Opgehaald op", formatMoment(e.retrieved_at), false],
-    ["Vaste bronversie", e.commit ?? "Niet beschikbaar: de bron kan sindsdien zijn gewijzigd", Boolean(e.commit)],
-    ["Controlegetal (SHA-256), aanvullend", e.sha256, true],
+  const expanded = open || proof;
+  // A long value is recorded as its digest. The value read back from the capture is shown; the digest stays under audit proof.
+  const readableValue = isDigest(e.recorded_value) && shown && !isDigest(shown) ? shown : null;
+  const rows: [string, string | null][] = [
+    ["Version timestamp", e.version_at],
+    ["Retrieved", e.retrieved_at],
+    ["Fixed commit", e.commit ?? "Not available: the source may have changed since"],
+    ["Checksum (SHA-256)", e.sha256],
+    ["Recorded value", readableValue ? e.recorded_value : null],
+    ["Locator", e.locator],
   ];
   return (
-    <li id={`bewijs-${e.ref}`} className={`scroll-mt-24 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-4 text-left"
-      >
+    <li id={`evidence-${e.ref}`} className={`scroll-mt-28 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
+      <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3 text-left">
         <span className="min-w-0">
-          <span className="block font-medium">
+          <span className="block text-sm font-medium">
             {number && <span className="mr-1.5 font-mono text-[13px]">{number}</span>}
-            {e.field_label} <span className="font-normal text-muted-foreground">bij</span> {e.publisher}
+            {e.field_label} <span className="font-normal text-muted-foreground">at</span> {e.publisher}
           </span>
           <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-            {e.record}
-            {highlighted && " · hoort bij de waarde die je koos"}
+            {e.record} · {(readableValue ?? e.recorded_value).slice(0, 90)}
+            {highlighted && " · the value you selected"}
           </span>
         </span>
-        <ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      {open && (
-        <div className="animate-in px-4 pb-4 fade-in duration-300">
-          {e.fragment && <blockquote className="rounded-xl bg-secondary p-3 font-mono text-xs leading-relaxed">…{e.fragment}…</blockquote>}
-          <dl className="mt-3 space-y-2 text-sm">
-            {rows.map(([name, value, mono]) =>
+      {expanded && (
+        <div className="animate-in px-3 pb-3 fade-in duration-300">
+          <p className="rounded-xl bg-secondary p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">{readableValue ?? e.recorded_value}</p>
+          {e.fragment && (
+            <blockquote className="mt-2 rounded-xl border p-2.5 font-mono text-xs leading-relaxed break-words">
+              <span className="mb-1 block font-sans text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Context in the source</span>…{e.fragment}…
+            </blockquote>
+          )}
+          <dl className="mt-2.5 space-y-1 text-xs">
+            {rows.map(([name, value]) =>
               value ? (
-                <div key={name}>
-                  <dt className="text-xs text-muted-foreground">{name}</dt>
-                  <dd className={mono ? "font-mono text-[13px] leading-relaxed" : ""}>{value}</dd>
+                <div key={name} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-2">
+                  <dt className="text-muted-foreground">{name}</dt>
+                  <dd className="font-mono break-all">{name.startsWith("Version") || name === "Retrieved" ? `${value} (${formatMoment(value) ?? value})` : value}</dd>
                 </div>
               ) : null,
             )}
           </dl>
-          <div className="mt-4 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {e.sha256 && (
-              <CopyButton text={e.sha256} label="Kopieer SHA-256" done="SHA-256 gekopieerd">
+              <CopyButton text={e.sha256} label="Copy SHA-256" done="SHA-256 copied">
                 SHA-256
               </CopyButton>
             )}
-            <CopyButton text={e.source_url} label="Kopieer de link naar de bron" done="Link gekopieerd">
+            <CopyButton text={e.source_url} label="Copy the source link" done="Link copied">
               Link
             </CopyButton>
-            <a
-              href={e.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent"
-            >
+            <a href={e.source_url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
               <ExternalLink className="size-3.5" aria-hidden="true" />
-              Exacte bron
+              Exact source
               <span className="sr-only">
                 {" "}
-                voor {e.field_label.toLowerCase()} bij {e.publisher}, opent in een nieuw venster
+                for {e.field_label.toLowerCase()} at {e.publisher}, opens in a new window
               </span>
             </a>
           </div>
@@ -78,45 +80,39 @@ function EvidenceItem({ e, highlighted, number }: { e: Evidence; highlighted: bo
   );
 }
 
-export function EvidenceList({ evidence, numbers, selected }: { evidence: Evidence[]; numbers: Map<string, string>; selected: string | undefined }) {
+type ListProps = { evidence: Evidence[]; numbers: Map<string, string>; values: Map<string, string>; selected: string | undefined; proof: boolean };
+
+/** The evidence ledger: every recorded value with its number, source, timestamps and checksum. */
+export function EvidenceList({ evidence, numbers, values, selected, proof }: ListProps) {
   const [needle, setNeedle] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const term = needle.trim().toLowerCase();
   const chosen = evidence.find((e) => e.ref === selected);
-  const matches = evidence.filter(
-    (e) => e !== chosen && (!term || `${e.publisher} ${e.field_label} ${e.record} ${e.recorded_value}`.toLowerCase().includes(term)),
-  );
+  const matches = evidence.filter((e) => e !== chosen && (!term || `${numbers.get(e.ref) ?? ""} ${e.publisher} ${e.field_label} ${e.record} ${e.recorded_value} ${values.get(e.ref) ?? ""}`.toLowerCase().includes(term)));
   const shown = matches.slice(0, limit);
 
   useEffect(() => {
-    if (selected) document.getElementById(`bewijs-${selected}`)?.scrollIntoView({ block: "center" });
+    if (selected) document.getElementById(`evidence-${selected}`)?.scrollIntoView({ block: "center" });
   }, [selected]);
 
   return (
     <div>
-      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-Elk bewijsstuk heeft een vast nummer, een link naar de bron en de datum. Het controlegetal is een aanvulling: het vervangt de bron niet.
-      </p>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <ExpandSearch value={needle} onChange={setNeedle} label="Zoek in het bewijs" placeholder="Zoek op bron of nummer" />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <ExpandSearch value={needle} onChange={setNeedle} label="Search the evidence" placeholder="Search by source, field or ID" />
         <p className="text-sm text-muted-foreground" role="status">
-          {term ? `${matches.length} van ${evidence.length}` : `${evidence.length} stuks`}
+          {term ? `${matches.length} of ${evidence.length}` : `${evidence.length} items`}
         </p>
       </div>
-      <ul className="mt-4 grid gap-2">
-        {chosen && <EvidenceItem key={`${chosen.ref}-gekozen`} e={chosen} highlighted number={numbers.get(chosen.ref)} />}
+      <ul className="mt-3 grid gap-2">
+        {chosen && <EvidenceItem key={`${chosen.ref}-selected`} e={chosen} highlighted number={numbers.get(chosen.ref)} shown={values.get(chosen.ref)} proof={proof} />}
         {shown.map((e) => (
-          <EvidenceItem key={e.ref} e={e} highlighted={false} number={numbers.get(e.ref)} />
+          <EvidenceItem key={e.ref} e={e} highlighted={false} number={numbers.get(e.ref)} shown={values.get(e.ref)} proof={proof} />
         ))}
       </ul>
-      {matches.length === 0 && !chosen && <p className="mt-6 text-sm">Niets gevonden met dit zoekwoord.</p>}
+      {matches.length === 0 && !chosen && <p className="mt-4 text-sm">Nothing matches this search.</p>}
       {matches.length > limit && (
-        <button
-          type="button"
-          onClick={() => setLimit(limit + PAGE)}
-          className="press mt-4 h-11 w-full cursor-pointer rounded-full border border-input bg-card text-sm font-medium hover:bg-accent"
-        >
-          Toon er nog {Math.min(PAGE, matches.length - limit)} (van {matches.length - limit})
+        <button type="button" onClick={() => setLimit(limit + PAGE)} className="press mt-3 h-10 w-full cursor-pointer rounded-full border border-input bg-card text-sm font-medium hover:bg-accent">
+          Show {Math.min(PAGE, matches.length - limit)} more
         </button>
       )}
     </div>

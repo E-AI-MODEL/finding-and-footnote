@@ -1,25 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
 import { Notice } from "@/components/sil/controls";
 import { DeeperGain } from "@/components/sil/DeeperGain";
+import { ExportMenu } from "@/components/sil/ExportMenu";
+import { FindingView } from "@/components/sil/FindingView";
+import { useStartSearch } from "@/components/sil/Leads";
 import { LiquidHeart } from "@/components/sil/motion";
-import { FindingView, TABS, type Tab } from "@/components/sil/FindingView";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
-import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
+import { TOPBAR_ACTIONS, TOPBAR_CONTEXT, TopBarSlot } from "@/components/sil/TopBar";
 import { deeperGain } from "@/lib/deep-search";
-import { isActive, OUTCOME, runStateText } from "@/lib/sil.labels";
+import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
+import { scopeQuery } from "@/lib/sil.format";
+import { isActive, OUTCOME, runStateText, runTitle, statusPill, type Pill } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/result/$id")({
-  validateSearch: z.object({ tab: z.string().optional(), ref: z.string().optional() }),
+  validateSearch: z.object({ ref: z.string().optional(), proof: z.boolean().optional() }),
   head: () => ({
     meta: [
-      { title: "Resultaat | SIL Explorer" },
-      { name: "description", content: "Voortgang en resultaat van een controle." },
-      { property: "og:title", content: "Resultaat | SIL Explorer" },
-      { property: "og:description", content: "Voortgang en resultaat van een controle." },
+      { title: "Result | SIL Explorer" },
+      { name: "description", content: "Progress and result of a check across public vulnerability sources." },
+      { property: "og:title", content: "Result | SIL Explorer" },
+      { property: "og:description", content: "Progress and result of a check across public vulnerability sources." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -28,18 +31,44 @@ export const Route = createFileRoute("/result/$id")({
   component: RunPage,
 });
 
-const primary = "press inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90";
-const secondary = "press inline-flex h-11 items-center justify-center rounded-full border border-input bg-card px-5 text-sm font-medium hover:bg-accent";
+const primary = "press inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90";
+const secondary = "press inline-flex h-10 items-center justify-center rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent";
 
 function NextSteps() {
   return (
     <>
       <Link to="/" className={primary}>
-        Stel een nieuwe vraag
+        New query
       </Link>
-      <Link to="/onderzoeken" className={secondary}>
-        Alle resultaten
+      <Link to="/results" className={secondary}>
+        Recent investigations
       </Link>
+    </>
+  );
+}
+
+const TONE: Record<Pill["tone"], string> = {
+  ok: "border-input bg-secondary",
+  warn: "border-brand bg-brand-soft text-brand",
+  busy: "border-input bg-card",
+  muted: "border-input bg-card text-muted-foreground",
+};
+const SIGN: Record<Pill["tone"], string> = { ok: "✓", warn: "!", busy: "…", muted: "–" };
+
+/** The queried ID and the one status of the run, in the top bar. */
+function ContextStrip({ label, pill }: { label: string; pill: Pill }) {
+  return (
+    <>
+      <span className="min-w-0 truncate font-mono text-[13px] font-medium" title={label}>
+        {label}
+      </span>
+      <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap ${TONE[pill.tone]}`}>
+        <span aria-hidden="true" className="font-mono">
+          {SIGN[pill.tone]}
+        </span>
+        <span className={pill.text.length > 12 ? "max-[430px]:sr-only" : ""}>{pill.text}</span>
+        {pill.text.length > 12 && <span className="min-[431px]:hidden">Warnings</span>}
+      </span>
     </>
   );
 }
@@ -47,8 +76,9 @@ function NextSteps() {
 function RunPage() {
   const { id } = Route.useParams();
   const search = Route.useSearch();
-  const tab: Tab = TABS.find((name) => name === search.tab) ?? "antwoord";
+  const navigate = Route.useNavigate();
   const client = useQueryClient();
+  const again = useStartSearch();
 
   const status = useQuery({
     queryKey: ["run", id, "status"],
@@ -89,17 +119,10 @@ function RunPage() {
   });
   const finding = result.data?.ok ? result.data.data.finding : null;
   const earlier = before.data?.ok ? before.data.data.finding : null;
-  const back = (
-    <Link to="/onderzoeken" className="press -ml-2 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-muted-foreground hover:text-foreground">
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      Resultaten
-    </Link>
-  );
 
   if (status.isPending) {
     return (
-      <div className="pt-4 sm:pt-8" role="status" aria-label="Resultaat laden">
-        {back}
+      <div className="pt-4" role="status" aria-label="Loading result">
         <ResultSkeleton />
       </div>
     );
@@ -107,23 +130,20 @@ function RunPage() {
   if (!run) {
     const problem = status.data && !status.data.ok ? status.data.problem : "backend_unavailable";
     return (
-      <div className="pt-4 sm:pt-8">
-        {back}
-        <div className="mt-4">
-          {problem === "not_found" ? (
-            <Notice title="Dit resultaat is er niet meer" action={<NextSteps />}>
-              Resultaten worden na drie dagen verwijderd, tenzij je ze bewaart.
-            </Notice>
-          ) : problem === "invalid_response" ? (
-            <Notice title="Antwoord niet getoond" action={<NextSteps />}>
-              Het antwoord kwam beschadigd binnen en is daarom niet getoond. Probeer het opnieuw.
-            </Notice>
-          ) : (
-            <Notice title="Even niet bereikbaar" action={<NextSteps />}>
-              Het zoeken kon niet starten. Controleer je internetverbinding en probeer het opnieuw.
-            </Notice>
-          )}
-        </div>
+      <div className="pt-6">
+        {problem === "not_found" ? (
+          <Notice title="This result is no longer here" action={<NextSteps />}>
+            Results are removed after three days unless you save them.
+          </Notice>
+        ) : problem === "invalid_response" ? (
+          <Notice title="Result not shown" action={<NextSteps />}>
+            The response arrived damaged and is not shown. Try again.
+          </Notice>
+        ) : (
+          <Notice title="Unreachable right now" action={<NextSteps />}>
+            The check could not start. Check your internet connection and try again.
+          </Notice>
+        )}
       </div>
     );
   }
@@ -131,34 +151,38 @@ function RunPage() {
   const failed = run.outcome === "backend_error";
   const invalidResult = result.data && !result.data.ok;
   const ended = OUTCOME[run.outcome ?? "cancelled"];
+  // One status at a time: a running check is in progress, whatever interim result it already shows.
+  const pill = statusPill(active ? null : (run.outcome ?? "cancelled"), active);
+  const rerun = finding ? scopeQuery(finding.scope) : scopeQuery(run.scope);
 
   return (
-    <div className="pt-4 sm:pt-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <div>{back}</div>
-        {!active && finding && saved.data !== undefined && (
-          <LiquidHeart on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />
-        )}
-      </div>
+    <div>
+      <TopBarSlot slot={TOPBAR_CONTEXT}>
+        <ContextStrip label={runTitle(run.scope)} pill={pill} />
+      </TopBarSlot>
+      <TopBarSlot slot={TOPBAR_ACTIONS}>
+        {!active && finding && saved.data !== undefined && <LiquidHeart on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
+        {finding && <ExportMenu finding={finding} id={id} onAgain={!active && finding.final && rerun !== "" && again.busy === null ? () => again.start(rerun) : null} />}
+      </TopBarSlot>
       <div aria-live="polite" className="sr-only">
-        {active ? runStateText(run) : `Klaar: ${ended.title}`}
+        {active ? runStateText(run) : `Done: ${pill.text}`}
       </div>
 
-      {active && !finding && (
-        <div className="mt-3 mb-8">
-          <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} />
+      {active && (
+        <div className="pt-4">
+          <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} compact={Boolean(finding)} />
         </div>
       )}
 
       {!active && !finding && !result.isFetching && (
-        <div className="mt-4">
+        <div className="pt-6">
           {invalidResult ? (
-            <Notice title="Resultaat niet getoond" action={<NextSteps />}>
-              Het resultaat kwam beschadigd binnen en is daarom niet getoond.
+            <Notice title="Result not shown" action={<NextSteps />}>
+              The result arrived damaged and is not shown.
             </Notice>
           ) : (
             <Notice title={ended.title} action={<NextSteps />}>
-              {ended.text || "Er is geen resultaat."}
+              {ended.text || "There is no result."}
             </Notice>
           )}
         </div>
@@ -166,26 +190,34 @@ function RunPage() {
       {!active && !finding && result.isFetching && <ResultSkeleton />}
 
       {finding && (
-        <div className="mt-3">
+        <div>
           {!active && failed && (
-            <p role="alert" className="mb-5 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
-              Er ging iets mis voordat de controle klaar was. Je ziet wat tot dan toe is gevonden.
+            <p role="alert" className="mt-4 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
+              Something went wrong before the check finished. You see what was found until then.
             </p>
           )}
-          {parentId && <DeeperGain parentId={parentId} gain={!active && finding.final && earlier ? deeperGain(earlier, finding) : null} />}
-          {chain.data?.imported && (
-            <p className="mb-4 rounded-2xl border bg-card p-3.5 text-sm leading-relaxed">
-              <span className="font-semibold">Geopend uit een verslagbestand.</span> Je ziet wat er in het bestand staat. Er is niets opnieuw bij de bronnen opgevraagd.
-            </p>
-          )}
-          <FindingView finding={finding} id={id} tab={tab} evidenceRef={search.ref} explored={chain.data?.explored} />
-          {active && (
-            <div className="mt-8">
-              <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} />
+          {parentId && (
+            <div className="pt-4">
+              <DeeperGain parentId={parentId} gain={!active && finding.final && earlier ? deeperGain(earlier, finding) : null} />
             </div>
           )}
+          {chain.data?.imported && (
+            <p className="mt-4 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
+              <span className="font-semibold">Opened from a report file.</span> You see what the file holds. Nothing was requested from the sources again.
+            </p>
+          )}
+          <FindingView
+            finding={finding}
+            id={id}
+            evidenceRef={search.ref}
+            explored={chain.data?.explored}
+            active={active}
+            proof={search.proof === true}
+            onProof={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, proof: on ? true : undefined }), replace: true, resetScroll: false })}
+            onEvidence={(ref) => void navigate({ to: ".", search: (prev) => ({ ...prev, ref }), hash: "evidence", replace: true, resetScroll: false })}
+          />
           {!active && (
-            <div className="mt-10 flex flex-wrap gap-2 border-t pt-6">
+            <div className="mt-8 flex flex-wrap gap-2 border-t pt-5">
               <NextSteps />
             </div>
           )}
@@ -193,7 +225,7 @@ function RunPage() {
       )}
       {active && !finding && (
         <div>
-          <p className="text-sm text-muted-foreground">De eerste resultaten verschijnen hier zodra ze klaar zijn.</p>
+          <p className="mt-4 text-sm text-muted-foreground">The first results appear here as soon as they are ready.</p>
           <ResultSkeleton />
         </div>
       )}

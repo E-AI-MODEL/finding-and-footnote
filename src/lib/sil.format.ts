@@ -43,8 +43,9 @@ const WORD_LIMIT = 700;
  * text has and what they share. Texts too long to compare word by word are split at their common start and end.
  */
 export function wordDiff(before: string, after: string): DiffPart[] {
-  const a = before.match(/\s+|[^\s]+/g) ?? [];
-  const b = after.match(/\s+|[^\s]+/g) ?? [];
+  // A word keeps the space after it, so a changed phrase stays one passage instead of word, space, word.
+  const a = before.match(/\S+\s*|\s+/g) ?? [];
+  const b = after.match(/\S+\s*|\s+/g) ?? [];
   if (a.length > WORD_LIMIT || b.length > WORD_LIMIT) {
     const parts = diffParts(before, after);
     const out: DiffPart[] = [];

@@ -232,7 +232,7 @@ export function CopyButton({ text, label, done, children, className }: { text: s
 export function Notice({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div role="alert" className="rounded-2xl border border-brand/40 bg-card p-5">
-      <h2 className="font-serif text-xl font-semibold">{title}</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <div className="mt-2 text-[15px] leading-relaxed">{children}</div>
       {action && <div className="mt-4 flex flex-wrap gap-2">{action}</div>}
     </div>

@@ -16,43 +16,54 @@ const finding: Finding = {
   scope: {
     mode: "identifier",
     identifiers: ["CVE-2030-12345"],
-    focus: ["de deadline"],
+    focus: ["remediation due date"],
     keywords: [],
     examined_records: ["CVE-2030-12345", "GHSA-jfh8-c2jp-5v3q"],
     window_days: 30,
     fields: ["deadline"],
     publishers: [],
     directed: false,
-    records: ["CVE-2030-12345"],
+    records: ["CVE-2030-12345", "GHSA-jfh8-c2jp-5v3q"],
+    matched: 0,
   },
-  answer: "De deadline is aangepast.",
+  answer: "The due date was changed.",
   conclusion: null,
   coverage: [],
   comparisons: [],
   records: [],
   links: [],
   sources: [],
-  not_established: ["Waarom de deadline is aangepast."],
-  open_questions: [{ text: "De ernst is niet gevonden.", record: "CVE-2030-12345", subject: "severity" }],
+  not_established: ["Why the due date was changed."],
+  open_questions: [{ text: "Severity was not found.", record: "CVE-2030-12345", subject: "severity" }],
   evidence: [],
   counts: { requests: 4, observations: 2, comparisons: 0, different: 0, equal: 0, rounds: 1 },
 };
 
 describe("results-first output", () => {
-  it("keeps open-question lists out of the report, but says what was not established", () => {
-    const report = findingToMarkdown(finding, {});
-    expect(report).toContain("De deadline is aangepast.");
-    expect(report).not.toContain("Vragen die nog openstaan");
-    expect(report).toContain("## Niet vastgesteld");
-    expect(report).toContain("Waarom de deadline is aangepast.");
+  it("holds back nothing in the report: the answer, what was not established and the open questions", () => {
+    const report = findingToMarkdown(finding);
+    expect(report).toContain("The due date was changed.");
+    expect(report).toContain("### Not established");
+    expect(report).toContain("Why the due date was changed.");
+    expect(report).toContain("### Open questions");
+    expect(report).toContain("Severity was not found.");
+    for (const section of ["## 1. Executive summary", "## 2. Comparison", "## 3. Sources checked", "## 4. Evidence"]) expect(report).toContain(section);
   });
 
   it("turns open questions and related records into bounded deeper-search candidates", () => {
     const input = deepSearchInput(finding);
-    expect(input?.candidates[0]?.query).toBe("CVE-2030-12345 ernst");
+    expect(input?.candidates[0]?.query).toBe("CVE-2030-12345 severity");
     expect(input?.candidates.map((candidate) => candidate.query)).toContain("GHSA-jfh8-c2jp-5v3q");
     expect(input?.candidates.length).toBeLessThanOrEqual(10);
     expect(input).not.toHaveProperty("question");
+  });
+
+  it("keeps a deeper search on the queried advisory and its aliases", () => {
+    const linked = { ...finding, scope: { ...finding.scope, examined_records: [...finding.scope.examined_records, "CVE-2031-77777"] } };
+    const queries = deepSearchInput(linked)?.candidates.map((candidate) => candidate.query) ?? [];
+    expect(queries).toContain("GHSA-jfh8-c2jp-5v3q");          // an alias of the queried record
+    expect(queries).not.toContain("CVE-2031-77777");            // a record it merely links to
+    expect(queries.every((query) => query.includes("CVE-2030-12345") || query === "GHSA-jfh8-c2jp-5v3q")).toBe(true);
   });
 });
 
@@ -78,7 +89,7 @@ const comparison = (field: string, result: Comparison["result"], values: [string
   field_label: field,
   record: "CVE-2030-12345",
   relevant: true,
-  relation: { type: "compared", directed: false, label: "Vergeleken", documentation: null, edge: null },
+  relation: { type: "compared", directed: false, label: "Compared", documentation: null, edge: null },
   panels: [panel("NVD", values[0]), panel("GitHub", values[1])],
   timing: null,
   freshness: null,
@@ -93,7 +104,7 @@ const proof = (locator: string): Evidence => ({
   publisher: "NVD",
   record: "CVE-2030-12345",
   field: "severity",
-  field_label: "Ernst",
+  field_label: "Severity",
   recorded_value: "9.8",
   version_at: null,
   source_url: "https://example.org/record",
@@ -108,8 +119,8 @@ const scope = (focus: string[]) => ({ mode: "identifier", identifiers: ["CVE-203
 
 describe("deeper search", () => {
   it("never offers a search that was already done from the same first result", () => {
-    const input = deepSearchInput(finding, ["CVE-2030-12345 ernst"]);
-    expect(input?.candidates.map((candidate) => candidate.query)).not.toContain("CVE-2030-12345 ernst");
+    const input = deepSearchInput(finding, ["CVE-2030-12345 severity"]);
+    expect(input?.candidates.map((candidate) => candidate.query)).not.toContain("CVE-2030-12345 severity");
     const all = deepSearchInput(finding)?.candidates.map((candidate) => candidate.query) ?? [];
     expect(all.length).toBeGreaterThan(0);
     expect(deepSearchInput(finding, all)).toBeNull();
@@ -117,14 +128,14 @@ describe("deeper search", () => {
 
   it("collects the searches of the whole chain, but not ones that were stopped", () => {
     const records: Parameters<typeof exploredQueries>[0] = [
-      { id: "root", status: { state: "finished", scope: scope(["de deadline"]) } },
-      { id: "child", parent_id: "root", lead: "CVE-2030-12345 ernst", status: { state: "finished", scope: scope(["de ernst"]) } },
+      { id: "root", status: { state: "finished", scope: scope(["remediation due date"]) } },
+      { id: "child", parent_id: "root", lead: "CVE-2030-12345 severity", status: { state: "finished", scope: scope(["severity"]) } },
       { id: "grandchild", parent_id: "child", lead: "GHSA-jfh8-c2jp-5v3q", status: { state: "running", scope: { ...scope([]), identifiers: ["GHSA-jfh8-c2jp-5v3q"] } } },
-      { id: "stopped", parent_id: "root", lead: "CVE-2030-12345 versies", status: { state: "cancelled", scope: scope(["kwetsbare versies"]) } },
+      { id: "stopped", parent_id: "root", lead: "CVE-2030-12345 affected versions", status: { state: "cancelled", scope: scope(["affected versions"]) } },
       { id: "elsewhere", status: { state: "finished", scope: { ...scope([]), identifiers: ["CVE-2031-0001"] } } },
     ];
     const fromRoot = exploredQueries(records, "root");
-    expect(fromRoot.toSorted()).toEqual(["CVE-2030-12345 deadline", "CVE-2030-12345 ernst", "GHSA-jfh8-c2jp-5v3q"]);
+    expect(fromRoot.toSorted()).toEqual(["CVE-2030-12345 due date", "CVE-2030-12345 severity", "GHSA-jfh8-c2jp-5v3q"]);
     expect(exploredQueries(records, "grandchild").toSorted()).toEqual(fromRoot.toSorted());
   });
 

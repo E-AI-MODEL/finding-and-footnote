@@ -9,7 +9,7 @@ const VALUE_MAX = 300;
 type Rule = { match: RegExp; keys: string[]; search?: boolean; checkRepo?: boolean };
 
 const RULES: Rule[] = [
-  { match: /^\/advisories$/, keys: ["cve_id", "ghsa_id", "type", "sort", "direction", "updated", "published", "modified", "per_page"] },
+  { match: /^\/advisories$/, keys: ["cve_id", "ghsa_id", "affects", "ecosystem", "type", "sort", "direction", "updated", "published", "modified", "per_page"] },
   { match: /^\/advisories\/GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/, keys: [] },
   { match: /^\/repos\/([^/]+\/[^/]+)\/commits$/, keys: ["path", "since", "until", "per_page"] },
   { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}$/, keys: ["per_page"] },

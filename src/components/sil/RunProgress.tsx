@@ -17,57 +17,58 @@ function Elapsed({ since }: { since: string }) {
   return <span className="font-mono tabular-nums">{elapsed((now - new Date(since).getTime()) / 1000)}</span>;
 }
 
-export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stopping: boolean; onStop: () => void }) {
+/** The steps of a running check. Compact once an interim result is on the page below it. */
+export function RunProgress({ run, stopping, onStop, compact = false }: { run: RunStatus; stopping: boolean; onStop: () => void; compact?: boolean }) {
   const index = run.state === "running" ? STEPS.findIndex(([key]) => key === run.phase) : -1;
   const stats: [string, number][] = [
-    ["Opgevraagd", run.progress.requests],
-    ["Gevonden", run.progress.records],
-    ["Vergeleken", run.progress.comparisons],
+    ["Requests", run.progress.requests],
+    ["Records", run.progress.records],
+    ["Comparisons", run.progress.comparisons],
   ];
   return (
-    <section aria-labelledby="voortgang" className="rounded-3xl border bg-card p-5 sm:p-7">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {run.state === "queued" ? "Even geduld" : `Stap ${index + 1} van ${STEPS.length}`}
-      </p>
-      <h1 id="voortgang" className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">
-        {run.state === "queued" ? "Je bent zo aan de beurt" : (STEPS[index]?.[1] ?? "Bezig")}
+    <section aria-labelledby="progress" className="rounded-2xl border bg-card p-4 sm:p-5">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{run.state === "queued" ? "Queued" : `Step ${index + 1} of ${STEPS.length}`}</p>
+      <h1 id="progress" className={`mt-0.5 font-semibold tracking-tight ${compact ? "text-base" : "text-xl sm:text-2xl"}`}>
+        {run.state === "queued" ? "Starting shortly" : (STEPS[index]?.[1] ?? "In progress")}
       </h1>
-      <p className="mt-2 text-sm leading-relaxed">
-        <span className="text-muted-foreground">Je zoekt: </span>
+      <p className="mt-1.5 text-sm leading-relaxed">
+        <span className="text-muted-foreground">Query: </span>
         {scopeParts(run.scope).join(" · ")}
       </p>
-      <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="Stappen">
+      <ol className="mt-3 grid grid-cols-5 gap-1.5" aria-label="Steps">
         {STEPS.map(([key, label], i) => (
           <li key={key} aria-current={i === index ? "step" : undefined}>
-            <span className={`relative block h-2 overflow-hidden rounded-full ${i < index ? "bg-primary" : "bg-secondary"}`}>
+            <span className={`relative block h-1.5 overflow-hidden rounded-full ${i < index ? "bg-primary" : "bg-secondary"}`}>
               {i === index && <span aria-hidden="true" className="slide-bar absolute inset-y-0 left-0 w-1/2 rounded-full bg-primary" />}
             </span>
-            <span className={`mt-1.5 hidden text-xs sm:block ${i === index ? "font-semibold" : "text-muted-foreground"}`}>{label}</span>
+            <span className={`mt-1 hidden text-xs sm:block ${i === index ? "font-semibold" : "text-muted-foreground"}`}>{label}</span>
             <span className="sr-only sm:hidden">
               {label}
-              {i < index ? " (gedaan)" : i === index ? " (nu bezig)" : ""}
+              {i < index ? " (done)" : i === index ? " (now)" : ""}
             </span>
           </li>
         ))}
       </ol>
-      <dl className="mt-5 grid grid-cols-3 gap-2">
-        {stats.map(([name, value]) => (
-          <div key={name} className="rounded-2xl bg-secondary px-3 py-2.5">
-            <dd className="font-mono text-xl font-medium tabular-nums">{value}</dd>
-            <dt className="text-xs text-muted-foreground">{name}</dt>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <p className="text-sm leading-relaxed text-muted-foreground">
+      {!compact && (
+        <dl className="mt-4 grid grid-cols-3 gap-2">
+          {stats.map(([name, value]) => (
+            <div key={name} className="rounded-xl bg-secondary px-3 py-2">
+              <dd className="font-mono text-lg font-medium tabular-nums">{value}</dd>
+              <dt className="text-xs text-muted-foreground">{name}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           {run.started_at && (
             <>
-              Bezig sinds <Elapsed since={run.started_at} />. Dit duurt hooguit vijf minuten.{" "}
+              Running for <Elapsed since={run.started_at} />. A check takes five minutes at most.{" "}
             </>
           )}
-          Laat dit tabblad open: als je het sluit, stopt het zoeken.
+          Keep this tab open: closing it stops the check.
         </p>
-        <HoldButton label="Houd ingedrukt om te stoppen" busyLabel="Bezig met stoppen…" busy={stopping || run.cancel_requested} onConfirm={onStop} />
+        <HoldButton label="Hold to stop" busyLabel="Stopping…" busy={stopping || run.cancel_requested} onConfirm={onStop} />
       </div>
     </section>
   );
@@ -75,12 +76,12 @@ export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stoppin
 
 export function ResultSkeleton() {
   return (
-    <div aria-hidden="true" className="mt-8">
+    <div aria-hidden="true" className="mt-6">
       <span className="skeleton h-4 w-44" />
       <span className="skeleton mt-4 h-8 w-full" />
       <span className="skeleton mt-2 h-8 w-3/4" />
-      <span className="skeleton mt-6 h-11 w-full rounded-full" />
-      <span className="skeleton mt-6 h-40 w-full rounded-2xl" />
+      <span className="skeleton mt-6 h-24 w-full rounded-2xl" />
+      <span className="skeleton mt-4 h-40 w-full rounded-2xl" />
     </div>
   );
 }

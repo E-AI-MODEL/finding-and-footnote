@@ -14,19 +14,19 @@ import { isActive, PROBLEM, runStateText, STEPS } from "@/lib/sil.labels";
 import { missingSubjects } from "@/lib/sil.themes";
 
 export const Route = createFileRoute("/")({
-  validateSearch: z.object({ q: z.string().optional(), thema: z.string().optional() }),
+  validateSearch: z.object({ q: z.string().optional(), theme: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "SIL Explorer: Security Information Loss opsporen" },
+      { title: "SIL Explorer: track Security Information Loss" },
       {
         name: "description",
         content:
-          "Onderzoek actuele en eerdere beveiligingsmeldingen, vergelijk bronnen en vind verouderde deadlines, verschillende versies en gewijzigde ernst.",
+          "Compare CVE Program, NVD, GitHub Advisory, OSV.dev and CISA KEV: find stale due dates, conflicting versions and changed severity, with evidence for every value.",
       },
-      { property: "og:title", content: "SIL Explorer: Security Information Loss opsporen" },
+      { property: "og:title", content: "SIL Explorer: track Security Information Loss" },
       {
         property: "og:description",
-        content: "Spoor aanpassingen en verschillen op, volg gegevens tussen bronnen en bekijk elk gevonden gegeven met de exacte bron erbij.",
+        content: "Find changes and discrepancies between public vulnerability sources, with the exact source for every value.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
 const MAX = 600;
 
 function Home() {
-  const { q, thema } = Route.useSearch();
+  const { q, theme } = Route.useSearch();
   const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -51,7 +51,7 @@ function Home() {
       if (!reply.ok) return;
       // The list must know about the new search, so the button can show its progress.
       void client.invalidateQueries({ queryKey: ["runs"] });
-      await navigate({ to: "/onderzoek/$id", params: { id: reply.data.id } });
+      await navigate({ to: "/result/$id", params: { id: reply.data.id } });
     },
   });
   const recent = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(),
@@ -94,7 +94,7 @@ function Home() {
   function submit(event?: FormEvent) {
     event?.preventDefault();
     // A dossier code opens its historical case. It never starts a live search.
-    if (caseCode) return void navigate({ to: "/eerder-onderzoek", search: { geval: caseCode } });
+    if (caseCode) return void navigate({ to: "/archive", search: { case: caseCode } });
     if (!tooShort && !starting && !busyRun) run.mutate(trimmed);
   }
 
@@ -110,7 +110,7 @@ function Home() {
         <span className="mt-3 block text-xl font-semibold leading-snug tracking-tight text-balance sm:text-2xl">Security Information Loss</span>
       </h1>
       <p className="mt-3 text-[17px] leading-relaxed text-pretty text-muted-foreground">
-        Verlies van beveiligingsinformatie: gegevens over kwetsbaarheden die onderweg wijzigen, afwijken of achterblijven. Zoek op een productnaam, CVE-nummer of onderwerp en zie waar bronnen elkaar tegenspreken.
+        Vulnerability data that changes, diverges or falls behind between sources. Search a CVE or GHSA ID, a product or a package and see where the sources disagree.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-7" noValidate>
@@ -118,8 +118,8 @@ function Home() {
           <Search className="size-5 text-muted-foreground" aria-hidden="true" />
           <input
             ref={field}
-            id="vraag"
-            name="vraag"
+            id="query"
+            name="query"
             type="text"
             inputMode="search"
             value={question}
@@ -129,16 +129,16 @@ function Home() {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="search"
-            aria-label="Zoeken"
+            aria-label="Search"
             suppressHydrationWarning
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Naam, nummer of vraag"
+            placeholder="CVE, GHSA, product or package"
             className="h-full w-full bg-transparent px-2 text-[17px] outline-hidden placeholder:text-muted-foreground"
           />
           {question !== "" && !starting ? (
             <button
               type="button"
-              aria-label="Leegmaken"
+              aria-label="Clear"
               onClick={() => {
                 setQuestion("");
                 field.current?.focus();
@@ -153,9 +153,9 @@ function Home() {
           <Magnetic className="-my-1.5 py-1.5">
             {busyRun ? (
               <Link
-                to="/onderzoek/$id"
+                to="/result/$id"
                 params={{ id: busyRun.id }}
-                aria-label={`Bezig, stap ${step + 1} van ${STEPS.length}. Kijk mee`}
+                aria-label={`In progress, step ${step + 1} of ${STEPS.length}. Open the check`}
                 className="press grid size-11 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <ProgressRing share={busyRun.state === "queued" ? 0.04 : (step + 0.5) / STEPS.length}>
@@ -166,7 +166,7 @@ function Home() {
               <button
                 type="submit"
                 disabled={(tooShort && !caseCode) || starting}
-                aria-label={starting ? "Bezig met starten" : "Zoek"}
+                aria-label={starting ? "Starting" : "Search"}
                 className="press grid size-11 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100"
                 data-busy={starting}
               >
@@ -177,20 +177,20 @@ function Home() {
         </div>
         <p className="mt-2 min-h-5 px-4 text-xs text-muted-foreground" aria-live="polite">
           {busyRun
-            ? `Er loopt al een zoekopdracht: ${runStateText(busyRun).toLowerCase()} (stap ${step + 1} van ${STEPS.length}). Tik op de cirkel om mee te kijken.`
+            ? `A check is already running: ${runStateText(busyRun).toLowerCase()} (step ${step + 1} of ${STEPS.length}). Tap the circle to open it.`
             : starting
-              ? "Bezig met starten…"
+              ? "Starting…"
               : caseCode
-                ? `${caseCode} is een code uit het dossier. We openen dat geval in het archief; er start geen zoekopdracht.`
+                ? `${caseCode} is a dossier code. It opens that case in the archive; no check is started.`
                 : preview.length > 0
-                  ? `Je zoekt: ${preview.join(" · ")}`
+                  ? `Query: ${preview.join(" · ")}`
                   : found.used.length > 0
-                    ? `We zoeken op ${found.used.join(", ")}`
+                    ? `Searching ${found.used.join(", ")}`
                     : ""}
-          {!starting && !busyRun && found.dropped.length > 0 && ` (maximaal drie per keer)`}
+          {!starting && !busyRun && found.dropped.length > 0 && ` (three IDs at most per check)`}
         </p>
         {narrow.length > 0 && (
-          <ul aria-label="Subfilters bij je zoekopdracht" className="mb-1 flex flex-wrap gap-2">
+          <ul aria-label="Narrow your query" className="mb-1 flex flex-wrap gap-2">
             {narrow.map((subject) => (
               <li key={subject.query}>
                 <button
@@ -204,7 +204,7 @@ function Home() {
             ))}
           </ul>
         )}
-        <Suggestions themeKey={thema ?? "nu"} lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
+        <Suggestions themeKey={theme ?? "now"} lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
         <div aria-live="assertive">
           {problem && (
             <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
@@ -214,16 +214,16 @@ function Home() {
         </div>
       </form>
 
-      <section aria-labelledby="mogelijkheden" className="mt-8 border-t pt-6">
-        <h2 id="mogelijkheden" className="text-sm font-semibold">Dit vind je hier</h2>
+      <section aria-labelledby="what-you-get" className="mt-8 border-t pt-6">
+        <h2 id="what-you-get" className="text-sm font-semibold">What you get</h2>
         <dl className="mt-4 grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
-            ["Wijzigingen", "Wat er in een beveiligingsadvies is aangepast, met de oude en de nieuwe waarde."],
-            ["Verschillen tussen bronnen", "Waar bronnen iets anders melden over dezelfde kwetsbaarheid."],
-            ["Getroffen versies", "Welke versies elke bron als kwetsbaar noemt."],
-            ["Hersteltermijnen", "De huidige termijn van CISA en plekken waar nog een oude datum staat."],
-            ["Ernst", "CVSS-score, EPSS-score, soort fout (CWE) en gebruik bij ransomware."],
-            ["Status", "Of een kwetsbaarheid is ingetrokken of afgewezen."],
+            ["Version changes", "What a source changed in its own advisory, with the old and the new value."],
+            ["Cross-source discrepancies", "Where two sources state different values for the same vulnerability."],
+            ["Affected versions", "The ranges each source lists as affected, and where it is fixed."],
+            ["Remediation due dates", "The current CISA KEV due date, and places that still show an old one."],
+            ["Severity", "CVSS, EPSS, weakness (CWE) and known ransomware use."],
+            ["Status", "Whether an advisory was withdrawn or a record rejected."],
           ].map(([name, text]) => (
             <div key={name}>
               <dt className="text-sm font-medium">{name}</dt>
@@ -232,28 +232,28 @@ function Home() {
           ))}
         </dl>
         <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
-          Elk resultaat heeft een link naar de bron. Je kunt het bewaren, downloaden en met “Zoek dieper” verder zoeken.
+          Every value links to its source and its evidence. Save a result, export it as Markdown or JSON, or go further with Deep search.
         </p>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Bronnen: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS en openbare GitHub-meldingen.
+          Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
         </p>
       </section>
 
       {(runs.length > 0 || unreachable) && (
-        <section aria-labelledby="laatste" className="mt-10">
+        <section aria-labelledby="latest" className="mt-10">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="laatste" className="text-sm font-semibold">
-              Je laatste resultaten
+            <h2 id="latest" className="text-sm font-semibold">
+              Your latest results
             </h2>
             {runs.length > 0 && (
-              <Link to="/onderzoeken" className="text-sm font-medium underline underline-offset-4">
-                Alles bekijken
+              <Link to="/results" className="text-sm font-medium underline underline-offset-4">
+                View all
               </Link>
             )}
           </div>
           {unreachable ? (
             <p className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
-              Zoeken kan nu even niet. Controleer je internetverbinding.
+              Search is unavailable right now. Check your internet connection.
             </p>
           ) : (
             <TiltList className="mt-3 grid animate-in gap-2 fade-in duration-500">

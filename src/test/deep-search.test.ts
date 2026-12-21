@@ -5,11 +5,11 @@ import type { DeepSearchInput } from "@/lib/deep-search";
 import { chooseDeeperCandidate, type SelectionStream } from "@/lib/deep-search.server";
 
 const input: DeepSearchInput = {
-  answer: "De deadline is bij één bron aangepast.",
-  scope: { identifiers: ["CVE-2030-12345"], focus: ["de deadline"], keywords: [] },
+  answer: "The due date was changed at one source.",
+  scope: { identifiers: ["CVE-2030-12345"], focus: ["remediation due date"], keywords: [] },
   candidates: [
-    { id: "lead-1", query: "CVE-2030-12345 ernst", label: "Ernst", basis: "De ernst is nog niet bekeken." },
-    { id: "lead-2", query: "GHSA-jfh8-c2jp-5v3q", label: "Andere melding", basis: "Deze melding werd ook gevonden." },
+    { id: "lead-1", query: "CVE-2030-12345 severity", label: "Severity", basis: "Severity was not checked yet." },
+    { id: "lead-2", query: "GHSA-jfh8-c2jp-5v3q", label: "Alias", basis: "This alias was also covered." },
   ],
 };
 
