@@ -42,7 +42,15 @@ export const THEMES: Theme[] = [
     name: "Ernst",
     hint: "CVSS-score, kans op misbruik (EPSS) en type zwakte (CWE), per bron naast elkaar.",
     sources: ["CVE Program", "NVD", "GitHub Advisory Database", "FIRST EPSS"],
-    items: [{ label: "Gewijzigde ernstscores", query: "gewijzigde ernst" }, same("CVE-2021-44228 ernst"), same("CVE-2024-3094 ernst"), same("CVE-2022-22965 ernst")],
+    items: [
+      { label: "Gewijzigde ernstscores", query: "gewijzigde ernst" },
+      { label: "CVSS-score", query: "cvss" },
+      { label: "EPSS-score", query: "epss" },
+      { label: "Soort fout (CWE)", query: "cwe" },
+      same("CVE-2021-44228 ernst"),
+      same("CVE-2024-3094 ernst"),
+      same("CVE-2022-22965 ernst"),
+    ],
   },
   {
     key: "status",
@@ -73,12 +81,18 @@ export const BROAD: Suggestion = { label: "Alle recente wijzigingen", query: "wa
 /** Entries linked to ransomware campaigns. */
 export const RANSOMWARE: Suggestion = { label: "Gebruikt bij ransomware", query: "ransomware" };
 
-const SUBJECT_WORDS = ["deadline", "advies", "versies", "ernst", "status"] as const;
+const SUBJECTS: Suggestion[] = [
+  { label: "Hersteltermijn", query: "deadline" },
+  { label: "Maatregelen", query: "advies" },
+  { label: "Getroffen versies", query: "versies" },
+  { label: "Ernst", query: "ernst" },
+  { label: "Status", query: "status" },
+];
 
 /** The subjects a typed number can still be narrowed to: the ones the text does not name yet. */
-export function missingSubjects(text: string): string[] {
+export function missingSubjects(text: string): Suggestion[] {
   const lower = text.toLowerCase();
-  return SUBJECT_WORDS.filter((word) => !lower.includes(word));
+  return SUBJECTS.filter((subject) => !lower.includes(subject.query));
 }
 
 const kevSchema = z.object({

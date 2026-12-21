@@ -11,13 +11,13 @@ import { cn } from "@/lib/utils";
  */
 export function GlideBar({ activeKey, className, children }: { activeKey: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ left: number; width: number } | null>(null);
+  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => {
       const active = el.querySelector<HTMLElement>('[data-glide="on"]');
-      setBox(active ? { left: active.offsetLeft, width: active.offsetWidth } : null);
+      setBox(active ? { left: active.offsetLeft, top: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight } : null);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -29,8 +29,8 @@ export function GlideBar({ activeKey, className, children }: { activeKey: string
     <div ref={ref} className={cn("relative isolate", className)}>
       <span
         aria-hidden="true"
-        className="absolute inset-y-1 left-0 -z-10 rounded-full border bg-card shadow-xs transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.3,1.25,0.5,1)]"
-        style={box ? { width: box.width, transform: `translateX(${box.left}px)` } : { opacity: 0, width: 0 }}
+        className="absolute left-0 top-0 -z-10 rounded-full border bg-card shadow-xs transition-[transform,width,height,opacity] duration-300 ease-[cubic-bezier(0.3,1.25,0.5,1)]"
+        style={box ? { width: box.width, height: box.height, transform: `translate(${box.left}px, ${box.top}px)` } : { opacity: 0, width: 0 }}
       />
       {children}
     </div>

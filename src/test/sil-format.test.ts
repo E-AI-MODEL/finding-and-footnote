@@ -115,7 +115,12 @@ const entry = (cveID: string, product: string, dateAdded: string) => ({ cveID, v
 describe("search suggestions", () => {
   it("offers only the subjects a typed search does not name yet", async () => {
     const { missingSubjects } = await import("@/lib/sil.themes");
-    expect(missingSubjects("CVE-2021-44228 Deadline")).toEqual(["advies", "versies", "ernst", "status"]);
+    expect(missingSubjects("CVE-2021-44228 Deadline")).toEqual([
+      { label: "Maatregelen", query: "advies" },
+      { label: "Getroffen versies", query: "versies" },
+      { label: "Ernst", query: "ernst" },
+      { label: "Status", query: "status" },
+    ]);
   });
   it("lists the newest CISA entries first, one per product", async () => {
     const { newestKev } = await import("@/lib/sil.themes");

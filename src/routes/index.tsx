@@ -13,7 +13,7 @@ import { isActive, PROBLEM, runStateText, STEPS } from "@/lib/sil.labels";
 import { missingSubjects } from "@/lib/sil.themes";
 
 export const Route = createFileRoute("/")({
-  validateSearch: z.object({ q: z.string().optional() }),
+  validateSearch: z.object({ q: z.string().optional(), thema: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "SIL Explorer: Security Information Loss opsporen" },
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
 const MAX = 600;
 
 function Home() {
-  const { q } = Route.useSearch();
+  const { q, thema } = Route.useSearch();
   const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -164,21 +164,21 @@ function Home() {
           {!starting && !busyRun && found.dropped.length > 0 && ` (maximaal drie per keer)`}
         </p>
         {narrow.length > 0 && (
-          <ul aria-label="Verfijnen" className="mb-1 flex flex-wrap gap-2">
-            {narrow.map((word) => (
-              <li key={word}>
+          <ul aria-label="Subfilters bij je zoekopdracht" className="mb-1 flex flex-wrap gap-2">
+            {narrow.map((subject) => (
+              <li key={subject.query}>
                 <button
                   type="button"
-                  onClick={() => setQuestion(`${trimmed} ${word}`)}
-                  className="press inline-flex h-11 cursor-pointer items-center rounded-full border border-dashed border-input px-4 font-mono text-sm hover:bg-accent/50"
+                  onClick={() => setQuestion(`${trimmed} ${subject.query}`)}
+                  className="press inline-flex h-11 cursor-pointer items-center rounded-full border border-dashed border-input px-4 text-sm hover:bg-accent/50"
                 >
-                  + {word}
+                  + {subject.label}
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <Suggestions lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
+        <Suggestions themeKey={thema ?? "nu"} lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
         <div aria-live="assertive">
           {problem && (
             <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
