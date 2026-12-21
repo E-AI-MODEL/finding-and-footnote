@@ -239,7 +239,6 @@ export type History = z.infer<typeof historySchema>;
 export type HistoryFinding = z.infer<typeof historyFindingSchema>;
 
 export type BackendProblem =
-  | "not_configured"
   | "backend_unavailable"
   | "busy"
   | "rejected"

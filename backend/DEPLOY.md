@@ -3,18 +3,8 @@
 The service is one container (`backend/Dockerfile`). It needs an HTTPS address and one secret.
 Nothing here was built or run on a real host from the build environment: verify with the check at the end.
 
-## Render (blueprint in `render.yaml`)
-
-1. Connect this Lovable project to GitHub (Lovable: GitHub button → connect), so Render can read the code.
-2. In Render: New → Blueprint → pick the repository. Render reads `render.yaml`.
-3. Render asks for `SIL_EXPLORER_TOKEN`: paste the key generated in Lovable's secret form
-   (32-128 characters; letters, digits, `-`, `_`). `GITHUB_TOKEN` is optional (read-only, no scopes).
-4. Wait for the first deploy, then copy the service address (`https://….onrender.com`).
-5. In Lovable, set the secrets `SIL_BACKEND_URL` (that address) and `SIL_BACKEND_TOKEN` (the same key).
-
-The blueprint uses the free plan. That means: the service sleeps when idle (the first search after a pause
-can fail or take about a minute) and stored results disappear on every restart. For results that stay the
-full 72 hours, choose a paid plan in Render and add a disk mounted at `/home/sil/data`.
+The Lovable app does not need this: it runs the engine in the visitor's browser (see `README.md`).
+This is only for running the same research as a separate service.
 
 ## Any other Docker host (Fly.io, own server)
 

@@ -125,10 +125,9 @@ docker run -p 8787:8787 -v sil-data:/home/sil/data \
   -e SIL_EXPLORER_TOKEN=<32-128 characters> -e GITHUB_TOKEN=<optional> sil-explorer
 ```
 
-Step-by-step hosting (Render blueprint, or any Docker host): see `DEPLOY.md`.
+Optional hosting on any Docker host: see `DEPLOY.md`.
 
-Put the service behind HTTPS. Then set two secrets in the Lovable project: `SIL_BACKEND_URL` (the https
-address) and `SIL_BACKEND_TOKEN` (the same value as `SIL_EXPLORER_TOKEN`).
+Put the service behind HTTPS. The Lovable app does not connect to it; it runs the engine in the browser.
 
 Environment: `NGBSE_ROOT`, `SIL_EXPLORER_DATA`, `SIL_EXPLORER_TOKEN`, `SIL_EXPLORER_HOST`, `PORT`,
 `GITHUB_TOKEN` (optional; without it GitHub allows 60 requests per hour per address, enough for about three runs).

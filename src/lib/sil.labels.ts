@@ -36,8 +36,6 @@ export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
 };
 
 export const PROBLEM: Record<BackendProblem, string> = {
-  not_configured:
-    "Zoeken kan nu niet. Probeer het later opnieuw.",
   backend_unavailable:
     "Zoeken kon niet starten. Controleer je internetverbinding en probeer het opnieuw.",
   busy: "Er loopt al een zoekopdracht. Wacht tot die klaar is of stop hem eerst.",
