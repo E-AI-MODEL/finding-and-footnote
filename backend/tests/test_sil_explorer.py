@@ -8,12 +8,13 @@ import tempfile
 import threading
 import unittest
 from datetime import datetime, timezone
+from urllib.parse import parse_qsl, urlsplit
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from sil_explorer import history, store  # noqa: E402
+from sil_explorer import browser, history, store  # noqa: E402
 from sil_explorer.interpret import interpret  # noqa: E402
 from sil_explorer.pipeline import ALLOWED_HOSTS, BUDGETS, Hooks, QuestionPipeline, guarded_transport  # noqa: E402
 from sil_explorer.public import build  # noqa: E402
@@ -303,6 +304,77 @@ class ServiceTests(Base):
         for _ in range(store.MAX_QUEUED):
             self.assertEqual(self.call("POST", "/v1/runs", {"question": "deadline CVE-2030-12345"})[0], 202)
         self.assertEqual(self.call("POST", "/v1/runs", {"question": "deadline CVE-2030-12345"})[0], 503)
+
+
+class _Body:
+    def __init__(self, data):
+        self.data = data
+
+    def to_bytes(self):
+        return self.data
+
+
+class _Reply:
+    """What the browser hands back for one request: status, kept headers as JSON, final address, bytes."""
+
+    def __init__(self, status, url, body=b"", media=None):
+        self.status, self.url, self.body = status, url, _Body(body)
+        self.headers = json.dumps({"content-type": media} if media else {})
+
+
+def browser_fetch(world, redirect=None):
+    def fetch(url, headers_json):
+        parts = urlsplit(url)
+        reply = world("GET", parts.hostname, parts.path, params=parse_qsl(parts.query),
+                      accept=set(json.loads(headers_json)["Accept"].split(", ")))
+        if reply.status == "rate_limited":
+            return _Reply(429, url)
+        if reply.status != "observed":
+            return _Reply(0 if reply.status == "unreachable" else 404, url)
+        return _Reply(200, redirect or url, reply.body, reply.media_type)
+    return fetch
+
+
+class BrowserTests(Base):
+    """The in-browser entry runs the same pipeline, builder and validators as the hosted worker."""
+
+    def in_browser(self, world, **kw):
+        sent = []
+        state = browser.run("c" * 32, browser.scope_of(QUESTION), "2030-01-26T12:00:00+00:00", Path(self.tmp.name) / "b",
+                            browser_fetch(world, **kw), lambda status, finding=None: sent.append((json.loads(status), finding)),
+                            reference=REF, sleep=lambda s: None)
+        return state, sent
+
+    def test_same_finding_as_the_hosted_path(self):
+        _, _, hosted, _ = run(self.tmp.name, World(nvd_due="2030-01-22"))
+        state, sent = self.in_browser(World(nvd_due="2030-01-22"))
+        last, finding = sent[-1][0], json.loads(sent[-1][1])
+        self.assertEqual((state, last["state"], last["final_available"], last["outcome"]), ("finished", "finished", True, hosted["outcome"]))
+        self.assertEqual(check_schema(finding, FINDING), [])
+        for key in ("outcome", "evidence_status", "answer", "not_established", "links"):
+            self.assertEqual(finding[key], hosted[key], key)
+        strip = lambda cs: [{k: v for k, v in c.items() if k != "panels"} | {"values": [x["value"] for x in c["panels"]]} for c in cs]
+        self.assertEqual(strip(finding["comparisons"]), strip(hosted["comparisons"]))
+        self.assertNotIn(QUESTION, json.dumps(sent))                 # the wording never leaves the interpreter
+        self.assertFalse((Path(self.tmp.name) / "b").exists() and any((Path(self.tmp.name) / "b").iterdir()))
+
+    def test_refuses_other_hosts_methods_and_redirects(self):
+        calls = []
+        transport = browser.browser_transport(lambda url, h: calls.append(url) or _Reply(200, url, b"{}", "application/json"))
+        self.assertEqual(transport("GET", "169.254.169.254", "/latest/meta-data").status, "blocked")
+        self.assertEqual(transport("POST", "api.osv.dev", "/v1/query", body="{}").status, "blocked")
+        self.assertEqual(calls, [])                                  # refused before any request
+        moved = browser.browser_transport(lambda url, h: _Reply(200, "https://elsewhere.example/x", b"{}", "application/json"))
+        self.assertEqual(moved("GET", "api.osv.dev", "/v1/vulns/X").status, "blocked")
+        self.assertEqual(transport("GET", "api.osv.dev", "/v1/vulns/X", auth=("Authorization", "Bearer secret")).status, "observed")
+        self.assertNotIn("secret", json.dumps(calls))                # no credential is ever sent from the browser
+
+    def test_rate_limit_and_unreachable_are_reported_not_invented(self):
+        for fail, outcome in (("rate_limited", "rate_limited"), ("unreachable", "source_unavailable")):
+            world = World(fail={h: fail for h in ALLOWED_HOSTS})
+            state, sent = self.in_browser(world)
+            finding = json.loads(sent[-1][1])
+            self.assertEqual((state, finding["outcome"], finding["comparisons"]), ("finished", outcome, []))
 
 
 class HistoryTests(unittest.TestCase):

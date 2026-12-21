@@ -66,3 +66,19 @@ or comparison changed. Fixture tests: 31 OK. Frontend tests: 9 OK. Browser at 39
 a real run on the no-identifier deadline example finished and showed the new wording on the question, progress,
 result, results list and archive screens. Publisher names (such as "CISA KEV (mirror cisagov/kev-data)") and
 the English dossier texts were left as they are.
+
+## Addendum, 21 December 2026: engine running in the browser
+
+The app now runs the same engine in the visitor's browser (see `README.md`, "How the app runs it").
+
+- Fixture-based: `python -m unittest discover -s backend/tests` → **36 tests, OK**. New: the in-browser entry
+  (`browser.py`) gives the same outcome, answer, comparisons and links as the hosted path on the same invented
+  world; it refuses other hosts, other methods and followed redirects; it never sends a credential; rate limits
+  and unreachable sources are reported as such.
+- Live, in a real browser (Chromium, 393 px): "CVE-2023-20867 deadline" finished with 25 comparisons using
+  27 GitHub requests; holding the stop button ended a running search; the archive (dossier 4.1) passed its
+  manifest check in the browser.
+- Upstream `main` is still at the pinned commit `abe9474f` (checked with `git ls-remote`).
+
+Not verified: a real iPhone, the published build in a browser, behaviour after GitHub's 60-requests-per-hour
+limit is reached in the browser. Differences from the hosted service are listed in `README.md`.

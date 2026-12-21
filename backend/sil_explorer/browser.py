@@ -163,7 +163,7 @@ class BrowserHooks(Hooks):
         self.emit(json.dumps(self.status(state, outcome, final)), json.dumps(finding) if finding is not None else None)
 
 
-def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_json=None):
+def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_json=None, **pipeline_options):
     """One research run. Emits status and validated findings; returns the final state."""
     scope = json.loads(scope_json)
     base = Path(root) / rid
@@ -172,7 +172,7 @@ def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_jso
     hooks = BrowserHooks(rid, scope, created, emit, cancelled)
     try:
         pipeline = QuestionPipeline(scope, base / "data", hooks=hooks, transport=browser_transport(fetch),
-                                    budgets=json.loads(budgets_json) if budgets_json else None)
+                                    budgets=json.loads(budgets_json) if budgets_json else None, **pipeline_options)
         pipeline.run()
         hooks.pipeline = pipeline
         hooks.phase("checking")
