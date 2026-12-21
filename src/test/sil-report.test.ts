@@ -66,7 +66,7 @@ describe("finished with a source limit", () => {
     }
     expect(out.data.claims[0]?.values.map((v) => v.evidence)).toEqual(refs);
     expect(out.data.schema).toBe(REPORT_SCHEMA);
-    expect(out.data.engine.rules).toBe("sil-explorer/finding/v2");
+    expect(out.data.engine?.rules).toBe("sil-explorer/finding/v2");
   });
 
   it("holds no prompt, raw question or internal state", () => {
