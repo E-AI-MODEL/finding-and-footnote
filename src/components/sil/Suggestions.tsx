@@ -28,8 +28,8 @@ export function Suggestions({ lastId, disabled, onPick }: { lastId: string | nul
   const finding = last.data?.ok ? last.data.data.finding : null;
   const own: Suggestion[] = finding ? followUps(finding.scope).slice(0, 6) : [];
   const tabs = [
-    { key: "nu", name: "Speelt nu" },
-    ...(own.length > 0 ? [{ key: "jij", name: "Voor jou" }] : []),
+    { key: "nu", name: "Nu misbruikt" },
+    ...(own.length > 0 ? [{ key: "jij", name: "Verder met je resultaat" }] : []),
     ...THEMES.map(({ key, name }) => ({ key, name })),
   ];
   const active = tabs.some((t) => t.key === tab) ? tab : "nu";

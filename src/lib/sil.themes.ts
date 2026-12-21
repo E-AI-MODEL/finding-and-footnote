@@ -12,19 +12,19 @@ const same = (query: string): Suggestion => ({ label: query, query });
 export const THEMES: Theme[] = [
   {
     key: "deadlines",
-    name: "Deadlines",
+    name: "Wanneer oplossen",
     hint: "Tot wanneer moet een lek zijn opgelost, en is die datum verschoven?",
     items: [{ label: "Verschoven deadlines", query: "nieuwe deadline" }, same("CVE-2023-20867 deadline"), same("CVE-2021-44228 deadline")],
   },
   {
     key: "advies",
-    name: "Hersteladvies",
+    name: "Wat te doen",
     hint: "Wat moet je doen, en is dat advies later aangepast?",
     items: [{ label: "Aangepast advies", query: "nieuw advies" }, same("CVE-2021-44228 advies"), same("CVE-2023-20867 advies")],
   },
   {
     key: "versies",
-    name: "Versies",
+    name: "Welke versies",
     hint: "Welke versies zijn kwetsbaar volgens elke bron?",
     items: [
       { label: "Aangepaste versies", query: "gewijzigde versies" },
@@ -35,25 +35,25 @@ export const THEMES: Theme[] = [
   },
   {
     key: "ernst",
-    name: "Ernst",
+    name: "Hoe ernstig",
     hint: "Scores, kans op misbruik en het soort fout, per bron naast elkaar.",
     items: [{ label: "Aangepaste ernst", query: "gewijzigde ernst" }, same("CVE-2021-44228 ernst"), same("CVE-2024-3094 ernst"), same("CVE-2022-22965 ernst")],
   },
   {
     key: "status",
-    name: "Status",
+    name: "Nog geldig",
     hint: "Ingetrokken, afgewezen of in verband gebracht met gijzelsoftware.",
     items: [{ label: "Ingetrokken meldingen", query: "ingetrokken" }, { label: "Gijzelsoftware", query: "ransomware" }, same("CVE-2021-44228 status")],
   },
   {
     key: "software",
-    name: "Software",
+    name: "Veelgebruikte software",
     hint: "Recent aangepaste meldingen over veelgebruikte software.",
     items: ["log4j", "openssl", "xz utils", "spring", "wordpress", "chrome", "kernel"].map(same),
   },
   {
     key: "netwerk",
-    name: "Netwerk en toegang",
+    name: "Netwerkapparatuur",
     hint: "Recent aangepaste meldingen over apparatuur aan de rand van het netwerk.",
     items: ["ivanti", "fortinet", "citrix", "palo alto", "vmware", "exchange"].map(same),
   },
