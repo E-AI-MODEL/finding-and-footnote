@@ -22,7 +22,7 @@ from sil_explorer.validate import FINDING, check_schema, validate  # noqa: E402
 from world import CVE, INJECTION, World  # noqa: E402
 
 REF = datetime(2030, 1, 26, 12, 0, tzinfo=timezone.utc)
-QUESTION = f"Kwam de aangepaste deadline van {CVE} ook in andere publicaties terecht?"
+QUESTION = f"Did the revised deadline of {CVE} reach the other publications?"
 
 
 def run(tmp, world, question=QUESTION, hooks=None, budgets=None, name="r"):
@@ -46,13 +46,13 @@ class Base(unittest.TestCase):
 
 class InterpretTests(unittest.TestCase):
     def test_identifier_focus_and_unknown_urls(self):
-        sc = interpret("Is de deadline van cve-2024-1234 gelijk? http://169.254.169.254/latest")
+        sc = interpret("Is the deadline of cve-2024-1234 the same? http://169.254.169.254/latest")
         self.assertEqual(sc["identifiers"], ["CVE-2024-1234"])
         self.assertEqual(sc["focus"], ["deadline"])
         self.assertTrue(any("169.254.169.254" in x for x in sc["not_examined"]))
 
     def test_ambiguous_scope_becomes_bounded_topic_research(self):
-        sc = interpret("Beschrijven deze bronnen dezelfde getroffen softwareversies?")
+        sc = interpret("Do these sources describe the same affected software versions?")
         self.assertEqual((sc["mode"], sc["identifiers"], sc["focus"]), ("topic", [], ["versions"]))
 
     def test_short_search_terms_are_enough(self):
@@ -60,11 +60,11 @@ class InterpretTests(unittest.TestCase):
                                 ("2021-44228", ("identifier", ["CVE-2021-44228"], [])),
                                 ("cve 2021 44228", ("identifier", ["CVE-2021-44228"], [])),
                                 ("ghsa jfh8 c2jp 5v3q", ("identifier", ["GHSA-jfh8-c2jp-5v3q"], [])),
-                                ("deadline aangepast", ("topic", [], []))):
+                                ("deadline changed", ("topic", [], []))):
             sc = interpret(typed)
             self.assertEqual((sc["mode"], sc["identifiers"], sc["keywords"]), expected, typed)
-        self.assertEqual(interpret("openssl ernst")["focus"], ["severity"])
-        self.assertEqual(interpret("gepubliceerd op 2024-12-31")["identifiers"], [])
+        self.assertEqual(interpret("openssl severity")["focus"], ["severity"])
+        self.assertEqual(interpret("published on 2024-12-31")["identifiers"], [])
 
     def test_rejects_unusable_input(self):
         for bad in ("", "x", "a" * 601, None, "tab\x00null"):
@@ -85,15 +85,15 @@ class ResearchTests(Base):
         issue = comps(f, "mention")[0]                      # a GitHub issue, not an alert
         self.assertEqual(issue["result"], "earlier_value_shown")
         self.assertFalse(issue["relation"]["directed"])
-        self.assertEqual(issue["relation"]["label"], "Vergeleken")
+        self.assertEqual(issue["relation"]["label"], "Compared")
         self.assertEqual(f["outcome"], "completed")
-        self.assertTrue(any("beveiligingsteam" in x for x in f["not_established"]))   # no team behaviour inferred
-        self.assertTrue(any("onafhankelijke bevestiging" in x for x in f["not_established"]))  # shared origin
+        self.assertTrue(any("security team" in x for x in f["not_established"]))   # no team behaviour inferred
+        self.assertTrue(any("independent confirmation" in x for x in f["not_established"]))  # shared origin
         # the engine's own open questions reach the reader, as questions and never as findings
         asked = {q["text"]: q for q in f["open_questions"]}
-        why = f"Waarom is “hersteltermijn” van {CVE} aangepast? De bron geeft geen reden."
+        why = f"Why was “remediation due date” of {CVE} changed? The source gives no reason."
         self.assertEqual(asked[why], {"text": why, "record": CVE, "subject": "deadline"})
-        self.assertIn(f"Haalt example/alerts zijn gegevens over {CVE} bij deze bron? Dat is niet aangetoond.", asked)
+        self.assertIn(f"Does example/alerts take its data on {CVE} from this source? That is not proven.", asked)
 
     def test_difference_downstream_is_not_called_loss_or_cause(self):
         _, _, f, _ = run(self.tmp.name, World(nvd_due="2030-01-22"))
@@ -101,15 +101,15 @@ class ResearchTests(Base):
         self.assertEqual(nvd["result"], "different")
         self.assertEqual(f["evidence_status"], "difference_observed")
         text = json.dumps(f, ensure_ascii=False).lower()
-        for word in ("informatieverlies vastgesteld", "veroorzaakt", "doordat", "omdat nvd"):
+        for word in ("information loss established", "caused by", "because nvd", "due to nvd"):
             self.assertNotIn(word, text)
-        self.assertTrue(any("Waarom de bronnen verschillen" in x for x in f["not_established"]))
+        self.assertTrue(any("Why the sources differ" in x for x in f["not_established"]))
 
     def test_no_difference_is_limited_to_examined_records(self):
         _, _, f, _ = run(self.tmp.name, World(kev_old="2030-02-01", issue_text="nothing relevant"))
         self.assertEqual(f["outcome"], "no_difference")
         self.assertEqual(comps(f, "revision"), [])
-        self.assertTrue(any("gelijk in wat is bekeken" in x for x in f["not_established"]))
+        self.assertTrue(any("equal in what was checked" in x for x in f["not_established"]))
 
     def test_missing_timestamp_gives_no_comparison_for_that_record(self):
         _, _, f, _ = run(self.tmp.name, World(undated_nvd=True))
@@ -119,7 +119,7 @@ class ResearchTests(Base):
         world = World(fail={h: "unreachable" for h in ALLOWED_HOSTS})
         _, _, f, _ = run(self.tmp.name, world)
         self.assertEqual((f["outcome"], f["comparisons"], f["evidence_status"]), ("source_unavailable", [], "none"))
-        self.assertTrue(any("betekent niet dat er niets aan de hand is" in x for x in f["not_established"]))
+        self.assertTrue(any("does not mean nothing is wrong" in x for x in f["not_established"]))
 
     def test_rate_limit(self):
         _, _, f, _ = run(self.tmp.name, World(fail={h: "rate_limited" for h in ALLOWED_HOSTS}))
@@ -128,7 +128,7 @@ class ResearchTests(Base):
     def test_partial_when_one_source_is_rate_limited(self):
         _, _, f, _ = run(self.tmp.name, World(fail={"services.nvd.nist.gov": "rate_limited"}))
         self.assertEqual(f["outcome"], "partial")
-        self.assertTrue(any("NVD" in x and "limiet" in x for x in f["not_established"]))
+        self.assertTrue(any("NVD" in x and "rate limited" in x for x in f["not_established"]))
 
     def test_timeout_returns_what_was_established(self):
         _, _, f, _ = run(self.tmp.name, World(), budgets={"max_runtime_seconds": 0})
@@ -235,15 +235,15 @@ class ValidatorTests(Base):
         self.assertTrue(any(before["id"] in l["claims"] and not l["directed"] for l in f["links"]))
         for l in arrows:                                                                # the arrows left are other, approved hand-overs
             self.assertTrue(all(c["kind"] == "lineage" for c in f["comparisons"] if c["id"] in l["claims"]))
-        self.assertNotIn("neemt", kept["statement"])
-        self.assertIn("niet aangetoond", " ".join(kept["notes"]))
+        self.assertNotIn("imports", kept["statement"])
+        self.assertIn("not proven", " ".join(kept["notes"]))
         # the same question asked of CISA and NVD: the answer no longer rests on a documented relation
         scope = {**self.raw["scope"], "publishers": ["CISA KEV", "NVD"], "fields": ["deadline"]}
         asked, _ = self.check(lambda f: (f.update(scope=scope), f["comparisons"][j]["relation"].update(documentation="https://example.com/x"),
                                          [c.update(relevant=c["id"] == before["id"]) for c in f["comparisons"]]))
         self.assertEqual((asked["conclusion"]["outcome"], asked["conclusion"]["relation"], asked["conclusion"]["relation_url"],
                           asked["conclusion"]["loss"]), ("other_value", "observed_only", None, "not_claimed"))
-        self.assertIn("niet aangetoond", asked["conclusion"]["relation_text"])
+        self.assertIn("not proven", asked["conclusion"]["relation_text"])
         self.assertEqual(asked["answer"], (asked["conclusion"]["sentence"] + " " + asked["conclusion"]["limit"]).strip())
         untouched, _ = self.check(lambda f: (f.update(scope=scope), [c.update(relevant=c["id"] == before["id"]) for c in f["comparisons"]]))
         self.assertEqual((untouched["conclusion"]["relation"], untouched["conclusion"]["relation_url"]),
@@ -257,15 +257,15 @@ class ValidatorTests(Base):
                          ([], [], [], [], "none", "insufficient_evidence"))
         self.assertEqual((f["counts"]["comparisons"], f["counts"]["different"], f["conclusion"]["trails"], f["conclusion"]["outcome"]),
                          (0, 0, [], "not_established"))
-        self.assertIn("weggelaten", f["conclusion"]["limit"])
+        self.assertIn("left out", f["conclusion"]["limit"])
         self.assertNotIn("2030-01-22", f["answer"])
 
     def test_builder_text_is_replaced_by_what_the_comparisons_say(self):
-        f, _ = self.check(lambda f: (f.update(answer="NVD neemt alles over en is bevestigd."),
-                                     f["conclusion"].update(sentence="Informatieverlies vastgesteld.", relation="documented"),
+        f, _ = self.check(lambda f: (f.update(answer="NVD copies everything and is confirmed."),
+                                     f["conclusion"].update(sentence="Information loss established.", relation="documented"),
                                      f["counts"].update(different=0), f.update(links=[])))
-        self.assertNotIn("bevestigd", f["answer"])
-        self.assertNotIn("Informatieverlies vastgesteld", json.dumps(f, ensure_ascii=False))
+        self.assertNotIn("confirmed", f["answer"])
+        self.assertNotIn("Information loss established", json.dumps(f, ensure_ascii=False))
         self.assertEqual((f["counts"], f["links"], f["conclusion"]), (self.raw["counts"], self.raw["links"], self.raw["conclusion"]))
 
     def test_unrelated_records(self):
@@ -297,37 +297,37 @@ class QuestionTests(Base):
     """The question stays what it was: its field, its record, its publications and their order."""
 
     def test_named_publications_keep_their_order_and_direction(self):
-        ab, ba = interpret(f"{CVE} hersteltermijn CISA → NVD"), interpret(f"{CVE} hersteltermijn van NVD naar CISA")
+        ab, ba = interpret(f"{CVE} due date CISA → NVD"), interpret(f"{CVE} due date from NVD to CISA")
         self.assertEqual((ab["publishers"], ab["directed"], ba["publishers"], ba["directed"]), (["cisa", "nvd"], True, ["nvd", "cisa"], True))
-        loose = interpret("Tonen CISA en NVD dezelfde hersteltermijn?")
+        loose = interpret("Do CISA and NVD show the same remediation due date?")
         self.assertEqual((loose["mode"], loose["focus"], loose["publishers"], loose["directed"], loose["keywords"]),
                          ("topic", ["deadline"], ["cisa", "nvd"], False, []))
-        self.assertEqual(interpret("log4j afgelopen 2 weken")["window_days"], 14)
-        self.assertEqual(interpret("log4j laatste 900 dagen")["window_days"], 90)       # bounded, whatever is asked
+        self.assertEqual(interpret("log4j past 2 weeks")["window_days"], 14)
+        self.assertEqual(interpret("log4j last 900 days")["window_days"], 90)       # bounded, whatever is asked
 
     def test_one_field_and_two_publications_start_only_their_routes(self):
         world = World(kev_old="2030-02-01")
-        _, _, f, _ = run(self.tmp.name, world, f"Tonen CISA en NVD dezelfde hersteltermijn voor {CVE}?")
+        _, _, f, _ = run(self.tmp.name, world, f"Do CISA and NVD show the same remediation due date for {CVE}?")
         first = [(h, path) for _, h, path in world.calls[:6]]
         self.assertFalse([c for c in first if c[0] in {"api.osv.dev", "api.first.org"} or c[1] in {"/advisories", "/search/issues"}])
         asked = [c for c in f["comparisons"] if c["relevant"]]
         self.assertEqual([(c["kind"], c["field"], c["result"], [p["publisher"] for p in c["panels"]]) for c in asked],
-                         [("lineage", "due_date", "equal", ["CISA KEV (kopie op GitHub)", "NVD"])])
+                         [("lineage", "due_date", "equal", ["CISA KEV (GitHub mirror)", "NVD"])])
         self.assertEqual((f["conclusion"]["outcome"], f["conclusion"]["relation"]), ("same_value", "documented"))
-        self.assertEqual(f["conclusion"]["sentence"], f"CISA KEV en NVD tonen voor {CVE} dezelfde waarde voor de hersteltermijn: 1 februari 2030.")
+        self.assertEqual(f["conclusion"]["sentence"], f"CISA KEV and NVD show the same value for the remediation due date of {CVE}: 1 February 2030.")
         self.assertEqual((f["scope"]["fields"], f["scope"]["publishers"], f["scope"]["directed"]), (["deadline"], ["CISA KEV", "NVD"], False))
 
     def test_reverse_direction_is_not_the_same_question(self):
-        _, _, ab, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn CISA -> NVD", name="ab")
-        _, _, ba, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn NVD -> CISA", name="ba")
+        _, _, ab, _ = run(self.tmp.name, World(), f"{CVE} due date CISA -> NVD", name="ab")
+        _, _, ba, _ = run(self.tmp.name, World(), f"{CVE} due date NVD -> CISA", name="ba")
         self.assertEqual((ab["conclusion"]["relation"], ba["conclusion"]["relation"]), ("documented", "documented_reverse"))
         self.assertEqual(ab["conclusion"]["outcome"], ba["conclusion"]["outcome"])      # the values are the same values
-        self.assertIn("geen gedocumenteerde relatie", ba["conclusion"]["limit"])
-        self.assertNotIn("geen gedocumenteerde relatie", ab["conclusion"]["limit"])
+        self.assertIn("No documented relation", ba["conclusion"]["limit"])
+        self.assertNotIn("No documented relation", ab["conclusion"]["limit"])
         self.assertEqual((ab["scope"]["publishers"], ba["scope"]["publishers"]), (["CISA KEV", "NVD"], ["NVD", "CISA KEV"]))
 
     def test_other_records_and_other_fields_do_not_answer(self):
-        p, raw, f, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn")
+        p, raw, f, _ = run(self.tmp.name, World(), f"{CVE} due date")
         from sil_explorer.public import Builder
         b = Builder(p, final=True)
         b.build()
@@ -337,37 +337,101 @@ class QuestionTests(Base):
         other = {**due, "record": "CVE-2030-99999", "panels": [{**x, "record": "CVE-2030-99999"} for x in due["panels"]]}
         self.assertFalse(b.answers_question(other))                                     # another record is not an answer
         self.assertFalse([c for c in f["comparisons"] if c["relevant"] and c["field"] not in {"due_date", "cisa_action_due"}])
-        self.assertNotIn("lijst", f["conclusion"]["sentence"])
+        self.assertNotIn("listed", f["conclusion"]["sentence"])
 
     def test_finished_with_a_source_limit_keeps_both_facts(self):
         """CISA and NVD show the same date; the GitHub issue search hit its limit. Both are true at once."""
         world = World(kev_old="2030-02-01", fail_paths={"/search/issues": "rate_limited"})
-        _, _, f, _ = run(self.tmp.name, world, f"{CVE} hersteltermijn")
+        _, _, f, _ = run(self.tmp.name, world, f"{CVE} due date")
         self.assertEqual((f["outcome"], f["conclusion"]["outcome"], f["conclusion"]["relation"]), ("partial", "same_value", "documented"))
-        self.assertIn("dezelfde waarde voor de hersteltermijn: 1 februari 2030", f["conclusion"]["sentence"])
-        self.assertIn("GitHub-meldingen (limiet bereikt)", f["conclusion"]["limit"])
-        self.assertIn("limiet bereikt", f["answer"])
-        gap = next(e for e in f["coverage"] if e["publisher"] == "GitHub-meldingen")
+        self.assertIn("the same value for the remediation due date of CVE-2030-12345: 1 February 2030", f["conclusion"]["sentence"])
+        self.assertIn("GitHub issues (rate limited)", f["conclusion"]["limit"])
+        self.assertIn("rate limited", f["answer"])
+        gap = next(e for e in f["coverage"] if e["publisher"] == "GitHub issues")
         self.assertEqual((gap["state"], gap["versions"]), ("not_examined", 0))
         self.assertEqual({e["publisher"]: e["state"] for e in f["coverage"] if e["publisher"] in {"CISA KEV", "NVD"}},
                          {"CISA KEV": "examined", "NVD": "examined"})
 
     def test_normal_delay_and_unproven_hand_over_are_not_called_loss(self):
-        _, _, late, _ = run(self.tmp.name, World(nvd_due="2030-01-22"), f"{CVE} hersteltermijn cisa nvd", name="late")
+        _, _, late, _ = run(self.tmp.name, World(nvd_due="2030-01-22"), f"{CVE} due date cisa nvd", name="late")
         c = late["conclusion"]
         self.assertEqual((c["outcome"], c["relation"], c["loss"]), ("other_value", "documented", "normal_delay"))
-        self.assertIn("Informatieverlies is hiermee niet aangetoond", c["limit"])
-        _, _, issue, _ = run(self.tmp.name, World(), f"{CVE} hersteltermijn cisa github-meldingen", name="issue")
+        self.assertIn("Information loss is not shown by this", c["limit"])
+        _, _, issue, _ = run(self.tmp.name, World(), f"{CVE} due date cisa github issues", name="issue")
         c = issue["conclusion"]
         self.assertEqual((c["outcome"], c["relation"], c["loss"], c["relation_url"]), ("other_value", "observed_only", "not_claimed", None))
         self.assertFalse(next(x for x in issue["comparisons"] if x["id"] == c["trails"][0])["relation"]["directed"])
         for f in (late, issue):
-            self.assertNotIn("informatieverlies aangetoond", json.dumps(f, ensure_ascii=False).lower())
+            self.assertNotIn("information loss proven", json.dumps(f, ensure_ascii=False).lower())
 
     def test_nothing_found_is_a_valid_outcome(self):
-        _, _, f, _ = run(self.tmp.name, World(), f"{CVE} ernst")
+        _, _, f, _ = run(self.tmp.name, World(), f"{CVE} severity")
         self.assertEqual((f["comparisons"], f["conclusion"]["outcome"], f["conclusion"]["trails"]), ([], "not_established", []))
-        self.assertIn("betekent niet dat er elders niets aan de hand is", f["conclusion"]["limit"])
+        self.assertIn("does not mean nothing is wrong elsewhere", f["conclusion"]["limit"])
+
+
+class EnglishScopeTests(Base):
+    """English vocabulary, product scoping, terminology and reading order."""
+
+    def test_english_questions_keep_field_period_and_publications(self):
+        sc = interpret("Do CISA and NVD show the same remediation due date in the last 30 days?")
+        self.assertEqual((sc["mode"], sc["focus"], sc["publishers"], sc["window_days"], sc["keywords"]),
+                         ("topic", ["deadline"], ["cisa", "nvd"], 30, []))
+        self.assertEqual(interpret(f"{CVE} remediation")["focus"], ["instruction"])       # the action, not the date
+        self.assertEqual(interpret(f"{CVE} affected versions")["focus"], ["versions"])
+        self.assertEqual(interpret("hersteltermijn")["focus"], [])                         # Dutch is no longer read
+
+    def test_product_and_package_names_are_scoped(self):
+        self.assertEqual(interpret("Mitel MiCollab")["keywords"], ["mitel", "micollab"])
+        pkg = interpret("pkg:npm/axios@1.6.0")
+        self.assertEqual((pkg["mode"], pkg["keywords"], pkg["package"]["ecosystem"], pkg["package"]["name"]),
+                         ("keyword", ["pkg:npm/axios"], "npm", "axios"))
+        world = World()
+        p, _, f, _ = run(self.tmp.name, world, "widget")
+        self.assertIn(CVE, p.ids)
+        self.assertEqual({r for c in f["comparisons"] for r in [c["record"]]}, {CVE})     # nothing unrelated mixed in
+        self.assertFalse([c for c in world.calls if "advisory-database" in c[2]])        # no sweep of recent advisory changes
+        self.assertFalse([t for t in p.trace if t.get("provider") == "github-advisory-repo" or t.get("target") == "kev-history"])
+        searched = [t["query"] for t in p.trace if t["task"] == "search" and t.get("provider") != "nvd-keyword"]
+        self.assertTrue(searched and all(CVE in q for q in searched))                     # follow-ups name the matched record
+        self.assertIn(("GET", "api.github.com", "/advisories"), world.calls)             # the package route, by name
+        self.assertEqual(f["scope"]["matched"], 0)                                        # the invented source gives no total
+
+    def test_wording_only_severity_difference_is_not_a_conflict(self):
+        from sil_explorer.conclude import effective, same_level, statement
+        panel = {"publisher": "GitHub Advisory (API)", "channel": "github-api", "record": "GHSA-aaaa-bbbb-cccc", "value": "medium",
+                 "value_present": True}
+        c = {"kind": "lineage", "result": "different", "field": "severity", "field_label": "Severity", "record": "GHSA-aaaa-bbbb-cccc",
+             "panels": [panel, {**panel, "publisher": "GitHub Advisory (Archive)", "channel": "advisory-db-git", "value": "moderate"}]}
+        self.assertTrue(same_level(c))
+        self.assertEqual(effective(c), "equal")
+        self.assertIn("different terms for the same severity level", statement(c))
+        real = {**c, "panels": [panel, {**c["panels"][1], "value": "high"}]}
+        self.assertEqual((same_level(real), effective(real)), (False, "different"))       # a real difference stays one
+
+    def test_cisa_site_is_shown_as_the_source_of_its_mirror(self):
+        p, raw, f, report = run(self.tmp.name, World())
+        feed = [c for c in f["comparisons"] if c["relation"]["edge"] == "E7"]
+        self.assertTrue(feed)
+        self.assertEqual(report["removed"], [])
+        for c in feed:
+            self.assertEqual([p["publisher"] for p in c["panels"]], ["CISA KEV (cisa.gov)", "CISA KEV (GitHub mirror)"])
+            self.assertEqual((c["timing"], c["analysis"]), (None, None))                  # no timing claim in reading order
+        i = next(i for i, c in enumerate(raw["comparisons"]) if c["relation"]["edge"] == "E7")
+        swapped = copy.deepcopy(raw)
+        swapped["comparisons"][i]["panels"].reverse()
+        _, bad = validate(p.dir, swapped, p.cfg["lineage_edges"], final=True)
+        self.assertTrue(bad["removed"] or bad["downgraded"])
+
+    def test_description_is_shown_as_text_only_when_it_matches_its_digest(self):
+        import hashlib
+        from sil_explorer.public import expand
+        doc = json.dumps({"details": "Old text of the advisory."}).encode()
+        cap = hashlib.sha256(doc).hexdigest()
+        (Path(self.tmp.name) / f"{cap}.bin").write_bytes(doc)
+        digest = hashlib.sha256(b"Old text of the advisory.").hexdigest()
+        self.assertEqual(expand(digest, cap, "advisory-db-git", "GHSA-aaaa-bbbb-cccc", "details_sha", self.tmp.name), "Old text of the advisory.")
+        self.assertEqual(expand("0" * 64, cap, "advisory-db-git", "GHSA-aaaa-bbbb-cccc", "details_sha", self.tmp.name), "0" * 64)
 
 
 class ServiceTests(Base):
@@ -402,15 +466,15 @@ class ServiceTests(Base):
         self.assertEqual(self.call("GET", "/v1/runs", token=None)[0], 403)
 
     def test_queue_status_cancel_and_no_raw_question_stored(self):
-        code, body = self.call("POST", "/v1/runs", {"question": "Geheime formulering over CVE-2030-12345 deadline"})
+        code, body = self.call("POST", "/v1/runs", {"question": "Secret wording about CVE-2030-12345 deadline"})
         self.assertEqual(code, 202)
         rid = body["id"]
-        self.assertNotIn("Geheime", (self.root / "queue.sqlite").read_bytes().decode("latin-1"))
+        self.assertNotIn("Secret", (self.root / "queue.sqlite").read_bytes().decode("latin-1"))
         code, st = self.call("GET", f"/v1/runs/{rid}")
         self.assertEqual((st["state"], st["phase"], set(st)), ("queued", "queued", {
             "id", "state", "phase", "phase_label", "cancel_requested", "started_at", "updated_at", "progress",
             "partial_available", "final_available", "outcome", "created_at", "scope"}))
-        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["de hersteltermijn"],
+        self.assertEqual(st["scope"], {"mode": "identifier", "identifiers": ["CVE-2030-12345"], "focus": ["remediation due date"],
                                        "keywords": []})
         self.assertEqual(self.call("GET", f"/v1/runs/{rid}/result")[1], {"id": rid, "available": False, "final": False, "finding": None})
         self.assertEqual(self.call("POST", f"/v1/runs/{rid}/cancel")[1]["state"], "cancelled")
@@ -418,17 +482,17 @@ class ServiceTests(Base):
 
     def test_run_list_is_newest_first_and_holds_no_question_text(self):
         self.assertEqual(self.call("GET", "/v1/runs")[1], {"runs": []})
-        first = self.call("POST", "/v1/runs", {"question": "Geheime formulering over CVE-2030-12345 deadline"})[1]["id"]
-        second = self.call("POST", "/v1/runs", {"question": "ernst van CVE-2030-54321"})[1]["id"]
+        first = self.call("POST", "/v1/runs", {"question": "Secret wording about CVE-2030-12345 deadline"})[1]["id"]
+        second = self.call("POST", "/v1/runs", {"question": "severity of CVE-2030-54321"})[1]["id"]
         code, body = self.call("GET", "/v1/runs")
         self.assertEqual((code, [r["id"] for r in body["runs"]]), (200, [second, first]))
         self.assertEqual(body["runs"][0]["scope"]["identifiers"], ["CVE-2030-54321"])
-        self.assertNotIn("Geheime", json.dumps(body))
+        self.assertNotIn("Secret", json.dumps(body))
         self.assertEqual(self.call("GET", "/v1/runs", token=None)[0], 403)
 
     def test_bad_requests(self):
         self.assertEqual(self.call("POST", "/v1/runs", {"question": "x"})[0], 400)
-        self.assertEqual(self.call("POST", "/v1/runs", {"question": "ok vraag", "budget": 999})[0], 400)
+        self.assertEqual(self.call("POST", "/v1/runs", {"question": "ok query", "budget": 999})[0], 400)
         self.assertEqual(self.call("GET", "/v1/runs/../../etc")[0], 404)
 
     def test_queue_is_bounded(self):

@@ -1,7 +1,7 @@
 """The public finding: the only research output that leaves the backend.
 
 Built deterministically from pipeline state and the journal. Texts are fixed
-Dutch templates filled with recorded values; no model writes any of it. The
+English templates filled with recorded values; no model writes any of it. The
 result is checked by validate.py before it is served.
 """
 from __future__ import annotations
@@ -18,30 +18,34 @@ import sil_sources as S  # noqa: E402
 from ngbse import gaps as gap_engine  # noqa: E402
 
 SCHEMA_ID = "sil-explorer/finding/v2"
-MAX_DISPLAY = 1500
+MAX_DISPLAY = 4000
 MAX_COMPARISONS = 40
 
-PUBLISHER = {"github-api": "GitHub Advisory Database", "advisory-db-git": "GitHub Advisory Database (archief)",
+PUBLISHER = {"github-api": "GitHub Advisory (API)", "advisory-db-git": "GitHub Advisory (Archive)",
              "osv-api": "OSV.dev", "nvd-api": "NVD", "cve-services": "CVE Program",
-             "cvelist-git": "CVE Program (archief)", "kev-git": "CISA KEV (kopie op GitHub)",
-             "kev-csv": "CISA KEV (kopie op GitHub, CSV-bestand)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
-             "github-issue": "GitHub-melding"}
-FIELD = {"due_date": "Hersteltermijn", "cisa_action_due": "Hersteltermijn", "date_added": "Op de CISA KEV-lijst sinds",
-         "cisa_exploit_add": "Op de CISA KEV-lijst sinds", "required_action": "Maatregelen", "cisa_required_action": "Maatregelen",
-         "ransomware_use": "Gebruikt bij ransomware", "listed": "Op de CISA KEV-lijst",
-         "vulnerability_name": "Naam van de kwetsbaarheid", "cisa_vulnerability_name": "Naam van de kwetsbaarheid",
-         "notes": "Notities", "short_description": "Korte beschrijving", "vendor_project": "Leverancier", "product": "Product",
-         "forensic_triage": "Forensische triage", "severity": "Ernst", "cvss_v3_vector": "CVSS v3-vector",
-         "cvss_v4_vector": "CVSS v4-vector", "cwes": "Soort fout (CWE)", "withdrawn_at": "Ingetrokken op",
-         "cve_id": "CVE-nummer", "epss_percentage": "EPSS-score", "cna_affected": "Getroffen producten en versies",
-         "affected": "Getroffen pakketten en versies", "affected_events": "Getroffen pakketten en versies",
-         "affected_db_specific": "Aanvullende versie-informatie", "cpe_ranges": "Getroffen versies (CPE)",
-         "cpe_criteria": "Getroffen producten (CPE)", "references": "Verwijzingen", "references_count": "Aantal verwijzingen",
-         "state": "Status van de melding", "assigner": "Uitgegeven door", "summary": "Samenvatting",
-         "details_sha": "Beschrijving (controlegetal)", "aliases": "Andere nummers",
-         "cna_cvssv3_1_vector": "CVSS v3.1-vector", "cna_cvssv3_0_vector": "CVSS v3.0-vector",
-         "cna_cvssv4_0_vector": "CVSS v4.0-vector", "nvd_cvss31_secondary_vector": "CVSS v3.1-vector",
-         "vuln_status": "Status in NVD", "nvd_published_at": "Publicatie in NVD"}
+             "cvelist-git": "CVE Program (Archive)", "kev-git": "CISA KEV (GitHub mirror)",
+             "kev-csv": "CISA KEV (GitHub mirror, CSV)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
+             "github-issue": "GitHub issue"}
+FIELD = {"due_date": "Remediation due date", "cisa_action_due": "Remediation due date", "date_added": "Added to CISA KEV",
+         "cisa_exploit_add": "Added to CISA KEV", "required_action": "Required action", "cisa_required_action": "Required action",
+         "ransomware_use": "Known ransomware use", "listed": "On CISA KEV catalog",
+         "vulnerability_name": "Vulnerability name", "cisa_vulnerability_name": "Vulnerability name",
+         "notes": "Notes", "short_description": "Short description", "vendor_project": "Vendor", "product": "Product",
+         "forensic_triage": "Forensic triage", "severity": "Severity", "cvss_v3_vector": "CVSS v3 vector",
+         "cvss_v4_vector": "CVSS v4 vector", "cwes": "Weakness (CWE)", "withdrawn_at": "Withdrawn at",
+         "cve_id": "CVE ID", "epss_percentage": "EPSS score", "cna_affected": "Affected products and versions",
+         "affected": "Affected packages and versions", "affected_events": "Affected packages and versions",
+         "affected_db_specific": "Additional version details", "cpe_ranges": "Affected versions (CPE)",
+         "cpe_criteria": "Affected products (CPE)", "references": "References", "references_count": "Reference count",
+         "state": "Record state", "assigner": "Assigned by", "summary": "Summary",
+         "details_sha": "Description", "aliases": "Aliases",
+         "cna_cvssv3_1_vector": "CVSS v3.1 vector", "cna_cvssv3_0_vector": "CVSS v3.0 vector",
+         "cna_cvssv4_0_vector": "CVSS v4.0 vector", "nvd_cvss31_secondary_vector": "CVSS v3.1 vector",
+         "vuln_status": "NVD status", "nvd_published_at": "Published in NVD"}
+# Values the engine derives instead of copying: an excerpt of the source text around them would show unrelated text.
+COMPUTED = {"references_count", "listed", "details_sha", "references", "aliases", "cwes"}
+# Edges the engine walks from the copy it can read history of. For the reader the publisher's own site comes first.
+REVERSED = {"E7"}
 FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                 "instruction": {"required_action", "cisa_required_action", "notes"},
                 "versions": {"cna_affected", "affected", "affected_events", "cpe_ranges", "cpe_criteria", "affected_db_specific"},
@@ -51,16 +55,16 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
 MAX_QUESTIONS = 8
 REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
-EDGE_LABEL = {"E1": "Dezelfde melding, op twee plekken bij GitHub",
-              "E2": "OSV.dev neemt meldingen van GitHub over", "E3": "GitHub toont een EPSS-waarde van FIRST",
-              "E4": "NVD neemt meldingen van het CVE Program over", "E5": "NVD toont KEV-gegevens van CISA",
-              "E6": "Dezelfde lijst in twee bestandsvormen", "E7": "De kopie volgt de lijst op cisa.gov"}
-TIMING = {"within_expected_refresh": "De vervolgpublicatie is van vóór de aanpassing. Dat is nog binnen de tijd die bijwerken meestal kost.",
-          "persistence_candidate": "De vervolgpublicatie is van vóór de aanpassing, en langer niet bijgewerkt dan gebruikelijk.",
-          "differs_after_refresh": "De vervolgpublicatie heeft een latere versiedatum dan de bron en toont toch iets anders.",
-          "timing_unknown": "Welke van de twee het eerst kwam, is niet te zien."}
-BAD_WHY = (("rate_limited", "limiet bereikt"), ("unreachable", "niet bereikbaar"), ("blocked", "aanvraag geweigerd"),
-           ("budget_exhausted", "grens voor het aantal aanvragen bereikt"))
+EDGE_LABEL = {"E1": "Same advisory, published through the GitHub API and the GitHub archive",
+              "E2": "OSV.dev imports advisories from GitHub", "E3": "GitHub shows an EPSS value from FIRST",
+              "E4": "NVD imports records from the CVE Program", "E5": "NVD shows KEV data from CISA",
+              "E6": "Same catalog in two file formats", "E7": "The GitHub mirror follows the catalog on cisa.gov"}
+TIMING = {"within_expected_refresh": "The downstream copy predates the change. That is still within the usual refresh time.",
+          "persistence_candidate": "The downstream copy predates the change and has gone longer without an update than usual.",
+          "differs_after_refresh": "The downstream copy has a later version date than the source and still shows a different value.",
+          "timing_unknown": "Which of the two came first cannot be told."}
+BAD_WHY = (("rate_limited", "rate limited"), ("unreachable", "unreachable"), ("blocked", "request refused"),
+           ("budget_exhausted", "request limit reached"))
 LOOKUP_GROUP = {"cve": "cve", "cve-history": "cve", "nvd": "nvd", "nvd-history": "nvd", "osv": "osv", "epss": "epss",
                 "epss-date": "epss", "advisory": "github", "history": "github", "ghsa-for-cve": "github"}
 SEARCH_GROUP = {"github-issues": "issues", "github-advisory-repo": "github", "nvd-keyword": "nvd"}
@@ -76,13 +80,13 @@ def trace_group(entry):
     if task == "search":
         return SEARCH_GROUP.get(entry.get("provider"))
     return "issues" if task == "read_issue" else None
-FRESHNESS = {"current_priority": "Aangepast in de afgelopen 7 dagen", "current": "Aangepast in de afgelopen 30 dagen",
-             "historical": "Aangepast langer dan 30 dagen geleden", "stale_republished": "Oudere aanpassing, pas opnieuw gepubliceerd",
-             "modification_unverified": "Nieuwe versie; of de inhoud is aangepast, is niet te zien",
-             "undated_review": "Geen datum bekend", "future_rejected": "De datum ligt in de toekomst"}
+FRESHNESS = {"current_priority": "Changed in the last 7 days", "current": "Changed in the last 30 days",
+             "historical": "Changed more than 30 days ago", "stale_republished": "Older change, republished only recently",
+             "modification_unverified": "New version; whether the content changed cannot be told",
+             "undated_review": "No date known", "future_rejected": "The date lies in the future"}
 SIDE_BY_SIDE = (("cve-services", "cna_affected"), ("nvd-api", "cpe_ranges"), ("github-api", "affected"), ("osv-api", "affected_events"))
 VERSION = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?:[-.]?[A-Za-z0-9]+)?(?![\w.]*\.\d)")
-HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub (bestanden)", "api.osv.dev": "OSV.dev",
+HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub (files)", "api.osv.dev": "OSV.dev",
                   "services.nvd.nist.gov": "NVD", "cveawg.mitre.org": "CVE Program", "api.first.org": "FIRST EPSS",
                   "www.cisa.gov": "CISA"}
 
@@ -109,6 +113,8 @@ def parse_fields(channel, ident, doc):
 def expand(recorded, capture_sha, channel, ident, field, captures_dir):
     """A ledger value over 400 characters is stored as a digest. Recover the original from the capture
     and accept it only if it reproduces that digest."""
+    if field == "details_sha" and isinstance(recorded, str) and len(recorded) == 64 and capture_sha:
+        return description(recorded, capture_sha, captures_dir)
     if not isinstance(recorded, str) or not recorded.startswith("sha256:") or not capture_sha:
         return recorded
     blob = Path(captures_dir) / f"{capture_sha}.bin"
@@ -126,13 +132,28 @@ def expand(recorded, capture_sha, channel, ident, field, captures_dir):
     return recorded
 
 
+def description(recorded, capture_sha, captures_dir):
+    """The advisory description behind its recorded digest: the text is shown only if it reproduces that digest."""
+    try:
+        data = (Path(captures_dir) / f"{capture_sha}.bin").read_bytes()
+        if sha256(data) != capture_sha:
+            return recorded
+        doc = json.loads(data)
+        text = doc.get("details") if isinstance(doc, dict) else None
+        if isinstance(text, str) and sha256(text.encode("utf-8")) == recorded:
+            return text
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return recorded
+
+
 def version_tokens(text):
     return sorted(set(VERSION.findall(text or "")))
 
 
 def fragment(value, capture_sha, captures_dir):
     """A short excerpt of the captured bytes around the recorded value, when it occurs there literally."""
-    if not capture_sha or not isinstance(value, str) or not 2 <= len(value) <= 200 or value in {"null", "true", "false", "empty"}:
+    if not capture_sha or not isinstance(value, str) or not 6 <= len(value) <= 200 or value in {"null", "true", "false", "empty"}:
         return None
     try:
         text = (Path(captures_dir) / f"{capture_sha}.bin").read_bytes().decode("utf-8", "replace")
@@ -187,7 +208,7 @@ class Builder:
             "field_label": FIELD.get(name, name), "recorded_value": obs["value"], "version_at": obs["version_at"],
             "source_url": clean(v.get("url") or "", 600), "locator": clean(obs["locator"], 900), "sha256": v.get("capture"),
             "retrieved_at": self.retrieved.get(v.get("capture")), "commit": (v.get("meta") or {}).get("commit"),
-            "fragment": fragment(obs["value"], v.get("capture"), self.captures)}
+            "fragment": None if name in COMPUTED else fragment(obs["value"], v.get("capture"), self.captures)}
         return {"role": role, "publisher": PUBLISHER.get(channel, channel), "channel": channel, "record": ident,
                 "value": clean(value, MAX_DISPLAY), "value_present": True, "published_at": v.get("published_at"),
                 "effective_at": v.get("version_at"), "observed_at": self.retrieved.get(v.get("capture")),
@@ -195,7 +216,7 @@ class Builder:
 
     def absent_panel(self, role, ident, channel, version):
         return {"role": role, "publisher": PUBLISHER.get(channel, channel), "channel": channel, "record": ident,
-                "value": "afwezig", "value_present": False, "published_at": version.get("published_at"),
+                "value": "absent", "value_present": False, "published_at": version.get("published_at"),
                 "effective_at": version.get("version_at"), "observed_at": self.retrieved.get(version.get("capture")),
                 "url": clean(self.public_url(version, channel, ident) or "", 600), "evidence_ref": None}
 
@@ -233,24 +254,24 @@ class Builder:
             t = tried.get(group)
             if group == "issues":
                 n = sum(1 for r in p.reports.values() if r.get("observations") and (not self.asked or set(r.get("ids") or []) & self.asked))
-                unit = f"{n} {'melding' if n == 1 else 'meldingen'} gelezen"
+                unit = f"{n} {'issue' if n == 1 else 'issues'} read"
             else:
                 n = sum(len([v for v in versions if v.get("fields")]) for (ident, channel), versions in p.obs.items()
                         if CHANNEL_GROUP.get(channel) == group and (not self.asked or ident in self.asked))
-                unit = f"{n} {'versie' if n == 1 else 'versies'} bekeken"
+                unit = f"{n} {'version' if n == 1 else 'versions'} checked"
             if t is None:
-                state, detail = "not_examined", "Niet opgevraagd in deze controle"
+                state, detail = "not_examined", "Not requested in this check"
             else:
                 failed = sum(t["bad"].values())
-                why = next((text for key, text in BAD_WHY if key in t["bad"]), "fout bij het ophalen")
+                why = next((text for key, text in BAD_WHY if key in t["bad"]), "retrieval error")
                 if failed and (t["ok"] or n):
-                    state, detail = "partly", f"{unit}; {failed} keer niet gelukt: {why}"
+                    state, detail = "partly", f"{unit}; {failed} {'request' if failed == 1 else 'requests'} failed: {why}"
                 elif failed:
                     state, detail = "not_examined", why[:1].upper() + why[1:]
                 elif t["ok"] or n:
                     state, detail = "examined", unit[:1].upper() + unit[1:]
                 else:
-                    state, detail = "not_found", ("Geen meldingen gevonden die dit noemen" if group == "issues" else "Niets gevonden bij deze bron")
+                    state, detail = "not_found", ("No issues found that name this" if group == "issues" else "Nothing found at this source")
             out.append({"publisher": GROUP_LABEL[group], "state": state, "versions": n, "detail": clean(detail, 200)})
         return out[:12]
 
@@ -264,20 +285,20 @@ class Builder:
                 continue
             old, new = versions[-2], versions[-1]
             bracket = self.p.kev_brackets.get(ident, {}) if channel == "kev-git" else {}
-            notes = ["Het tijdstip is het moment waarop de aanpassing is opgeslagen, niet het moment waarop de bron het besluit nam."]
+            notes = ["The timestamp is when the change was recorded, not when the source decided on it."]
             if bracket.get("note") == "changed" and not bracket.get("adjacent"):
-                notes.append(f"De aanpassing gebeurde tussen {bracket['last_old_version_at']} en {bracket['first_new_version_at']}. "
-                             "De versies daartussen zijn niet bekeken.")
+                notes.append(f"The change happened between {bracket['last_old_version_at']} and {bracket['first_new_version_at']}. "
+                             "The versions in between were not checked.")
             removed = channel == "kev-git" and new["fields"].get("listed", [None])[0] == "false"
             if removed:
-                notes.append("Dit nummer staat niet meer in de nieuwere versie van de lijst. De andere gegevens zijn daarmee ook weg.")
+                notes.append("This ID is no longer in the newer version of the catalog, so its other fields are gone as well.")
             for name in (["listed"] if removed else sorted(rev["changed"], key=lambda f: (not self.relevant(f), f))):
                 a = self.panel("earlier", old["fields"][name][1]) if name in old["fields"] else self.absent_panel("earlier", ident, channel, old)
                 b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
                 out.append({"id": "c:" + sha256(f"rev|{key}|{name}".encode())[:12], "kind": "revision", "result": "changed",
                             "field": name, "field_label": FIELD.get(name, name), "record": ident,
                             "relevant": False,
-                            "relation": {"type": "same_record", "directed": True, "label": "Nieuwere versie van dezelfde melding",
+                            "relation": {"type": "same_record", "directed": True, "label": "Later version of the same record",
                                          "documentation": None, "edge": None},
                             "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
                             "notes": notes, "analysis": None})
@@ -296,11 +317,14 @@ class Builder:
             if any(r not in self.by_oid or r not in self.state["observations"] for r in refs):
                 continue
             edge = edges[row["edge"]]
+            flipped = edge["id"] in REVERSED
+            if flipped:       # the publisher's own site is the source; the engine's timing was measured the other way round
+                refs, fu, row = [refs[1], refs[0]], fd, {**row, "timing": None}
             a, b = self.panel("source", refs[0]), self.panel("later", refs[1])
             out.append({"id": "c:" + sha256(("lin|" + row.get("key", row["edge"] + a["record"] + fu + str(a["effective_at"]) + str(b["effective_at"]))).encode())[:12],
                         "kind": "lineage", "result": result, "field": fu, "field_label": FIELD.get(fu, fu), "record": a["record"],
                         "relevant": False,
-                        "relation": {"type": "documented_lineage", "directed": True, "label": EDGE_LABEL.get(edge["id"], "De ene bron neemt het over van de andere"),
+                        "relation": {"type": "documented_lineage", "directed": True, "label": EDGE_LABEL.get(edge["id"], "One source takes this from the other"),
                                      "documentation": edge["documentation"], "edge": edge["id"]},
                         "panels": [a, b], "timing": TIMING.get(row.get("timing")) if result == "different" else None,
                         "freshness": None, "notes": [],
@@ -324,29 +348,29 @@ class Builder:
                          else "both_values_shown" if m["shows_old"] else "value_not_found")
                 obs = self.state["observations"][oid]
                 ref = "ev:" + oid[4:16]
-                self.evidence[ref] = {"ref": ref, "observation": oid, "publisher": f"{m['repo']} (GitHub-melding #{m['number']})",
-                                      "record": obs["record"], "field": "issue_text", "field_label": "Tekst van de GitHub-melding",
+                self.evidence[ref] = {"ref": ref, "observation": oid, "publisher": f"{m['repo']} (GitHub issue #{m['number']})",
+                                      "record": obs["record"], "field": "issue_text", "field_label": "GitHub issue text",
                                       "recorded_value": obs["value"], "version_at": obs["version_at"], "source_url": clean(m["url"], 600),
                                       "locator": clean(obs["locator"], 900), "sha256": m.get("capture"),
                                       "retrieved_at": self.retrieved.get(m.get("capture")), "commit": None,
                                       "fragment": fragment(m["old_value"] if m["shows_old"] else m["new_value"], m.get("capture"), self.captures)}
-                text = {"earlier_value_shown": f"toont de oude datum {m['old_value']}", "new_value_shown": f"toont de nieuwe datum {m['new_value']}",
-                        "both_values_shown": f"toont zowel {m['old_value']} als {m['new_value']}",
-                        "value_not_found": "geen van beide datums staat in de tekst"}[shown]
-                issue = {"role": "b", "publisher": f"{m['repo']} (GitHub-melding #{m['number']})", "channel": "github-issue",
+                text = {"earlier_value_shown": f"shows the old date {m['old_value']}", "new_value_shown": f"shows the new date {m['new_value']}",
+                        "both_values_shown": f"shows both {m['old_value']} and {m['new_value']}",
+                        "value_not_found": "neither date appears in the text"}[shown]
+                issue = {"role": "b", "publisher": f"{m['repo']} (GitHub issue #{m['number']})", "channel": "github-issue",
                          "record": rev["identifier"], "value": text, "value_present": shown != "value_not_found",
                          "published_at": m.get("created_at"), "effective_at": m.get("updated_at"),
                          "observed_at": self.retrieved.get(m.get("capture")), "url": clean(m["url"], 600), "evidence_ref": ref}
                 a = self.panel("a", versions[-1]["fields"]["due_date"][1])
-                notes = ["Dat een GitHub-melding dit nummer noemt, bewijst niet dat deze partij gegevens van deze bron haalt."]
+                notes = ["A GitHub issue naming this ID does not prove that its owner takes data from this source."]
                 if m.get("persistence_candidate"):
-                    notes.append("De melding is geopend vóór de aanpassing, staat nog open en toont alleen de oude datum.")
+                    notes.append("The issue was opened before the change, is still open and shows only the old date.")
                 if m.get("stale_after_revision"):
-                    notes.append("De melding is geopend na de aanpassing en toont toch alleen de oude datum.")
+                    notes.append("The issue was opened after the change and still shows only the old date.")
                 out.append({"id": "c:" + sha256(f"men|{key}|{m['url']}".encode())[:12], "kind": "mention", "result": shown,
                             "field": "due_date", "field_label": FIELD["due_date"], "record": rev["identifier"],
                             "relevant": False,
-                            "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
+                            "relation": {"type": "compared", "directed": False, "label": "Compared", "documentation": None, "edge": None},
                             "panels": [a, issue], "timing": None, "freshness": None, "notes": notes,
                             "analysis": {"old_value": m["old_value"], "new_value": m["new_value"], "issue_state": m.get("state"),
                                          "created_before_revision": bool(m.get("created_before_revision"))}})
@@ -372,12 +396,12 @@ class Builder:
             shared = sorted(set(tokens[0]).intersection(*tokens[1:]))
             complete = all(not p["value"].endswith("…") and not p["value"].startswith("sha256:") for p, _ in panels)
             out.append({"id": "c:" + sha256(f"sbs|{root}".encode())[:12], "kind": "side_by_side", "result": "not_directly_comparable",
-                        "field": "affected_versions", "field_label": "Getroffen versies", "record": root,
+                        "field": "affected_versions", "field_label": "Affected versions", "record": root,
                         "relevant": False,
-                        "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
+                        "relation": {"type": "compared", "directed": False, "label": "Compared", "documentation": None, "edge": None},
                         "panels": [p for p, _ in panels], "timing": None, "freshness": None,
-                        "notes": ["De bronnen schrijven dit elk op hun eigen manier op. De waarden staan naast elkaar, maar zijn niet als gelijk beoordeeld.",
-                                  "We zeggen hiermee niet welke beschrijving technisch klopt."],
+                        "notes": ["Each source writes this in its own format. The values are shown side by side and were not judged equal.",
+                                  "This does not say which description is technically correct."],
                         "analysis": {"shared_versions": shared[:40], "complete": complete,
                                      "only_in": [{"role": p["role"], "versions": sorted(set(t) - set(shared))[:40]} for (p, _), t in zip(panels, tokens)]}})
         return out
@@ -417,7 +441,7 @@ class Builder:
                                  "keywords": p.scope["keywords"], "examined_records": sorted(p.ids)[:20] if comps else [],
                                  "window_days": p.window.days, "fields": list(p.scope["focus"]),
                                  "publishers": [GROUP_LABEL[g] for g in self.named_groups], "directed": bool(p.scope.get("directed")),
-                                 "records": sorted(self.asked)[:8]},
+                                 "records": sorted(self.asked)[:8], "matched": int(getattr(p, "matched", 0) or 0)},
                        "answer": "", "conclusion": None, "comparisons": comps, "records": [], "links": [], "sources": sources,
                        "coverage": self.coverage(),
                        "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
@@ -456,7 +480,7 @@ class Builder:
         return ("completed" if diff or changed else "no_difference" if equal else "insufficient_evidence"), status
 
     def open_questions(self):
-        """The engine's own open questions (its gap detector on the journal), in fixed Dutch sentences.
+        """The engine's own open questions (its gap detector on the journal), in fixed English sentences.
         A question is not a finding: it says what the sources did not answer. Questions about one
         record are taken together, so the reader gets one line per record and kind."""
         if not self.final:
@@ -500,60 +524,65 @@ class Builder:
             shown = items[:3]
             more = len(items) - len(shown)
             if more:
-                return ", ".join(shown) + f" en nog {more} {rest}"
-            return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " en " + shown[-1]
+                return ", ".join(shown) + f" and {more} more {rest}"
+            return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
 
         out = []
         for (kind, record), group in groups.items():
             items, many = group["items"], len(group["items"]) > 1
             subject = next(iter(group["subjects"])) if len(group["subjects"]) == 1 else None
             text = {
-                "relation": lambda: f"{'Halen' if many else 'Haalt'} {listed(items, 'andere')} {'hun' if many else 'zijn'} gegevens over {record} bij deze bron? Dat is niet aangetoond.",
-                "difference": lambda: f"Waarom verschillen de bronnen over {record}? Daar is geen uitleg bij gevonden.",
-                "consequence": lambda: f"Had het verschil bij {record} gevolgen? Dat is niet aangetoond.",
-                "temporal_change": lambda: f"Waarom {'zijn' if many else 'is'} {listed(items, 'andere gegevens')} van {record} aangepast? De bron geeft geen reden.",
-                "version_conflict": lambda: f"Voor {listed(items, 'andere gegevens')} van {record} staan twee waarden met hetzelfde tijdstip. Welke geldt, is niet bekend.",
-                "expected_temporal": lambda: f"Van {listed(items, 'andere gegevens')} van {record} is maar één versie gevonden. Of het eerder anders was, is niet bekend.",
-                "expected": lambda: f"{listed(items, 'andere gegevens')} van {record} {'zijn' if many else 'is'} niet gevonden.",
+                "relation": lambda: f"{'Do' if many else 'Does'} {listed(items, 'repositories')} take {'their' if many else 'its'} data on {record} from this source? That is not proven.",
+                "difference": lambda: f"Why do the sources differ on {record}? No explanation was found.",
+                "consequence": lambda: f"Did the difference on {record} have consequences? That is not proven.",
+                "temporal_change": lambda: f"Why {'were' if many else 'was'} {listed(items, 'fields')} of {record} changed? The source gives no reason.",
+                "version_conflict": lambda: f"{listed(items, 'fields')} of {record} {'have' if many else 'has'} two values with the same timestamp. Which one applies is not known.",
+                "expected_temporal": lambda: f"Only one version of {listed(items, 'fields')} of {record} was found. Whether it was different before is not known.",
+                "expected": lambda: f"{listed(items, 'fields')} of {record} {'were' if many else 'was'} not found.",
             }[kind]()
             out.append({"text": clean(text[0].upper() + text[1:], 300), "record": record, "subject": subject})
         return out[:MAX_QUESTIONS]
 
     def not_established(self, comps, hosts, dropped):
         p, out = self.p, []
-        out.append("Welke bron een beveiligingsteam heeft gebruikt, en wat zo'n team heeft gezien of gedaan.")
-        out.append("Of wat een bron meldt ook technisch klopt. Je ziet alleen wat er staat.")
+        out.append("Which source a security team used, and what that team saw or did.")
+        out.append("Whether what a source states is technically correct. You see only what it states.")
         kinds = {c["kind"] for c in comps}
         results = {c["result"] for c in comps}
         if "different" in results:
-            out.append("Waarom de bronnen verschillen. Het kan zijn dat een bron nog niet is bijgewerkt, een eigen oordeel geeft, of het alleen anders opschrijft.")
+            out.append("Why the sources differ. A source may not be updated yet, may give its own assessment, or may only write it differently.")
         if "revision" in kinds:
-            out.append("Waarom de bron de melding heeft aangepast.")
+            out.append("Why the source changed the record.")
         if "mention" in kinds:
-            out.append("Of de partijen achter de bekeken GitHub-meldingen hun gegevens van deze bron halen.")
+            out.append("Whether the owners of the GitHub issues checked take their data from this source.")
         if "equal" in results:
-            out.append("Gelijk betekent: gelijk in wat is bekeken. Bronnen die van elkaar overnemen, tellen niet als onafhankelijke bevestiging.")
+            out.append("Equal means equal in what was checked. Sources that copy from each other do not count as independent confirmation.")
         if not comps:
-            out.append("Dat er niets te vergelijken was, betekent niet dat er niets aan de hand is.")
+            out.append("Nothing to compare does not mean nothing is wrong.")
         for h, v in sorted(hosts.items()):
             if v["search_failed"]:
-                out.append(f"{v['search_failed']} keer verder zoeken bij {HOST_PUBLISHER.get(h, h)} is niet gelukt. Vermeldingen op andere plekken kunnen daardoor zijn gemist.")
+                n = v["search_failed"]
+                out.append(f"{n} follow-up {'search' if n == 1 else 'searches'} at {HOST_PUBLISHER.get(h, h)} failed. Mentions elsewhere may have been missed.")
             bad = {k: n for k, n in v["failed"].items() if k != "no_result"}
             if bad:
-                why = "limiet bereikt" if "rate_limited" in bad else "niet bereikbaar"
-                out.append(f"Niet alles nagekeken bij {HOST_PUBLISHER.get(h, h)}: {why} ({sum(bad.values())} keer).")
+                why = "rate limited" if "rate_limited" in bad else "unreachable"
+                n = sum(bad.values())
+                out.append(f"Not everything was checked at {HOST_PUBLISHER.get(h, h)}: {why} ({n} {'request' if n == 1 else 'requests'}).")
         for cve, b in sorted(p.kev_brackets.items()):
             if b.get("note") == "not_listed":
-                out.append(f"{cve} staat niet in de bekeken versie van de CISA KEV-lijst.")
+                out.append(f"{cve} is not in the checked version of the CISA KEV catalog.")
             elif b.get("note") == "no_earlier_mirror_version":
-                out.append(f"Van {cve} in de CISA KEV-lijst was geen oudere versie op te halen. Of er eerder iets is aangepast, is daarom niet bekend.")
+                out.append(f"No earlier version of {cve} in the CISA KEV catalog could be retrieved, so whether anything changed before is not known.")
             elif b.get("note") == "unchanged_since_first_version":
-                out.append(f"{cve} in de CISA KEV-lijst is vergeleken met de versie van {b['first_version_at'][:10]}. De versies daartussen zijn niet apart bekeken.")
+                out.append(f"{cve} in the CISA KEV catalog was compared with the version of {b['first_version_at'][:10]}. The versions in between were not checked separately.")
         if p.stop_reason in {"runtime_budget", "request_budget", "action_budget", "round_budget"} or dropped:
-            out.append("Er is gestopt bij de grens voor tijd of aantal aanvragen. Verder is er niet gezocht.")
+            out.append("The check stopped at its time or request limit. Nothing further was searched.")
         if dropped:
-            out.append(("Eén vergelijking is" if dropped == 1 else f"{dropped} vergelijkingen zijn")
-                       + " niet getoond: het resultaat zou anders te groot worden.")
+            out.append(("One comparison is" if dropped == 1 else f"{dropped} comparisons are")
+                       + " not shown: the result would become too large.")
+        matched, shown = int(getattr(p, "matched", 0) or 0), len(p.ids)
+        if matched > shown > 0:
+            out.append(f"The search matched {matched} records. The {shown} most relevant were checked; name a CVE ID or a version for the others.")
         out.extend(p.scope.get("not_examined") or [])
         return [clean(x, 400) for x in out][:16]
 

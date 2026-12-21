@@ -3,7 +3,7 @@
 The headline, the answer sentence, the arrows, the counts and the status are never taken from the
 builder as they are: validate.py calls derive() on the comparisons that survived validation, so a
 comparison that was removed or lost its hand-over claim cannot leave a sentence or an arrow behind.
-Texts are fixed Dutch templates filled with recorded values; no model writes any of it.
+Texts are fixed English templates filled with recorded values; no model writes any of it.
 """
 from __future__ import annotations
 
@@ -11,29 +11,33 @@ import hashlib
 
 from .interpret import PUBLISHERS
 
-MONTHS = ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober",
-          "november", "december")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
 CHANNEL_GROUP = {"kev-git": "cisa", "kev-csv": "cisa", "kev-feed": "cisa", "nvd-api": "nvd", "cve-services": "cve",
                  "cvelist-git": "cve", "github-api": "github", "advisory-db-git": "github", "osv-api": "osv",
                  "epss-api": "epss", "github-issue": "issues"}
 GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()}
 # Bookkeeping fields: a change here rarely answers a question, so it never leads.
 MINOR = {"references", "references_count", "details_sha", "aliases", "cve_id", "notes", "nvd_published_at"}
-FIELD_NAME = {"due_date": "de hersteltermijn", "cisa_action_due": "de hersteltermijn", "required_action": "de maatregelen",
-              "cisa_required_action": "de maatregelen", "severity": "de ernst", "state": "de status",
-              "vuln_status": "de status in NVD", "ransomware_use": "het gebruik bij ransomware",
-              "epss_percentage": "de EPSS-score", "cwes": "het soort fout (CWE)",
-              "vulnerability_name": "de naam van de kwetsbaarheid", "cisa_vulnerability_name": "de naam van de kwetsbaarheid",
-              "date_added": "de datum van opname op de CISA KEV-lijst", "cisa_exploit_add": "de datum van opname op de CISA KEV-lijst"}
+FIELD_NAME = {"due_date": "the remediation due date", "cisa_action_due": "the remediation due date",
+              "required_action": "the required action", "cisa_required_action": "the required action",
+              "severity": "the severity", "state": "the record state", "vuln_status": "the NVD status",
+              "ransomware_use": "the ransomware flag", "epss_percentage": "the EPSS score", "cwes": "the weakness (CWE)",
+              "vulnerability_name": "the vulnerability name", "cisa_vulnerability_name": "the vulnerability name",
+              "date_added": "the date added to the CISA KEV catalog", "cisa_exploit_add": "the date added to the CISA KEV catalog",
+              "details_sha": "the description", "withdrawn_at": "the withdrawal date", "references": "the references",
+              "references_count": "the reference count", "listed": "the CISA KEV listing", "summary": "the summary", "affected_versions": "the affected versions"}
+# Words two publishers use for one severity level. A difference in wording only is not a difference in assessment.
+SEVERITY_LEVEL = {"moderate": "medium"}
 DIFFERS = {"different", "earlier_value_shown", "both_values_shown"}
-NO_RESULT = {"no_sources": "We vonden geen bronnen bij deze vraag.",
-             "insufficient_evidence": "We vonden wel bronnen, maar niets dat te vergelijken is.",
-             "rate_limited": "Het is niet gelukt: de bronnen laten even geen nieuwe aanvragen toe.",
-             "source_unavailable": "Het is niet gelukt: de bronnen waren niet bereikbaar.",
-             "timeout": "De tijd was op voordat we iets konden vergelijken.",
-             "cancelled": "Gestopt voordat we iets konden vergelijken.",
-             "in_progress": "Nog niets om te tonen."}
-OBSERVED_ONLY = "Alleen vergeleken. Dat de ene partij de gegevens van de andere overneemt, is niet aangetoond."
+NO_RESULT = {"no_sources": "No sources were found for this query.",
+             "insufficient_evidence": "Sources were found, but nothing that can be compared.",
+             "rate_limited": "The check did not complete: the sources are rate limiting requests.",
+             "source_unavailable": "The check did not complete: the sources were unreachable.",
+             "timeout": "Time ran out before anything could be compared.",
+             "cancelled": "Stopped before anything could be compared.",
+             "in_progress": "Nothing to show yet."}
+OBSERVED_ONLY = "Compared only; propagation between these sources is not proven."
 
 
 def clean(text, limit):
@@ -50,8 +54,8 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def nl_date(value):
-    """2023-07-14 -> 14 juli 2023. Anything else is returned as it is."""
+def en_date(value):
+    """2023-07-14 -> 14 July 2023. Anything else is returned as it is."""
     v = str(value)
     if len(v) == 10 and v[4] == "-" and v[7] == "-" and (v[:4] + v[5:7] + v[8:]).isdigit() and 1 <= int(v[5:7]) <= 12:
         return f"{int(v[8:])} {MONTHS[int(v[5:7]) - 1]} {v[:4]}"
@@ -60,6 +64,19 @@ def nl_date(value):
 
 def name_of(c):
     return FIELD_NAME.get(c["field"]) or f"“{low(c['field_label'])}”"
+
+
+def same_level(c):
+    """Two severity words for one level, such as medium and moderate: a difference in terminology only."""
+    if c["field"] != "severity" or c["kind"] not in {"lineage", "plain"} or c["result"] != "different":
+        return False
+    a, b = (str(p["value"]).strip().lower() for p in (c["panels"][0], c["panels"][-1]))
+    return a != b and SEVERITY_LEVEL.get(a, a) == SEVERITY_LEVEL.get(b, b)
+
+
+def effective(c):
+    """The result that counts: wording-only differences count as the same level."""
+    return "equal" if same_level(c) else c["result"]
 
 
 def group_of(panel):
@@ -79,37 +96,40 @@ def statement(c):
     full = who(panels[0]) == who(panels[-1]) and c["kind"] != "revision"
     a, b = ({**p, "publisher": p["publisher"] if full else who(p)} for p in (panels[0], panels[-1]))
     short = all(len(p["value"]) <= 70 for p in (a, b))
-    va, vb = nl_date(a["value"]), nl_date(b["value"])
+    va, vb = en_date(a["value"]), en_date(b["value"])
     kind, result = c["kind"], c["result"]
     if kind == "revision":
         if c["field"] == "listed":
-            text = f"{rec} staat {'niet meer' if b['value'] == 'false' else 'nu'} op de lijst van {a['publisher']}."
+            text = f"{rec} is {'no longer' if b['value'] == 'false' else 'now'} listed in {a['publisher']}."
         elif short and a["value_present"] and b["value_present"]:
-            text = f"{a['publisher']} heeft {name} van {rec} aangepast van {va} naar {vb}."
+            text = f"{a['publisher']} changed {name} of {rec} from {va} to {vb}."
         else:
-            text = f"{a['publisher']} heeft {name} van {rec} aangepast."
+            text = f"{a['publisher']} changed {name} of {rec}."
     elif kind in {"lineage", "plain"}:
-        if result == "equal":
-            text = f"{a['publisher']} en {b['publisher']} tonen voor {rec} dezelfde waarde voor {name}" + (f": {va}." if short else ".")
+        if same_level(c):
+            text = (f"{a['publisher']} and {b['publisher']} use different terms for the same severity level of {rec}: "
+                    f"{va} and {vb}.")
+        elif result == "equal":
+            text = f"{a['publisher']} and {b['publisher']} show the same value for {name} of {rec}" + (f": {va}." if short else ".")
         else:
-            text = (f"{a['publisher']} en {b['publisher']} tonen voor {rec} een andere waarde voor {name}"
-                    + (f": {va} bij {a['publisher']} en {vb} bij {b['publisher']}." if short else "."))
+            text = (f"{a['publisher']} and {b['publisher']} show different values for {name} of {rec}"
+                    + (f": {va} at {a['publisher']}, {vb} at {b['publisher']}." if short else "."))
     elif kind == "mention":
         an = c.get("analysis") or {}
-        old, new = nl_date(an.get("old_value", "")), nl_date(an.get("new_value", ""))
-        text = {"earlier_value_shown": f"{b['publisher']} toont voor {rec} nog de oude hersteltermijn {old}; {a['publisher']} meldt nu {new}.",
-                "new_value_shown": f"{b['publisher']} toont voor {rec} de nieuwe hersteltermijn {new}.",
-                "both_values_shown": f"{b['publisher']} toont voor {rec} zowel de oude hersteltermijn {old} als de nieuwe {new}.",
-                }.get(result, f"In {b['publisher']} staat geen van beide hersteltermijnen van {rec} ({old} en {new}).")
+        old, new = en_date(an.get("old_value", "")), en_date(an.get("new_value", ""))
+        text = {"earlier_value_shown": f"{b['publisher']} still shows the old remediation due date {old} for {rec}; {a['publisher']} now lists {new}.",
+                "new_value_shown": f"{b['publisher']} shows the new remediation due date {new} for {rec}.",
+                "both_values_shown": f"{b['publisher']} shows both the old remediation due date {old} and the new one {new} for {rec}.",
+                }.get(result, f"{b['publisher']} shows neither remediation due date of {rec} ({old} and {new}).")
     else:
         shared = (c.get("analysis") or {}).get("shared_versions") or []
-        text = (f"{len(panels)} bronnen beschrijven de getroffen versies van {rec} elk op hun eigen manier; "
-                + (f"deze versies noemen ze allemaal: {', '.join(shared[:6])}." if shared else "er is geen versie die ze allemaal noemen."))
+        text = (f"{len(panels)} sources describe the affected versions of {rec}, each in its own format; "
+                + (f"all of them name these versions: {', '.join(shared[:6])}." if shared else "no version is named by all of them."))
     return clean(text, 500)
 
 
 def _rank(c, asked_specific):
-    kind, result = c["kind"], c["result"]
+    kind, result = c["kind"], effective(c)
     two = kind in {"lineage", "plain"}
     if two and result == "different":
         n = 0
@@ -150,10 +170,10 @@ def _relation(c, scope):
         named = scope.get("publishers") or []
         groups = [GROUP_LABEL.get(group_of(p)) for p in (c["panels"][0], c["panels"][-1])]
         if scope.get("directed") and len(named) >= 2 and groups == [named[1], named[0]]:
-            return "documented_reverse", clean(f"Gedocumenteerd is de omgekeerde richting: {low(rel['label'])}.", 300), rel["documentation"]
+            return "documented_reverse", clean(f"Documented in the opposite direction: {rel['label']}.", 300), rel["documentation"]
         return "documented", clean(rel["label"] + ".", 300), rel["documentation"]
     if kind == "revision":
-        return "same_record", f"Twee versies van dezelfde melding bij {who(c['panels'][0])}.", None
+        return "same_record", f"Two versions of the same record at {who(c['panels'][0])}.", None
     return "observed_only", OBSERVED_ONLY, None
 
 
@@ -165,9 +185,9 @@ def _sentence(top, asked):
     if len(same) < 2 or not stale:
         return top["statement"]
     an = top.get("analysis") or {}
-    return clean(f"{len(stale)} van de {len(same)} bekeken GitHub-meldingen {'toont' if len(stale) == 1 else 'tonen'} voor {top['record']} "
-                 f"nog de oude hersteltermijn {nl_date(an.get('old_value', ''))}; {who(top['panels'][0])} meldt nu "
-                 f"{nl_date(an.get('new_value', ''))}.", 500)
+    return clean(f"{len(stale)} of the {len(same)} GitHub issues checked still {'shows' if len(stale) == 1 else 'show'} the old "
+                 f"remediation due date {en_date(an.get('old_value', ''))} for {top['record']}; {who(top['panels'][0])} now lists "
+                 f"{en_date(an.get('new_value', ''))}.", 500)
 
 
 def conclude(finding, comps, removed):
@@ -180,7 +200,7 @@ def conclude(finding, comps, removed):
     if picked:
         top = picked[0]
         sentence = _sentence(top, asked)
-        kind, result = top["kind"], top["result"]
+        kind, result = top["kind"], effective(top)
         if kind in {"lineage", "plain"}:
             answer = "same_value" if result == "equal" else "other_value"
         elif kind == "mention":
@@ -192,57 +212,59 @@ def conclude(finding, comps, removed):
         relation, relation_text, relation_url = _relation(top, scope)
         timing = (top.get("analysis") or {}).get("timing") if kind == "lineage" else None
         if relation == "documented_reverse":
-            limit.append("Voor de richting die je vroeg is geen gedocumenteerde relatie; de waarden zijn wel vergeleken.")
-        if kind in {"lineage", "plain"} and result == "equal":
-            limit.append("Dit geldt voor de bekeken versies.")
+            limit.append("No documented relation exists for the direction you asked about; the values were still compared.")
+        if same_level(top):
+            limit.append("The sources use different terms for the same severity level; this is not a conflicting assessment.")
+        elif kind in {"lineage", "plain"} and result == "equal":
+            limit.append("This holds for the versions checked.")
         elif kind == "lineage" and timing == "within_expected_refresh":
             loss = "normal_delay"
-            limit.append("De vervolgpublicatie is van vóór de aanpassing; dat past binnen de gebruikelijke tijd voor bijwerken. Informatieverlies is hiermee niet aangetoond.")
+            limit.append("The downstream copy predates the change, which is within the usual refresh time. Information loss is not shown by this.")
         elif kind == "lineage" and timing in {"persistence_candidate", "differs_after_refresh"}:
             loss = "candidate"
-            limit.append(("De vervolgpublicatie is langer niet bijgewerkt dan gebruikelijk." if timing == "persistence_candidate"
-                          else "De vervolgpublicatie heeft een latere versiedatum en toont toch een andere waarde.")
-                         + " Dat kan op informatieverlies wijzen; de oorzaak is niet vastgesteld.")
+            limit.append(("The downstream copy has gone longer without an update than usual." if timing == "persistence_candidate"
+                          else "The downstream copy has a later version date and still shows a different value.")
+                         + " This may indicate information loss; the cause is not established.")
         elif kind in {"lineage", "plain"}:
-            limit.append("Waarom de waarden verschillen, is niet vastgesteld.")
+            limit.append("Why the values differ is not established.")
         elif kind == "mention":
-            limit.append("Dat een GitHub-melding dit nummer noemt, bewijst niet dat die partij de gegevens van deze bron haalt.")
+            limit.append("A GitHub issue naming this ID does not prove that its owner takes data from this source.")
         elif kind == "revision":
-            limit.append("Waarom de bron dit heeft aangepast, staat er niet bij.")
+            limit.append("The source does not state why it made this change.")
         else:
-            limit.append("De beschrijvingen zijn naast elkaar gezet en niet als gelijk beoordeeld.")
+            limit.append("The descriptions are shown side by side and were not judged equal.")
     else:
-        relation, relation_text, relation_url = "not_established", "Niet vastgesteld.", None
-        what = ", ".join(scope.get("focus") or []) or "je vraag"
+        relation, relation_text, relation_url = "not_established", "Not established.", None
+        what = ", ".join(scope.get("focus") or []) or "your query"
         where = ", ".join(scope.get("identifiers") or [])
         named = set(scope.get("publishers") or [])
         looked = [e for e in coverage if not named or e["publisher"] in named]
         if comps and looked and all(e["state"] == "examined" for e in looked):
             answer = "value_not_found"
-            sentence = f"Over {what}{' van ' + where if where else ''} staat in de bekeken versies niets dat te vergelijken is."
+            sentence = f"The versions checked hold nothing comparable on {what}{' of ' + where if where else ''}."
         else:
             answer = "not_established"
-            sentence = (f"Over {what}{' van ' + where if where else ''} is niets vastgesteld." if comps
-                        else NO_RESULT.get(outcome, "We konden niets vergelijken."))
+            sentence = (f"Nothing was established on {what}{' of ' + where if where else ''}." if comps
+                        else NO_RESULT.get(outcome, "Nothing could be compared."))
             if not comps and outcome in {"no_sources", "insufficient_evidence", "no_difference"}:
-                limit.append("Dat er binnen het bekeken bereik niets is gevonden, betekent niet dat er elders niets aan de hand is.")
+                limit.append("Finding nothing within the checked scope does not mean nothing is wrong elsewhere.")
     gaps = [e for e in coverage if e["state"] in {"partly", "not_examined"}]
     if gaps:
-        limit.append("Niet alles is bekeken: " + "; ".join(f"{e['publisher']} ({low(e['detail'])})" for e in gaps[:3]) + ".")
+        limit.append("Not everything was checked: " + "; ".join(f"{e['publisher']} ({low(e['detail'])})" for e in gaps[:3]) + ".")
     elif outcome in {"partial", "timeout"}:
-        limit.append("Er is gestopt bij de grens voor tijd of aantal aanvragen; niet alles is bekeken.")
+        limit.append("The check stopped at its time or request limit; not everything was checked.")
     if removed:
-        limit.append(("Eén vergelijking klopte" if removed == 1 else f"{removed} vergelijkingen klopten") + " niet met het bewijs en "
-                     + ("is" if removed == 1 else "zijn") + " weggelaten.")
+        limit.append(("One comparison" if removed == 1 else f"{removed} comparisons") + " did not match the evidence and "
+                     + ("was" if removed == 1 else "were") + " left out.")
     if not finding["final"]:
-        limit.append("Dit is een tussenstand; de controle loopt nog.")
+        limit.append("This is an interim result; the check is still running.")
     ids = scope.get("identifiers") or []
     if ids:
-        reach = "Bekeken: " + ", ".join(ids) + "."
+        reach = "Checked: " + ", ".join(ids) + "."
     else:
         n = len(scope.get("examined_records") or [])
-        reach = (f"Bekeken: {n} {'melding' if n == 1 else 'meldingen'}, gezocht in wijzigingen van de afgelopen {scope['window_days']} dagen."
-                 if n else f"Gezocht in wijzigingen van de afgelopen {scope['window_days']} dagen.")
+        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}, searching changes of the last {scope['window_days']} days."
+                 if n else f"Searched changes of the last {scope['window_days']} days.")
     return {"outcome": answer, "relation": relation, "loss": loss, "sentence": clean(sentence, 500),
             "limit": clean(" ".join(limit), 900), "relation_text": relation_text, "relation_url": relation_url,
             "reach": clean(reach, 300), "trails": [c["id"] for c in picked]}
@@ -260,7 +282,7 @@ def settle(outcome, comps, final):
         return outcome if outcome in {"no_sources", "rate_limited", "source_unavailable"} else "insufficient_evidence"
     if outcome == "partial":
         return outcome
-    results = {c["result"] for c in comps}
+    results = {effective(c) for c in comps}
     return "completed" if results & (DIFFERS | {"changed"}) else "no_difference" if "equal" in results else "insufficient_evidence"
 
 
@@ -283,10 +305,10 @@ def derive(finding, *, removed=0):
             k = (a, b) if directed else tuple(sorted((a, b)))
             # An arrow belongs to the hand-overs that passed, named here; never to two records that merely remain.
             link = links.setdefault(k + (directed,), {"from": k[0], "to": k[1], "directed": directed,
-                                                      "label": c["relation"]["label"] if directed else "Vergeleken", "claims": []})
+                                                      "label": c["relation"]["label"] if directed else "Compared", "claims": []})
             if c["id"] not in link["claims"]:
                 link["claims"].append(c["id"])
-    results = [c["result"] for c in comps]
+    results = [effective(c) for c in comps]
     f["comparisons"] = comps
     f["evidence"] = [e for e in f["evidence"] if e["ref"] in used]
     f["records"], f["links"] = list(records.values()), list(links.values())

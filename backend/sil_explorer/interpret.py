@@ -3,6 +3,7 @@
 The question is reduced to a research scope: identifiers, the fields the user
 asks about and, when no identifier is named, the discovery routes that fit the
 topic. Nothing in the question can change budgets, hosts or permissions.
+The vocabulary is English: field words, publication names and periods.
 """
 from __future__ import annotations
 
@@ -12,6 +13,11 @@ import unicodedata
 GHSA = re.compile(r"\bGHSA(?:-[23456789cfghjmpqrvwx]{4}){3}\b", re.I)
 CVE = re.compile(r"\bCVE-\d{4}-\d{4,7}\b", re.I)
 URL = re.compile(r"https?://[^\s<>\"']+", re.I)
+# A package URL names one package in one ecosystem: pkg:npm/axios, pkg:pypi/django@4.2.
+PURL = re.compile(r"(?<![\w.-])pkg:([a-z][a-z0-9.+-]{1,20})/([a-z0-9@%._/-]{1,80})", re.I)
+ECOSYSTEMS = {"npm": "npm", "pypi": "pip", "pip": "pip", "maven": "maven", "golang": "go", "go": "go", "cargo": "rust",
+              "rust": "rust", "gem": "rubygems", "rubygems": "rubygems", "nuget": "nuget", "composer": "composer",
+              "hex": "erlang", "pub": "pub", "swift": "swift", "githubactions": "actions"}
 MIN_QUESTION = 2
 MAX_QUESTION = 600
 # Loosely typed identifiers, as people type them in a search box: "cve 2021 44228", "2021-44228",
@@ -24,45 +30,67 @@ MAX_IDENTIFIERS = 3
 # Hosts whose URLs name a record this service can address through a reviewed route.
 KNOWN_URL_HOSTS = {"nvd.nist.gov", "github.com", "osv.dev", "www.cve.org", "cve.org", "www.cisa.gov", "api.osv.dev"}
 
+# The words that name a field. Longer phrases are read first, so "remediation due date" is a deadline and
+# "remediation" on its own is the required action.
 FOCUS = {
-    "deadline": ("deadline", "termijn", "due date", "duedate", "einddatum", "uiterste datum", "hersteltermijn",
-                 "remediation date", "hersteldatum"),
-    "instruction": ("instructie", "instruction", "required action", "vereiste actie", "maatregel", "advies",
-                    "aanwijzing", "mitigatie", "mitigation", "remediation"),
-    "versions": ("versie", "version", "getroffen", "affected", "bereik", "range", "scope", "reikwijdte", "fixed",
-                 "gepatcht", "patched", "kwetsbare versies"),
-    "severity": ("ernst", "severity", "cvss", "score", "vector", "kritiek", "critical", "epss", "cwe"),
-    "status": ("ingetrokken", "withdrawn", "rejected", "afgewezen", "status", "ransomware"),
+    "deadline": ("remediation due date", "remediation deadline", "remediation date", "remediation due", "due date",
+                 "duedate", "deadline", "patch due", "action due", "patch by", "due"),
+    "instruction": ("required action", "instruction", "mitigation", "remediation", "workaround", "guidance", "advice"),
+    "versions": ("affected version", "affected range", "version range", "affected", "version", "range", "fixed in",
+                 "fixed", "patched"),
+    "severity": ("severity", "cvss", "score", "vector", "critical", "epss", "cwe", "weakness"),
+    "status": ("withdrawn", "rejected", "status", "ransomware"),
 }
-FOCUS_LABEL = {"deadline": "de hersteltermijn", "instruction": "de maatregelen", "versions": "getroffen versies",
-               "severity": "de ernst", "status": "de status"}
+FOCUS_LABEL = {"deadline": "remediation due date", "instruction": "required action", "versions": "affected versions",
+               "severity": "severity", "status": "status"}
 # The publications a question can name, in the words people use for them. The order in which a question
 # names them is kept: "CISA -> NVD" and "NVD -> CISA" are different questions.
 PUBLISHERS = {
-    "issues": ("GitHub-meldingen", ("github-meldingen", "github-melding", "github meldingen", "github melding", "github issues",
-                                    "github issue", "github-issues", "issues", "issue")),
+    "issues": ("GitHub issues", ("github issues", "github issue", "issue trackers", "issue tracker", "issues", "issue")),
     "github": ("GitHub Advisory Database", ("github advisory database", "github advisories", "github advisory",
                                             "advisory database", "github")),
-    "cisa": ("CISA KEV", ("cisa kev", "cisa", "kev")),
+    "cisa": ("CISA KEV", ("cisa kev", "kev catalog", "cisa", "kev")),
     "nvd": ("NVD", ("nvd", "nist")),
-    "cve": ("CVE Program", ("cve program", "cve-program", "cve programma", "cve.org", "mitre")),
+    "cve": ("CVE Program", ("cve program", "cve-program", "cve list", "cve.org", "mitre")),
     "osv": ("OSV.dev", ("osv.dev", "osv")),
     "epss": ("FIRST EPSS", ("first epss", "first.org")),
 }
-PERIOD = re.compile(r"\b(?:afgelopen|laatste|voorbije|past|last)\s+(?:(\d{1,3})\s+)?(dag|dagen|day|days|week|weken|weeks|maand|maanden|month|months)\b")
+PERIOD = re.compile(r"\b(?:last|past|previous)\s+(?:(\d{1,3})\s+)?(day|days|week|weeks|month|months)\b")
 MAX_WINDOW_DAYS = 90
-STOP = set("""de het een en of van in op te is dat die dit deze ook naar voor met als aan bij er nog niet wel door om tot uit
-over zijn was werd wordt worden heeft hebben kan kunnen andere ander dezelfde elders terecht aangekomen overgenomen beschrijven
-bronnen bron publicatie publicaties record records database databases wijziging gewijzigde aangepaste kwam staat klopt ook daar
-the a an and or of in on to is are was were that this these those also for with as at by from into about did do does has have
-same other source sources publication publications changed change revised reach reached downstream upstream between describe
-security beveiliging beveiligings informatie information vulnerability kwetsbaarheid advisory advisories vendor leverancier
-welke which what wat waar where when wanneer hoe how waarom why verschil verschillen difference differences
-softwareversies software versies versions later latere eerder eerdere zelfde
-cve ghsa aangepast gewijzigd veranderd nieuw nieuwe update updates gemist gemiste missen mist zoek zoeken vind vinden
-check controleer alle alles lek lekken overal ergens iets we je ik ze nu al zo it be if no so up my me us
-tonen toont maar bijgewerkt gepubliceerde gepubliceerd volg volgen tussen hetzelfde noemt noemen laat laten zie zien
-both beide show shows than then geen wel""".split())
+STOP = set("""a an and or of in on to is are was were be been being that this these those also for with as at by from into
+about did do does done has have had same other others source sources publication publications publisher publishers changed
+change changes revised revision revisions reach reached downstream upstream between describe describes security information
+vulnerability vulnerabilities vuln vulns advisory advisories vendor vendors product products which what where when how why who
+whose difference differences differ differs different discrepancy discrepancies mismatch mismatches conflict conflicts
+conflicting software later earlier record records database databases field fields value values date dates the it its if no
+not so up my me us we you your i they them their there here cve cves ghsa id ids identifier identifiers number numbers new
+newest latest recent recently update updates updated modified missed missing miss find finds found search check checks compare
+compares compared show shows showing shown list lists listed tell give get see look track trace follow followed propagate
+propagated propagation copy copies copied mirror mirrors still yet everywhere anywhere elsewhere somewhere all any every each
+both either neither only just more most many much some per across over out than then now current currently today old older
+outdated stale behind lag lags lagging before after since until while during within can could should would will may might
+must agree agrees disagree disagrees match matches matching entry entries catalog catalogue known exploited actively active
+exploitation published publish publishes one two three first second vs versus but because however anything something nothing
+day days week weeks month months last past previous please""".split())
+
+
+def _phrase(word):
+    """A vocabulary word as people write it: whole words only, with or without a plural ending."""
+    return re.compile(r"(?<![a-z0-9])" + re.escape(word) + r"(?:e?s)?(?![a-z0-9])")
+
+
+FOCUS_PHRASES = sorted(((word, name) for name, words in FOCUS.items() for word in words), key=lambda p: -len(p[0]))
+
+
+def _focus(folded):
+    """The fields a text asks about, and the text without the words that named them."""
+    found, rest = set(), folded
+    for word, name in FOCUS_PHRASES:
+        pattern = _phrase(word)
+        if pattern.search(rest):
+            found.add(name)
+            rest = pattern.sub(lambda m: " " * len(m.group()), rest)
+    return [name for name in FOCUS if name in found], rest
 
 
 def _named(folded):
@@ -76,7 +104,7 @@ def _named(folded):
                 rest = rest[:m.start()] + " " * (m.end() - m.start()) + rest[m.end():]
                 break
     found.sort()
-    directed = len(found) >= 2 and bool(re.search(r"->|=>|>| naar | to ", folded[found[0][1]:found[1][0]]))
+    directed = len(found) >= 2 and bool(re.search(r"->|=>|>| to ", folded[found[0][1]:found[1][0]]))
     return [key for _, _, key in found], directed, rest
 
 
@@ -85,8 +113,21 @@ def _period(folded):
     if not m:
         return None, folded
     unit = m.group(2)
-    days = int(m.group(1) or 1) * (1 if unit.startswith(("dag", "day")) else 7 if unit.startswith("we") else 30)
+    days = int(m.group(1) or 1) * (1 if unit.startswith("day") else 7 if unit.startswith("week") else 30)
     return max(1, min(MAX_WINDOW_DAYS, days)), folded[:m.start()] + " " * (m.end() - m.start()) + folded[m.end():]
+
+
+def _package(text):
+    """The package a package URL names, or None. Version and qualifiers are left out."""
+    m = PURL.search(text)
+    if not m:
+        return None, text
+    name = m.group(2).split("@", 1)[0] if not m.group(2).startswith("@") else "@" + m.group(2)[1:].split("@", 1)[0]
+    name = name.replace("%40", "@").strip("/")
+    ecosystem = m.group(1).lower()
+    if not name or len(name) > 60:
+        return None, text
+    return {"ecosystem": ECOSYSTEMS.get(ecosystem, ecosystem), "name": name, "purl": f"pkg:{ecosystem}/{name}"}, PURL.sub(" ", text)
 
 
 def canonical(text):
@@ -125,19 +166,20 @@ def interpret(question):
         host = re.sub(r"^https?://", "", url, flags=re.I).split("/", 1)[0].lower()
         if host not in KNOWN_URL_HOSTS or not (CVE.search(url) or GHSA.search(url)):
             ignored_urls.append(host[:80])
-    folded = _fold(URL.sub(" ", text).replace("→", " -> ").replace("⇒", " -> "))
-    focus = [name for name, words in FOCUS.items() if any(w in folded for w in words)]
-    publishers, directed, plain = _named(CVE.sub(lambda m: " " * len(m.group()), GHSA.sub(lambda m: " " * len(m.group()), folded)))
+    package, without_package = _package(URL.sub(" ", text))
+    folded = _fold(without_package.replace("→", " -> ").replace("⇒", " -> "))
+    blank = lambda m: " " * len(m.group())  # noqa: E731
+    publishers, directed, plain = _named(CVE.sub(blank, GHSA.sub(blank, folded)))
     window_days, plain = _period(plain)
+    focus, plain = _focus(plain)
     if "cisa" in publishers and "kev" in folded and not focus and not identifiers and len(publishers) == 1:
         focus = ["deadline"]          # "kev" on its own asks about the catalogue's deadlines, as before
-    words = [w for w in re.findall(r"[a-z][a-z0-9.+-]{1,30}", plain)
-             if w not in STOP and not any(w in vocab or any(v in w for v in vocab) for vocab in FOCUS.values())]
     keywords = []
-    for w in words:
-        if w not in keywords:
+    for w in re.findall(r"[a-z][a-z0-9.+-]{1,30}", plain):
+        w = w.strip(".+-")
+        if len(w) >= 2 and w not in STOP and w not in keywords:
             keywords.append(w)
-    keywords = keywords[:3]
+    keywords = [package["purl"][:40]] if package else keywords[:3]
     if identifiers:
         mode = "identifier"
     elif keywords:
@@ -146,7 +188,8 @@ def interpret(question):
         mode = "topic"
     return {"mode": mode, "identifiers": identifiers, "focus": focus, "focus_labels": [FOCUS_LABEL[f] for f in focus],
             "keywords": keywords if mode == "keyword" else [],
+            "package": package if mode == "keyword" else None,
             "publishers": publishers, "publisher_labels": [PUBLISHERS[k][0] for k in publishers], "directed": directed,
             "window_days": window_days,
-            "not_examined": ([f"Je noemde meer dan {MAX_IDENTIFIERS} nummers. Niet bekeken: {', '.join(dropped)}"] if dropped else [])
-            + ([f"Deze link is niet geopend, omdat de site niet op de lijst met bronnen staat: {h}" for h in sorted(set(ignored_urls))][:3])}
+            "not_examined": ([f"You named more than {MAX_IDENTIFIERS} IDs. Not checked: {', '.join(dropped)}"] if dropped else [])
+            + ([f"This link was not opened because the site is not on the source list: {h}" for h in sorted(set(ignored_urls))][:3])}

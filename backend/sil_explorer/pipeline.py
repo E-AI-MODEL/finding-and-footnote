@@ -54,7 +54,8 @@ def wanted_groups(scope):
     if "issues" in groups:
         groups.add("cisa")            # a GitHub issue is compared with the catalogue entry it names
     return groups
-SEARCH_KINDS = {"search", "kev", "cna", "nvd-keyword", "ghsa-for-cve"}
+SEARCH_KINDS = {"search", "kev", "cna", "nvd-keyword", "ghsa-for-cve", "ghsa-for-package"}
+KEYWORD_RECORDS = 3      # a product or package name is followed into at most this many records
 
 
 def guarded_transport(method, host, path, **kw):
@@ -101,6 +102,7 @@ class QuestionPipeline(P.Pipeline):
         self.hooks = hooks or Hooks()
         self.was_cancelled = False
         self.kev_brackets = {}
+        self.matched = 0        # how many records a product or package search matched at the sources
         super().__init__(build_config(scope, budgets), run_dir, transport=transport or guarded_transport,
                          arm="ngbse", previous=None, **kw)
 
@@ -171,14 +173,20 @@ class QuestionPipeline(P.Pipeline):
                               "purpose": "downstream", "since": False, "priority": 2,
                               "reason": "public issues that name the advisory"})
         if sc["mode"] == "keyword":
-            tasks.append({"kind": "nvd-keyword", "target": " ".join(sc["keywords"]), "query": " ".join(sc["keywords"]),
-                          "priority": 0, "reason": "records that match the question's keywords and changed in the window"})
-        if sc["mode"] == "topic" or (sc["mode"] == "keyword" and not sc["identifiers"]):
+            # A product or package name stays with that product: no sweep of unrelated recent changes is started.
+            package = sc.get("package")
+            words = [package["name"]] if package else sc["keywords"]
+            tasks.append({"kind": "nvd-keyword", "target": " ".join(words), "query": " ".join(words),
+                          "priority": 0, "reason": "records that match the product or package named in the question"})
+            if package or len(words) == 1:
+                tasks.append({"kind": "ghsa-for-package", "target": words[0], "ecosystem": (package or {}).get("ecosystem"),
+                              "priority": 0, "reason": "GitHub advisories that affect the package named in the question"})
+        if sc["mode"] == "topic":
             if not focus or focus & {"deadline", "instruction", "status"}:
-                tasks.append({"kind": "kev", "priority": 1 if sc["mode"] == "keyword" else 0, "target": "kev-history",
+                tasks.append({"kind": "kev", "priority": 0, "target": "kev-history",
                               "reason": "revisions of existing KEV entries in the mirror history"})
             if not focus or focus & {"versions", "severity", "status"}:
-                tasks.append({"kind": "search", "provider": "github-advisory-repo", "priority": 1 if sc["mode"] == "keyword" else 0,
+                tasks.append({"kind": "search", "provider": "github-advisory-repo", "priority": 0,
                               "query": f"repo:github/advisory-database modified advisory files since {self.window.priority_start.date().isoformat()}",
                               "basis": ["run"], "reason": "revisions of existing advisories in the publisher's history", "purpose": "repo-changes"})
         return tasks
@@ -215,6 +223,8 @@ class QuestionPipeline(P.Pipeline):
             return self.ghsa_for_cve(task["target"])
         if kind == "nvd-keyword":
             return self.keyword_search(task["query"])
+        if kind == "ghsa-for-package":
+            return self.ghsa_for_package(task["target"], task.get("ecosystem"))
         result = super().execute(task)
         if kind == "lookup" and task.get("route") == "advisory" and result:
             self._after_advisory(result[1])
@@ -282,6 +292,55 @@ class QuestionPipeline(P.Pipeline):
                            "reason": "GitHub advisories that carry this CVE identifier"})
         return status
 
+    def ghsa_for_package(self, name, ecosystem=None):
+        """The newest GitHub advisories that affect one named package. Nothing else is listed."""
+        key = ("ghsa-for-package", name, ecosystem)
+        if key in self.done or not self.can_act(searches=True):
+            return None
+        self.done.add(key)
+        listing = self.source(f"https://api.github.com/advisories#affects={name}", "GitHub Advisory Database (REST API)",
+                              "github-advisory-database")
+        cap, reps = None, []
+        try:
+            params = [("affects", name)] + ([("ecosystem", ecosystem)] if ecosystem else []) + [("per_page", KEYWORD_RECORDS)]
+            cap = self.fetcher.get("api.github.com", "/advisories", params)
+            if cap.status == "observed":
+                rows = cap.json()
+                if not isinstance(rows, list):
+                    raise ValueError("Unexpected advisory list")
+                for i, a in enumerate(rows[:KEYWORD_RECORDS]):
+                    if not isinstance(a, dict) or not S.GHSA.fullmatch(str(a.get("ghsa_id", ""))):
+                        continue
+                    # GitHub decides what "affects" means; the advisory is kept only if it names this package itself.
+                    names = {str(((v or {}).get("package") or {}).get("name", "")).lower() for v in a.get("vulnerabilities") or []
+                             if isinstance(v, dict)}
+                    if name.lower() not in names:
+                        continue
+                    reps.append(S.Representation(
+                        a["ghsa_id"], "github-advisory-database", "github-api",
+                        "https://api.github.com/advisories/" + a["ghsa_id"], "GitHub Advisory Database (REST API)",
+                        S.iso(a.get("updated_at")), S.ghsa_api_fields(a), cap.sha256, cap.url,
+                        published_at=S.iso(a.get("published_at")),
+                        meta={"html_url": a.get("html_url"), "type": a.get("type"), "pointer": f"/{i}"}))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            reps = []
+        if not reps:
+            aid = self.reserve(listing, f"ghsa-for-package:{name}")
+            status, _ = self.finish(aid, (cap.status if cap.status != "observed" else "no_result") if cap else "error", [])
+        else:
+            status = "observed"
+            self.matched = max(self.matched, len(reps))
+            for rep in reps:
+                sid = self.source(rep.reference, rep.publisher, rep.origin)
+                aid = self.reserve(sid, f"capture:{cap.sha256}#{rep.meta.get('pointer')}")
+                self.finish(aid, "observed", [rep])
+                self.done.add(("lookup", "advisory", rep.identifier))
+            self._after_advisory(reps)
+        self.trace.append({"round": self.round, "task": "lookup", "route": "ghsa-for-cve", "target": name, "status": status,
+                           "observations": len(reps), "capture": cap.sha256 if cap else None,
+                           "reason": "GitHub advisories that affect the package named in the question"})
+        return status
+
     def keyword_search(self, query):
         key = ("search", "nvd-keyword", query)
         if key in self.done or not self.can_act(searches=True):
@@ -291,10 +350,24 @@ class QuestionPipeline(P.Pipeline):
         start = self.window.start.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
         end = self.window.reference.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
 
+        def total(cap):
+            n = cap.json().get("totalResults") if cap.status == "observed" else None
+            return n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else 0
+
         def adapter(q, lim):
             cap = self.fetcher.get("services.nvd.nist.gov", "/rest/json/cves/2.0",
                                    [("keywordSearch", q), ("lastModStartDate", start), ("lastModEndDate", end),
                                     ("resultsPerPage", lim)])
+            found = total(cap)
+            if cap.status == "observed" and found == 0 and self.can_act():
+                # Nothing about this product changed inside the window: take its newest records instead.
+                # Still the same product, never a general feed.
+                count = self.fetcher.get("services.nvd.nist.gov", "/rest/json/cves/2.0", [("keywordSearch", q), ("resultsPerPage", 1)])
+                found = total(count)
+                if found and self.can_act():
+                    cap = self.fetcher.get("services.nvd.nist.gov", "/rest/json/cves/2.0",
+                                           [("keywordSearch", q), ("resultsPerPage", lim), ("startIndex", max(0, found - lim))])
+            self.matched = max(self.matched, found)
             reps = []
             if cap.status == "observed":
                 for i, row in enumerate((cap.json().get("vulnerabilities") or [])[:lim]):
@@ -308,7 +381,7 @@ class QuestionPipeline(P.Pipeline):
             return S.search_result(cap.status if reps or cap.status != "observed" else "no_result",
                                    [{"url": r.reference, "title": f"{r.identifier} (NVD record modified {r.version_at})"} for r in reps])
 
-        body = discovery.search(self.ledger, adapter, provider="nvd-keyword", query=query, basis=["run"], limit=3)
+        body = discovery.search(self.ledger, adapter, provider="nvd-keyword", query=query, basis=["run"], limit=KEYWORD_RECORDS)
         cap = holder.get("cap")
         self.trace.append({"round": self.round, "task": "search", "provider": "nvd-keyword", "query": query, "basis": ["run"],
                            "search": body["search_id"], "status": body["status"], "hits": len(body["hits"]),
@@ -319,7 +392,7 @@ class QuestionPipeline(P.Pipeline):
                 continue
             cid = source_candidate_id(rep.reference)
             discovery.review(self.ledger, cid, status="shortlisted",
-                             reason="NVD record modified inside the window that matches the question's keywords")
+                             reason="NVD record that matches the product or package named in the question")
             sid = self._register(cid, "nvd", "NVD CVE API 2.0")
             aid = self.reserve(sid, f"capture:{cap.sha256}#{rep.meta['pointer']}")
             self.finish(aid, "observed", [rep])

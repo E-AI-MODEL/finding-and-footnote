@@ -24,8 +24,8 @@ from .pipeline import ALLOWED_HOSTS, Hooks, QuestionPipeline  # noqa: E402
 from .public import build  # noqa: E402
 from .validate import validate  # noqa: E402
 
-PHASE_LABEL = {"queued": "In de wachtrij", "preparing": "Voorbereiden", "searching": "Bronnen zoeken",
-               "fetching": "Meldingen ophalen", "comparing": "Vergelijken", "checking": "Nakijken"}
+PHASE_LABEL = {"queued": "Queued", "preparing": "Preparing", "searching": "Searching sources",
+               "fetching": "Fetching records", "comparing": "Comparing", "checking": "Verifying"}
 OUTCOMES = {"completed", "partial", "no_sources", "no_difference", "insufficient_evidence", "source_unavailable",
             "rate_limited", "timeout", "cancelled", "backend_error"}
 PARTIAL_INTERVAL = 8.0

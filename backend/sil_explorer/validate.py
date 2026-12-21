@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from . import use_ngbse
 from .conclude import derive
-from .public import (FIELD, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, clean, expand, sha256, version_tokens)
+from .public import (FIELD, REVERSED, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, clean, expand, sha256, version_tokens)
 
 use_ngbse()
 from ngbse.ledger import Ledger  # noqa: E402
@@ -61,7 +61,7 @@ CONCLUSION = {"outcome": text(20), "relation": text(20), "loss": text(20), "sent
               "relation_text": text(300), "relation_url": opt(text(300)), "reach": text(300), "trails": arr(text(20), 3)}
 ANSWERS = {"same_value", "other_value", "changed", "value_not_found", "not_established"}
 RELATIONS = {"documented", "documented_reverse", "same_record", "observed_only", "not_established"}
-NO_TRANSFER = "Een relatie tussen deze twee bronnen is hier niet aangetoond; de waarden zijn alleen vergeleken."
+NO_TRANSFER = "A relation between these two sources is not proven here; the values were only compared."
 EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "record": text(160), "field": text(160),
             "field_label": text(160), "recorded_value": text(420), "version_at": opt(text(40)), "source_url": text(600),
             "locator": text(900), "sha256": opt(text(64)), "retrieved_at": opt(text(40)), "commit": opt(text(40)),
@@ -70,7 +70,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "observed_at": text(40),
            "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
                      "examined_records": arr(text(40), 20), "window_days": N, "fields": arr(text(20), 5),
-                     "publishers": arr(text(40), 7), "directed": B, "records": arr(text(40), 8)},
+                     "publishers": arr(text(40), 7), "directed": B, "records": arr(text(40), 8), "matched": N},
            "answer": text(1200), "conclusion": opt(CONCLUSION), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
            "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 12),
            "records": arr({"id": text(14), "publisher": text(160), "record": text(40), "url": text(600)}, 200),
@@ -211,9 +211,14 @@ class Validator:
             if (rel["type"] != "documented_lineage" or edge is None or not edge.get("documentation")
                     or rel["documentation"] != edge["documentation"]):
                 return "direction without a documented lineage edge"
-            if panels[0]["channel"] != edge["upstream"] or panels[1]["channel"] != edge["downstream"]:
+            # Edges in REVERSED are shown with the publisher's own site first; they carry no timing claim.
+            ends = [edge["upstream"], edge["downstream"]]
+            flipped = rel["edge"] in REVERSED
+            if [p["channel"] for p in panels] != (ends[::-1] if flipped else ends):
                 return "records do not match the documented lineage edge"
-            pair = [evidence[p["evidence_ref"]]["field"] for p in panels]
+            if flipped and (c["timing"] is not None or c["analysis"] is not None):
+                return "timing statement on an edge shown in reading order"
+            pair = [evidence[p["evidence_ref"]]["field"] for p in (panels[::-1] if flipped else panels)]
             if not any(pair == ([f, f] if isinstance(f, str) else list(f)) for f in edge["fields"]):
                 return "fields do not match the documented lineage edge"
             a, b = (p["record"] for p in panels)
@@ -275,7 +280,7 @@ TRANSFER_PROBLEMS = ("direction without a documented lineage edge", "records do 
 def downgrade(c):
     """A hand-over whose relationship did not hold, as a plain comparison: the values stay, the arrow goes."""
     return {**c, "kind": "plain", "timing": None, "analysis": None,
-            "relation": {"type": "compared", "directed": False, "label": "Vergeleken", "documentation": None, "edge": None},
+            "relation": {"type": "compared", "directed": False, "label": "Compared", "documentation": None, "edge": None},
             "panels": [{**p, "role": role} for p, role in zip(c["panels"], "ab")],
             "notes": ([n for n in c["notes"] if n != NO_TRANSFER] + [NO_TRANSFER])[:6]}
 
@@ -331,8 +336,8 @@ def validate(run_dir, finding, edges, *, final):
             kept.append(c)
     if report["removed"]:
         finding = {**finding, "not_established": (finding["not_established"] + [
-            ("Eén vergelijking is" if len(report["removed"]) == 1 else f"{len(report['removed'])} vergelijkingen zijn")
-            + " niet getoond: ze klopten niet met het bewijs."])[:16]}
+            ("One comparison is" if len(report["removed"]) == 1 else f"{len(report['removed'])} comparisons are")
+            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:16]}
     # Whatever the builder wrote is replaced: answer, arrows, counts and status are rebuilt from what passed.
     finding = derive({**finding, "comparisons": kept}, removed=len(report["removed"]))
     c = finding["conclusion"]

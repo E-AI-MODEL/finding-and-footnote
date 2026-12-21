@@ -32,8 +32,8 @@ from ngbse.studio import Rejected  # noqa: E402
 WORKER_SECONDS = 330
 RUN = re.compile(r"/v1/runs/([0-9a-f]{32})(/result|/evidence|/cancel)?")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{32,128}")
-PHASE_LABEL = {"queued": "In de wachtrij", "preparing": "Voorbereiden", "searching": "Bronnen zoeken",
-               "fetching": "Meldingen ophalen", "comparing": "Vergelijken", "checking": "Nakijken"}
+PHASE_LABEL = {"queued": "Queued", "preparing": "Preparing", "searching": "Searching sources",
+               "fetching": "Fetching records", "comparing": "Comparing", "checking": "Verifying"}
 STATES = {"queued", "running", "finished", "failed", "cancelled", "interrupted"}
 
 
@@ -47,7 +47,7 @@ def expected_token(root):
 def public_status(root, rid):
     job = store.job(root, rid)
     if not job:
-        raise Rejected("Onderzoek niet gevonden.", 404)
+        raise Rejected("Check not found.", 404)
     base = store.run_dir(root, rid)
     st = store.read_json(base / "status.json") or {}
     state = job["state"]
@@ -95,20 +95,20 @@ def make_application(root=None):
         try:
             path, method = env.get("PATH_INFO", ""), env.get("REQUEST_METHOD")
             if env.get("QUERY_STRING"):
-                raise Rejected("Geen queryparameters toegestaan.")
+                raise Rejected("Query parameters are not allowed.")
             if method not in ("GET", "POST"):
-                raise Rejected("Methode niet toegestaan.", 405)
+                raise Rejected("Method not allowed.", 405)
             if method == "GET" and path == "/healthz":
                 # The only route without an access key: a host's liveness probe. It reveals nothing.
                 return response(start, 200, {"ok": True})
             try:
                 expected = expected_token(root)
             except (OSError, ValueError):
-                raise Rejected("Dienst nog niet geconfigureerd.", 503) from None
+                raise Rejected("Service is not configured yet.", 503) from None
             supplied = env.get("HTTP_AUTHORIZATION", "")
             supplied = supplied[7:] if supplied.startswith("Bearer ") else ""
             if not TOKEN.fullmatch(supplied) or not hmac.compare_digest(supplied, expected):
-                raise Rejected("Ongeldige toegangssleutel.", 403)
+                raise Rejected("Invalid access key.", 403)
             if method == "GET" and path == "/v1/health":
                 return response(start, 200, {"ok": True, "api": API_VERSION, "engine": "NGBSE20.3", "pinned_commit": PINNED_COMMIT,
                                              "live_research": True, "active_limit": store.MAX_ACTIVE})
@@ -119,16 +119,16 @@ def make_application(root=None):
             if method == "POST" and path == "/v1/runs":
                 body = body_at(env)
                 if not isinstance(body, dict) or set(body) != {"question"}:
-                    raise Rejected("Ongeldige aanvraag.")
+                    raise Rejected("Invalid request.")
                 try:
                     scope = interpret(body["question"])
                 except ValueError:
-                    raise Rejected("Stel een vraag van 3 tot 600 tekens.", 400) from None
+                    raise Rejected("Enter a query of 2 to 600 characters.", 400) from None
                 rid = uuid.uuid4().hex
                 try:
                     store.enqueue(root, rid, scope)   # only the interpreted scope is stored, never the question text
                 except store.Busy:
-                    raise Rejected("Er lopen al te veel onderzoeken. Probeer het later opnieuw.", 429) from None
+                    raise Rejected("Too many checks are running. Try again later.", 429) from None
                 return response(start, 202, {"id": rid, "state": "queued"})
             if method == "GET" and path == "/v1/runs":
                 runs = []
@@ -140,7 +140,7 @@ def make_application(root=None):
                 return response(start, 200, {"runs": runs})
             match = RUN.fullmatch(path)
             if not match:
-                raise Rejected("Niet gevonden.", 404)
+                raise Rejected("Not found.", 404)
             rid, tail = match[1], match[2]
             if method == "GET" and tail is None:
                 return response(start, 200, public_status(root, rid))
@@ -152,13 +152,13 @@ def make_application(root=None):
                                              "evidence": res["finding"]["evidence"] if res["finding"] else []})
             if method == "POST" and tail == "/cancel":
                 if not store.job(root, rid):
-                    raise Rejected("Onderzoek niet gevonden.", 404)
+                    raise Rejected("Check not found.", 404)
                 if not store.set_state(root, rid, "cancelled", only_from=("queued",)):
                     base = store.run_dir(root, rid)
                     if base.is_dir() and store.job(root, rid)["state"] == "running":
                         (base / "cancel").touch(mode=0o600)
                 return response(start, 200, public_status(root, rid))
-            raise Rejected("Niet gevonden.", 404)
+            raise Rejected("Not found.", 404)
         except Rejected as exc:
             status = exc.status if exc.status in (400, 403, 404, 405, 409, 413, 503) else 503 if exc.status == 429 else 400
             return response(start, status, {"error": str(exc), "code": "busy" if exc.status == 429 else "rejected"})

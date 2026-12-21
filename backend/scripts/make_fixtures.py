@@ -1,0 +1,51 @@
+"""Rebuilds the invented findings the app's tests read (src/test/fixtures). No network: backend/tests/world.py only.
+
+Run from the repository root after the public finding or its texts change:
+    python backend/scripts/make_fixtures.py
+"""
+import copy
+import json
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "backend" / "tests"))
+
+from sil_explorer.interpret import interpret  # noqa: E402
+from sil_explorer.pipeline import QuestionPipeline  # noqa: E402
+from sil_explorer.public import build  # noqa: E402
+from sil_explorer.validate import validate  # noqa: E402
+from world import CVE, World  # noqa: E402
+
+REF = datetime(2030, 1, 26, 12, 0, tzinfo=timezone.utc)
+OUT = ROOT / "src" / "test" / "fixtures"
+
+
+def run(tmp, name, world, question, mutate=None):
+    p = QuestionPipeline(interpret(question), Path(tmp) / name, transport=world, reference=REF, sleep=lambda s: None)
+    p.run()
+    raw = build(p, final=True, run_id=name.ljust(32, "0")[:32])
+    if mutate:
+        mutate(raw)
+    finding, _ = validate(p.dir, copy.deepcopy(raw), p.cfg["lineage_edges"], final=True)
+    assert finding is not None, name
+    (OUT / f"{name}.json").write_text(json.dumps(finding, indent=1, ensure_ascii=False) + "\n")
+    return finding
+
+
+def reject_hand_over(raw):
+    c = next(c for c in raw["comparisons"] if c["kind"] == "lineage" and c["field"] == "due_date" and c["panels"][1]["publisher"] == "NVD")
+    c["relation"]["documentation"] = "https://example.com/x"
+
+
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        run(tmp, "source-limit", World(kev_old="2030-02-01", fail_paths={"/search/issues": "rate_limited"}), f"{CVE} due date")
+        run(tmp, "handover-valid", World(nvd_due="2030-01-22"), f"{CVE} due date cisa nvd")
+        run(tmp, "handover-rejected", World(nvd_due="2030-01-22"), f"{CVE} due date cisa nvd", reject_hand_over)
+        run(tmp, "full-check", World(), CVE)
+    print("fixtures written to", OUT)
