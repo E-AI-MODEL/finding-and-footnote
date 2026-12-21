@@ -12,22 +12,22 @@ const same = (query: string): Suggestion => ({ label: query, query });
 export const THEMES: Theme[] = [
   {
     key: "deadlines",
-    name: "Wanneer oplossen",
-    hint: "Tot wanneer moet een lek zijn opgelost, en is die datum verschoven?",
-    items: [{ label: "Verschoven deadlines", query: "nieuwe deadline" }, same("CVE-2023-20867 deadline"), same("CVE-2021-44228 deadline")],
+    name: "Hersteltermijnen",
+    hint: "De uiterste datum waarop een kwetsbaarheid verholpen moet zijn, en of die datum is gewijzigd.",
+    items: [{ label: "Gewijzigde hersteltermijnen", query: "nieuwe deadline" }, same("CVE-2023-20867 deadline"), same("CVE-2021-44228 deadline")],
   },
   {
     key: "advies",
-    name: "Wat te doen",
-    hint: "Wat moet je doen, en is dat advies later aangepast?",
-    items: [{ label: "Aangepast advies", query: "nieuw advies" }, same("CVE-2021-44228 advies"), same("CVE-2023-20867 advies")],
+    name: "Maatregelen",
+    hint: "De voorgeschreven maatregelen, en of die later zijn gewijzigd.",
+    items: [{ label: "Gewijzigde maatregelen", query: "nieuw advies" }, same("CVE-2021-44228 advies"), same("CVE-2023-20867 advies")],
   },
   {
     key: "versies",
-    name: "Welke versies",
-    hint: "Welke versies zijn kwetsbaar volgens elke bron?",
+    name: "Getroffen versies",
+    hint: "Welke versies volgens elke bron kwetsbaar zijn en in welke versie het is verholpen.",
     items: [
-      { label: "Aangepaste versies", query: "gewijzigde versies" },
+      { label: "Gewijzigde versiegegevens", query: "gewijzigde versies" },
       same("CVE-2021-44228 versies"),
       same("GHSA-jfh8-c2jp-5v3q versies"),
       same("CVE-2024-3094 versies"),
@@ -35,32 +35,35 @@ export const THEMES: Theme[] = [
   },
   {
     key: "ernst",
-    name: "Hoe ernstig",
-    hint: "Scores, kans op misbruik en het soort fout, per bron naast elkaar.",
-    items: [{ label: "Aangepaste ernst", query: "gewijzigde ernst" }, same("CVE-2021-44228 ernst"), same("CVE-2024-3094 ernst"), same("CVE-2022-22965 ernst")],
+    name: "Ernst",
+    hint: "CVSS-score, kans op misbruik (EPSS) en type zwakte (CWE), per bron naast elkaar.",
+    items: [{ label: "Gewijzigde ernstscores", query: "gewijzigde ernst" }, same("CVE-2021-44228 ernst"), same("CVE-2024-3094 ernst"), same("CVE-2022-22965 ernst")],
   },
   {
     key: "status",
-    name: "Nog geldig",
-    hint: "Ingetrokken, afgewezen of in verband gebracht met gijzelsoftware.",
-    items: [{ label: "Ingetrokken meldingen", query: "ingetrokken" }, { label: "Gijzelsoftware", query: "ransomware" }, same("CVE-2021-44228 status")],
+    name: "Ingetrokken en afgewezen",
+    hint: "Meldingen die zijn ingetrokken of afgewezen, of waarvan de status is gewijzigd.",
+    items: [{ label: "Ingetrokken meldingen", query: "ingetrokken" }, { label: "Afgewezen meldingen", query: "afgewezen" }, same("CVE-2021-44228 status")],
   },
   {
     key: "software",
-    name: "Veelgebruikte software",
-    hint: "Recent aangepaste meldingen over veelgebruikte software.",
+    name: "Software en bibliotheken",
+    hint: "Recent gewijzigde meldingen over veelgebruikte software en softwarebibliotheken.",
     items: ["log4j", "openssl", "xz utils", "spring", "wordpress", "chrome", "kernel"].map(same),
   },
   {
     key: "netwerk",
-    name: "Netwerkapparatuur",
-    hint: "Recent aangepaste meldingen over apparatuur aan de rand van het netwerk.",
+    name: "Netwerk en VPN",
+    hint: "Recent gewijzigde meldingen over firewalls, VPN-oplossingen en mailservers.",
     items: ["ivanti", "fortinet", "citrix", "palo alto", "vmware", "exchange"].map(same),
   },
 ];
 
 /** What changed recently, without naming anything. */
-export const BROAD: Suggestion = { label: "Alles wat recent is aangepast", query: "wat is gewijzigd" };
+export const BROAD: Suggestion = { label: "Alle recente wijzigingen", query: "wat is gewijzigd" };
+
+/** Entries linked to ransomware campaigns. */
+export const RANSOMWARE: Suggestion = { label: "Gebruikt bij ransomware", query: "ransomware" };
 
 const SUBJECT_WORDS = ["deadline", "advies", "versies", "ernst", "status"] as const;
 

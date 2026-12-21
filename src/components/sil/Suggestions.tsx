@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GlideBar } from "@/components/sil/controls";
 import { getRunResult } from "@/lib/sil.engine";
 import { followUps, formatMoment } from "@/lib/sil.format";
-import { BROAD, THEMES, trendingSchema, type Suggestion } from "@/lib/sil.themes";
+import { BROAD, RANSOMWARE, THEMES, trendingSchema, type Suggestion } from "@/lib/sil.themes";
 import { cn } from "@/lib/utils";
 
 async function readTrending() {
@@ -28,21 +28,21 @@ export function Suggestions({ lastId, disabled, onPick }: { lastId: string | nul
   const finding = last.data?.ok ? last.data.data.finding : null;
   const own: Suggestion[] = finding ? followUps(finding.scope).slice(0, 6) : [];
   const tabs = [
-    { key: "nu", name: "Nu misbruikt" },
-    ...(own.length > 0 ? [{ key: "jij", name: "Verder met je resultaat" }] : []),
+    { key: "nu", name: "Actief misbruikt" },
+    ...(own.length > 0 ? [{ key: "jij", name: "Vervolgonderzoek" }] : []),
     ...THEMES.map(({ key, name }) => ({ key, name })),
   ];
   const active = tabs.some((t) => t.key === tab) ? tab : "nu";
   const theme = THEMES.find((t) => t.key === active);
   const hint =
     active === "nu"
-      ? "Net toegevoegd aan de lijst van CISA met lekken die nu worden misbruikt."
+      ? "Recent toegevoegd aan de CISA-lijst van actief misbruikte kwetsbaarheden."
       : active === "jij"
-        ? "Vervolgstappen bij je laatste resultaat."
+        ? "Vervolgvragen bij je laatste resultaat."
         : (theme?.hint ?? "");
   const items: (Suggestion & { note?: string })[] =
     active === "nu"
-      ? [...(trending.data ?? []).map((t) => ({ label: t.name, query: t.cve, note: `${t.cve} · sinds ${formatMoment(t.added) ?? t.added}` })), BROAD]
+      ? [...(trending.data ?? []).map((t) => ({ label: t.name, query: t.cve, note: `${t.cve} · toegevoegd op ${formatMoment(t.added) ?? t.added}` })), RANSOMWARE, BROAD]
       : active === "jij"
         ? own
         : (theme?.items ?? []);
@@ -75,7 +75,7 @@ export function Suggestions({ lastId, disabled, onPick }: { lastId: string | nul
         </div>
       )}
       {active === "nu" && trending.isError && (
-        <p className="mt-3 px-1 text-[13px] text-muted-foreground">De lijst van CISA is nu niet bereikbaar.</p>
+        <p className="mt-3 px-1 text-[13px] text-muted-foreground">De CISA-lijst is op dit moment niet bereikbaar.</p>
       )}
       <ul aria-label={tabs.find((t) => t.key === active)?.name ?? "Suggesties"} className="mt-3 flex flex-wrap gap-2">
         {items.map((item) => (

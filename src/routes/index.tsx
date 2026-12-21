@@ -92,7 +92,7 @@ function Home() {
         <span className="mt-3 block text-xl font-semibold leading-snug tracking-tight text-balance sm:text-2xl">Security Information Loss</span>
       </h1>
       <p className="mt-3 text-[17px] leading-relaxed text-pretty text-muted-foreground">
-        Beveiligingsinformatie die onderweg verandert, afwijkt of achterblijft. Zoek op een naam, nummer of onderwerp en zie waar bronnen elkaar tegenspreken.
+        Verlies van beveiligingsinformatie: gegevens over kwetsbaarheden die onderweg wijzigen, afwijken of achterblijven. Zoek op een productnaam, CVE-nummer of onderwerp en zie waar bronnen elkaar tegenspreken.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-7" noValidate>
@@ -210,9 +210,9 @@ function Home() {
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-sm font-medium">Waar staat nog een oude deadline?</dt>
+            <dt className="font-mono text-sm font-medium">Waar staat nog een oude hersteltermijn?</dt>
             <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Na een wijziging bij CISA bekijken we openbare GitHub-meldingen over hetzelfde lek. Je ziet welke nog de oude datum tonen, welke de nieuwe hebben en welke beide laten zien.
+              Na een wijziging bij CISA bekijken we openbare GitHub-meldingen over dezelfde kwetsbaarheid. Je ziet welke nog de oude datum tonen, welke de nieuwe hebben en welke beide laten zien.
             </dd>
           </div>
           <div>
