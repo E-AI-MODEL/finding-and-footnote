@@ -53,7 +53,7 @@ progress and cancellation hooks, the public finding, extra validators, queue/wor
 
 ## Public API v1
 
-All routes need `Authorization: Bearer <token>`. JSON only, no query strings.
+All `/v1` routes need `Authorization: Bearer <token>`. JSON only, no query strings.
 
 | Route | Purpose |
 | --- | --- |
@@ -65,6 +65,7 @@ All routes need `Authorization: Bearer <token>`. JSON only, no query strings.
 | `GET /v1/runs/{id}/evidence` | Evidence items referenced by the finding |
 | `GET /v1/history` | Dossier 4.1, verified against its manifest, marked historical |
 | `GET /v1/health` | Liveness and pinned commit |
+| `GET /healthz` | The only route without a key: `{"ok": true}` for a host's liveness probe |
 
 The finding schema is `FINDING` in `sil_explorer/validate.py` (exact keys, bounded sizes) and is mirrored with
 zod in `src/lib/sil.schema.ts`. `outcome` is one of `completed`, `partial`, `no_sources`, `no_difference`,
@@ -110,6 +111,8 @@ docker build -t sil-explorer backend/
 docker run -p 8787:8787 -v sil-data:/home/sil/data \
   -e SIL_EXPLORER_TOKEN=<32-128 characters> -e GITHUB_TOKEN=<optional> sil-explorer
 ```
+
+Step-by-step hosting (Render blueprint, or any Docker host): see `DEPLOY.md`.
 
 Put the service behind HTTPS. Then set two secrets in the Lovable project: `SIL_BACKEND_URL` (the https
 address) and `SIL_BACKEND_TOKEN` (the same value as `SIL_EXPLORER_TOKEN`).

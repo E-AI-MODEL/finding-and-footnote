@@ -263,6 +263,12 @@ class ServiceTests(Base):
         self.assertEqual(self.call("GET", "/v1/health", token="x" * 40)[0], 403)
         self.assertEqual(self.call("GET", "/v1/health")[0], 200)
 
+    def test_liveness_probe_needs_no_key_and_reveals_nothing(self):
+        status, body = self.call("GET", "/healthz", token=None)
+        self.assertEqual((status, body), (200, {"ok": True}))
+        self.assertEqual(self.call("POST", "/healthz", token=None)[0], 403)
+        self.assertEqual(self.call("GET", "/v1/runs", token=None)[0], 403)
+
     def test_queue_status_cancel_and_no_raw_question_stored(self):
         code, body = self.call("POST", "/v1/runs", {"question": "Geheime formulering over CVE-2030-12345 deadline"})
         self.assertEqual(code, 202)

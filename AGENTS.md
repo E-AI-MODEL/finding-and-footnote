@@ -54,3 +54,4 @@ Common findings:
 - Every public response is validated twice: `backend/sil_explorer/validate.py` and the strict zod mirror in `src/lib/sil.schema.ts`. Change both together.
 - Dossier 4.1 is served only by `/v1/history` and never read by a research run. Why: historical examples must not stand in for live research.
 - Backend tests: `python -m unittest discover -s backend/tests` (fixtures only; report live-source runs separately).
+- `/healthz` is the only backend route without the access key and returns only `{"ok": true}`. Why: hosts probe liveness without credentials; nothing else may be public.

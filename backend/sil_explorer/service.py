@@ -98,6 +98,9 @@ def make_application(root=None):
                 raise Rejected("Geen queryparameters toegestaan.")
             if method not in ("GET", "POST"):
                 raise Rejected("Methode niet toegestaan.", 405)
+            if method == "GET" and path == "/healthz":
+                # The only route without an access key: a host's liveness probe. It reveals nothing.
+                return response(start, 200, {"ok": True})
             try:
                 expected = expected_token(root)
             except (OSError, ValueError):
