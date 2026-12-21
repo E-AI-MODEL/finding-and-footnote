@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 
 import { GlideBar } from "@/components/sil/controls";
 import { getRunResult } from "@/lib/sil.engine";
@@ -47,12 +49,18 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
         ? own
         : (theme?.items ?? []);
 
+  // Closed until asked for, so the start page fits one screen; a chosen topic in the address opens it.
+  const [open, setOpen] = useState(themeKey !== "now");
   const activeName = tabs.find((t) => t.key === active)?.name ?? "Suggestions";
 
   return (
-    <section aria-label="Topics and filters" className="mt-5">
-      <h2 className="px-1 text-sm font-semibold">1. Pick a topic</h2>
-      <GlideBar activeKey={`${active}:${tabs.length}`} className="no-scrollbar -mx-4 mt-1 flex gap-1 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+    <details aria-label="Topics and filters" className="group mt-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="press glass-surface flex h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-full border px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        Browse topics &amp; filters
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <h2 className="mt-4 px-1 text-sm font-semibold">1. Pick a topic</h2>
+      <GlideBar activeKey={`${active}:${tabs.length}`} className="mt-1 flex flex-wrap gap-1 py-1">
         {tabs.map((t) => (
           <Link
             key={t.key}
@@ -62,7 +70,7 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
             aria-current={t.key === active ? "true" : undefined}
             data-glide={t.key === active ? "on" : "off"}
             className={cn(
-              "press inline-flex h-11 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm font-medium whitespace-nowrap",
+              "press inline-flex h-11 cursor-pointer items-center rounded-full px-4 text-sm font-medium whitespace-nowrap",
               t.key === active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -97,6 +105,6 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

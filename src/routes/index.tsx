@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
@@ -36,6 +36,13 @@ export const Route = createFileRoute("/")({
 });
 
 const MAX = 600;
+
+/** Ready-made checks under the search bar. */
+const QUICK = [
+  { label: "Log4j", query: "CVE-2021-44228" },
+  { label: "axios", query: "GHSA-fvcv-3m26-pcqx" },
+  { label: "Ransomware", query: "ransomware" },
+];
 
 function Home() {
   const { q, theme } = Route.useSearch();
@@ -204,6 +211,20 @@ function Home() {
             ))}
           </ul>
         )}
+        <ul aria-label="Examples" className="flex flex-wrap gap-2">
+          {QUICK.map((item) => (
+            <li key={item.query}>
+              <button
+                type="button"
+                disabled={starting || Boolean(busyRun)}
+                onClick={() => search(item.query)}
+                className="press glass-surface inline-flex h-11 cursor-pointer items-center rounded-full border px-4 text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
         <Suggestions themeKey={theme ?? "now"} lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
         <div aria-live="assertive">
           {problem && (
@@ -214,33 +235,8 @@ function Home() {
         </div>
       </form>
 
-      <section aria-labelledby="what-you-get" className="mt-8 border-t pt-6">
-        <h2 id="what-you-get" className="text-sm font-semibold">What you get</h2>
-        <dl className="mt-4 grid gap-x-7 gap-y-4 sm:grid-cols-2">
-          {[
-            ["Version changes", "What a source changed in its own advisory, with the old and the new value."],
-            ["Cross-source discrepancies", "Where two sources state different values for the same vulnerability."],
-            ["Affected versions", "The ranges each source lists as affected, and where it is fixed."],
-            ["Remediation due dates", "The current CISA KEV due date, and places that still show an old one."],
-            ["Severity", "CVSS, EPSS, weakness (CWE) and known ransomware use."],
-            ["Status", "Whether an advisory was withdrawn or a record rejected."],
-          ].map(([name, text]) => (
-            <div key={name}>
-              <dt className="text-sm font-medium">{name}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
-          Every value links to its source and its evidence. Save a result, export it as Markdown or JSON, or go further with Deep search.
-        </p>
-        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
-        </p>
-      </section>
-
       {(runs.length > 0 || unreachable) && (
-        <section aria-labelledby="latest" className="mt-10">
+        <section aria-labelledby="latest" className="mt-8">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="latest" className="text-sm font-semibold">
               Your latest results
@@ -264,6 +260,33 @@ function Home() {
           )}
         </section>
       )}
+      <details className="group mt-8 border-t pt-2">
+        <summary className="press flex h-11 cursor-pointer list-none items-center justify-between gap-3 px-1 [&::-webkit-details-marker]:hidden">
+          <h2 className="text-sm font-semibold">Tracked data points</h2>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <dl className="mt-2 grid gap-x-7 gap-y-4 sm:grid-cols-2">
+          {[
+            ["Version changes", "What a source changed in its own advisory, with the old and the new value."],
+            ["Cross-source discrepancies", "Where two sources state different values for the same vulnerability."],
+            ["Affected versions", "The ranges each source lists as affected, and where it is fixed."],
+            ["Remediation due dates", "The current CISA KEV due date, and places that still show an old one."],
+            ["Severity", "CVSS, EPSS, weakness (CWE) and known ransomware use."],
+            ["Status", "Whether an advisory was withdrawn or a record rejected."],
+          ].map(([name, text]) => (
+            <div key={name}>
+              <dt className="text-sm font-medium">{name}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
+          Every value links to its source and its evidence. Save a result, export it as Markdown or JSON, or go further with Deep search.
+        </p>
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
+        </p>
+      </details>
     </div>
   );
 }
