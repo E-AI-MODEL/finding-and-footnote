@@ -5,13 +5,15 @@ import { useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
 import { answerSentences, findingToMarkdown, formatMoment, scopeQuery, verdict } from "@/lib/sil.format";
-import { OUTCOME, RESULT, VERDICT } from "@/lib/sil.labels";
+import { OUTCOME, RESULT, runTitle, VERDICT } from "@/lib/sil.labels";
 import type { Finding } from "@/lib/sil.schema";
+import { keyFacts, notable, tally, versionsComparison, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView, RecordChip } from "./ComparisonView";
 import { CopyButton, GlideBar, SquashSwitch } from "./controls";
 import { DeepSearch } from "./DeepSearch";
 import { EvidenceList } from "./EvidenceList";
 import { useStartSearch } from "./Leads";
+import { KeyFacts, Notable } from "./Summary";
 
 export const TABS = ["antwoord", "vergelijkingen", "bronnen", "bewijs"] as const;
 export type Tab = (typeof TABS)[number];
@@ -71,10 +73,10 @@ function Relations({ finding }: { finding: Finding }) {
   if (unique.length === 0) return null;
   return (
     <section aria-labelledby="relaties" className="mt-10">
-      <h2 id="relaties" className="font-serif text-xl font-semibold">
+      <h2 id="relaties" className="text-base font-semibold">
         Welke bronnen zijn vergeleken
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Een pijl betekent: de ene bron neemt het over van de andere. Zonder pijl zijn ze alleen naast elkaar gelegd.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Een pijl wijst naar de bron die de gegevens overneemt.</p>
       <ul className="mt-4 grid gap-2">
         {links.map((link) => {
           const from = byId.get(link.from);
@@ -156,10 +158,19 @@ function Answer({ finding, id, explored }: { finding: Finding; id: string; explo
   const found = verdict(finding.comparisons);
   const outcome = OUTCOME[finding.outcome];
   const settled = finding.outcome === "completed" || finding.outcome === "no_difference";
-  const head = found.kind === "none" && !settled && finding.final ? { sign: "–", text: outcome.title } : VERDICT[found.kind];
   const limited = finding.sources.filter((s) => s.problems.some((p) => p.status === "rate_limited")).map((s) => s.publisher);
   const again = scopeQuery(finding.scope);
   const count = finding.comparisons.length;
+  const facts = keyFacts(finding);
+  const versions = versionsComparison(finding);
+  const items = notable(finding.comparisons);
+  const totals = tally(finding.comparisons);
+  const counts = [
+    totals.changed > 0 ? `Δ ${totals.changed} aangepast` : null,
+    totals.different > 0 ? `≠ ${totals.different} ${totals.different === 1 ? "verschil" : "verschillen"} tussen bronnen` : null,
+    totals.equal > 0 ? `= ${totals.equal} gelijk` : null,
+  ].filter((part): part is string => part !== null);
+  const empty = facts.length === 0 && !versions && items.length === 0;
   return (
     <div>
       {!settled && (
@@ -186,34 +197,21 @@ function Answer({ finding, id, explored }: { finding: Finding; id: string; explo
           </div>
         </div>
       )}
-      {finding.scope.focus.length > 0 && <p className="text-sm text-muted-foreground">Over {finding.scope.focus.join(", ")}</p>}
-      <h1 className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-3 font-serif text-2xl leading-snug font-semibold sm:text-3xl">
-        <span aria-hidden="true" className="text-brand">
-          {head.sign}
-        </span>
-        {head.text}
-      </h1>
-      {finding.outcome === "no_difference" && <p className="mt-1 text-sm text-muted-foreground">{outcome.text}</p>}
-      <div className="mt-4 max-w-3xl space-y-3 text-[16px] leading-relaxed">
-        {answerSentences(finding.answer)
-          .filter((sentence) => found.aside === 0 || found.kind === "none" || !sentence.startsWith("Buiten je vraag"))
-          .map((sentence) => (
-          <p key={sentence}>{sentence}</p>
-        ))}
-      </div>
-      {found.aside > 0 && found.kind !== "none" && (
-        <Link
-          to="/onderzoek/$id"
-          params={{ id }}
-          search={{ tab: "vergelijkingen" }}
-          resetScroll={false}
-          className="press mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-brand/40 bg-brand-soft px-4 py-3 text-[15px] font-medium"
-        >
-          {found.aside === 1 ? "Buiten je vraag is 1 ander gegeven aangepast of verschillend" : `Buiten je vraag zijn ${found.aside} andere gegevens aangepast of verschillend`}
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
+      <h1 className="text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-3xl">{vulnerabilityName(finding) ?? runTitle(finding.scope)}</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        {counts.length > 0 ? counts.join(" · ") : settled || !finding.final ? VERDICT[found.kind].text : outcome.title}
+        {finding.scope.focus.length > 0 && ` · over ${finding.scope.focus.join(", ")}`}
+      </p>
+      <KeyFacts facts={facts} versions={versions} id={id} />
+      <Notable items={items} id={id} />
+      {empty && (
+        <div className="mt-4 max-w-3xl space-y-3 text-[16px] leading-relaxed">
+          {answerSentences(finding.answer).map((sentence) => (
+            <p key={sentence}>{sentence}</p>
+          ))}
+        </div>
       )}
-      <div className="mt-5 flex flex-wrap items-start gap-2">
+      <div className="mt-6 flex flex-wrap items-start gap-2">
         {count > 0 && (
           <Link
             to="/onderzoek/$id"
@@ -222,15 +220,15 @@ function Answer({ finding, id, explored }: { finding: Finding; id: string; explo
             resetScroll={false}
             className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90 sm:w-auto"
           >
-            Bekijk de {count === 1 ? "vergelijking" : `${count} vergelijkingen`}
+            {count === 1 ? "Bekijk de vergelijking" : `Bekijk alle ${count} vergelijkingen`}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         )}
         {finding.final && <DeepSearch finding={finding} id={id} search={search} explored={explored} />}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        <CopyButton text={finding.answer} label="Kopieer het antwoord" done="Antwoord gekopieerd">
-          Kopieer antwoord
+        <CopyButton text={finding.answer} label="Kopieer de samenvatting" done="Samenvatting gekopieerd">
+          Kopieer samenvatting
         </CopyButton>
         <Actions finding={finding} id={id} />
       </div>
@@ -240,7 +238,6 @@ function Answer({ finding, id, explored }: { finding: Finding; id: string; explo
           {search.problem}
         </p>
       )}
-      <Relations finding={finding} />
     </div>
   );
 }
@@ -268,6 +265,7 @@ function Sources({ finding }: { finding: Finding }) {
       <p className="mt-4 text-sm text-muted-foreground">
         In totaal {finding.counts.requests} keer een bron opgevraagd.
       </p>
+      <Relations finding={finding} />
     </div>
   );
 }
@@ -276,7 +274,7 @@ type ViewProps = { finding: Finding; id: string; tab: Tab; evidenceRef: string |
 
 export function FindingView({ finding, id, tab, evidenceRef, explored }: ViewProps) {
   const tabs: [Tab, string, number | null][] = [
-    ["antwoord", "Antwoord", null],
+    ["antwoord", "Overzicht", null],
     ["vergelijkingen", "Vergelijking", finding.comparisons.length],
     ["bronnen", "Bronnen", finding.sources.length],
     ["bewijs", "Bewijs", finding.evidence.length],

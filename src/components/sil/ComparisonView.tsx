@@ -8,6 +8,7 @@ import { diffParts, findIdentifiers, formatMoment, panelLabel } from "@/lib/sil.
 import { RESULT } from "@/lib/sil.labels";
 import { readable, type Readable } from "@/lib/sil.readable";
 import type { Comparison, Panel } from "@/lib/sil.schema";
+import { fieldLabel } from "@/lib/sil.summary";
 import { CopyButton } from "./controls";
 
 const pill = "press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
@@ -175,10 +176,10 @@ export function ComparisonView({ comparison: c, runId }: { comparison: Compariso
   const cols = c.panels.length === 2 ? "md:grid-cols-2" : c.panels.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2";
   const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
   return (
-    <article className="rounded-3xl border bg-card p-4 sm:p-6" aria-labelledby={`${c.id}-titel`}>
+    <article id={c.id} className="scroll-mt-20 rounded-3xl border bg-card p-4 sm:p-6" aria-labelledby={`${c.id}-titel`}>
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <h3 id={`${c.id}-titel`} className="font-serif text-xl leading-snug font-semibold [overflow-wrap:normal]">
-          {c.field_label}
+        <h3 id={`${c.id}-titel`} className="text-lg leading-snug font-semibold [overflow-wrap:normal]">
+          {fieldLabel(c.field, c.field_label)}
         </h3>
         <ResultBadge result={c.result} />
       </header>
