@@ -6,7 +6,11 @@ import type { BackendProblem, Reply } from "./sil.schema";
 async function connection(): Promise<{ url: string; token: string } | null> {
   const url = process.env["SIL_BACKEND_URL"];
   const token = process.env["SIL_BACKEND_TOKEN"];
-  if (url && token) return { url: url.replace(/\/+$/, ""), token };
+  if (url && token) {
+    // Anything that is not a web address (a key pasted into the wrong field, for instance) counts as not set up.
+    const address = url.trim().replace(/\/+$/, "");
+    return /^https:\/\/[^\s/]+$/.test(address) ? { url: address, token: token.trim() } : null;
+  }
   if (import.meta.env.DEV) {
     // Local development only: a research service started on this machine with its default data folder.
     try {
@@ -41,7 +45,8 @@ export async function callBackend<S extends z.ZodType>(
         ...(init?.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-      signal: AbortSignal.timeout(12_000),
+      // A host that puts the service to sleep when idle needs up to a minute to answer the first request.
+      signal: AbortSignal.timeout(60_000),
     });
   } catch {
     return fail("backend_unavailable");
