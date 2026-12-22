@@ -8,13 +8,14 @@ export type Nugget = NonNullable<Finding["nuggets"]>[number];
 const HIGH = new Set<Nugget["kind"]>(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_command"]);
 
 const NAME: Record<Nugget["kind"], string> = {
-  nugget_secret: "Possible live key or token in a public source",
+  nugget_secret: "Possible live key, token or password in a public source",
   nugget_personal: "Possible private conversation or phone numbers in a public source",
   nugget_ai_instruction: "Possible prompt injection: a source gives orders to an AI model",
   nugget_command: "A source holds a command that downloads and runs code at once",
   nugget_hidden: "Invisible characters in a source",
   nugget_encoded: "Long encoded text in a source",
   nugget_code: "Active code in a source",
+  nugget_email: "E-mail address in a source",
 };
 
 const STATUS: Record<Nugget["status"], string> = { unverified: "Not verified", uncertain: "Uncertain", likely_harmless: "Probably harmless" };
@@ -28,7 +29,7 @@ export const placeText = (p: Nugget["places"][number]): string => [p.publisher, 
 export function scanText(finding: Pick<Finding, "nugget_scan">): string | null {
   const s = finding.nugget_scan;
   if (!s) return null;
-  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} files could not be read` : ""}. Attachments and comments under an issue are not retrieved.`;
+  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} files could not be read` : ""}. Attachments and comments under an issue are not retrieved. E-mail addresses in data fields and in credit lines of commits are not listed.`;
 }
 
 export const nuggetName = (n: Nugget): string => NAME[n.kind];

@@ -5,6 +5,7 @@ import json
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta
+from .public import not_followed
 from .conclude import MINOR, clean, effective, sha256
 from . import agent_docs as D
 from . import nuggets as N
@@ -21,7 +22,7 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
-PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, **{kind: -1 for kind in N.ORDER}, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, **{kind: -1 for kind in N.ORDER}, "nugget_email": 7, "agent_statement_added": 7, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
             "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
 # Where a new identifier should appear next, by the origin the native source model gives.
 NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
@@ -127,7 +128,7 @@ def candidates(snapshot, result, finding, run_dir):
         names = group["records"]
         add("shared_change", digest([group["where"], names]),
             f"{len(names)} records gained a reference to {group['where']} within {group['minutes']} minutes. Was this one bulk update?",
-            "Compare the publisher's commits for these records and look for one shared change. Records: " + ", ".join(names[:12]) + ".",
+            "Compare the publisher's commits for these records and look for one shared change. Records: " + ", ".join(names) + ".",
             group["basis"], rationale="The same kind of change was recorded on several records at nearly the same time. A shared cause is likely but not established.")
     for c in finding["comparisons"]:
         basis = [e["observation"] for p in c["panels"] for e in finding["evidence"] if e["ref"] == p["evidence_ref"]]
@@ -237,10 +238,7 @@ def report(snapshot, result, finding, run_dir):
     # Every candidate remains visible, including those not selected for drafting.
     retained, deferred = items[:LIMIT], items[LIMIT:]
     budgets = result["budgets"]
-    deferred_tasks = [{"reason": clean(t.get("status"), 80), "subject": clean(t.get("target") or t.get("query") or "", 300)}
-                      for a in result.get("agenda", []) for t in a.get("deferred", [])]
-    deferred_tasks.extend({"reason": clean(t.get("detail"), 300), "subject": clean(t.get("identifier") or "NVD listing", 300)}
-                          for t in result.get("categories", {}).get("negative_results", []) if t.get("kind") in {"discovery_budget_deferred", "discovery_sample_limit", "agent_page_missing"})
+    deferred_tasks = not_followed(result.get("categories", {}).get("negative_results", []), result.get("agenda", []))
     payload = {"schema": "sil-explorer/inquiry/v1", "run_id": finding["run_id"],
                "window_days": finding["scope"]["window_days"], "candidates": len(items), "evaluated": len(retained),
                "omitted_by_budget": len(deferred), "deferred": [{"id": i["id"], "origin_id": i["origin_id"], "subject": i["subject"], "question": i["open_question"]} for i in deferred],

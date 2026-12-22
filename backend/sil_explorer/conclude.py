@@ -108,6 +108,9 @@ def statement(c):
             text = f"{a['publisher']} changed {name} of {rec} from {va} to {vb}."
         else:
             text = f"{a['publisher']} changed {name} of {rec}."
+    elif kind == "plain" and result == "not_directly_comparable":
+        text = (f"{a['publisher']} and {b['publisher']} score {rec} with different CVSS versions, so the values cannot be compared"
+                + (f": {va} at {a['publisher']}, {vb} at {b['publisher']}." if short else "."))
     elif kind in {"lineage", "plain"}:
         if same_level(c):
             text = (f"{a['publisher']} and {b['publisher']} use different terms for the same severity level of {rec}: "
@@ -143,7 +146,7 @@ def _rank(c, asked_specific, open_search=False):
     kind, result = c["kind"], effective(c)
     if kind == "revision" and c["field"] == "listed":
         return (-1, 0, False, c["id"])          # an entry that joined or left the catalogue always leads
-    two = kind in {"lineage", "plain"}
+    two = kind in {"lineage", "plain"} and result != "not_directly_comparable"
     if two and result == "different":
         n = 0
     elif kind == "mention" and result in DIFFERS:
@@ -218,7 +221,9 @@ def conclude(finding, comps, removed):
         top = picked[0]
         sentence = _sentence(top, asked)
         kind, result = top["kind"], effective(top)
-        if kind in {"lineage", "plain"}:
+        if result == "not_directly_comparable":
+            answer = "not_established"
+        elif kind in {"lineage", "plain"}:
             answer = "same_value" if result == "equal" else "other_value"
         elif kind == "mention":
             answer = {"earlier_value_shown": "other_value", "both_values_shown": "other_value", "new_value_shown": "same_value"}.get(result, "value_not_found")
@@ -242,6 +247,8 @@ def conclude(finding, comps, removed):
             limit.append(("The downstream copy has gone longer without an update than usual." if timing == "persistence_candidate"
                           else "The downstream copy has a later version date and still shows a different value.")
                          + " This may indicate information loss; the cause is not established.")
+        elif kind == "plain" and result == "not_directly_comparable":
+            limit.append("Two CVSS versions weigh a vulnerability differently, so neither equal nor different can be said.")
         elif kind in {"lineage", "plain"}:
             limit.append("Why the values differ is not established.")
         elif kind == "mention":
@@ -288,7 +295,7 @@ def conclude(finding, comps, removed):
         reach = "Checked: " + ", ".join(ids) + "."
     else:
         n = len(scope.get("examined_records") or [])
-        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}{' or more' if n == 20 else ''}, searching changes of the last {scope['window_days']} days."
+        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}, searching changes of the last {scope['window_days']} days."
                  if n else f"Searched changes of the last {scope['window_days']} days.")
     return {"outcome": answer, "relation": relation, "loss": loss, "sentence": clean(sentence, 500),
             "limit": clean(" ".join(limit), 900), "relation_text": relation_text, "relation_url": relation_url,

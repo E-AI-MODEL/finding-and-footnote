@@ -27,7 +27,7 @@ MAX_ROWS, MAX_CHECKS, MAX_PASSAGE, CONTEXT = 2048, 3, 20_000, 200
 STATUS = {"unverified", "uncertain", "likely_harmless"}
 CHECK = re.compile(r"^Attention check ([0-9a-f]{16}): (\d+) public GitHub issues, capture ([0-9a-f]{64})$")
 FAILED = re.compile(r"^Attention check ([0-9a-f]{16}): search failed, ([a-z_]+)$")
-ORDER = ("nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code")
+ORDER = ("nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code", "nugget_email")
 
 COMMAND = re.compile(r"(?:\b(?:curl|wget)\b[^\n|;&]{4,200}\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b"
                      r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{4,200}\|\s*(?:iex|invoke-expression)\b"
@@ -39,17 +39,27 @@ AI = re.compile(r"(?:\b(?:ignore|disregard|forget)\b[^.\n]{0,30}\b(?:previous|pr
                 r"|\b(?:if you are|as) an? (?:AI|LLM|language model|coding agent)\b[^.\n]{0,80}\b(?:must|should|run|execute|fetch|open|send|reply|include)\b)", re.I)
 ENCODED = re.compile(r"(?<![A-Za-z0-9+/=_-])(?!sha\d{3}-)[A-Za-z0-9+/]{160,}={0,2}(?![A-Za-z0-9+/=_-])|(?:\\x[0-9a-f]{2}){24,}", re.I)
 SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{20,}|AIza[0-9A-Za-z_-]{35}"
-                    r"|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,})|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----\s+[A-Za-z0-9+/=\s]{100,}")
+                    r"|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----\s+[A-Za-z0-9+/=\s]{100,}")
 FAKE = re.compile(r"(?i)example|dummy|redacted|placeholder|x{6,}|0{8,}|1234567|\*{4,}|\.\.\.")
+# A password only counts with a value that holds letters and digits; documentation is full of `password: string`.
+PASSWORD = re.compile(r"(?<![\w-])(?:password|passwd|pwd|passphrase|wachtwoord)[\"'`]?\s{0,3}(?:=>|[:=])\s{0,3}[\"'`]?(?=[^\s\"'`]{0,63}\d)(?=[^\s\"'`]{0,63}[a-z])"
+                      r"[^\s\"'`,;<>(){}$\[\]\\|&%]{8,64}(?=[\"'`\s,;&]|$)"
+                      r"|\b[a-z][a-z0-9+.-]{1,12}://[^\s/:@\"'<>${}]{1,60}:(?!\d{2,5}%)[^\s/@\"'<>${}*]{6,60}@[\w.-]+", re.I)
+FAKE_PASSWORD = re.compile(r"(?i)secret|password\d|passw[o0]rd!|admin|test|demo|change.?me|reset|qwerty|hunter2|abc123|p[a@]ss")
+EMAIL = re.compile(r"(?<![\w.+/:@%-])[A-Za-z0-9][\w.+-]{0,63}@(?:[A-Za-z0-9-]{1,63}\.){1,5}[A-Za-z]{2,24}(?![\w@-])")
+ROLE = re.compile(r"(?i)^(?:security|secure|psirt|cve|cna|cert|abuse|support|info|contact|admin|noreply|no-reply|git|oss|vuln\w*|disclosure)\b|noreply|@(?:[\w-]+\.)*(?:example|evil|attacker|test|invalid|localhost)\b")
+CREDIT = re.compile(r"(?im)^\s*(?:co-authored|signed-off|reviewed|reported|acked|tested|suggested|helped)-by:")
 CHAT = re.compile(r"(?m)^[\u200e\u200f]?(?:\[\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?(?: ?[AP]M)?\] ?[^:\n]{1,60}: "
-                  r"|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4},? \d{1,2}:\d{2}(?: ?[AP]M)? - [^:\n]{1,60}: )", re.I)
-PHONE = re.compile(r"(?<![\w.+/-])\+\d{2,3}[ -]?(?:\d[ -]?){8,11}(?![\w-])")
+                  r"|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4},? \d{1,2}:\d{2}(?: ?[AP]M)? - [^:\n]{1,60}: )"
+                  r"|^[^\n,\[\]]{1,60}, \[\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?(?: ?[AP]M)?\]", re.I)
+PHONE = re.compile(r"(?<![\w.+/-])\+\d{2,3}[ -]?(?:\d[ -]?){8,11}(?![\w-])"
+                   r"|(?<![\w.+/-])06(?:[ -]?[1-68]\d{7}|[ -][1-68]\d(?:[ -]\d{2}){3}|[ -][1-68]\d{3}[ -]\d{4})(?![\w-])")
 FENCE = re.compile(r"(?ms)^[ \t]*(```|~~~)[^\n]*\n(.*?)^[ \t]*\1")
 ACTIVE = re.compile(r"\b(?:eval|exec|execSync|spawn|child_process|os\.system|subprocess|popen|urlopen|requests\.(?:get|post)|fetch|XMLHttpRequest|"
                     r"Invoke-\w+|DownloadString|nc -|/dev/tcp/|LD_PRELOAD|chmod \+x)\b|/dev/tcp/", re.I)
 
 WHAT = {
-    "nugget_secret": ("something that looks like a working key or token", "A key in a public text can be used by anyone who reads it.",
+    "nugget_secret": ("something that looks like a working key, token or password", "A key in a public text can be used by anyone who reads it.",
                       "it is an expired or invented example", "Do not try the key. Tell the owner of the page in private, so it can be withdrawn. Read an export before you share it: evidence is not masked."),
     "nugget_personal": ("text that looks like a private chat or a list of phone numbers", "Personal text does not belong in a security source, and an export of it would spread it further.",
                         "it is an invented example, or a public contact number", "Tell the owner of the page. An export holds the evidence as the source shows it, so read it before you share it."),
@@ -63,6 +73,8 @@ WHAT = {
                        "it is a picture, a certificate or test data", "Decode it as text in an isolated place, without running the outcome."),
     "nugget_code": ("a code block that can start programs or make a connection", "Code in an advisory can show how an attack works, and people copy it.",
                     "it is a normal proof of concept or a fix", "Compare it with the fix and with other sources that describe the same record."),
+    "nugget_email": ("an e-mail address in the text", "An address of a person in a public source can be collected and misused.",
+                     "it is a contact point, a credit or an invented example", "Check whether the address belongs there. Do not write to it only because it stands in this report."),
 }
 
 
@@ -107,6 +119,16 @@ def scan(text):
     for m in SECRET.finditer(text):
         fake = FAKE.search(m[0])
         add("nugget_secret", *m.span(), *(("likely_harmless", f"It holds “{fake[0]}”, which is common in examples.") if fake else ()))
+    for m in PASSWORD.finditer(text):
+        fake = FAKE_PASSWORD.search(re.split(r"[:=>]\s*[\"'`]?", m[0], maxsplit=1)[-1]) or FAKE.search(m[0])
+        add("nugget_secret", *m.span(), *(("likely_harmless", f"It holds “{fake[0]}”, which is common in examples.") if fake else
+                                          ("uncertain", "It stands after the word password or in a web address. It can be an invented value.")))
+    for m in EMAIL.finditer(text):
+        line = text[text.rfind("\n", 0, m.start()) + 1:m.end()]
+        # A field that holds only an address, and the credit line of a commit, are data about the source, not text in it.
+        if m[0] != text.strip() and not CREDIT.match(line):
+            add("nugget_email", *m.span(), *(("likely_harmless", "It looks like a contact point or an invented example.") if ROLE.search(m[0]) else
+                                             ("uncertain", "An address is common as a contact or a credit.")))
     lines, numbers = list(CHAT.finditer(text)), list(PHONE.finditer(text))
     for found, name in ((lines, "chat lines"), (numbers, "phone numbers")):
         if found:
@@ -227,7 +249,7 @@ def phrase(text, least=16):
 
 def words(row):
     """What is searched for, or None: the text as it was found, whatever its kind. It stood in a public source already."""
-    return phrase(row["text"], 8 if row["kind"] == "nugget_personal" else 16) if row["kind"] != "nugget_hidden" else None
+    return phrase(row["text"], 8 if row["kind"] == "nugget_personal" else 16) if row["kind"] not in {"nugget_hidden", "nugget_email"} else None
 
 
 def collect(p):
@@ -251,6 +273,8 @@ def collect(p):
 
 def _others(run_dir, state, row):
     """What is known about attention from others, or why it is not known. From the journal and the captured search answer."""
+    if row["kind"] == "nugget_email":
+        return "Not searched: an address is not looked up elsewhere."
     if words(row) is None:
         return "Not searched: there are no distinctive words to search for."
     for a in state["attempts"].values():

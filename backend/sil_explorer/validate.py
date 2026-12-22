@@ -19,7 +19,7 @@ from . import nuggets
 from .inquiry import report as inquiry_report
 from .conclude import derive
 from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
-from .public import (FIELD, REVERSED, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, clean, expand, fragment, sha256, version_tokens)
+from .public import (FIELD, REVERSED, REVISION_CHANNELS, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, clean, expand, fragment, sha256, version_tokens)
 
 use_ngbse()
 from ngbse.ledger import Ledger  # noqa: E402
@@ -34,7 +34,7 @@ PUBLIC_HOSTS = {"github.com", "api.github.com", "raw.githubusercontent.com", "nv
 OUTCOMES = {"in_progress", "completed", "partial", "no_sources", "no_difference", "insufficient_evidence",
             "source_unavailable", "rate_limited", "timeout", "cancelled"}
 STATUSES = {"difference_observed", "change_observed", "equal_in_examined_records", "not_directly_comparable", "none"}
-KINDS = {"revision": {"changed"}, "lineage": {"equal", "different"}, "plain": {"equal", "different"},
+KINDS = {"revision": {"changed"}, "lineage": {"equal", "different"}, "plain": {"equal", "different", "not_directly_comparable"},
          "mention": {"earlier_value_shown", "new_value_shown", "both_values_shown", "value_not_found"},
          "side_by_side": {"not_directly_comparable"}}
 SUBJECTS = {None, "deadline", "instruction", "versions", "severity", "status"}
@@ -86,7 +86,7 @@ EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "r
 FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20), "outcome": text(30), "evidence_status": text(40),
            "observed_at": text(40),
            "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
-                     "examined_records": arr(text(40), 20), "window_days": N, "fields": arr(text(20), 5),
+                     "examined_records": arr(text(40), 2048), "window_days": N, "fields": arr(text(20), 5),
                      "publishers": arr(text(40), 15), "directed": B, "records": arr(text(40), 8), "matched": N},
            "answer": text(1200), "conclusion": opt(CONCLUSION), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
            "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 24),
@@ -94,8 +94,8 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120), "claims": arr(text(20), MAX_COMPARISONS)}, 16384),
            "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
                            "problems": arr({"status": text(30), "count": N}, 8)}, 24),
-           "not_established": arr(text(400), 64),
-           "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 256), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
+           "not_established": arr(text(4000), 256),
+           "open_questions": arr({"text": text(4000), "record": text(40), "subject": opt(text(20))}, 256), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
            "integrity": opt({"complete": B, "generated": N, "validated": N, "rejected": N, "retained": N,
                              "evidence_count": N, "omitted_by_safety_limit": N, "omitted_ids": arr(text(20), MAX_COMPARISONS),
                              "omitted_reason": opt(text(30)), "limit": N, "full_values_unavailable": N, "sha256_audit": text(64),
@@ -104,7 +104,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "review": opt({"state": text(20), "blindspots": arr({"id": text(80), "record": text(40), "level": text(100),
                               "self_review": B, "independent_validation": B,
                               **{k: arr(text(600), 20) for k in ("level_reasons", "alternative_explanations", "counter_checks", "evidence_limits", "chain_functions")}}, MAX_COMPARISONS),
-                          "follow_up_tasks": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 256),
+                          "follow_up_tasks": arr({"text": text(4000), "record": text(40), "subject": opt(text(20))}, 256),
                           "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
@@ -319,13 +319,16 @@ class Validator:
             cvss_a, cvss_b = cvss_base(fa["recorded_value"]), cvss_base(fb["recorded_value"])
             external_cvss = (panels[0]["channel"] == "euvd" and panels[1]["channel"] == "nvd-api" and
                              fa["field"] == "cvss_v3_vector" and fb["field"].endswith("_vector") and "cvss31" in fb["field"] and
-                             cvss_a is not None and cvss_b is not None and cvss_a[0] == cvss_b[0])
+                             cvss_a is not None and cvss_b is not None)
             alias_cvss = (panels[0]["channel"] in {"advisory-db-git", "github-api"} and panels[1]["channel"] == "cve-services" and
                           fa["field"] == "cvss_v3_vector" and fb["field"] == "cna_cvssv3_1_vector" and c["record"] == panels[1]["record"] and
-                          cvss_a is not None and cvss_b is not None and cvss_a[0] == cvss_b[0] and
+                          cvss_a is not None and cvss_b is not None and
                           self.names_cve(panels[0]["record"], panels[1]["record"]))
             if (panels[0]["record"] != panels[1]["record"] and not alias_cvss) or (not external_cvss and not alias_cvss and FIELD.get(fa["field"], fa["field"]) != FIELD.get(fb["field"], fb["field"])):
                 return "a comparison needs the same record and the same field on both sides"
+            versions_differ = (external_cvss or alias_cvss) and cvss_a[0] != cvss_b[0]
+            if versions_differ != (c["result"] == "not_directly_comparable"):
+                return "a score is only called not comparable when the CVSS versions differ"
             if (values[0] == values[1]) != (c["result"] == "equal"):
                 return "equal/different does not match the recorded values"
         elif c["kind"] == "mention":
@@ -363,10 +366,34 @@ class Validator:
                 return "shared version numbers do not match the shown values"
         return None
 
+    def versions(self, c):
+        """The recorded version dates of this record on this channel, with the fields each version holds."""
+        out, channel = {}, c["panels"][0]["channel"]
+        for o in self.observations.values():
+            if o["record"] == c["record"] and REVISION_CHANNELS.get(channel, "?") in o["locator"].split("#")[0] and ".csv#" not in o["locator"]:
+                out.setdefault(o["version_at"], {})[o["field"]] = o["value"]
+        return out
+
+    def earlier_step(self, c):
+        dates = sorted(self.versions(c))
+        return len(dates) > 2 and c["panels"][1]["effective_at"] != dates[-1]
+
+    def step_problem(self, c):
+        """A step between two older versions. Upstream only recomputes the newest one, so the journal decides here."""
+        known = self.versions(c)
+        dates, a, b = sorted(known), c["panels"][0]["effective_at"], c["panels"][1]["effective_at"]
+        if a not in known or b not in known or dates.index(b) != dates.index(a) + 1:
+            return "an earlier step needs two versions that follow each other"
+        if any(pn["value_present"] != (c["field"] in known[at]) for pn, at in zip(c["panels"], (a, b))):
+            return "a value in an earlier step does not match the journal"
+        return None
+
     def revision_problem(self, c, result):
         """Upstream's own recomputation of a revision from the two captured file versions."""
         if result is None:
             return None
+        if self.earlier_step(c):
+            return self.step_problem(c)
         for cat in result["categories"].values():
             for f in cat:
                 if (isinstance(f, dict) and f.get("type") == "source_revision_with_propagation_check" and f.get("identifier") == c["record"]
@@ -469,7 +496,7 @@ def validate(run_dir, finding, edges, *, final):
     if report["removed"]:
         finding = {**finding, "not_established": (finding["not_established"] + [
             ("One comparison is" if len(report["removed"]) == 1 else f"{len(report['removed'])} comparisons are")
-            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:64]}
+            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:256]}
     # Whatever the builder wrote is replaced: answer, arrows, counts and status are rebuilt from what passed.
     limit = comparison_limit()
     generated = len(finding["comparisons"])
@@ -487,7 +514,7 @@ def validate(run_dir, finding, edges, *, final):
     omitted = kept[limit:]
     kept = kept[:limit]
     if omitted:
-        finding = {**finding, "not_established": (finding["not_established"][:63] + [
+        finding = {**finding, "not_established": (finding["not_established"][:255] + [
             f"{len(omitted)} validated comparisons omitted by the safety limit; their evidence is retained."])}
         if finding["final"]:
             finding["outcome"] = "partial"

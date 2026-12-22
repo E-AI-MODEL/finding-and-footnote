@@ -126,6 +126,11 @@ function InquiryBoard() {
   const interim = useQuery({queryKey: ["run", running?.id, "alert", running?.progress.requests], enabled: Boolean(running),
     queryFn: () => getRunResult({data: {id: running?.id ?? ""}}), placeholderData: previous => previous});
   const alerting = running ? (interim.data?.ok ? interim.data.data.finding : null) : recent;
+  // Three or more of the same kind fold under one heading; the first one shows what they are about.
+  const group = (same: InquiryEntry[]) => same.length < 3 ? same.map(card) :
+    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0]?.item.open_question}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
+      <div className="space-y-4 p-2">{same.map(card)}</div>
+    </Disclosure>;
   const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} found={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>;
   async function start() {
     setStarting(true);
@@ -200,7 +205,7 @@ function InquiryBoard() {
     </Disclosure>}
     {nuggets.length > 0 && <Panel id="nuggets-title" title="Golden nuggets" aside={`${nuggets.length} found`}>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source that nobody asked for, such as a command, a key or text aimed at an AI model. First: did others notice it? Then: why does it matter? A nugget is a reason to look, not proof of an attack or a leak.</p>
-      <div className="space-y-4">{nuggets.map(card)}</div>
+      <div className="space-y-4">{sameKind(nuggets, e => e.item).map(group)}</div>
     </Panel>}
     <Panel id="inquiry-board-title" title="Open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
@@ -227,10 +232,7 @@ function InquiryBoard() {
         <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Try a different name or review status." : "Choose a research window and start. Questions and reviewed outcomes appear here."}</p>
       </div>}
       {busy?.scope.mode === "inquiry" && !questions.length && <p className="text-sm text-muted-foreground">The questions appear here when the run is done.</p>}
-      {(showAll ? kinds : kinds.slice(0, 10)).map(same => same.length < 3 ? same.map(card) :
-        <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar questions</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0]?.item.open_question}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
-          <div className="space-y-4 p-2">{same.map(card)}</div>
-        </Disclosure>)}
+      {(showAll ? kinds : kinds.slice(0, 10)).map(group)}
       {!showAll && kinds.length > 10 && <button className="min-h-11 rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
       </div>
     </Panel>

@@ -48,6 +48,16 @@ The Agent Discovery page allows up to 120 seconds for its Python runtime to star
 
 The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.
 
+### What a report no longer leaves out
+
+- Every step between the versions that were read is a comparison of kind `revision`, not only the newest one. A value that changed and went back shows both steps. The validator checks an older step against the journal: two versions that follow each other, with the recorded values.
+- Two CVSS vectors of different versions are a `plain` comparison with result `not_directly_comparable`. They never count as a difference.
+- `open_questions` names every field, `scope.examined_records` holds every record that was asked for, compared or read (at most 2048), and `not_established` or the inquiry's `deferred_tasks` gives the recorded reason for each step that was not followed.
+- A new sentence on an agent page that does not name a form of control is an inquiry with origin `agent_statement_added`, read last.
+- `nugget_secret` also covers passwords and JWTs, `nugget_personal` also Dutch mobile numbers and Telegram exports. `nugget_email` is an e-mail address inside a text. It gives no high alert and is not searched for. Addresses that fill a whole data field, and the credit lines of commits, are not listed.
+
+Older reports stay readable.
+
 ### The summary above a result
 
 A result page and the Markdown report open with the same summary: a headline, what was found, what is uncertain and what someone can do. `src/lib/sil.brief.ts` puts it together from the checked finding by fixed rules. No model writes it, and it is not part of the JSON bundle, because it adds nothing that the finding does not hold. The recorded conclusion follows directly below it in the Markdown report, unchanged.

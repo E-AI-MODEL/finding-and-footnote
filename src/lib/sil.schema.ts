@@ -61,7 +61,7 @@ export const integritySchema = z.strictObject({
     report_reproduced: z.boolean().nullable(),
   }),
 });
-const openQuestionSchema = z.strictObject({ text: text(300), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable() });
+const openQuestionSchema = z.strictObject({ text: text(4000), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable() });
 export const reviewSchema = z.strictObject({
   state: z.enum(["completed", "pending"]),
   blindspots: z.array(z.strictObject({
@@ -225,7 +225,7 @@ export const findingSchema = z.strictObject({
     identifiers: z.array(text(40)).max(3),
     focus: z.array(text(40)).max(5),
     keywords: z.array(text(40)).max(3),
-    examined_records: z.array(text(40)).max(20),
+    examined_records: z.array(text(40)).max(2048),
     window_days: z.number().int(),
     // The question as it was understood: field keys, named publications in their order, the records it is about.
     fields: z.array(text(20)).max(5).default([]),
@@ -256,12 +256,12 @@ export const findingSchema = z.strictObject({
       }),
     )
     .max(24),
-  not_established: z.array(text(400)).max(64),
+  not_established: z.array(text(4000)).max(256),
   // Results kept from before this field existed have none.
   open_questions: z
     .array(
       z.strictObject({
-        text: text(300),
+        text: text(4000),
         record: text(40),
         subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable(),
       }),
@@ -274,7 +274,7 @@ export const findingSchema = z.strictObject({
   external_sources: z.array(externalSourceSchema).max(24).optional(),
   // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
   nuggets: z.array(z.strictObject({
-    kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code"]),
+    kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code", "nugget_email"]),
     // What is known about the find. A weak or probably harmless find is reported too, with this status.
     status: z.enum(["unverified", "uncertain", "likely_harmless"]), status_reason: text(300),
     what: text(120), record: text(40),
