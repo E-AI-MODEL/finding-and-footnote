@@ -112,6 +112,10 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 - **What it asks.** Which version of the rules an agent followed when they changed during its work, who decided on a rule that an agent changed itself, who reviewed and what was tested before a merge, and whether a failed check was known. A merge shows an account, not that someone read the change. When the settings of Claude Code leave its name out of commits, the trace asks how such work can be recognised.
 - **Only public.** The GitHub connection can also see the private repositories of the owner. `github-read.ts` first asks GitHub whether a repository is public, keeps that answer for five minutes, and otherwise returns nothing. `github-route.test.ts` holds this.
 
+## Home page and claims
+
+`/` is the home page; Signal Trace lives at `/trace`, and an old address with a query is sent on. Each claim on the home page names what it rests on and where to check it, next to a list of what is not claimed. The journal claim is limited to what holds: a changed line breaks the chain during the check, the journal is deleted afterwards, and the report keeps one SHA-256 over comparisons and evidence.
+
 ## Ask your results
 
 The Vault has one question field over every kept result and the open Agent Trace (`sil.ask.ts`). It returns passages as they are, with their source and result; it writes no text and uses no AI model. The ranking follows the RAG EAT Starter Kit: BM25 and TF-IDF, the same passage once, from the newest result. It stays silent when a passage does not hold most of the words of the question, and always when a CVE or GHSA number is not there. The words that no result holds are named. Everything happens on the device. Suggested questions come from the five newest results and are only offered when a passage holds all their words.

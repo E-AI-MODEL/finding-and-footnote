@@ -80,7 +80,7 @@ export function AskResults({ ids }: { ids: string[] }) {
                 <p className="text-[15px] font-medium">Your results do not support an answer to this.</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {done.words.length === 0 ? "Use a word that says what you are looking for, such as a CVE number, a product or a date." : done.missing.length > 0 ? `Not found in any result: ${done.missing.join(", ")}.` : "The words occur, but no passage holds enough of them together."}{" "}
-                  That does not mean it is not so. <Link to="/" className={link}>Trace a record</Link> to look at the sources.
+                  That does not mean it is not so. <Link to="/trace" className={link}>Trace a record</Link> to look at the sources.
                 </p>
               </div>
             )}
