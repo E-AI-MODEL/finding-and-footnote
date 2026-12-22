@@ -5,7 +5,6 @@ import { z } from "zod";
 import { CaseReader } from "@/components/sil/CaseReader";
 import { HomeIntro } from "@/components/sil/HomeIntro";
 import { HomeTraceSearch } from "@/components/sil/HomeTraceSearch";
-import { TRACED } from "@/data/dossier";
 
 const TITLE = "Project SIL | Follow a CVE from source to source";
 const ABOUT = "Project SIL follows a CVE from source to source. See where the records differ, what got left behind, and how long it's been sitting there.";
@@ -40,13 +39,6 @@ function HomePage() {
           </nav>
         </section>
         <div className="sil-front-case"><CaseReader /></div>
-        <Link to="/how-it-works" search={{ case: TRACED.id }} className="sil-front-case-link sil-front-case-sample">
-          <span>
-            <span className="sil-section-tag">Case {TRACED.id} · Open the evidence</span>
-            <strong>CISA moved the deadline. Two alerts didn’t.</strong>
-          </span>
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
       </div>
     </div>
   );
