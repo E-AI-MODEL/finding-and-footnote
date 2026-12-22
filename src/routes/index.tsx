@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { CaseReader } from "@/components/sil/CaseReader";
 import { CheckPicker } from "@/components/sil/CheckPicker";
+import { TRACED } from "@/data/dossier";
 
 const TITLE = "Project SIL | The chain behind a security decision";
 const ABOUT = "Advisories, databases and tools help people decide what to fix. Project SIL shows where information arrives late, changes meaning or goes missing.";
@@ -37,10 +38,14 @@ function HomePage() {
             <Link to="/how-it-works" hash="dossier" className="sil-choice-action">Read the research <ArrowUpRight size={14} aria-hidden="true" /></Link>
           </div>
         </section>
-        <CaseReader />
-      </div>
-      <div className="sil-front-method">
-        <Link to="/how-it-works" className="sil-choice-action">How it works <span aria-hidden="true">→</span></Link>
+        <div className="sil-front-case"><CaseReader /></div>
+        <Link to="/how-it-works" search={{ case: TRACED.id }} className="sil-front-case-link">
+          <span>
+            <span className="sil-section-tag">Case {TRACED.id}</span>
+            <strong>One deadline, three records</strong>
+          </span>
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );
