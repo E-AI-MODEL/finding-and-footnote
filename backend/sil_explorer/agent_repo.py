@@ -137,7 +137,7 @@ class Repository:
 
     # ------------------------------------------------------------ rules
     def rules(self):
-        self.changes, unread = [], []
+        self.changes, unread, removed = [], [], []
         for i, path in enumerate(RULE_FILES, 1):
             self.note(f"Looking for rules for agents in {self.repo}. Place {i} of {len(RULE_FILES)}")
             cap, commits = self.rows("/commits", path=path, until=self.now, per_page=30)
@@ -147,9 +147,11 @@ class Repository:
             commits = [(c, row) for row in commits if (c := D._commit(row))]
             if not commits:
                 continue
-            new, old = self.version(path, commits[0][0]), self.version(path, commits[1][0]) if len(commits) > 1 else None
+            new = self.version(path, commits[0][0])
+            old = self.version(path, commits[1][0]) if new is not None and len(commits) > 1 else None
             if new is None:
-                unread.append(f"{path} (removed, or not readable in its newest version)")
+                # A file that its last commit removed is absent; one that did not come through is only unread.
+                (removed if self.gone else unread).append(path)
                 continue
             page = self.t.add_page(f"repo:{path}", "repo", self.repo, path, new, old, f"https://github.com/{self.repo}/blob/HEAD/{path}")
             for n, ((sha, date), row) in enumerate(commits):
@@ -157,14 +159,18 @@ class Repository:
                 self.changes.append({"path": path, "sha": sha, "at": at, "page": page, "last": n == 0, "obs": oid, "first": n == len(commits) - 1 and len(commits) < 30})
             self.t.record(f"src:history:{path}", {"publisher": self.repo, "reference": cap.url, "origin": self.repo, "kind": "external"}, f"history of {path}",
                           [(c["obs"], f"{path} history", "commit", c["sha"], c["at"], f"{cap.url}#sha256={cap.sha256};commit={c['sha']}") for c in self.changes if c["path"] == path])
+        self.unread = unread
         if unread:
-            self.limits.append(f"Not read: {', '.join(unread)}.")
+            self.limits.append(f"Not read: {', '.join(unread)}. Whether rules stand there is not known.")
+        if removed:
+            self.limits.append(f"Removed by its last change: {', '.join(removed)}.")
         self.limits.append(f"Rules were looked for in {len(RULE_FILES)} usual places. A file with rules in another folder was not read, and of each file the last change was compared.")
         self.found = bool(self.changes)
 
     def version(self, path, commit):
         sha, date = commit
         cap = self.fetcher.get("raw.githubusercontent.com", f"/{self.repo}/{sha}/{path}", accept={"text/plain"})
+        self.gone = cap.status == "no_result"
         if cap.status != "observed":
             return None
         return types.SimpleNamespace(fields=rule_fields(path, cap.body), version_at=date, capture_sha256=cap.sha256, url=cap.url, reference=self.repo,
@@ -309,9 +315,11 @@ class Repository:
             entries.append(self.t.expect(self.at[lacking[0]["control"]["id"]], f"pull request {lacking[0]['n']}", f"{field} before the merge", "A next reader needs to see who or what checked the work.",
                                          (lacking[0]["control"]["id"], "control", question.format(**fill), why.format(**fill), following)))
         if not self.found:
+            why = (f"None of the {len(RULE_FILES)} usual places holds a file with rules. They can stand elsewhere, such as in the settings of the agent or in another folder." if not self.unread else
+                   f"{len(self.unread)} of the {len(RULE_FILES)} usual places could not be read, so this does not show that there are no rules.")
+            following = "Ask the owner where the rules are, and place them where the agents used here look for them." if not self.unread else "Follow the repository again in a while, or open these places on GitHub."
             entries.append(self.t.expect("src:work:rules", "rules", "a file with rules", "Work can only be compared with a rule that is written down.", ("rules", "scope", f"Which rules apply to an agent that works in {self.repo}?",
-                                         f"None of the {len(RULE_FILES)} usual places holds a file with rules. They can stand elsewhere, such as in the settings of the agent or in another folder.",
-                                         "Ask the owner where the rules are, and place them where the agents used here look for them.")))
+                                         why, following)))
             self.t.record("src:work:rules", {"publisher": self.repo, "reference": f"https://github.com/{self.repo}", "origin": self.repo, "kind": "external"}, ", ".join(RULE_FILES), [])
         self.t.ledger.append_many(entries)
         obs = lambda step, *fields: [f["observation"] for f in step["facts"] if f["field"] in fields]  # noqa: E731

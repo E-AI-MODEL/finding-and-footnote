@@ -184,7 +184,7 @@ TRACE = {"schema": text(40), "example": opt(text(20)), "created_at": text(40),
                        "facts": arr({"field": text(20), "label": text(40), "value": ("raw", 2000), "observation": text(40)}, 2000), "source": text(200), "url": opt(text(600)),
                        "place": text(60), "sha256": opt(text(64)), "raw": opt(("raw", 2000)), "questions": arr(text(20), 50)}, 1100),
          "questions": arr({"id": text(20), "missing": text(10), "question": text(500), "why": text(500), "next": text(400), "basis": arr(text(80), 100), "gap": opt(text(80))}, 5000),
-         "unplaced": arr({"line": N, "reason": text(300), "raw": ("raw", 2000)}, 1000), "limits": arr(text(1000), 10),
+         "unplaced": arr({"line": N, "reason": text(300), "raw": ("raw", 2000)}, 1000), "limits": arr(text(1000), 16),
          "journal": {"events": N, "head": text(64), "observations": N}, "sha256": text(64)}
 
 

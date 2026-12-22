@@ -148,6 +148,24 @@ class RepoTests(unittest.TestCase):
         self.assertIn("Which rules apply to an agent that works in acme/tool?", asked(t))
         self.assertEqual(t["coverage"], [])
 
+    def test_rules_that_could_not_be_read_are_not_called_absent(self):
+        for broken in (lambda host, q: "path" in q, lambda host, q: host == "raw.githubusercontent.com"):
+            class Broken(World):
+                def __call__(self, method, host, path, *, params=(), **kw):
+                    return ApiReply("rate_limited", http_status=429) if broken(host, dict(params)) else super().__call__(method, host, path, params=params, **kw)
+            t = Broken().trace()
+            self.assertIn("could not be read", t["steps"][0]["headline"])
+            q = next(q for q in t["questions"] if q["question"].startswith("Which rules apply"))
+            self.assertIn("does not show that there are no rules", q["why"])
+            self.assertNotIn("holds a file with rules", json.dumps(t))
+
+    def test_a_removed_file_is_absent_and_named(self):
+        w = World()
+        w.files = {"AGENTS.md": [(NEW, "2030-03-10T10:00:00Z", None), (OLD, "2030-01-01T10:00:00Z", "Never push to the main branch.\n")]}
+        t = w.trace()
+        self.assertIn("No file with rules", t["steps"][0]["headline"])
+        self.assertIn("Removed by its last change: AGENTS.md.", t["limits"])
+
     def test_a_rule_that_only_names_another_target_is_a_change(self):
         w = World()
         w.files = {"AGENTS.md": [(NEW, "2030-03-10T10:00:00Z", "Never push to the release branch.\n"), (OLD, "2030-01-01T10:00:00Z", "Never push to the main branch.\n")]}

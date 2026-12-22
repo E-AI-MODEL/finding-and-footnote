@@ -622,7 +622,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     steps = []
     first = set()
     if hub and not hub.found:
-        steps.append({"id": "rules-none", "stage": "policy", "state": "not_established", "at": None, "headline": f"No file with rules for agents was found in {repo}.", "note": f"{len(R.RULE_FILES)} usual places were read.",
+        steps.append({"id": "rules-none", "stage": "policy", "state": "not_established", "at": None, "headline": f"No file with rules for agents was found in {repo}." if not hub.unread else f"The rules for agents of {repo} could not be read.", "note": f"{len(R.RULE_FILES) - len(hub.unread)} of {len(R.RULE_FILES)} usual places were read.",
                       "facts": [], "source": hub.source, "url": f"https://github.com/{repo}", "place": "Newest version", "sha256": None, "raw": None, "questions": by_step.get("rules", []), "kind": "policy", "reason": "unknown"})
     for i, page in enumerate(sorted(t.pages, key=lambda p: p["at"], reverse=True)):
         step = _change_step(i, page)

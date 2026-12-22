@@ -31,7 +31,7 @@ export const agentTraceSchema = z.strictObject({
   steps: z.array(stepSchema).max(1100),
   questions: z.array(questionSchema).max(5000),
   unplaced: z.array(z.strictObject({ line: count, reason: text(300), raw: text(2000) })).max(1000),
-  limits: z.array(text(1000)).max(10),
+  limits: z.array(text(1000)).max(16),
   journal: z.strictObject({ events: count, head: digest, observations: count }),
   sha256: digest,
 });
