@@ -14,7 +14,7 @@ use_ngbse()
 from ngbse.gaps import detect
 
 LIMIT = 2048      # bounds the report, not the reader: the page folds the list
-BUDGET = {"max_requests": 180, "max_runtime_seconds": 240, "max_actions": 100, "max_searches": 16}
+BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 100, "max_searches": 16}
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
 RELATED = {"representation_divergence", "delivery_gap"}
@@ -29,6 +29,8 @@ CLUSTER_MIN, CLUSTER_SPAN = 3, timedelta(minutes=15)
 
 
 def priority(item):
+    if item["origin"] == "version_conflict" and item["fields"] and all(f.startswith("nvd_change:") for f in item["fields"]):
+        return 8        # several entries of one NVD change log share a time; that is bookkeeping
     minor = bool(item["fields"]) and set(item["fields"]) <= MINOR and item["origin"] == "temporal_change"
     return 7 if minor else PRIORITY.get(item["origin"], 7)
 
@@ -178,7 +180,8 @@ def candidates(snapshot, result, finding, run_dir):
             rationale="The CVE Program published this identifier in its last update. No record of it was read at the other sources in this run. "
                       "That is normal shortly after publication and is not a delay or a loss.")
     for record, observations in by_record.items():
-        for oid, o in observations:
+        once = {(o["field"], o["value"], o["version_at"]): (oid, o) for oid, o in reversed(observations)}
+        for oid, o in once.values():        # the same version read by two routes gives one question
             if o["field"] == "date_added" and start <= str(o["value"])[:10] <= end:
                 add("new_kev", digest([record, o["value"]]), "Do downstream records reflect the newly listed KEV entry and its applicable instructions?",
                     "Compare dated catalogue and downstream values; allow the documented refresh interval.", [oid], record,

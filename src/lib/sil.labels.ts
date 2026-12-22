@@ -55,7 +55,7 @@ const WHY: Record<string, string> = {
   unreachable: "unreachable",
   blocked: "request refused",
   error: "retrieval error",
-  budget_exhausted: "request limit reached",
+  budget_exhausted: "time or request limit reached",
 };
 
 /** The sources that did not fully answer, each with the reason, taken from what the run recorded. */

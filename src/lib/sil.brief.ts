@@ -96,10 +96,44 @@ function counted(finding: Finding): string[] {
   return [`Of ${plural(finding.comparisons.length, "comparison")}, ${list(parts)}.${small ? ` ${g.changes.length === 1 ? "That change concerns" : "Those changes concern"} only reference links or spacing.` : ""}`];
 }
 
+type Listed = { records: string[]; name: string; added: string; due: string; passed: boolean };
+
+/** The checked vulnerabilities that CISA lists as exploited, taken together when name and dates are the same. */
+export function exploitedRecords(finding: Finding): Listed[] {
+  const latest = new Map<string, Record<string, string>>();
+  for (const c of finding.comparisons) {
+    if (!["listed", "date_added", "due_date", "vulnerability_name"].includes(c.field) || c.kind === "mention") continue;
+    const panel = c.panels.at(-1);
+    if (!panel?.value_present) continue;
+    const known = latest.get(c.record);
+    // One source that says "not listed" is enough to leave the claim out of the headline.
+    if (c.field === "listed" && known?.["listed"] !== undefined && known["listed"] !== "true") continue;
+    latest.set(c.record, { ...known, [c.field]: panel.value });
+  }
+  const groups = new Map<string, Listed>();
+  for (const [record, v] of latest) {
+    if (v["listed"] !== "true") continue;
+    const row = { name: v["vulnerability_name"] ?? "", added: v["date_added"] ?? "", due: v["due_date"] ?? "" };
+    const key = JSON.stringify(row);
+    groups.set(key, { ...row, records: [...(groups.get(key)?.records ?? []), record], passed: row.due !== "" && row.due < finding.observed_at.slice(0, 10) });
+  }
+  return [...groups.values()].toSorted((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+}
+
+const exploitedLine = (e: Listed): string =>
+  `Exploited according to CISA: ${list(e.records)}${e.name ? ` (${e.name})` : ""}${e.added ? `, listed since ${show(e.added)}` : ""}${e.due ? `. Due date for US federal agencies: ${show(e.due)}${e.passed ? ", which has passed" : ""}` : ""}.`;
+
 /** The three short lists of the first screen. The most telling line first; no line is dropped for length. */
 export function brief(finding: Finding): Brief {
   const top = lead(finding);
-  const title = headline(finding, top);
+  // In an open search the reader named no record, so what is being exploited comes before everything else.
+  const urgent = finding.scope.identifiers.length === 0 ? exploitedRecords(finding) : [];
+  const records = urgent.flatMap((e) => e.records);
+  const added = [...new Set((finding.inquiry?.inquiries ?? []).flatMap((q) => (q.origin === "new_kev" && q.subject && !records.includes(q.subject) ? [q.subject] : [])))];
+  const passed = urgent.filter((e) => e.passed).flatMap((e) => e.records).length;
+  const title = urgent.length > 0
+    ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}.`
+    : headline(finding, top);
   const facts = new Map(keyFacts(finding).map((f) => [f.key, f]));
   const exploited = facts.get("exploited");
   const due = facts.get("due");
@@ -111,15 +145,17 @@ export function brief(finding: Finding): Brief {
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
   const nuggets = finding.nuggets ?? [];
   // A list of possible explanations is no starting point for someone who opens the result.
-  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_"));
+  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
   const loss = finding.conclusion?.loss;
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
   const nugget = nuggets[0];
   const found = [
+    ...urgent.map(exploitedLine),
+    ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
     ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.places[0]?.publisher ?? "a source"}${nugget.record ? `, ${nugget.record}` : ""}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
     ...values(top, title),
-    ...(listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
+    ...(urgent.length === 0 && listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
     ...counted(finding),
   ];
@@ -138,6 +174,7 @@ export function brief(finding: Finding): Brief {
 
   const severity = groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));
   const next = [
+    ...(urgent.length > 0 ? [`Check whether you use a product that ${list(records)} ${records.length === 1 ? "affects" : "affect"}, and whether the fix is installed.`] : []),
     ...(nugget ? [nugget.next] : []),
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),
     ...(listed && recordName ? [`Check whether you use the affected product${versionsComparisons(finding).length > 0 ? ", and compare your version with the ranges under Affected versions" : ""}.`] : []),

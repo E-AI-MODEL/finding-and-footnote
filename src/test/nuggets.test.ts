@@ -20,7 +20,8 @@ describe("golden nuggets", () => {
   it("are reported in full in every export, a key included", () => {
     const key = /ghp_\w+/.exec(finding.nuggets?.[0]?.passage ?? "")?.[0] ?? "";
     expect(key).toHaveLength(40);
-    expect(brief(finding).found[0]).toContain("Golden nugget: something that looks like a working key");
+    expect(brief(finding).found[0]).toMatch(/^Exploited according to CISA: CVE-2030-12345 .*Due date for US federal agencies/);
+    expect(brief(finding).found[1]).toContain("Golden nugget: something that looks like a working key");
     for (const text of [findingToMarkdown(finding), findingForAssistant(finding), JSON.stringify(findingToExport(finding))]) expect(text).toContain(key);
     expect(findingToMarkdown(finding)).toContain("### Golden nuggets");
   });

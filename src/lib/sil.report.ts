@@ -1,5 +1,6 @@
 // One checked finding, three ways to take it along: the summary to copy, the full report to read without the app
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
+import { deferredTasks, sameKind } from "./sil.groups";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText } from "./sil.alert";
 import { z } from "zod";
 
@@ -297,9 +298,15 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   if (finding.inquiry) {
     const r = finding.inquiry;
     lines.push("", "### Agent Discovery report", "", `${r.evaluated} drafted, ${r.omitted_by_budget} deferred; ${r.requests}/${r.request_limit} requests. Stop reason: ${r.stop_reason}. Report SHA-256: ${r.sha256}.`, "No loss is established by an inquiry.");
-    for (const q of r.inquiries) lines.push(`- ${q.subject ?? "Source question"}: ${q.open_question}`, `  - Hypothesis: ${q.hypothesis}`, `  - Next step: ${q.next_step}`, `  - Evidence status: ${q.evidence_status_now}; chain functions: ${q.chain_positions.join(", ") || "not established"}.`);
+    for (const same of sameKind(r.inquiries, (q) => q)) {
+      const q = same[0];
+      if (!q) continue;
+      if (same.length > 1) lines.push(`- ${same.length} questions of the same kind:`, ...same.map((s) => `  - ${s.subject ?? "Source question"}: ${s.open_question}`));
+      else lines.push(`- ${q.subject ?? "Source question"}: ${q.open_question}`);
+      lines.push(`  - Hypothesis: ${q.hypothesis}`, `  - Next step: ${q.next_step}`, `  - Evidence status: ${q.evidence_status_now}; chain functions: ${q.chain_positions.join(", ") || "not established"}.`);
+    }
     for (const q of r.deferred) lines.push(`- Deferred: ${q.subject ?? "Source question"}: ${q.question}`);
-    for (const t of r.deferred_tasks) lines.push(`- Deferred task: ${t.subject}: ${t.reason}`);
+    for (const line of deferredTasks(r.deferred_tasks)) lines.push(`- Deferred task: ${line}`);
   }
   lines.push("", "## 4. Evidence", "");
   if (finding.evidence.length === 0) lines.push("None.");

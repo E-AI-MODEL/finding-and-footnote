@@ -44,7 +44,7 @@ A final finding with `scope.mode: "inquiry"` contains `inquiry` (`sil-explorer/i
 
 The Agent Discovery page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.
 
-The Agent Discovery page allows up to 120 seconds for its Python runtime to start, then up to 270 seconds for the run and result handling. The engine's 240-second research budget is unchanged. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
+The Agent Discovery page allows up to 120 seconds for its Python runtime to start, then up to 480 seconds for the run and result handling. The research budget is 360 seconds; reports made before this change hold 240 and stay readable. While a run is going, its status carries an optional `live` object with the source being read, the time limit and a preview of what was found. It is taken from recorded values, is not yet checked and is not part of the finding. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
 
 The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.
 

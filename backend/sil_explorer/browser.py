@@ -21,6 +21,7 @@ use_ngbse()
 from ngbse.public_transport import API_HEADERS, API_TYPES, MAX_BYTES, ApiReply, _api_spec_ok  # noqa: E402
 
 from . import external_sources as X
+from . import live
 from .interpret import interpret  # noqa: E402
 from .pipeline import ALLOWED_HOSTS, Hooks, QuestionPipeline  # noqa: E402
 from .public import build  # noqa: E402
@@ -113,6 +114,7 @@ class BrowserHooks(Hooks):
         self.last_partial = 0.0
         self.last_obs = -1
         self.partial = False
+        self.reading = "Loading the research engine"
         self.started = now()
         self.send("running")
 
@@ -126,6 +128,11 @@ class BrowserHooks(Hooks):
         if name != self.current:
             self.current = name
             self.send("running")
+
+    def step(self, pipeline, host, path, params):
+        self.pipeline = pipeline
+        self.reading = live.reading(host, path, params)
+        self.send("running")
 
     def progress(self, pipeline):
         self.pipeline = pipeline
@@ -165,8 +172,22 @@ class BrowserHooks(Hooks):
                 "progress": {"requests": p.fetcher.requests if p else 0, "round": p.round if p else 0,
                              "records": len(p.obs) if p else 0,
                              "comparisons": (len(p.revisions) + len(p.differences) + len(p.controls)) if p else 0},
+                **({"live": self.live()} if state == "running" else {}),
                 "partial_available": self.partial, "final_available": final,
                 "outcome": (outcome if outcome in OUTCOMES else "backend_error") if outcome else None}
+
+    def live(self):
+        """What the visitor sees while waiting. A failure here must never end the run."""
+        p = self.pipeline
+        found, total, limit = [], 0, 0
+        try:
+            if p:
+                limit = int(p.cfg["budgets"]["max_runtime_seconds"])
+                found, total = live.highlights(p)
+        except Exception as exc:  # noqa: BLE001
+            LOGGER.warning("Live view unavailable (%s)", type(exc).__name__)
+        return {"now": "Checking every value against its source" if self.current == "checking" else self.reading, "found": found, "found_total": total,
+                "seconds_limit": limit}
 
     def send(self, state, *, outcome=None, final=False, finding=None):
         self.emit(json.dumps(self.status(state, outcome, final)), json.dumps(finding) if finding is not None else None)

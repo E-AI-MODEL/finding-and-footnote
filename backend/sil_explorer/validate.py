@@ -109,7 +109,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
            "nuggets": optional(arr({"kind": text(40), "what": text(120), "status": text(20), "status_reason": text(300), "record": text(40),
-                                    "places": arr({"publisher": text(160), "record": text(40), "url": text(600), "sha256": text(64)}, 4096),
+                                    "places": arr({"publisher": text(160), "record": text(40), "url": text(600), "sha256": text(64), "version_at": optional(text(10))}, 4096),
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
            "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),

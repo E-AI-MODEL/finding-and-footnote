@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { NuggetBody } from "@/components/sil/NuggetBody";
 import type { Nugget } from "@/lib/sil.alert";
+import { LiveRun } from "@/components/sil/LiveRun";
+import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { HighAlert } from "@/components/sil/HighAlert";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { CredentialCheck } from "@/components/sil/CredentialCheck";
@@ -117,6 +119,7 @@ function InquiryBoard() {
   const filtered = agentMatches.filter(e => filter === "all" || inquiryStatus(e) === filter);
   const nuggets = filtered.filter(e => isNugget(e.item.origin));
   const questions = filtered.filter(e => !isNugget(e.item.origin));
+  const kinds = sameKind(questions, e => e.item);
   const recent = board.findings.filter(f => f.inquiry).toSorted((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
   // A high alert shows as soon as the interim result holds it, not only when the run is done.
   const running = busy?.scope.mode === "inquiry" && busy.partial_available ? busy : undefined;
@@ -163,11 +166,12 @@ function InquiryBoard() {
       </div>
       {busy?.scope.mode === "inquiry" && <div className="mt-5 rounded-2xl border bg-card p-3 sm:p-4">
         <p role="status" className="font-medium">{busy.phase_label}</p>
+        <LiveRun run={busy} />
         <ResearchRounds round={busy.progress.round} />
         <dl className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
           {([["Requests", `${busy.progress.requests}/180`], ["Records", busy.progress.records], ["Comparisons", busy.progress.comparisons]] as const).map(([label, value]) => <div key={label} className="min-w-0 rounded-lg bg-secondary px-2 py-2 sm:px-3"><dd className="font-mono text-base font-medium text-foreground tabular-nums">{value}</dd><dt className="mt-0.5">{label}</dt></div>)}
         </dl>
-        <p className="mt-3 text-xs text-muted-foreground">The engine may stop before all three rounds are used.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Keep this tab open: closing it stops the run. 180 requests is the most it may use, not a goal.</p>
       </div>}
       {busy && busy.scope.mode !== "inquiry" && <p role="status" className="mt-4 text-sm">A Signal Trace check is running. <Link to="/result/$id" params={{id: busy.id}} className="font-medium underline">Open it</Link></p>}
       {latest && !busy && <div className="mt-4 border-t pt-3 text-sm">
@@ -191,7 +195,7 @@ function InquiryBoard() {
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">Stop reason: {recent.inquiry.stop_reason.replaceAll("_", " ")}</p>
       <Disclosure className="mt-2 text-sm" label={`Deferred candidates (${recent.inquiry.deferred.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred.map(i => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></Disclosure>
-      <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${recent.inquiry.deferred_tasks.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred_tasks.map((t, i) => <li key={`${t.subject}-${i}`}>{t.subject}: {t.reason}</li>)}</ul></Disclosure>
+      <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>
     </Disclosure>}
     {nuggets.length > 0 && <Panel id="nuggets-title" title="Golden nuggets" aside={`${nuggets.length} found`}>
@@ -222,8 +226,12 @@ function InquiryBoard() {
         <h3 className="font-semibold">{board.entries.length ? "No matching questions" : "No questions yet"}</h3>
         <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Try a different name or review status." : "Choose a research window and start. Questions and reviewed outcomes appear here."}</p>
       </div>}
-      {(showAll ? questions : questions.slice(0, 10)).map(card)}
-      {!showAll && questions.length > 10 && <button className="rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
+      {busy?.scope.mode === "inquiry" && !questions.length && <p className="text-sm text-muted-foreground">The questions appear here when the run is done.</p>}
+      {(showAll ? kinds : kinds.slice(0, 10)).map(same => same.length < 3 ? same.map(card) :
+        <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar questions</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0]?.item.open_question}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
+          <div className="space-y-4 p-2">{same.map(card)}</div>
+        </Disclosure>)}
+      {!showAll && kinds.length > 10 && <button className="min-h-11 rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
       </div>
     </Panel>
     <CredentialCheck />

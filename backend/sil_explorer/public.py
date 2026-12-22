@@ -309,6 +309,8 @@ class Builder:
             else:
                 failed = sum(t["bad"].values())
                 why = next((text for key, text in BAD_WHY if key in t["bad"]), "retrieval error")
+                if why == "request limit reached":
+                    why = f"{p.stopped_by()} limit reached"
                 if failed and (t["ok"] or n):
                     state, detail = "partly", f"{unit}; {failed} {'request' if failed == 1 else 'requests'} failed: {why}"
                 elif failed:
@@ -697,7 +699,7 @@ class Builder:
                 out.append(f"{n} follow-up {'search' if n == 1 else 'searches'} at {HOST_PUBLISHER.get(h, h)} failed. Mentions elsewhere may have been missed.")
             bad = {k: n for k, n in v["failed"].items() if k != "no_result"}
             if bad:
-                why = "rate limited" if "rate_limited" in bad else "unreachable"
+                why = "rate limited" if "rate_limited" in bad else f"{p.stopped_by()} limit reached" if set(bad) == {"budget_exhausted"} else "unreachable"
                 n = sum(bad.values())
                 out.append(f"Not everything was checked at {HOST_PUBLISHER.get(h, h)}: {why} ({n} {'request' if n == 1 else 'requests'}).")
         for cve, b in sorted(p.kev_brackets.items()):
@@ -710,6 +712,10 @@ class Builder:
             elif b.get("note") == "unchanged_since_first_version":
                 out.append(f"{cve} in the CISA KEV catalog was compared with the version of {b['first_version_at'][:10]}. The versions in between were not checked separately.")
         stop = {"runtime_budget": "time", "request_budget": "request", "action_budget": "action", "round_budget": "research round"}.get(p.stop_reason)
+        unread = [c for c in getattr(p, "external_checks", []) if c["status"] == "budget_exhausted"]
+        if unread:
+            names = sorted({c["publisher"] for c in unread})
+            out.append(f"The {p.stopped_by()} limit was reached before {', '.join(names[:-1]) + ' and ' + names[-1] if len(names) > 1 else names[0]} could be read.")
         if stop:
             out.append(f"The check stopped at its {stop} limit. Nothing further was searched.")
         if dropped:

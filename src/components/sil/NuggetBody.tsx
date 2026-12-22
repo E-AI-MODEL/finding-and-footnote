@@ -17,7 +17,7 @@ export function NuggetBody({ nugget: n }: { nugget: Nugget }) {
       <ul className="mt-2 space-y-1 text-sm">
         {n.places.map((p) => (
           <li key={`${p.url}${p.record}${p.sha256}`}>
-            {[p.publisher, p.record].filter(Boolean).join(", ")}{" "}
+            {[p.publisher, p.record, p.version_at ? `version of ${p.version_at}` : ""].filter(Boolean).join(", ")}{" "}
             {p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-2">Open the source<span className="sr-only"> (opens in a new window)</span></a> : "No link: this address is not on the source list."}
           </li>
         ))}

@@ -127,6 +127,25 @@ def scan(text):
     return out
 
 
+SPOTS, AROUND, LONG = 10, 60, 2000
+
+
+def passage_of(kind, whole, start, end):
+    """(passage, note). A find that is spread over a long text shows the first places, not everything in between."""
+    if end - start <= LONG or kind not in {"nugget_hidden", "nugget_personal"}:
+        return whole[max(0, start - CONTEXT):end + CONTEXT], ""
+    marks = [m for rx in ((D.HIDDEN,) if kind == "nugget_hidden" else (CHAT, PHONE)) for m in rx.finditer(whole, start, end)]
+    windows = []
+    for m in sorted(marks, key=lambda m: m.start()):
+        a, b = max(0, m.start() - AROUND), m.end() + AROUND
+        if windows and a <= windows[-1][1]:
+            windows[-1][1] = b
+        else:
+            windows.append([a, b])
+    note = f" It stands at {len(marks)} places in this text" + (f"; the first {SPOTS} parts are shown." if len(windows) > SPOTS else ".")
+    return "\n[…]\n".join(whole[a:b] for a, b in windows[:SPOTS]), note
+
+
 def fingerprint(kind, text):
     return sha256(f"{kind}|{re.sub(r'\\s+', ' ', text).strip()}".encode())[:16]
 
@@ -140,9 +159,24 @@ def _scan_file(digest, data, url, record):
     if key not in _SCANNED:
         if len(_SCANNED) > 512:
             _SCANNED.clear()
-        _SCANNED[key] = [(kind, text, whole[max(0, a - CONTEXT):b + CONTEXT], status, reason, at, name)
-                         for whole, at, name in _texts(data, url, record) for kind, text, a, b, status, reason in scan(whole)]
+        rows = _SCANNED[key] = []
+        for whole, at, name in _texts(data, url, record):
+            for kind, text, a, b, status, reason in scan(whole):
+                passage, note = passage_of(kind, whole, a, b)
+                rows.append((kind, text, passage, status, reason + note, at, name))
     return _SCANNED[key]
+
+
+def _publisher(url, host):
+    """A name a reader knows, for a file that was read without recording a value from it."""
+    if m := re.match(r"https://github\.com/([^/]+/[^/]+)/(issues|pull)/(\d+)", url):
+        return f"{m[1]} (GitHub {'issue' if m[2] == 'issues' else 'pull request'} #{m[3]})"
+    if "metasploit" in url or "exploitdb" in url:
+        return "Metasploit module list" if "metasploit" in url else "Exploit-DB list"
+    if "/search/" in url:
+        return "GitHub search answer"
+    return {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub file", "services.nvd.nist.gov": "NVD", "cveawg.mitre.org": "CVE Program",
+            "api.osv.dev": "OSV.dev", "www.cisa.gov": "CISA", "api.first.org": "FIRST EPSS"}.get(host, host)
 
 
 def _files(run_dir, state):
@@ -152,20 +186,20 @@ def _files(run_dir, state):
         if m := re.search(r"^(.*)#sha256=([0-9a-f]{64})", o["locator"]):
             source = state["sources"][o["source_id"]]
             page = source["reference"] if re.fullmatch(r"https://github\.com/[^/]+/[^/]+/issues/\d+", source["reference"]) else m[1]
-            rows.setdefault((m[2], o["record"]), (page, source["publisher"], []))[2].append(oid)
+            rows.setdefault((m[2], o["record"]), (page, source["publisher"], [], str(o["version_at"] or "")[:10] or None))[2].append(oid)
     known = {digest for digest, _ in rows}
     manifest = Path(run_dir) / "captures" / "manifest.json"
     if manifest.is_file():
         for m in json.loads(manifest.read_text()):
             if m.get("status") == "observed" and m.get("sha256") and m["sha256"] not in known:
-                rows.setdefault((m["sha256"], ""), (m["url"].split("?")[0], m["host"], []))
+                rows.setdefault((m["sha256"], ""), (m["url"].split("?")[0], m["host"], [], None))
     return rows
 
 
 def find(run_dir, state):
     """(every nugget, what was read). From bytes that still match their hash. The same text is one row with every place it stands."""
     seen, read, missed = {}, 0, []
-    for (digest, record), (url, publisher, basis) in sorted(_files(run_dir, state).items(), key=lambda x: (not x[1][2], x[0][1], x[1][0], x[0][0])):
+    for (digest, record), (url, publisher, basis, dated) in sorted(_files(run_dir, state).items(), key=lambda x: (not x[1][2], x[0][1], x[1][0], x[0][0])):
         blob = Path(run_dir) / "captures" / f"{digest}.bin"
         if not blob.is_file() or sha256(data := blob.read_bytes()) != digest:
             missed.append({"url": clean(url, 600), "reason": "The captured file is missing or does not match its hash."})
@@ -174,7 +208,8 @@ def find(run_dir, state):
         for kind, text, passage, status, reason, at, name in _scan_file(digest, data, url, record):
             mark = fingerprint(kind, text)
             row = seen.setdefault((kind, mark), {"kind": kind, "print": mark, "text": text, "passage": passage, "status": status, "reason": reason, "basis": [], "places": []})
-            place = {"publisher": clean(publisher, 160), "record": name or "", "url": clean(at, 600), "sha256": digest}
+            place = {"publisher": clean(publisher if basis else _publisher(at, publisher), 160), "record": name or "", "url": clean(at, 600), "sha256": digest,
+                     **({"version_at": dated} if dated else {})}
             if place not in row["places"]:
                 row["places"].append(place)
             row["basis"].extend(oid for oid in basis if oid not in row["basis"])
@@ -246,7 +281,7 @@ def questions(run_dir, state):
         out.append({"kind": row["kind"], "print": row["print"], "record": first["record"], "basis": row["basis"], "what": what,
                     "status": row["status"], "status_reason": row["reason"], "places": row["places"],
                     "passage": passage[:MAX_PASSAGE], "passage_length": len(passage), "others": others, "why": why, "harmless": harmless, "next": now,
-                    "question": clean(f"Are we the only ones who noticed {what} in {where}: “{quote(visible(row['text']))}”?", 600),
+                    "question": clean(f"Are we the only ones who noticed {what} in {where}: “{quote(visible(row['passage' if row['kind'] == 'nugget_hidden' else 'text']))}”?", 600),
                     "rationale": f"Status: {row['status'].replace('_', ' ')}. {row['reason']} Others: {others} Why it matters: {why} Harmless if: {harmless}."})
     return out
 

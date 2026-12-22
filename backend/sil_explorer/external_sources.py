@@ -241,7 +241,7 @@ def collect(p):
             if route is None:
                 continue
             if not p.can_act():
-                state.update(status="budget_exhausted", detail="Research budget exhausted")
+                state.update(status="budget_exhausted", detail=f"{p.stopped_by().capitalize()} limit reached")
                 continue
             _, host, path, params = route
             cap = None

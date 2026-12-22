@@ -11,7 +11,7 @@ import { findingSchema, historySchema, statusSchema, type BackendProblem, type F
 
 const RUN_LIMIT_MS = 330_000;
 const INQUIRY_STARTUP_LIMIT_MS = 120_000;
-const INQUIRY_COMPLETION_LIMIT_MS = 270_000;
+const INQUIRY_COMPLETION_LIMIT_MS = 480_000;
 const STALE_MS = 90_000;
 
 const fromWorker = z.union([

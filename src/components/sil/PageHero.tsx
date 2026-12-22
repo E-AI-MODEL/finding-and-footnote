@@ -9,7 +9,7 @@ export function PageHero({ title, children }: { title: string; children?: ReactN
       <svg className="page-hero-lines" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
         {[60, 100, 140, 180, 220].map((y) => <path key={y} d={wave(y)} />)}
       </svg>
-      <div className="mx-auto max-w-4xl px-4 pt-9 pb-20 sm:px-5 sm:pt-12">
+      <div className="mx-auto max-w-4xl pt-9 pb-20 sm:pt-12">
         <h1 className="page-title">{title}</h1>
         {children && <div className="mt-3 max-w-2xl text-base leading-relaxed text-pretty">{children}</div>}
       </div>

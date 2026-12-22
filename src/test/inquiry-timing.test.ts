@@ -49,7 +49,7 @@ describe("Inquiry browser timers", () => {
     const record = records.get(id);
     if (!record) throw new Error("Missing queued run");
     WorkerDouble.latest.reportStart(record);
-    await vi.advanceTimersByTimeAsync(240_000);
+    await vi.advanceTimersByTimeAsync(450_000);
     expect(WorkerDouble.latest.terminate).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(30_000);
     expect(WorkerDouble.latest.terminate).toHaveBeenCalledTimes(1);

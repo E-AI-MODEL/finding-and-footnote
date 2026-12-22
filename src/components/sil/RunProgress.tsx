@@ -4,6 +4,7 @@ import { elapsed } from "@/lib/sil.format";
 import { STEPS } from "@/lib/sil.labels";
 import { scopeParts } from "@/lib/sil.report";
 import type { RunStatus } from "@/lib/sil.schema";
+import { LiveRun } from "./LiveRun";
 import { ResearchRounds } from "./ResearchRounds";
 import { HoldButton } from "./controls";
 
@@ -36,6 +37,7 @@ export function RunProgress({ run, stopping, onStop, compact = false }: { run: R
         <span className="text-muted-foreground">Query: </span>
         {scopeParts(run.scope).join(" · ")}
       </p>
+      <LiveRun run={run} />
       <ResearchRounds round={run.progress.round} />
       {!compact && (
         <dl className="mt-4 grid grid-cols-3 gap-2">
