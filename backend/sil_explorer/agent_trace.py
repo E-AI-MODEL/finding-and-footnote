@@ -422,7 +422,8 @@ class Trace:
         after, before = ([s for subject in SUBJECT_STAGE for s in version.fields.get(subject, [])] for version in (rep, old))
         gone, pairs, new = D.pair_up(before, after)
         gone = [] if record in D.LOGS else gone                      # an older entry of a changelog is cut off, not withdrawn
-        changed = [(x, y) for x, y in pairs if D._rule(x) != D._rule(y) or record.endswith(".json")]
+        # A rule for an agent that names another branch or command is another rule, also when its rule words are the same.
+        changed = [(x, y) for x, y in pairs if record.startswith("repo:") or D._rule(x) != D._rule(y)]
         then, there = _utc(old.version_at), f"{old.url}#sha256={old.capture_sha256};commit={old.meta['commit']}"
         rows = []
 
@@ -467,7 +468,7 @@ def _change_step(i, page):
         head = f"last change touched {c['changed'] + c['gone'] + c['new']} {'rule' if c['changed'] + c['gone'] + c['new'] == 1 else 'rules'}: {', '.join(parts)}"
     else:
         head = "last change touched no recognised rule"
-    note = (f"This version is of {page['at'][:10]}, the one before it of {c['before'][:10]}. A changed text does not show that the product changed." if c else "Without an earlier version there is nothing to compare.")
+    note = (f"This version is of {page['at'][:10]}, the one before it of {c['before'][:10]}. A changed text does not show that the product changed." + (f" {c['reworded']} more {'sentence was' if c['reworded'] == 1 else 'sentences were'} reworded with the same rule words; compare the versions to see them." if c["reworded"] else "") if c else "Without an earlier version there is nothing to compare.")
     return {"id": f"change-{i}", "stage": "policy", "state": "documented" if c else "not_established", "at": page["at"] if c else None,
             "headline": clean(f"{page['name']}: {head}", 400), "note": note, "facts": c["facts"] if c else [], "source": page["name"], "url": page["url"],
             "place": f"Version of {page['at'][:10]}", "sha256": page["sha"], "raw": None, "questions": [], "kind": "policy", "reason": None if c else "unknown"}

@@ -2,6 +2,7 @@ import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
+import { AskResults } from "@/components/sil/AskResults";
 import { PageHero } from "@/components/sil/PageHero";
 import { Notice } from "@/components/sil/controls";
 import { TiltList } from "@/components/sil/motion";
@@ -60,6 +61,7 @@ function RunsPage() {
         <p>What you found before, with its evidence. Results stay for three days, the 30 newest at most. Save a result to keep it. Your query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
+      {done.some((run) => run.final_available || run.partial_available) && <AskResults ids={done.map((run) => run.id)} />}
       <div className="panel"><div className="panel-body">
       <div>
         <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">

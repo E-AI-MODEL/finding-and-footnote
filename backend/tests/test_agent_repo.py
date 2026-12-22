@@ -148,6 +148,13 @@ class RepoTests(unittest.TestCase):
         self.assertIn("Which rules apply to an agent that works in acme/tool?", asked(t))
         self.assertEqual(t["coverage"], [])
 
+    def test_a_rule_that_only_names_another_target_is_a_change(self):
+        w = World()
+        w.files = {"AGENTS.md": [(NEW, "2030-03-10T10:00:00Z", "Never push to the release branch.\n"), (OLD, "2030-01-01T10:00:00Z", "Never push to the main branch.\n")]}
+        first = w.trace()["steps"][0]
+        self.assertIn("last change touched 1 rule: 1 changed", first["headline"])
+        self.assertEqual([(f["label"], f["value"]) for f in first["facts"]], [("Before", "Never push to the main branch."), ("Now", "Never push to the release branch.")])
+
     def test_a_settings_file_gives_every_value(self):
         w = World()
         w.files = {".claude/settings.json": [(NEW, "2030-03-10T10:00:00Z", '{"permissions": {"deny": ["Bash(rm:*)"], "allow": ["Read", "WebFetch"]}}'), (OLD, "2030-01-01T10:00:00Z", '{"permissions": {"deny": ["Bash(rm:*)"], "allow": ["Read"]}}')]}
