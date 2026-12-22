@@ -52,23 +52,25 @@ function HomePage() {
     <div className="sil-home">
       <section className="sil-home-intro" aria-labelledby="sil-title">
         <h1 id="sil-title">Follow security information through the chain</h1>
-        <p className="sil-home-lede">Project SIL follows the same fact or instruction from an advisory to the tools and alerts people use to act. We show what each record says, where the information changes or goes missing, and what the evidence cannot establish.</p>
+        <p className="sil-home-lede">Project SIL follows the same fact or instruction from an advisory to the tools and alerts people use to act. See which records reflect an update and which still show older information.</p>
+        <div className="sil-home-actions">
+          <Link to="/how-it-works" hash="dossier" className="sil-primary-action">Read the research <span aria-hidden="true">→</span></Link>
+          <a href="#check-options-title" className="sil-choice-action">Choose a check <span aria-hidden="true">↓</span></a>
+        </div>
       </section>
 
       <section className="sil-home-case" aria-labelledby="case-title">
         <p className="sil-section-tag">From the research · SIL-001</p>
         <h2 id="case-title" className="mt-2 text-xl font-semibold sm:text-2xl">CISA revised the deadline. Two GitHub issues still showed the old date.</h2>
-        <div className="mt-5 sm:mt-6"><HandoffTrace compact /></div>
-      </section>
-
-      <section className="sil-home-more" aria-label="Research dossier">
-        <Link to="/how-it-works" hash="dossier" className="sil-home-resource">Read the research dossier <span aria-hidden="true">→</span></Link>
+        <Disclosure label="Show the timeline and sources" className="sil-home-disclosure sil-case-reveal">
+          <div className="pt-3"><HandoffTrace compact /></div>
+        </Disclosure>
       </section>
 
       <section className="sil-home-checks" aria-labelledby="check-options-title">
         <p className="sil-section-tag">SIL Explorer</p>
         <h2 id="check-options-title" className="mt-2 text-xl font-semibold sm:text-2xl">Run your own check</h2>
-        <p className="sil-check-intro">Before you act on a deadline, version or instruction, check which records reflect the update and which still show older information.</p>
+        <p className="sil-check-intro">Choose what you want to check.</p>
         <WhichOne />
       </section>
 

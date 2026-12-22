@@ -332,14 +332,17 @@
 .sil-menu-research > :first-child { border-top: 0; }
 
 .sil-home { max-width: 56rem; margin-inline: auto; }
-.sil-home-intro { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(2rem, 5vw, 3.5rem); }
+.sil-home-intro { padding-block: clamp(1.7rem, 5vw, 4rem) clamp(1.4rem, 4vw, 2.5rem); }
 .sil-section-tag { font-size: .75rem; letter-spacing: .075em; text-transform: uppercase; font-weight: 600; color: var(--muted-foreground); }
-.sil-home-intro::before { content: ""; display: block; width: 1.5rem; border-top: 1px solid var(--dossier-red); margin-bottom: 1rem; }
+.sil-home-intro::before { content: ""; display: block; width: 1.5rem; border-top: 1px solid var(--dossier-red); margin-bottom: .85rem; }
 .sil-home h1 { margin-top: .5rem; max-width: 20ch; font-size: clamp(2.15rem, 7vw, 3.75rem); line-height: 1.05; letter-spacing: -.025em; font-weight: 600; text-wrap: balance; }
-.sil-home-lede { max-width: 44ch; margin-top: 1rem; line-height: 1.5; color: var(--muted-foreground); }
-.sil-primary-action { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1.25rem; gap: .9rem; padding: .5rem .85rem; background: var(--primary); color: var(--primary-foreground); font-size: .95rem; font-weight: 600; border-radius: var(--radius); }
+.sil-home-lede { max-width: 52ch; margin-top: 1rem; line-height: 1.5; color: var(--muted-foreground); }
+.sil-primary-action { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .9rem; padding: .5rem .85rem; background: var(--primary); color: var(--primary-foreground); font-size: .95rem; font-weight: 600; border-radius: var(--radius); }
 .sil-primary-action:hover { background: oklch(.37 .012 55); }
-.sil-home-case { border-top: 1px solid var(--border); padding-block: 1.5rem 1rem; }
+.sil-home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.15rem; margin-top: 1rem; }
+.sil-home-case { border-top: 1px solid var(--border); padding-block: 1.05rem .75rem; }
+.sil-case-reveal { margin-top: .35rem; }
+#check-options-title { scroll-margin-top: 4.5rem; }
 .sil-home-more { border-top: 1px solid var(--border); }
 .sil-home-resource { display: flex; min-height: 3.1rem; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 600; }
 .sil-home-resource:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -395,20 +398,30 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 /* Dossier 4.1, pp. 4–5: ruled sections and individually labelled relationships. */
 .sil-home-checks { border-top: 1px solid var(--border); padding-block: 1.75rem; }
 .sil-check-intro { max-width: 52ch; margin-block: .55rem 1.2rem; font-size: .98rem; line-height: 1.55; }
-.sil-check-row {
+/* Workspaces reveal one useful example at a time; the list stays visible. */
+.sil-choice { border-top: 1px solid var(--border); }
+.sil-choice-trigger {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .9rem;
-  padding-block: 1.15rem 1.3rem;
-  border-top: 1px solid var(--border);
+  grid-template-columns: 1.55rem minmax(0, 1fr) auto;
+  gap: .4rem;
+  align-items: center;
+  width: 100%;
+  min-height: 3.65rem;
+  padding: .5rem 0;
+  text-align: left;
+  cursor: pointer;
 }
-.sil-check-kicker { display: flex; align-items: baseline; gap: .5rem; color: var(--muted-foreground); font-size: .75rem; font-weight: 500; }
-.sil-check-kicker > span { color: var(--dossier-red); font-weight: 600; font-variant-numeric: tabular-nums; }
-.sil-check-name { font-size: 1.125rem; line-height: 1.3; font-weight: 600; }
-.sil-check-name a, .sil-saved-row a { display: inline-flex; gap: .5rem; min-height: 2.75rem; align-items: center; }
-.sil-check-name a:hover, .sil-saved-row a:hover { text-decoration: underline; text-underline-offset: .2em; }
-.sil-check-name a span, .sil-saved-row a span { color: var(--dossier-red); }
-.sil-check-description, .sil-saved-row p { font-family: Georgia, ui-serif, serif; font-size: .96rem; line-height: 1.55; }
+.sil-choice-trigger:hover, .sil-saved-link:hover { background: var(--secondary); }
+.sil-choice-index { color: var(--dossier-red); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sil-choice-label { display: grid; gap: .12rem; }
+.sil-choice-icon { color: var(--muted-foreground); transition: transform 140ms ease; }
+.sil-choice-trigger[data-state="open"] .sil-choice-icon { transform: rotate(180deg); }
+.sil-choice-content[data-state="open"] { animation: sil-show-choice 140ms ease-out; }
+@keyframes sil-show-choice { from { opacity: 0; } to { opacity: 1; } }
+.sil-choice-detail { display: grid; gap: .5rem 1.5rem; padding: .35rem 0 1.1rem; }
+.sil-choice-action { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; color: var(--foreground); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: .23em; }
+.sil-choice-action span, .sil-saved-link > span:last-child { color: var(--dossier-red); }
+.sil-check-description { font-size: .94rem; line-height: 1.52; }
 /* Explanatory copy and the figure are separate. The marks, not boxes of text,
    carry the date comparison, revision and gap respectively. */
 .sil-workspace-example { width: min(100%, 19rem); margin-block: .2rem .15rem; }
@@ -429,11 +442,7 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-figure-point { fill: var(--dossier-red); }
 .sil-figure-neutral-point { fill: var(--muted-foreground); }
 .sil-figure-hole { fill: var(--background); }
-.sil-saved-row { display: grid; gap: .2rem; border-block: 1px solid var(--border); padding-block: .45rem .8rem; }
-.sil-saved-row h3 { font-weight: 600; }
+.sil-saved-link { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .65rem; border-block: 1px solid var(--border); padding-block: .5rem; }
 @media (min-width: 46rem) {
-  .sil-check-row { grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); align-items: start; gap: 1.65rem; }
-  .sil-workspace-example { grid-column: 1; grid-row: 1; }
-  .sil-check-copy { grid-column: 2; grid-row: 1; }
-  .sil-saved-row { grid-template-columns: 15.5rem minmax(0, 1fr); align-items: center; gap: 1.5rem; padding-block: .45rem; }
+  .sil-choice-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); align-items: start; padding-inline-start: 1.95rem; }
 }
