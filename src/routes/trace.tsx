@@ -5,10 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
-import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
-import { NewestCves } from "@/components/sil/NewestCves";
-import { PageHero, Panel } from "@/components/sil/PageHero";
-import { RunRow } from "@/components/sil/RunList";
+import { Magnetic, ProgressRing } from "@/components/sil/motion";
+import { PageHero } from "@/components/sil/PageHero";
 import { Suggestions } from "@/components/sil/Suggestions";
 import { dossierCode, findIdentifiers } from "@/lib/sil.format";
 import { listRuns, previewScope, startRun, warmEngine } from "@/lib/sil.engine";
@@ -40,15 +38,8 @@ export const Route = createFileRoute("/trace")({
 
 const MAX = 600;
 
-/** Ready-made checks under the search bar. */
-const QUICK = [
-  { label: "Log4j", query: "CVE-2021-44228" },
-  { label: "axios", query: "GHSA-fvcv-3m26-pcqx" },
-  { label: "Ransomware", query: "ransomware" },
-];
-
 function SignalTrace() {
-  const { q, theme } = Route.useSearch();
+  const { q } = Route.useSearch();
   const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -88,12 +79,8 @@ function SignalTrace() {
   const trimmed = question.trim();
   const tooShort = trimmed.length < 2;
   const found = findIdentifiers(question);
-  const runs = recent.data?.ok ? recent.data.data.runs.slice(0, 3) : [];
-  const saved = new Set(recent.data?.ok ? recent.data.data.saved : []);
-  const unreachable = recent.data && !recent.data.ok;
   // Only one search runs at a time: while it runs, the search button shows how far it is.
   const busyRun = recent.data?.ok ? recent.data.data.runs.find(isActive) : undefined;
-  const lastId = recent.data?.ok ? (recent.data.data.runs.find((item) => item.final_available)?.id ?? null) : null;
   // A typed number can be narrowed to one subject with a tap.
   const narrow = found.used.length > 0 && !starting && !busyRun ? missingSubjects(question) : [];
   const round = busyRun?.progress.round ?? 0;
@@ -197,6 +184,7 @@ function SignalTrace() {
           {!starting && !busyRun && found.dropped.length > 0 && ` (three IDs at most per check)`}
         </p>
         {narrow.length > 0 && (
+          <Disclosure label="Refine this search" className="sil-home-disclosure">
           <ul aria-label="Narrow your query" className="mb-1 flex flex-wrap gap-2">
             {narrow.map((subject) => (
               <li key={subject.query}>
@@ -210,23 +198,8 @@ function SignalTrace() {
               </li>
             ))}
           </ul>
+          </Disclosure>
         )}
-        <p className="mb-2 text-xs font-medium text-muted-foreground">Examples</p>
-        <ul aria-label="Examples" className="flex flex-wrap gap-2">
-          {QUICK.map((item) => (
-            <li key={item.query}>
-              <button
-                type="button"
-                disabled={starting || Boolean(busyRun)}
-                onClick={() => search(item.query)}
-                className="press inline-flex bg-secondary h-11 cursor-pointer items-center rounded-lg border px-4 text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Suggestions themeKey={theme ?? "now"} lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
         <div aria-live="assertive">
           {problem && (
             <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
@@ -235,25 +208,9 @@ function SignalTrace() {
           )}
         </div>
       </form>
+      <Suggestions disabled={starting || Boolean(busyRun)} onPick={search} />
       </section>
 
-      <NewestCves disabled={starting || Boolean(busyRun)} onPick={search} />
-
-      {(runs.length > 0 || unreachable) && (
-        <Panel id="latest" title="Your latest results" aside={runs.length > 0 && <Link to="/results" className="text-sm font-medium text-brand underline underline-offset-4">View all</Link>}>
-          {unreachable ? (
-            <p className="text-sm leading-relaxed">
-              Search is unavailable right now. Check your internet connection.
-            </p>
-          ) : (
-            <TiltList className="grid animate-in gap-2 fade-in duration-500">
-              {runs.map((item) => (
-                <RunRow key={item.id} run={item} saved={saved.has(item.id)} />
-              ))}
-            </TiltList>
-          )}
-        </Panel>
-      )}
       <Disclosure label="Sources and fields covered" className="sil-home-disclosure border-t">
         <dl className="grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
