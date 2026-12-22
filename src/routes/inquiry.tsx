@@ -142,7 +142,14 @@ function InquiryBoard() {
         <p className="mt-3 text-xs text-muted-foreground">The engine may stop before all three rounds are used.</p>
       </div>}
       {busy && busy.scope.mode !== "inquiry" && <p role="status" className="mt-4 text-sm">An investigation is in progress. <Link to="/result/$id" params={{id: busy.id}} className="font-medium underline">Open investigation</Link></p>}
-      {latest && !busy && <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3 text-sm"><span className="text-muted-foreground">Latest run: {latest.state}</span><Link to="/result/$id" params={{id: latest.id}} className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-4">Research result <ArrowRight className="size-3.5" aria-hidden="true" /></Link>{latest.final_available && !board.findings.some(f => f.run_id === latest.id) && <button className="underline" onClick={() => {void recover()}}>Load saved result</button>}</div>}
+      {latest && !busy && <div className="mt-4 border-t pt-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">Latest run: <span className={`font-medium capitalize ${latest.state === "failed" || latest.state === "interrupted" ? "text-destructive" : "text-foreground"}`}>{latest.state}</span></span>
+          <Link to="/result/$id" params={{id: latest.id}} className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-4">{latest.final_available ? "Research result" : latest.partial_available ? "Open interim result" : "Run details"} <ArrowRight className="size-3.5" aria-hidden="true" /></Link>
+          {latest.final_available && !board.findings.some(f => f.run_id === latest.id) && <button className="underline" onClick={() => {void recover()}}>Load saved result</button>}
+        </div>
+        {(latest.state === "failed" || latest.state === "interrupted") && <p role="alert" className="mt-2 text-sm text-muted-foreground">The inquiry did not finish. Last recorded: {latest.phase_label}, {latest.progress.requests} requests, {latest.progress.comparisons} comparisons. {latest.partial_available ? "Only an interim result is available." : "No interim result is available."}</p>}
+      </div>}
     </section>
     {recent?.inquiry && <section aria-label="Latest saved inquiry run" className="rounded-2xl border bg-card p-4">
       <h2 className="text-sm font-semibold">Latest saved inquiry run</h2>
