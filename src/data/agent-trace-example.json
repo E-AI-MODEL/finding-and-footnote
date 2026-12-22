@@ -1,0 +1,8 @@
+[
+  {"time": "2030-03-04T09:00:00Z", "step": "start", "agent": "Report agent", "action": "Task started", "task": "T-41", "actor": "Planning agent"},
+  {"time": "2030-03-04T09:10:00Z", "step": "policy", "action": "Connector blocked", "target": "Outlook connector", "scope": "All agents, new sign-ins", "actor": "Administrator"},
+  {"time": "2030-03-04T09:12:00Z", "step": "policy", "agent": "Report agent", "action": "Blocked"},
+  {"time": "2030-03-04T09:14:00Z", "step": "handoff", "agent": "Report agent", "action": "Task handed over", "task": "T-42", "parent": "T-40", "actor": "Planning agent"},
+  {"time": "2030-03-04T09:15:00Z", "step": "check", "agent": "Report agent", "action": "Access checked", "target": "SharePoint library", "result": "Allowed", "task": "T-42"},
+  {"time": "2030-03-04T09:17:00Z", "step": "action", "agent": "Report agent", "action": "File created", "target": "Quarterly summary.docx", "source": "SharePoint library", "result": "Succeeded", "task": "T-42"}
+]

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgentTraceRouteImport } from './routes/agent-trace'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
 import { Route as InquiryRouteImport } from './routes/inquiry'
@@ -25,6 +26,11 @@ import { Route as ResultIdRouteImport } from './routes/result.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentTraceRoute = AgentTraceRouteImport.update({
+  id: '/agent-trace',
+  path: '/agent-trace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchiveRoute = ArchiveRouteImport.update({
@@ -85,6 +91,7 @@ const ResultIdRoute = ResultIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/agent-trace': typeof AgentTraceRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/inquiry': typeof InquiryRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/agent-trace': typeof AgentTraceRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/inquiry': typeof InquiryRoute
@@ -114,6 +122,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/agent-trace': typeof AgentTraceRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/inquiry': typeof InquiryRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/agent-trace'
     | '/archive'
     | '/eerder-onderzoek'
     | '/inquiry'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agent-trace'
     | '/archive'
     | '/eerder-onderzoek'
     | '/inquiry'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/agent-trace'
     | '/archive'
     | '/eerder-onderzoek'
     | '/inquiry'
@@ -173,6 +185,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgentTraceRoute: typeof AgentTraceRoute
   ArchiveRoute: typeof ArchiveRoute
   EerderOnderzoekRoute: typeof EerderOnderzoekRoute
   InquiryRoute: typeof InquiryRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent-trace': {
+      id: '/agent-trace'
+      path: '/agent-trace'
+      fullPath: '/agent-trace'
+      preLoaderRoute: typeof AgentTraceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/archive': {
@@ -277,6 +297,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgentTraceRoute: AgentTraceRoute,
   ArchiveRoute: ArchiveRoute,
   EerderOnderzoekRoute: EerderOnderzoekRoute,
   InquiryRoute: InquiryRoute,

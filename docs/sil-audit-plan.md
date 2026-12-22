@@ -88,3 +88,15 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 - **Everything captured is read,** also search answers and lists around a record. The report says how many files were read, also when nothing was found.
 - **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found, also a key, a name, a phone number or a line of a chat. The request runs through the app server and the GitHub connection.
 - **Limits.** Found by form, never tried, run or opened. Attachments and comments under an issue are not retrieved. A passage over 20,000 characters shows its start and its full length.
+
+## Agent Trace
+
+**Agent Trace** (route `/agent-trace`, schema `sil-explorer/agent-trace/v1`) is a separate part of Agent Discovery. It follows one policy decision through four steps: policy change, start or handover, control, action. It does not look for access that an agent still has.
+
+- **Two entrances, one timeline.** A page from the fixed list in `agent_docs.py` gives `documented` steps. A log that the visitor supplies gives `observed` steps. A step without either is `not_established`. The screen and both exports use the same three words.
+- **Evidence.** Every value is an observation in an NGBSE journal with source, time, SHA-256 of the file and entry number. What a step should state is registered as an expectation of type `observability`; the unmodified gap detector finds which one is not met. The integration layer only phrases the question. The single exception is an action through a source that was blocked before: that question rests on two recorded lines and has no gap ID.
+- **A missing line is not a missing event.** It gives a question with a next step, never a statement that something did not happen. A blocked source and an active agent are shown apart, because both can be true.
+- **A question arises only** when the scope of a block, the control or the origin of an action is not visible in the next step. It is not a finding and does not establish loss.
+- **Privacy.** The log is read in the browser. It is not stored, not sent and not searched for. Only the chosen public page is requested. An export holds the lines as they are.
+- **Limits.** JSON, JSON Lines or CSV, 2 MB, the first 500 entries; the report says how many were not read. Entries without a time or a recognised step are listed with the reason. When a log does not name the step, words in the action decide, and the trace shows which word.
+- The built-in example is invented and marked as such, on the screen and in the export.

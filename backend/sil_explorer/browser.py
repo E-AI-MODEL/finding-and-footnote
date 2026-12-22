@@ -54,6 +54,12 @@ def history_json():
     return json.dumps(history.load())
 
 
+def trace_of(request, root, fetch):
+    """One Agent Trace as JSON. The supplied log stays in this browser; only a chosen public page is requested."""
+    from . import agent_trace
+    return agent_trace.trace_json(request, browser_transport(fetch), Path(root) / "agent-trace")
+
+
 def browser_transport(fetch):
     """GET only, reviewed hosts only, no credentials. Classifies replies exactly like the upstream transport."""
     def call(method, host, path, *, params=(), accept=None, auth=None, body=None, extra_headers=()):

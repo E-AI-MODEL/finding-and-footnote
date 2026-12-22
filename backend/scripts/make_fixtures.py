@@ -54,4 +54,9 @@ if __name__ == "__main__":
         (OUT / "inquiry.json").write_text(json.dumps(inquiry, indent=1, ensure_ascii=False) + "\n")
     from test_nuggets import KEY, nuggets
     (OUT / "nugget.json").write_text(json.dumps(nuggets(KEY)[1], indent=1, ensure_ascii=False) + "\n")
+    from sil_explorer.agent_trace import trace
+    example = (ROOT / "src/data/agent-trace-example.json").read_text()
+    with tempfile.TemporaryDirectory() as tmp:
+        made = trace({"example": True, "log": {"name": "example.json", "text": example}}, None, Path(tmp) / "trace", now="2030-03-05T08:00:00+00:00")
+    (OUT / "agent-trace.json").write_text(json.dumps(made, indent=1, ensure_ascii=False) + "\n")
     print("fixtures written to", OUT)

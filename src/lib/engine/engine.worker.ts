@@ -173,11 +173,17 @@ async function handle(message: ToWorker) {
       host.question = message.question;
       await py.runPythonAsync("from js import silHost\nfrom sil_explorer import browser\nsilHost.out = browser.scope_of(silHost.question)\n");
       host.question = "";
+    } else if (message.kind === "trace") {
+      host.question = message.request;
+      await py.runPythonAsync('from js import silHost\nfrom sil_explorer import browser\nsilHost.out = browser.trace_of(silHost.question, "/runs", silHost.fetch)\n');
+      host.question = "";
     } else {
       await py.runPythonAsync("from js import silHost\nfrom sil_explorer import browser\nsilHost.out = browser.history_json()\n");
     }
     port.postMessage({ kind: "reply", n: message.n, ok: true, value: host.out });
-  } catch {
+  } catch (error) {
+    host.question = "";
+    if (message.kind === "trace") console.error(error);
     // The only expected failure here is an unusable question (ValueError in the interpreter).
     port.postMessage({ kind: "reply", n: message.n, ok: false, reason: message.kind === "scope" ? "rejected" : "failed" });
   }
