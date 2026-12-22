@@ -1,303 +1,82 @@
-import { DisclosureSummary } from "@/components/sil/Disclosure";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
-import { NewestCves } from "@/components/sil/NewestCves";
+import { HandoffTrace } from "@/components/sil/HandoffTrace";
+import { Panel } from "@/components/sil/PageHero";
 import { WhichOne } from "@/components/sil/WhichOne";
-import { PageHero, Panel } from "@/components/sil/PageHero";
-import { RunRow } from "@/components/sil/RunList";
-import { Suggestions } from "@/components/sil/Suggestions";
-import { dossierCode, findIdentifiers } from "@/lib/sil.format";
-import { listRuns, previewScope, startRun, warmEngine } from "@/lib/sil.engine";
-import { scopeParts } from "@/lib/sil.report";
-import { isActive, PROBLEM, runStateText } from "@/lib/sil.labels";
-import { missingSubjects } from "@/lib/sil.themes";
+import { DOSSIER } from "@/data/dossier";
+import { manifest } from "@/lib/engine/manifest";
+
+const TITLE = "SIL Explorer: what gets lost between security sources";
+const ABOUT = "A source can be right while the copy you work from is old. SIL Explorer compares public security sources and shows what changed, where it stopped and what stays unknown.";
 
 export const Route = createFileRoute("/")({
+  // Signal Trace used to live here; an old address with a query still opens it.
   validateSearch: z.object({ q: z.string().optional(), theme: z.string().optional() }),
+  beforeLoad: ({ search }) => { if (search.q !== undefined || search.theme !== undefined) throw redirect({ to: "/trace", search, replace: true }); },
   head: () => ({
     meta: [
-      { title: "SIL Explorer: track Security Information Loss" },
-      {
-        name: "description",
-        content:
-          "Compare CVE Program, NVD, GitHub Advisory, OSV.dev and CISA KEV: find stale due dates, conflicting versions and changed severity, with evidence for every value.",
-      },
-      { property: "og:title", content: "SIL Explorer: track Security Information Loss" },
-      {
-        property: "og:description",
-        content: "Find changes and discrepancies between public vulnerability sources, with the exact source for every value.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: TITLE }, { name: "description", content: ABOUT }, { property: "og:title", content: TITLE }, { property: "og:description", content: ABOUT },
+      { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Home,
+  component: HomePage,
 });
 
-const MAX = 600;
+const link = "font-medium underline underline-offset-4";
+const CODE = "https://github.com/E-AI-MODEL/finding-and-footnote/blob/main/src/lib";
 
-/** Ready-made checks under the search bar. */
-const QUICK = [
-  { label: "Log4j", query: "CVE-2021-44228" },
-  { label: "axios", query: "GHSA-fvcv-3m26-pcqx" },
-  { label: "Ransomware", query: "ransomware" },
-];
-
-/** The method in four lines. Each one is enforced by the engine or the validator, not only promised here. */
-const PRINCIPLES = [
-  ["A gap is a result", "What the sources leave open is recorded as a question with a next step. It is never filled in, and nothing found is not proof that nothing is there."],
-  ["Every value has a receipt", "Its source, version date and SHA-256 fingerprint. A comparison that does not match its receipt is left out."],
-  ["AI may suggest, not decide", "No AI model writes a finding. In Deep search it may only choose which open question to follow next."],
-  ["A difference is not yet a loss", "Changed, copied and lost are three separate steps. An arrow appears only when the hand-over is documented, and no result claims to know what a security team saw."],
+/** What the site claims. Each line says what it rests on and gives the place to check it. */
+const CLAIMS = [
+  { claim: "A copy can keep an old value after the source changed it.", basis: "Seen in SIL-001: two issues still showed 2 October, months after CISA moved the date.", check: "Open the case", to: "/how-it-works", hash: "lost" },
+  { claim: "It can happen at more than one point in the chain.", basis: `Dossier ${DOSSIER.version} holds ${DOSSIER.cases} case studies. Some were tested or rechecked, others are reports by third parties. Each case says which.`, check: "Read the dossier", to: "/how-it-works", hash: "dossier" },
+  { claim: "Every value in a result has a receipt.", basis: "Its source, version date and SHA-256 fingerprint. A comparison that does not match its receipt is left out, and the result says so.", check: "Trace Log4j and open the evidence", to: "/trace", q: "CVE-2021-44228" },
+  { claim: "No AI model writes a finding.", basis: "In Deep search a model may pick the next question from a list. It returns the number of one item on that list, and nothing it writes reaches a result.", check: "Read the code", href: `${CODE}/deep-search.server.ts` },
+  { claim: "The research engine is open, and yours to inspect.", basis: "It runs in your browser from one fixed version. A file with another fingerprint is refused.", check: `NGBSE at ${manifest.commit.slice(0, 7)}`, href: `https://github.com/${manifest.repository}/tree/${manifest.commit}` },
 ] as const;
 
-function Home() {
-  const { q, theme } = Route.useSearch();
-  const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
-  const field = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-  const client = useQueryClient();
-  // Load the research engine while the visitor is still typing.
-  useEffect(() => warmEngine(), []);
-  const run = useMutation({
-    mutationFn: (text: string) => startRun({ data: { question: text } }),
-    onSuccess: async (reply) => {
-      if (!reply.ok) return;
-      // The list must know about the new search, so the button can show its progress.
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      await navigate({ to: "/result/$id", params: { id: reply.data.id } });
-    },
-  });
-  const recent = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(),
-    staleTime: 5000,
-    refetchInterval: (query) => {
-      const reply = query.state.data;
-      return reply?.ok && reply.data.runs.some(isActive) ? 2000 : false;
-    },
-  });
-  // What the search will look at, as the engine itself understands the text, shown before it starts.
-  const [settledText, setSettledText] = useState("");
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettledText(question.trim()), 500);
-    return () => window.clearTimeout(timer);
-  }, [question]);
-  const understood = useQuery({
-    queryKey: ["scope", settledText],
-    queryFn: () => previewScope({ data: { question: settledText } }),
-    enabled: settledText.length >= 2 && dossierCode(settledText) === null,
-    staleTime: Infinity,
-  });
-  const starting = run.isPending || Boolean(run.data?.ok);
-  const problem = run.data && !run.data.ok ? PROBLEM[run.data.problem] : run.isError ? PROBLEM.backend_unavailable : null;
-  const trimmed = question.trim();
-  const tooShort = trimmed.length < 2;
-  const found = findIdentifiers(question);
-  const runs = recent.data?.ok ? recent.data.data.runs.slice(0, 3) : [];
-  const saved = new Set(recent.data?.ok ? recent.data.data.saved : []);
-  const unreachable = recent.data && !recent.data.ok;
-  // Only one search runs at a time: while it runs, the search button shows how far it is.
-  const busyRun = recent.data?.ok ? recent.data.data.runs.find(isActive) : undefined;
-  const lastId = recent.data?.ok ? (recent.data.data.runs.find((item) => item.final_available)?.id ?? null) : null;
-  // A typed number can be narrowed to one subject with a tap.
-  const narrow = found.used.length > 0 && !starting && !busyRun ? missingSubjects(question) : [];
-  const round = busyRun?.progress.round ?? 0;
+const NOT_CLAIMED = [
+  "How often information gets lost. The cases were chosen to look at different hand-overs, not to count them.",
+  "That a loss led to a breach, or that a team acted on an old value.",
+  "Which source is right when two sources differ.",
+  "That others have repeated the research. As far as we know, no independent party has.",
+] as const;
 
-  const caseCode = dossierCode(trimmed);
-  const preview = !caseCode && understood.data && settledText === trimmed ? scopeParts(understood.data) : [];
+function Check({ row }: { row: (typeof CLAIMS)[number] }) {
+  if ("href" in row) return <a href={row.href} target="_blank" rel="noopener noreferrer" className={link}>{row.check}</a>;
+  return "q" in row ? <Link to={row.to} search={{ q: row.q }} className={link}>{row.check}</Link> : <Link to={row.to} hash={row.hash} className={link}>{row.check}</Link>;
+}
 
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    // A dossier code opens its historical case. It never starts a live search.
-    if (caseCode) return void navigate({ to: "/archive", search: { case: caseCode } });
-    if (!tooShort && !starting && !busyRun) run.mutate(trimmed);
-  }
-
-  function search(text: string) {
-    setQuestion(text);
-    if (!starting && !busyRun) run.mutate(text);
-  }
-
+function HomePage() {
   return (
     <div>
-      <PageHero title="Signal Trace">
-        <p>For a vulnerability or product you already know. It compares what each public source says about it, when that changed, and what stays unknown.</p>
-      </PageHero>
-
-      <div className="page-panels">
-      <Panel id="trace-title" title="Trace a record">
-      <form onSubmit={submit} role="search" noValidate>
-        <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 overflow-hidden rounded-lg border border-input bg-card pl-2 focus-within:outline-2 focus-within:outline-ring">
-          <input
-            ref={field}
-            id="query"
-            name="query"
-            type="text"
-            inputMode="search"
-            value={question}
-            maxLength={MAX}
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            aria-label="Search"
-            suppressHydrationWarning
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder="CVE, GHSA, product or package"
-            className="h-full w-full bg-transparent px-2 text-[17px] outline-hidden placeholder:text-muted-foreground"
-          />
-          {question !== "" && !starting ? (
-            <button
-              type="button"
-              aria-label="Clear"
-              onClick={() => {
-                setQuestion("");
-                field.current?.focus();
-              }}
-              className="press grid size-10 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <span />
-          )}
-          <Magnetic>
-            {busyRun ? (
-              <Link
-                to="/result/$id"
-                params={{ id: busyRun.id }}
-                aria-label={round > 0 ? `Research round ${round} of up to 3. Open the check` : "Preparing research. Open the check"}
-                className="press grid size-[54px] place-items-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                <ProgressRing share={null}>
-                  {round > 0 && <span className="font-mono text-[13px] font-medium tabular-nums">{round}</span>}
-                </ProgressRing>
-              </Link>
-            ) : (
-              <button
-                type="submit"
-                disabled={(tooShort && !caseCode) || starting}
-                aria-label={starting ? "Starting" : "Start trace"}
-                className="press grid size-[54px] cursor-pointer place-items-center rounded-lg bg-brand text-brand-foreground hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100"
-                data-busy={starting}
-              >
-                {starting ? <ProgressRing share={null} /> : <ArrowRight className="size-5" aria-hidden="true" />}
-              </button>
-            )}
-          </Magnetic>
+      <header className="page-hero">
+        <h1 className="max-w-[22ch] text-[1.875rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-[2.5rem]">The source was updated. Was your copy?</h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-[17px]">Security information passes through databases, tools, tickets and AI agents. On the way a date goes stale, a condition drops out or a scope changes. We call that Security Information Loss. SIL Explorer shows where it can be seen.</p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link to="/trace" className="press inline-flex h-11 items-center rounded-lg bg-brand px-5 text-sm font-medium text-brand-foreground hover:bg-brand/90">Trace a vulnerability</Link>
+          <Link to="/how-it-works" className={`inline-flex min-h-11 items-center text-sm ${link}`}>How it works</Link>
         </div>
-        <p className="mt-2 min-h-5 text-xs text-muted-foreground" aria-live="polite">
-          {busyRun
-            ? `A check is already running: ${runStateText(busyRun).toLowerCase()}${round > 0 ? ` (round ${round} of up to 3)` : ""}. Tap the circle to open it.`
-            : starting
-              ? "Starting…"
-              : caseCode
-                ? `${caseCode} is a dossier code. It opens that case in the archive; no check is started.`
-                : preview.length > 0
-                  ? `Query: ${preview.join(" · ")}`
-                  : found.used.length > 0
-                    ? `Searching ${found.used.join(", ")}`
-                    : ""}
-          {!starting && !busyRun && found.dropped.length > 0 && ` (three IDs at most per check)`}
-        </p>
-        {narrow.length > 0 && (
-          <ul aria-label="Narrow your query" className="mb-1 flex flex-wrap gap-2">
-            {narrow.map((subject) => (
-              <li key={subject.query}>
-                <button
-                  type="button"
-                  onClick={() => setQuestion(`${trimmed} ${subject.query}`)}
-                  className="press inline-flex h-11 cursor-pointer items-center rounded-lg border border-dashed border-input px-4 text-sm hover:bg-accent/50"
-                >
-                  + {subject.label}
-                </button>
+      </header>
+      <div className="page-panels">
+        <Panel id="case-title" title="One due date, three places"><HandoffTrace /></Panel>
+        <Panel id="which-title" title="What do you want to know?"><WhichOne /></Panel>
+        <Panel id="claims-title" title="What we claim, and where to check it">
+          <ul>
+            {CLAIMS.map((row) => (
+              <li key={row.claim} className="grid gap-x-8 gap-y-1 border-t py-3.5 sm:grid-cols-[minmax(0,1fr)_14rem]">
+                <div>
+                  <p className="text-[15px] font-semibold">{row.claim}</p>
+                  <p className="mt-0.5 text-[15px] leading-relaxed text-muted-foreground">{row.basis}</p>
+                </div>
+                <p className="flex min-h-9 items-center text-sm sm:items-start sm:justify-end sm:text-right"><Check row={row} /></p>
               </li>
             ))}
           </ul>
-        )}
-        <p className="mb-2 text-xs font-medium text-muted-foreground">Try a research query</p>
-        <ul aria-label="Examples" className="flex flex-wrap gap-2">
-          {QUICK.map((item) => (
-            <li key={item.query}>
-              <button
-                type="button"
-                disabled={starting || Boolean(busyRun)}
-                onClick={() => search(item.query)}
-                className="press inline-flex bg-secondary h-11 cursor-pointer items-center rounded-lg border px-4 text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Suggestions themeKey={theme ?? "now"} lastId={lastId} disabled={starting || Boolean(busyRun)} onPick={search} />
-        <div aria-live="assertive">
-          {problem && (
-            <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
-              {problem}
-            </p>
-          )}
-        </div>
-      </form>
-      </Panel>
-
-      <NewestCves disabled={starting || Boolean(busyRun)} onPick={search} />
-
-      {(runs.length > 0 || unreachable) && (
-        <Panel id="latest" title="Your latest results" aside={runs.length > 0 && <Link to="/results" className="text-sm font-medium text-brand underline underline-offset-4">View all</Link>}>
-          {unreachable ? (
-            <p className="text-sm leading-relaxed">
-              Search is unavailable right now. Check your internet connection.
-            </p>
-          ) : (
-            <TiltList className="grid animate-in gap-2 fade-in duration-500">
-              {runs.map((item) => (
-                <RunRow key={item.id} run={item} saved={saved.has(item.id)} />
-              ))}
-            </TiltList>
-          )}
         </Panel>
-      )}
-      <Panel id="which-title" title="Which part do I need?" aside={<Link to="/how-it-works" className="underline underline-offset-4">How it works</Link>}><WhichOne here="/" /></Panel>
-      <Panel id="principles" title="How SIL Explorer reaches an answer">
-        <dl className="grid gap-3 sm:grid-cols-2">
-          {PRINCIPLES.map(([name, text]) => (
-            <div key={name} className="tile">
-              <dt className="text-sm font-semibold">{name}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
-            </div>
-          ))}
-        </dl>
-      <details className="group mt-3">
-        <DisclosureSummary>Tracked data points</DisclosureSummary>
-        <dl className="mt-2 grid gap-x-7 gap-y-4 sm:grid-cols-2">
-          {[
-            ["Version changes", "What a source changed in its own advisory, with the old and the new value."],
-            ["Cross-source discrepancies", "Where two sources state different values for the same vulnerability."],
-            ["Affected versions", "The ranges each source lists as affected, and where it is fixed."],
-            ["Remediation due dates", "The current CISA KEV due date, and places that still show an old one."],
-            ["Severity", "CVSS, EPSS, weakness (CWE) and known ransomware use."],
-            ["Status", "Whether an advisory was withdrawn or a record rejected."],
-          ].map(([name, text]) => (
-            <div key={name}>
-              <dt className="text-sm font-medium">{name}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
-          Every value links to its source and its evidence. Save a result, export it as Markdown or JSON, or go further with Deep search.
-        </p>
-        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
-        </p>
-      </details>
-      </Panel>
+        <Panel id="not-title" title="What we do not claim">
+          <ul className="max-w-2xl list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed">{NOT_CLAIMED.map((line) => <li key={line}>{line}</li>)}</ul>
+        </Panel>
       </div>
     </div>
   );

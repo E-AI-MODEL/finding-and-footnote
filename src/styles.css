@@ -333,3 +333,20 @@
 details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   transform: rotate(180deg);
 }
+
+/* The traced hand-over: one line through three places. It breaks where the change did not arrive. */
+.handoff { display: grid; gap: 0; }
+.handoff > li { position: relative; padding: 0 0 1.5rem 1.75rem; }
+.handoff > li:last-child { padding-bottom: 0; }
+.handoff > li::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 0.8rem; height: 0.8rem; background: var(--brand); z-index: 1; }
+.handoff > li:not(:last-child)::after { content: ""; position: absolute; left: 0.34rem; top: 0.3rem; bottom: -0.3rem; border-left: 2px solid var(--brand); }
+.handoff > li:nth-last-child(2)::after { border-left: 2px dashed var(--signal); }
+.handoff > li[data-late="true"]::before { background: var(--card); border: 2px solid var(--signal); }
+.handoff-date { margin: 0.15rem 0 0.35rem; font-size: 1.625rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
+.handoff > li[data-late="true"] .handoff-date { color: var(--signal); }
+@media (min-width: 48rem) {
+  .handoff { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .handoff > li, .handoff > li:last-child { padding: 1.75rem 1.5rem 0 0; }
+  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: 0.65rem; bottom: auto; border-left: 0; border-top: 2px solid var(--brand); }
+  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 2px dashed var(--signal); }
+}

@@ -58,7 +58,7 @@ Common findings:
 - The hosted service (`service.py`, `worker.py`, `store.py`, Dockerfile) stays as an optional deployment and test reference; the app does not call it.
 - Every public response is validated twice: `backend/sil_explorer/validate.py` and the strict zod mirror in `src/lib/sil.schema.ts` (Agent Trace: `trace_problems` and `src/lib/sil.trace.ts`). Change both together.
 - Agent Discovery also reads a fixed list of public, versioned documentation pages about AI agents (`WATCH` in `backend/sil_explorer/agent_docs.py`), at most two per publisher. A new repository must be added to `FIXED_REPOS` as well; a test compares the two. Why: NGBSE finds the change itself once two dated versions are in its ledger, and no page may ever come from retrieved text.
-- Dossier 4.1 is served only by `/v1/history` and never read by a research run. Why: historical examples must not stand in for live research.
+- Dossier 4.1 is served by `/v1/history` and as the two unchanged files in `public/dossier/`, and never read by a research run. What the pages quote from it stands in `src/data/dossier.ts`; `dossier.test.ts` compares it with the files, so a new edition changes both. Why: historical examples must not stand in for live research.
 - Backend tests: `python -m unittest discover -s backend/tests` (fixtures only; report live-source runs separately).
 - `/healthz` is the only backend route without the access key and returns only `{"ok": true}`. Why: hosts probe liveness without credentials; nothing else may be public.
 - All text is English: interface, the query vocabulary in `interpret.py`, the texts in a finding and both exports. Why: owner's decision; results saved with Dutch labels are still mapped in `sil.format.ts`.

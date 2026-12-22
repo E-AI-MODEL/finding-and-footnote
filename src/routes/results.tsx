@@ -10,6 +10,7 @@ import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { importFinding, listRuns } from "@/lib/sil.engine";
 import { readReportBundle, verifyAuditDigest } from "@/lib/sil.report";
 import { isActive } from "@/lib/sil.labels";
+import { useTrace } from "@/lib/sil.trace.store";
 
 export const Route = createFileRoute("/results")({
   head: () => ({
@@ -37,6 +38,7 @@ function RunsPage() {
       return reply?.ok && reply.data.runs.some(isActive) ? 3000 : false;
     },
   });
+  const { trace } = useTrace();
   const navigate = useNavigate();
   const client = useQueryClient();
   const open = useMutation({
@@ -61,7 +63,7 @@ function RunsPage() {
         <p>What you found before, with its evidence. Results stay for three days, the 30 newest at most. Save a result to keep it. Your query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
-      {done.some((run) => run.final_available || run.partial_available) && <AskResults ids={done.map((run) => run.id)} />}
+      {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}
       <div className="panel"><div className="panel-body">
       <div>
         <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
@@ -103,7 +105,7 @@ function RunsPage() {
         <div className="mt-6 rounded-2xl border border-dashed p-8 text-center">
           <p className="text-lg font-semibold">No results yet</p>
           <p className="mt-1 text-sm text-muted-foreground">Run your first check. The result appears here.</p>
-          <Link to="/" className={`${newQuestion} mt-5`}>
+          <Link to="/trace" className={`${newQuestion} mt-5`}>
             Start a trace
           </Link>
         </div>

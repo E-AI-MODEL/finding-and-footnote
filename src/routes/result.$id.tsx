@@ -37,7 +37,7 @@ const secondary = "press inline-flex h-10 items-center justify-center rounded-lg
 function NextSteps() {
   return (
     <>
-      <Link to="/" className={primary}>
+      <Link to="/trace" className={primary}>
         New query
       </Link>
       <Link to="/results" className={secondary}>

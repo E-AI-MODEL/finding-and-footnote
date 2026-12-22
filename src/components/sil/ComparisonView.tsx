@@ -40,7 +40,7 @@ export function RecordChip({ record }: { record: string }) {
         </DropdownMenuItem>
         {researchable && (
           <DropdownMenuItem asChild className="h-10 rounded-xl px-3">
-            <Link to="/" search={{ q: record }}>
+            <Link to="/trace" search={{ q: record }}>
               New query on this ID
             </Link>
           </DropdownMenuItem>

@@ -61,7 +61,7 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
         {tabs.map((t) => (
           <Link
             key={t.key}
-            to="/"
+            to="/trace"
             replace
             search={(prev) => ({ ...prev, theme: t.key === "now" ? undefined : t.key })}
             aria-current={t.key === active ? "true" : undefined}

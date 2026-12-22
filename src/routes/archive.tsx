@@ -184,7 +184,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
                   >
                     {recheck.issues.length > 0 || recheck.skipped > 0 ? "Start limited check" : "Start check"}
                   </button>
-                  <Link to="/" search={{ q: recheck.query }} className={pill + " h-10"}>
+                  <Link to="/trace" search={{ q: recheck.query }} className={pill + " h-10"}>
                     Edit first
                   </Link>
                   <button type="button" onClick={() => setConfirm(false)} className="press h-10 cursor-pointer rounded-lg px-3 text-sm font-medium underline underline-offset-4">
