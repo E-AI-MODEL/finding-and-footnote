@@ -51,6 +51,18 @@ export function inquiryStatus(entry: InquiryEntry): InquiryStatus {
   return entry.history.at(-1)?.status ?? "open";
 }
 
+function normalizeInquiryText(value: string) {
+  return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toLowerCase();
+}
+
+/** Local text match only. A matching card is not evidence that an agent acted. */
+export function matchesInquiryAgent(item: InquiryEntry["item"], query: string): boolean {
+  const name = normalizeInquiryText(query);
+  if (!name) return true;
+  return [item.subject ?? "", item.open_question, item.hypothesis, item.next_step]
+    .some((value) => normalizeInquiryText(value).includes(name));
+}
+
 export async function reviewInquiry(id: string, status: InquiryStatus, note: string, evidence?: Finding): Promise<void> {
   if (!note.trim() || note.length > 2000) throw new Error("A review note is required");
   await transaction(async log => {

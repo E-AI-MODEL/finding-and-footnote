@@ -7,7 +7,7 @@ import { ResearchRounds } from "@/components/sil/ResearchRounds";
 import { toast } from "sonner";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { cancelRun, getRunResult, listRuns, startRun } from "@/lib/sil.engine";
-import { emptyInquiryLog, inquiryStatus, readInquiryLog, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
+import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, readInquiryLog, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
 import { isActive, PROBLEM } from "@/lib/sil.labels";
 import { verifyAuditDigest } from "@/lib/sil.report";
 import { deliverFile } from "@/lib/sil.actions";
@@ -81,13 +81,15 @@ function InquiryBoard() {
   const [starting, setStarting] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [filter, setFilter] = useState<InquiryStatus | "all">("all");
+  const [agent, setAgent] = useState("");
   const log = useQuery({queryKey: ["inquiry-log"], queryFn: readInquiryLog, refetchInterval: 3000});
   const runs = useQuery({queryKey: ["runs"], queryFn: listRuns, refetchInterval: 2000});
   const current = runs.data?.ok ? runs.data.data.runs : [];
   const busy = current.find(isActive);
   const latest = current.find(r => r.scope.mode === "inquiry");
   const board = log.data ?? emptyInquiryLog;
-  const filtered = board.entries.filter(e => filter === "all" || inquiryStatus(e) === filter);
+  const agentMatches = board.entries.filter(e => matchesInquiryAgent(e.item, agent));
+  const filtered = agentMatches.filter(e => filter === "all" || inquiryStatus(e) === filter);
   const recent = board.findings.filter(f => f.inquiry).toSorted((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
   async function start() {
     setStarting(true);
@@ -168,16 +170,26 @@ function InquiryBoard() {
     <section aria-labelledby="inquiry-board-title" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="inquiry-board-title" className="text-xl font-semibold tracking-tight">Inquiry Board</h2>
-        <span className="text-sm text-muted-foreground">{filtered.length} {filtered.length === 1 ? "inquiry" : "inquiries"}</span>
+        <span aria-live="polite" className="text-sm text-muted-foreground">{filtered.length} {filtered.length === 1 ? "inquiry" : "inquiries"}</span>
+      </div>
+      <div className="rounded-xl border bg-card p-3">
+        <label htmlFor="inquiry-agent" className="text-sm font-medium">Agent or platform</label>
+        <div className="mt-1 flex gap-2">
+          <input id="inquiry-agent" type="search" value={agent} maxLength={100} aria-describedby="inquiry-agent-help"
+            onChange={event => {setAgent(event.target.value); setShowAll(false)}} placeholder="Enter a name"
+            className="min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand" />
+          {agent && <button type="button" className="min-h-11 rounded-lg border px-3 text-sm" onClick={() => setAgent("")}>Clear</button>}
+        </div>
+        <p id="inquiry-agent-help" className="mt-1 text-xs text-muted-foreground">Searches saved inquiries on this device. A text match does not establish agent activity.</p>
       </div>
       <div role="group" aria-label="Filter by review status" className="flex flex-wrap gap-1.5">
-        {(["all", ...reviewStatusSchema.options] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {setFilter(value); setShowAll(false)}} className={`min-h-9 rounded-full border px-3 text-xs font-medium capitalize ${filter === value ? "border-brand bg-brand text-brand-foreground" : "bg-card hover:bg-accent"}`}>{value} <span className="ml-0.5 font-mono">{value === "all" ? board.entries.length : board.entries.filter(e => inquiryStatus(e) === value).length}</span></button>)}
+        {(["all", ...reviewStatusSchema.options] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {setFilter(value); setShowAll(false)}} className={`min-h-9 rounded-full border px-3 text-xs font-medium capitalize ${filter === value ? "border-brand bg-brand text-brand-foreground" : "bg-card hover:bg-accent"}`}>{value} <span className="ml-0.5 font-mono">{value === "all" ? agentMatches.length : agentMatches.filter(e => inquiryStatus(e) === value).length}</span></button>)}
       </div>
       {log.isError && <p role="alert">The local inquiry log could not be read.</p>}
       {!log.isError && !log.isPending && !filtered.length && !busy && <div className="rounded-2xl border border-dashed bg-card p-6 text-center">
         <Compass className="mx-auto size-7 text-brand" aria-hidden="true" />
-        <h3 className="mt-3 font-semibold">{board.entries.length ? "No inquiries with this status" : "No inquiries yet"}</h3>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Choose another review status to see more." : "Choose a research window and start an inquiry. Questions and reviewed outcomes will appear here."}</p>
+        <h3 className="mt-3 font-semibold">{board.entries.length ? "No matching inquiries" : "No inquiries yet"}</h3>
+        <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Try a different name or review status." : "Choose a research window and start an inquiry. Questions and reviewed outcomes will appear here."}</p>
       </div>}
       {(showAll ? filtered : filtered.slice(0, 10)).map(entry => <InquiryCard key={entry.item.id} entry={entry} runs={current.filter(r => r.final_available && r.scope.mode !== "inquiry").map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || "Investigation"} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>)}
       {!showAll && filtered.length > 10 && <button className="rounded-full border px-4 py-2" onClick={() => setShowAll(true)}>Show all {filtered.length} inquiries</button>}

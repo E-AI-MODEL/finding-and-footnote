@@ -45,3 +45,5 @@ A final finding with `scope.mode: "inquiry"` contains `inquiry` (`sil-explorer/i
 The Inquiry page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.
 
 The Inquiry browser allows up to 120 seconds for its Python runtime to start, then up to 270 seconds for the run and result handling. The engine's 240-second research budget is unchanged. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
+
+The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.
