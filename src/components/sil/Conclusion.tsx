@@ -7,8 +7,8 @@ import type { TimelineEntry } from "@/lib/sil.summary";
 /** The answer in one sentence, with what limits it directly beneath, and outcome and source relation side by side. */
 export function Verdict({ conclusion, title, interim }: { conclusion: Conclusion; title: string; interim: boolean }) {
   return (
-    <div>
-      <p className="text-sm font-medium text-muted-foreground">
+    <div className="research-verdict rounded-2xl border p-4 sm:p-5">
+      <p className="text-sm font-medium text-brand">
         {title}
         {interim && " · interim result"}
       </p>
