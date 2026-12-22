@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { FIXED_REPOS } from "@/lib/github-proxy";
 import { repeatRun, scopeQuery } from "@/lib/sil.format";
 import { findingSchema, type Panel } from "@/lib/sil.schema";
 import { whitespaceOnly } from "@/lib/sil.summary";
@@ -32,6 +33,12 @@ describe("lists shared by Python and TypeScript", () => {
     expect(strings(block(read("src/lib/sil.report.ts"), "const PUBLIC_HOSTS = new Set([", "]"))).toEqual(
       strings(`${block(py("validate"), "\nPUBLIC_HOSTS = {", "}")}${block(py("external_sources"), "\nHOSTS = {", "}")}`),
     );
+  });
+
+  it("lets the engine read every agent page through the GitHub connection, and nothing beside it", () => {
+    const watched = [...block(py("agent_docs"), "\nWATCH = {", "\n}").matchAll(/"docs-\w+", "([^"]+)"/g)].map((m) => m[1] ?? "");
+    expect(new Set(watched).size).toBe(8);
+    expect(FIXED_REPOS.toSorted()).toEqual([...new Set([...watched, "github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5"])].toSorted());
   });
 
   it("can repeat a check on every publication the service recognises", () => {

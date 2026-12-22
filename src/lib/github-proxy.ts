@@ -2,7 +2,12 @@
 // The connection can also see the owner's private repositories, so only the fixed, public request
 // shapes the research engine uses are let through. Anything else is refused.
 
-const FIXED_REPOS = ["github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5"];
+// The second group holds the public agent documentation of WATCH in backend/sil_explorer/agent_docs.py.
+export const FIXED_REPOS = [
+  "github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5",
+  "openai/openai-agents-python", "anthropics/claude-code", "google-gemini/gemini-cli", "xai-org/grok-build",
+  "MicrosoftDocs/entra-docs", "github/docs", "mistralai/mistral-vibe", "modelcontextprotocol/modelcontextprotocol",
+];
 const REPO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 const VALUE_MAX = 300;
 

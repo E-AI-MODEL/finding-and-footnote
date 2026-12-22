@@ -1,5 +1,6 @@
 import { AuditDetails } from "./AuditDetails";
 import { ArrowDown, ArrowRight, Minus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { answerSentences, formatMoment, repeatRun } from "@/lib/sil.format";
@@ -203,6 +204,17 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
               ))}
             </div>
           </>
+        )}
+        {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
+          <div className="mt-4">
+            <h2 className={heading}>Open questions <span className="font-mono text-sm font-normal text-muted-foreground">{finding.inquiry.inquiries.length}</span></h2>
+            <ul className="mt-2 divide-y border-y">
+              {finding.inquiry.inquiries.slice(0, TOP).map((q) => (
+                <li key={q.id} className="py-3 text-sm leading-relaxed break-words">{q.open_question}</li>
+              ))}
+            </ul>
+            <Link to="/inquiry" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Review all questions in Agent Discovery</Link>
+          </div>
         )}
         <Warnings items={warnings} busy={search.busy !== null} onRetry={again && !active ? () => search.repeat(again) : null} />
         {capped && (

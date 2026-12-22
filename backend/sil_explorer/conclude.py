@@ -265,6 +265,14 @@ def conclude(finding, comps, removed):
                         else NO_RESULT.get(outcome, "Nothing could be compared."))
             if not comps and outcome in {"no_sources", "insufficient_evidence", "no_difference"}:
                 limit.append("Finding nothing within the checked scope does not mean nothing is wrong elsewhere.")
+    pages = next((e["versions"] // 2 for e in coverage if e["publisher"] == GROUP_LABEL["agent-docs"]), 0)
+    if pages:
+        # Without this line a run that only found changed agent rules would read as "nothing found".
+        text = f"The text changed on {pages} public {'page' if pages == 1 else 'pages'} about AI agents; the open questions show which rules."
+        if comps:
+            limit.insert(0, text)
+        else:
+            sentence, limit = text, [x for x in limit if not x.startswith("Finding nothing")]
     gaps = [e for e in coverage if e["state"] in {"partly", "not_examined"}]
     if gaps:
         limit.append("Not everything was checked: " + "; ".join(f"{e['publisher']} ({low(e['detail'])})" for e in gaps[:3]) + ".")

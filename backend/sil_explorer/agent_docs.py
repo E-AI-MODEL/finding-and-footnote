@@ -244,7 +244,7 @@ def questions(gaps, observations, evidence):
         parts = {f: v for (r, f), v in read.items() if r == record}
         gone, pairs, new = pair_up([s for a, _ in parts.values() for s in a], [s for _, b in parts.values() for s in b])
         where = {s: field for field, (a, b) in parts.items() for s in (*a, *b)}
-        name = f"{PUBLISHERS[WATCH[record][0]]}, page “{record.split(':', 1)[1].replace('-', ' ')}”"
+        name = f"the {PUBLISHERS[WATCH[record][0]]}" if record in LOGS else f"{PUBLISHERS[WATCH[record][0]]}, page “{record.split(':', 1)[1].replace('-', ' ')}”"
         about = []
         dates = [v for _, v in sorted(meta.get((record, "agent_page_date"), {}).items())]
         if dates and dates[-1] != "not stated" and len(set(dates)) == 1:
@@ -287,7 +287,7 @@ def questions(gaps, observations, evidence):
                                          "or a product change that needs action." + about,
                             "expected": "Compare with the release notes of the same date and check whether existing settings, tasks and access follow the new text."})
             if fresh:
-                more = f" ({len(fresh)} sentences are new.)" if len(fresh) > 1 else ""
+                more = f" ({len(fresh)} sentences are new{' in the part that was read' if record in LOGS else ''}.)" if len(fresh) > 1 else ""
                 out.append({**base, "kind": "agent_rule_added", "loss": None,
                             "question": f"Does your setup account for this new statement about {subject} in {name}: “{_short(fresh[0], 260)}”{more}",
                             "rationale": "The statement was not in the version before the window. It can be a new rule or older behavior that is only now documented." + about,

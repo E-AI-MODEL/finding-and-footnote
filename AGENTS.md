@@ -57,6 +57,7 @@ Common findings:
 - AI deeper-search selection lives in `src/lib/deep-search.server.ts`: it may rank only supplied engine leads, then the browser starts a normal validated live run. Why: model output is never a query, finding or evidence, and the upstream engine remains authoritative.
 - The hosted service (`service.py`, `worker.py`, `store.py`, Dockerfile) stays as an optional deployment and test reference; the app does not call it.
 - Every public response is validated twice: `backend/sil_explorer/validate.py` and the strict zod mirror in `src/lib/sil.schema.ts`. Change both together.
+- Agent Discovery also reads a fixed list of public, versioned documentation pages about AI agents (`WATCH` in `backend/sil_explorer/agent_docs.py`), at most two per publisher. A new repository must be added to `FIXED_REPOS` as well; a test compares the two. Why: NGBSE finds the change itself once two dated versions are in its ledger, and no page may ever come from retrieved text.
 - Dossier 4.1 is served only by `/v1/history` and never read by a research run. Why: historical examples must not stand in for live research.
 - Backend tests: `python -m unittest discover -s backend/tests` (fixtures only; report live-source runs separately).
 - `/healthz` is the only backend route without the access key and returns only `{"ok": true}`. Why: hosts probe liveness without credentials; nothing else may be public.

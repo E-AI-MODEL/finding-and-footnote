@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowRight, Compass, LoaderCircle } from "lucide-react";
 import { SignalLines } from "@/components/sil/SignalLines";
+import { CredentialCheck } from "@/components/sil/CredentialCheck";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { ResearchRounds } from "@/components/sil/ResearchRounds";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import { cancelRun, getRunResult, listRuns, startRun } from "@/lib/sil.engine";
 import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, readInquiryLog, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
 import { isActive, PROBLEM } from "@/lib/sil.labels";
 import { verifyAuditDigest } from "@/lib/sil.report";
+import type { Finding } from "@/lib/sil.schema";
 import { deliverFile } from "@/lib/sil.actions";
 
 export const Route = createFileRoute("/inquiry")({ head: () => ({meta: [{title: "Agent Discovery | SIL Explorer"}]}), component: InquiryBoard });
@@ -23,7 +25,10 @@ const statusTone: Record<InquiryStatus, string> = {
 };
 const labels = { temporal_loss: "Temporal loss", semantic_loss: "Semantic loss", instruction_loss: "Instruction loss", representation_divergence: "Representation divergence", delivery_gap: "Delivery gap" };
 
-function InquiryCard({ entry, runs, refresh }: { entry: InquiryEntry; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
+/** The readable page of a pinned raw file on GitHub. */
+const pageUrl = (url: string) => url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([0-9a-f]{40})\//, "https://github.com/$1/blob/$2/");
+
+function InquiryCard({ entry, runs, evidence, refresh }: { entry: InquiryEntry; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
   const q = entry.item;
   const [status, setStatus] = useState<InquiryStatus>(inquiryStatus(entry));
   const [note, setNote] = useState("");
@@ -39,6 +44,8 @@ function InquiryCard({ entry, runs, refresh }: { entry: InquiryEntry; runs: {id:
     finally { setSaving(false); }
   }
   const review = inquiryStatus(entry);
+  const agentPage = q.origin.startsWith("agent_");
+  const versions = agentPage ? evidence.filter(e => q.evidence_refs.includes(e.ref)).toSorted((a, b) => (a.version_at ?? "").localeCompare(b.version_at ?? "")) : [];
   return <article className="inquiry-card min-w-0 space-y-4 rounded-2xl border p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="min-w-0 break-words font-mono text-sm font-medium text-brand">{q.subject ?? "Source or method question"}</h3>
@@ -49,7 +56,8 @@ function InquiryCard({ entry, runs, refresh }: { entry: InquiryEntry; runs: {id:
       <div><dt className="font-medium">Hypothesis</dt><dd className="mt-1 text-muted-foreground">{q.hypothesis}</dd></div>
       <div className="inquiry-next rounded-lg px-3 py-3"><dt className="flex items-center gap-2 font-semibold"><ArrowRight className="size-4 shrink-0 text-brand" aria-hidden="true" />Next verification step</dt><dd className="mt-1">{q.next_step}</dd></div>
     </dl>
-    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && <Link to="/" search={{q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Trace this record <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && !agentPage && <Link to="/" search={{q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Trace this record <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+      {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}
       <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">Open the run result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
     <Disclosure label="Evidence and review history" className="border-t pt-1 text-sm text-muted-foreground">
       <div className="flex flex-wrap gap-1.5 text-xs">
@@ -114,7 +122,7 @@ function InquiryBoard() {
     <header>
       <SignalLines />
       <h1 className="page-title">Agent Discovery</h1>
-      <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">The engine reads recent public vulnerability records on its own and returns open questions. It looks at records, not at the behavior of AI agents. Review a question before you treat it as a finding.</p>
+      <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">The engine looks for recent changes on its own: in public vulnerability records, and in the documented rules for AI agents of eight publishers. It returns open questions, not findings, and does not test how an agent behaves.</p>
     </header>
     <section aria-label="Start Agent Discovery" className="">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -193,9 +201,10 @@ function InquiryBoard() {
         <h3 className="mt-3 font-semibold">{board.entries.length ? "No matching questions" : "No questions yet"}</h3>
         <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Try a different name or review status." : "Choose a research window and start. Questions and reviewed outcomes appear here."}</p>
       </div>}
-      {(showAll ? filtered : filtered.slice(0, 10)).map(entry => <InquiryCard key={entry.item.id} entry={entry} runs={current.filter(r => r.final_available && r.scope.mode !== "inquiry").map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || "Signal Trace"} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>)}
+      {(showAll ? filtered : filtered.slice(0, 10)).map(entry => <InquiryCard key={entry.item.id} entry={entry} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>)}
       {!showAll && filtered.length > 10 && <button className="rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {filtered.length} questions</button>}
     </section>
+    <CredentialCheck />
     <ExportPage name="inquiry" disabled={log.isError || !board.findings.length} onExport={() => {void exportBoard()}}/>
   </div>;
 }

@@ -95,6 +95,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(all(not i["loss_claimed"] and i["origin_id"].startswith("gap:") and len(i["evidence_refs"]) == 2 for i in asked.values()))
         urls = {e["ref"]: e["source_url"] for e in f["evidence"]}
         self.assertTrue(all(D.WATCH[PAGE][2] in urls[r] for r in lost["evidence_refs"]))
+        self.assertIn("The text changed on 1 public page about AI agents", f["answer"])
         row = next(c for c in f["coverage"] if c["publisher"] == "AI agent documentation")
         self.assertEqual((row["state"], row["detail"]), ("examined", f"{len(D.WATCH)} pages checked, 1 changed"))
 
