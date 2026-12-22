@@ -179,7 +179,7 @@ def likely(pull, commits, habits, days=None, known=None):
     """(agent or None, [traces]) when the traces point to an agent that nothing names; None when they do not.
 
     habits: account -> Counter of the agents that are named in its other pull requests, with "" for none."""
-    direct, own, account, agent = [], [], [], None
+    direct, own, account, agent = [], {}, [], None        # own: kind of trace -> its traces, so two of one kind count once
     if m := BRANCH.match(str((pull.get("head") or {}).get("ref") or "")):
         agent = PRODUCT[m[1].lower()]
         direct.append(f"The branch is called {pull['head']['ref']}")
@@ -187,14 +187,14 @@ def likely(pull, commits, habits, days=None, known=None):
         name = str(label.get("name") or "") if isinstance(label, dict) else ""
         if m := LABELLED.search(name):
             agent = agent or PRODUCT.get(m[1].lower())
-            (own if "assisted" in m[1].lower() else direct).append(f"It carries the label {name}")
-    own += working(commits).values()
+            (own.setdefault("label", []) if "assisted" in m[1].lower() else direct).append(f"It carries the label {name}")
+    own |= {kind: [words] for kind, words in working(commits).items()}
     body = str(pull.get("body") or "")
     if SUMMARY.search(body) and TESTS.search(body):
-        own.append("The text has a summary and a test section, as coding agents often write")
+        own["text"] = ["The text has a summary and a test section, as coding agents often write"]
     looks = fingerprint(traits(pull, commits), known) if commits and known else None
     if looks:
-        own.append(looks[1])
+        own["likeness"] = [looks[1]]
     if day := (days or {}).get(login(pull)):
         account.append(day)
     seen = habits.get(login(pull)) or Counter()
@@ -203,7 +203,7 @@ def likely(pull, commits, habits, days=None, known=None):
     if regular and not looks:
         account.append(f"{times_named} other pull requests of the same account name {usual}")
     if direct or (own and len(own) + len(account) >= 2):
-        return agent or (looks[0] if looks else usual if regular else None), [*direct, *own, *account]
+        return agent or (looks[0] if looks else usual if regular else None), [*direct, *(words for traces in own.values() for words in traces), *account]
     return None
 
 

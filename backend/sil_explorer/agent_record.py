@@ -64,8 +64,20 @@ def _at(value):
     return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(timezone.utc).isoformat()
 
 
+def _whole(value):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]{1,300}>", "", value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True))).strip()
+
+
 def _say(value):
-    return clean(re.sub(r"<[^>]{1,300}>", "", value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)), 300)
+    return clean(_whole(value), 300)
+
+
+def _apart(old, new, size=100):
+    """Two values, each from shortly before the point where they start to differ."""
+    old, new = _whole(old), _whole(new)
+    same = next((i for i, (a, b) in enumerate(zip(old, new)) if a != b), min(len(old), len(new)))
+    start = max(0, same - 30) if max(len(old), len(new)) > size else 0
+    return tuple(("…" if start else "") + clean(v[start:start + size], size) + ("…" if len(v) > start + size else "") for v in (old, new))
 
 
 def _many(items, limit=6):
@@ -83,9 +95,10 @@ def _count(n, word):
 
 
 def _key(value):
-    """What an entry is about: its address, or the whole value."""
-    m = re.search(r"https?://\S+", _say(value))
-    return m[0] if m else _say(value)
+    """What an entry is about: its address, or the whole value. Never a shortened one: a difference can stand at the end."""
+    whole = _whole(value)
+    m = re.match(r"(?:[^:]{1,80}: )?(https?://\S+)(?: Types: .*)?$", whole)
+    return m[1] if m else whole
 
 
 def gone(changes):
@@ -226,7 +239,7 @@ class Record:
             facts = [("party", "Recorded for", c["party"]), ("work", "Kind of work", kind_of_work(c))]
             for d in c["details"]:
                 old, new = d.get("oldValue"), d.get("newValue")
-                facts.append(("change", f"{d.get('action')} {d.get('type')}", f"{_say(old)} → {_say(new)}" if old is not None and new is not None else _say(new if new is not None else old if old is not None else "")))
+                facts.append(("change", f"{d.get('action')} {d.get('type')}", " → ".join(_apart(old, new, 300)) if old is not None and new is not None else _say(new if new is not None else old if old is not None else "")))
             c["step"] = self.step(src, next((stage for name, stage in EVENTS if name == c["event"]), "action"), c["at"], f"{c['party']}: {c['event']}, {what}",
                                   "NVD records the party behind each change, not the person or the program." + (f" The first {SHOWN - 1} of {len(c['details'])} values are shown." if len(facts) > SHOWN else ""), facts, place="NVD change history")
         self.work = Counter(kind_of_work(c) for c in changes)
@@ -242,7 +255,8 @@ class Record:
         for c in changes:
             for d in c["details"]:
                 if d.get("action") == "Changed" and d.get("type") in WEIGHTY and d.get("oldValue") is not None:
-                    self.ask(c["step"], "scope", f"Did everyone who copied {d['type'].lower()} “{_say(d['oldValue'])[:100]}” get “{_say(d.get('newValue') or '')[:100]}”?",
+                    old, new = _apart(d["oldValue"], d.get("newValue") or "")
+                    self.ask(c["step"], "scope", f"Did everyone who copied {d['type'].lower()} “{old}” get “{new}”?",
                              f"{c['party']} changed it on {c['at'][:10]}. A copy from before that day keeps the old value until someone looks again.", "Look for the old value in tickets, dashboards and advisories made before that day.")
 
     def dropped(self, changes):

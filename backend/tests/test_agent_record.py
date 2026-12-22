@@ -104,6 +104,18 @@ class RecordTests(unittest.TestCase):
             w.history = [change(RUN, "CVE Modified", "cve-assign@fb.com", ("Added", "Reference", None, SITE)), change(RUN, "CVE Modified", CISA, ("Removed", "Reference", SITE, None))][::turn]
             self.assertFalse([q for q in asked(w.trace()) if q.startswith("What happened")])
 
+    def test_a_difference_at_the_end_of_a_long_text_is_a_difference(self):
+        old, new = "A flaw in the parser. " * 20 + "Versions before 1.2.", "A flaw in the parser. " * 20 + "Versions before 1.3."
+        w = World()
+        w.history = [change("2026-01-01T10:00:00.000", "CVE Modified", CISA, ("Removed", "Description", old, None), ("Added", "Description", None, new))]
+        t = w.trace()
+        self.assertIn("What happened to 1 description that left NVD on 2026-01-01?", asked(t))
+        self.assertNotIn("write again", json.dumps(t))
+        w.history = [change("2026-01-01T10:00:00.000", "CVE Modified", CISA, ("Changed", "Description", old, new))]
+        q = next(q for q in asked(w.trace()) if q.startswith("Did everyone"))
+        self.assertIn("before 1.2.", q)
+        self.assertIn("before 1.3.", q)
+
     def test_one_moment_for_several_parties_is_likely_one_run(self):
         t = World().trace()
         self.assertEqual(heads(t, "inferred"), ["A scheduled run likely brings in CVE CISA KEV Update", "One automatic run likely wrote the entries of Meta and CISA-ADP"])

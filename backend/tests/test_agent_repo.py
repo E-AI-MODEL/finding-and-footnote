@@ -183,6 +183,7 @@ class RepoTests(unittest.TestCase):
     def test_a_label_counts_for_what_it_says(self):
         told = lambda *names, **kw: S.likely({**pull(7, "2030-03-09T09:00:00Z", **kw), "labels": [{"name": n} for n in names]}, [], {})  # noqa: E731
         self.assertIsNone(told("ai-assisted"))
+        self.assertIsNone(told("ai-assisted", "ai assisted"))
         self.assertIsNone(told("bug", "email"))
         self.assertEqual(told("ai-generated"), (None, ["It carries the label ai-generated"]))
         self.assertEqual(told("codex")[0], "Codex")
