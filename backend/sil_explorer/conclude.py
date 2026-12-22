@@ -17,7 +17,7 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 CHANNEL_GROUP = {"kev-git": "cisa", "kev-csv": "cisa", "kev-feed": "cisa", "nvd-api": "nvd", "cve-services": "cve",
                  "cvelist-git": "cve", "github-api": "github", "advisory-db-git": "github", "osv-api": "osv",
                  "epss-api": "epss", "github-issue": "issues", **{k: k for k in EXTRA_PUBLISHERS}}
-GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()}
+GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()} | {"agent-docs": "AI agent documentation"}
 # Bookkeeping fields: a change here rarely answers a question, so it never leads.
 MINOR = {"references", "references_count", "details_sha", "aliases", "cve_id", "notes", "nvd_published_at"}
 FIELD_NAME = {"due_date": "the remediation due date", "cisa_action_due": "the remediation due date",
@@ -309,6 +309,7 @@ def derive(finding, *, removed=0):
     comps = [{**c, "statement": statement(c)} for c in f["comparisons"]]
     used = {p["evidence_ref"] for c in comps for p in c["panels"] if p["evidence_ref"]}
     used |= {p["evidence_ref"] for c in f.get("external_sources", []) for p in c["panels"]}
+    used |= {c["ref"] for c in f.get("inquiry_channels", [])}      # evidence of open questions, checked like the rest
     records, links = {}, {}
     for c in comps:
         ids = []

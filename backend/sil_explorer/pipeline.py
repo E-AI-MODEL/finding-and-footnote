@@ -19,6 +19,7 @@ import time
 from datetime import timedelta
 
 from . import use_ngbse
+from . import agent_docs as D
 from . import external_sources as X
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
@@ -118,6 +119,7 @@ class QuestionPipeline(P.Pipeline):
         self.kev_brackets = {}
         self.keyword_fallback = False
         self.external_checks = []
+        self.agent_pages = {}
         self.inquiry_subjects = set()
         self.matched = 0        # how many records a product or package search matched at the sources
         request = transport or guarded_transport
@@ -187,7 +189,8 @@ class QuestionPipeline(P.Pipeline):
     def initial_tasks(self):
         sc, tasks = self.scope, []
         if sc["mode"] == "inquiry":
-            return [{"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
+            return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
+                    {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
                     {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
         focus = set(sc["focus"])
         for ident in sc["identifiers"]:
@@ -249,6 +252,8 @@ class QuestionPipeline(P.Pipeline):
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
         if kind in {"inquiry-kev", "inquiry-nvd"}:
             return self.inquiry_listing(kind)
+        if kind == D.GROUP:
+            return D.collect(self) if not self.agent_pages else None
         if kind == "kev-entry":
             return self.kev_entry(task["target"])
         if kind == "ghsa-for-cve":

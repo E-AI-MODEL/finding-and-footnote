@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import use_ngbse
+from . import agent_docs as D
 from . import external_sources as X
 from .inquiry import report as inquiry_report
 from .conclude import derive
@@ -204,6 +205,13 @@ class Validator:
             return "evidence source differs from the journal"
         if not url_ok(ev["source_url"]):
             return "source URL outside the approved hosts"
+        if ev["record"] in D.WATCH:
+            try:
+                fields = D.extract(D.WATCH[ev["record"]][0], ev["record"], (self.captures / (digest + ".bin")).read_bytes())
+                if not fields or ev["field"] not in fields or NativeSources.compact(fields[ev["field"]]) != ev["recorded_value"]:
+                    return "agent page does not reproduce the observed value"
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                return "agent page could not be re-extracted"
         extra_channel = next((name for name, publisher in X.PUBLISHERS.items() if publisher == ev["publisher"]), None)
         if extra_channel:
             try:

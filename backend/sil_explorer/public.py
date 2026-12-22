@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from . import use_ngbse
+from . import agent_docs as D
 from . import external_sources as X
 from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256  # noqa: F401  (re-exported)
 
@@ -28,8 +29,8 @@ PUBLISHER = {"github-api": "GitHub Advisory (API)", "advisory-db-git": "GitHub A
              "osv-api": "OSV.dev", "nvd-api": "NVD", "cve-services": "CVE Program",
              "cvelist-git": "CVE Program (Archive)", "kev-git": "CISA KEV (GitHub mirror)",
              "kev-csv": "CISA KEV (GitHub mirror, CSV)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
-             "github-issue": "GitHub issue", **X.PUBLISHERS}
-FIELD = {"due_date": "Remediation due date", "cisa_action_due": "Remediation due date", "date_added": "Added to CISA KEV",
+             "github-issue": "GitHub issue", **X.PUBLISHERS, **D.PUBLISHERS}
+FIELD = {**D.LABEL, "due_date": "Remediation due date", "cisa_action_due": "Remediation due date", "date_added": "Added to CISA KEV",
          "cisa_exploit_add": "Added to CISA KEV", "required_action": "Required action", "cisa_required_action": "Required action",
          "ransomware_use": "Known ransomware use", "listed": "On CISA KEV catalog",
          "vulnerability_name": "Vulnerability name", "cisa_vulnerability_name": "Vulnerability name",
@@ -82,6 +83,8 @@ SEARCH_GROUP = {"github-issues": "issues", "github-advisory-repo": "github", "nv
 def trace_group(entry):
     """The publication a step of the run was about, or None."""
     task = entry.get("task")
+    if task == D.GROUP:
+        return D.GROUP
     if task == "lookup":
         return LOOKUP_GROUP.get(entry.get("route"))
     if task == "kev":
@@ -134,7 +137,7 @@ def expand(recorded, capture_sha, channel, ident, field, captures_dir):
         data = blob.read_bytes()
         if sha256(data) != capture_sha:
             return recorded
-        fields = (X.extract(channel, ident, data) or (None,))[0] if channel in X.PUBLISHERS else parse_fields(channel, ident, json.loads(data))
+        fields = D.extract(channel, ident, data) if channel in D.PUBLISHERS else (X.extract(channel, ident, data) or (None,))[0] if channel in X.PUBLISHERS else parse_fields(channel, ident, json.loads(data))
         value = (fields or {}).get(field)
         text = value if isinstance(value, str) else S.canonical(value)
         if "sha256:" + sha256(text.strip().encode("utf-8")) == recorded:
@@ -292,6 +295,10 @@ class Builder:
             if group == "issues":
                 n = sum(1 for r in p.reports.values() if r.get("observations") and (not self.asked or set(r.get("ids") or []) & self.asked))
                 unit = f"{n} {'issue' if n == 1 else 'issues'} read"
+            elif group == D.GROUP:
+                pages = list(p.agent_pages.values())
+                n = 2 * pages.count("changed")
+                unit = f"{sum(v in {'changed', 'unchanged', 'new_page'} for v in pages)} pages checked, {pages.count('changed')} changed"
             else:
                 n = sum(len([v for v in versions if v.get("fields")]) for (ident, channel), versions in p.obs.items()
                         if CHANNEL_GROUP.get(channel) == group and (not self.asked or ident in self.asked))
@@ -519,7 +526,7 @@ class Builder:
             snapshot = p.ledger.read()
             bases = {oid for gap in gap_engine.detect(snapshot) for oid in gap.basis if oid in self.by_oid}
             bases.update(oid for oid, (_, _, _, field) in self.by_oid.items()
-                         if field in {"date_added", "vuln_status", "epss_percentage", "listed"})
+                         if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage"})
             for oid in sorted(bases):
                 panel = self.panel("a", oid)
                 used.add(panel["evidence_ref"])

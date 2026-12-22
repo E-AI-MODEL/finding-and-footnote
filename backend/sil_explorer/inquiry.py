@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 from .conclude import MINOR, clean, effective, sha256
+from . import agent_docs as D
 from . import use_ngbse
 
 use_ngbse()
@@ -19,7 +20,7 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
-PRIORITY = {"kev_removal": 0, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
             "new_kev": 5, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
 CLUSTER_MIN, CLUSTER_SPAN = 3, timedelta(minutes=15)
 
@@ -85,10 +86,10 @@ def candidates(snapshot, result, finding):
     for row in (finding.get("review") or {}).get("blindspots", []):
         reviews[row["record"]].append(row)
     out = {}
-    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None):
+    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None, suspected=None):
         relevant = [obs[b] for b in basis if b in obs]
         records = sorted({o["record"] for o in relevant if IDENT.fullmatch(o["record"])})
-        subject = record if record and IDENT.fullmatch(record) else (records[0] if len(records) == 1 else None)
+        subject = record if record and (IDENT.fullmatch(record) or record in D.WATCH) else (records[0] if len(records) == 1 else None)
         if subject is None:
             found = sorted(set(IDENT.findall(question)))
             subject = found[0] if len(found) == 1 else None
@@ -105,11 +106,12 @@ def candidates(snapshot, result, finding):
         related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
         if origin in {"source_access", "new_kev", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
             loss = related = None
+        loss = suspected or loss
         out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
                           "hypothesis": clean(rationale or "The recorded observations leave this question unresolved; no loss is claimed.", 600),
                           "open_question": clean(question, 600), "next_step": clean(expected, 600),
                           "expected_evidence": "documents_compared" if subject else "recorded_source_access",
-                          "evidence_status_now": "documents_compared" if linked else "journal_basis_only",
+                          "evidence_status_now": "documents_compared" if linked or record in D.WATCH else "journal_basis_only",
                           "loss_form": loss, "related_phenomenon": related, "loss_claimed": False,
                           "chain_positions": chain, "fields": [clean(f, 160) for f in fields],
                           "basis_ids": sorted(set(basis)), "seed_ids": sorted(seeds.get(origin_id or key, [])),
@@ -133,7 +135,13 @@ def candidates(snapshot, result, finding):
             add("source_difference", c["id"], f"Why do {a} and {b} show a different {c['field_label']} for {c['record']}?",
                 "Check who made each assessment and when; look for a dated correction before calling either value outdated.", basis, c["record"],
                 rationale="Two sources state different values. Which one applies is not established.")
-    for g in detect(snapshot):
+    gaps = detect(snapshot)
+    for row in D.questions(gaps, obs, finding["evidence"]):
+        add(row["kind"], digest([row["gap"].topic_key, row["kind"]]), row["question"], row["expected"], row["basis"], row["record"],
+            rationale=row["rationale"], origin_id=row["gap"].id, suspected=row["loss"])
+    for g in gaps:
+        if any(b in obs and obs[b]["record"] in D.WATCH for b in g.basis):
+            continue                    # phrased above, with the sentences themselves
         question, rationale = g.question, g.rationale
         if g.type == "claim_evidence":
             # The native question names an internal claim ID; a reader needs the statement itself.
@@ -214,7 +222,7 @@ def report(snapshot, result, finding):
     deferred_tasks = [{"reason": clean(t.get("status"), 80), "subject": clean(t.get("target") or t.get("query") or "", 300)}
                       for a in result.get("agenda", []) for t in a.get("deferred", [])]
     deferred_tasks.extend({"reason": clean(t.get("detail"), 300), "subject": clean(t.get("identifier") or "NVD listing", 300)}
-                          for t in result.get("categories", {}).get("negative_results", []) if t.get("kind") in {"discovery_budget_deferred", "discovery_sample_limit"})
+                          for t in result.get("categories", {}).get("negative_results", []) if t.get("kind") in {"discovery_budget_deferred", "discovery_sample_limit", "agent_page_missing"})
     payload = {"schema": "sil-explorer/inquiry/v1", "run_id": finding["run_id"],
                "window_days": finding["scope"]["window_days"], "candidates": len(items), "evaluated": len(retained),
                "omitted_by_budget": len(deferred), "deferred": [{"id": i["id"], "origin_id": i["origin_id"], "subject": i["subject"], "question": i["open_question"]} for i in deferred],
