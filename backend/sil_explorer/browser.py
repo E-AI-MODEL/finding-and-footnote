@@ -54,10 +54,10 @@ def history_json():
     return json.dumps(history.load())
 
 
-def trace_of(request, root, fetch):
+def trace_of(request, root, fetch, note=lambda text: None):
     """One Agent Trace as JSON. The supplied log stays in this browser; only a chosen public page is requested."""
     from . import agent_trace
-    return agent_trace.trace_json(request, browser_transport(fetch), Path(root) / "agent-trace")
+    return agent_trace.trace_json(request, browser_transport(fetch), Path(root) / "agent-trace", note)
 
 
 def browser_transport(fetch):

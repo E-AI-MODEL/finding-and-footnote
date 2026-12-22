@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
 import { NewestCves } from "@/components/sil/NewestCves";
+import { WhichOne } from "@/components/sil/WhichOne";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { RunRow } from "@/components/sil/RunList";
 import { Suggestions } from "@/components/sil/Suggestions";
@@ -124,7 +125,7 @@ function Home() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p>Security information gets lost when it is copied. See what each public source said, when it changed, and what stays unknown.</p>
+        <p>For a vulnerability or product you already know. It compares what each public source says about it, when that changed, and what stays unknown.</p>
       </PageHero>
 
       <div className="page-panels">
@@ -262,6 +263,7 @@ function Home() {
           )}
         </Panel>
       )}
+      <Panel id="which-title" title="Which part do I need?" aside={<Link to="/how-it-works" className="underline underline-offset-4">How it works</Link>}><WhichOne here="/" /></Panel>
       <Panel id="principles" title="How SIL Explorer reaches an answer">
         <dl className="grid gap-3 sm:grid-cols-2">
           {PRINCIPLES.map(([name, text]) => (

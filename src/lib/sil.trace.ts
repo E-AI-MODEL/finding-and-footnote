@@ -24,7 +24,9 @@ export const agentTraceSchema = z.strictObject({
   schema: z.literal("sil-explorer/agent-trace/v1"), example: z.enum(["connector", "eaiwork"]).nullable(), created_at: text(40),
   inputs: z.array(z.strictObject({ kind: z.enum(["log", "page"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
     // Only for a log whose lines are tied together, such as that of EAIwork.
-    chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(2),
+    chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(16),
+  // Per publisher: how many sentences were recognised for each step. Zero means not recognised, not absent.
+  coverage: z.array(z.strictObject({ id: text(60), name: text(160), pages: count, changed_at: text(40), policy: count, start: count, control: count, action: count })).max(15),
   verdict: z.strictObject({ label: text(40), access: text(300), access_state: state, agent: text(300), agent_state: state, both: text(500), basis: z.array(text(40)).max(10) }).nullable(),
   steps: z.array(stepSchema).max(1100),
   questions: z.array(questionSchema).max(5000),
@@ -53,6 +55,12 @@ export const EXAMPLE: Record<NonNullable<AgentTrace["example"]>, string> = {
   connector: "Invented example. It says nothing about a real product or organization.",
   eaiwork: "Log written by the real EAIwork runner during a test. The task is invented.",
 };
+
+/** The publishers whose pages Discovery and Agent Trace read. */
+export const PUBLISHERS = [
+  ["publisher:docs-claude", "Claude Code"], ["publisher:docs-gemini", "Gemini CLI"], ["publisher:docs-copilot", "GitHub Copilot"], ["publisher:docs-grok", "Grok Build"],
+  ["publisher:docs-mcp", "Model Context Protocol"], ["publisher:docs-entra", "Microsoft Entra"], ["publisher:docs-mistral", "Mistral Vibe"], ["publisher:docs-openai", "OpenAI Agents SDK"],
+] as const;
 
 /** The public pages that can be read, the same fixed list as in backend/sil_explorer/agent_docs.py. */
 export const PAGES = [
@@ -89,12 +97,15 @@ export function traceToMarkdown(trace: AgentTrace): string {
     ...(v ? ["## What can both be true", "", `- ${v.label} (${STATE[v.access_state].toLowerCase()}): ${v.access}`, `- Agent (${STATE[v.agent_state].toLowerCase()}): ${v.agent}`, `- ${v.both}`, ""] : []),
     "## Sources", "",
     ...trace.inputs.map((s, i) => `${i + 1}. ${s.kind === "log" ? "Supplied log" : "Public page"}: ${s.name}, ${s.entries} ${s.kind === "log" ? "entries" : "sentences"}${s.version_at ? `, version of ${s.version_at.slice(0, 10)}` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? `, SHA-256 ${s.sha256}` : `, not read (${s.status.replaceAll("_", " ")})`}`), "",
+    ...(trace.coverage.length > 0 ? ["## What the documentation covers", "", "Number of sentences recognised by fixed words. Zero means not recognised, not absent.", "",
+      `| Publisher | ${(["policy", "start", "control", "action"] as const).map((s) => STAGE[s]).join(" | ")} | Last change |`, "| --- | ---: | ---: | ---: | ---: | --- |",
+      ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
     "## Timeline", "",
     ...trace.steps.flatMap((s) => [
       `### ${STAGE[s.stage]}: ${s.headline}`, "",
       `- ${STATE[s.state]}, ${stepTime(s.at)}, source ${number.get(s.source) ?? s.source}, ${s.place}`,
       `- ${s.note}${s.reason ? ` ${REASON[s.reason]}` : ""}`,
-      ...(s.state === "documented" ? s.facts.map((f) => `- ${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
+      ...(s.state === "documented" ? s.facts.map((f) => `- ${f.field === "sentence" ? "" : `${f.label}: `}${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
       ...s.questions.flatMap((id) => { const q = asked.get(id); return q ? [`- Question, ${MISSING[q.missing].toLowerCase()}: ${q.question}`, `  - Why: ${q.why}`, `  - Next step: ${q.next}`] : []; }),
       ...(s.raw ? block(s.raw) : []), "",
     ]),

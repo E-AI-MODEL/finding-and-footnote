@@ -177,7 +177,8 @@ def locator_sha(locator):
 STATE = {"documented", "observed", "not_established"}
 TRACE = {"schema": text(40), "example": opt(text(20)), "created_at": text(40),
          "inputs": arr({"kind": text(10), "name": text(200), "url": opt(text(600)), "sha256": opt(text(64)), "version_at": opt(text(40)), "status": text(40), "entries": N,
-                        "chain": opt({"state": text(10), "line": opt(N), "from_start": B})}, 2),
+                        "chain": opt({"state": text(10), "line": opt(N), "from_start": B})}, 16),
+         "coverage": arr({"id": text(60), "name": text(160), "pages": N, "changed_at": text(40), "policy": N, "start": N, "control": N, "action": N}, 15),
          "verdict": opt({"label": text(40), "access": text(300), "access_state": text(20), "agent": text(300), "agent_state": text(20), "both": text(500), "basis": arr(text(40), 10)}),
          "steps": arr({"id": text(40), "stage": text(10), "state": text(20), "at": opt(text(40)), "headline": text(400), "note": text(300), "kind": text(10), "reason": opt(text(20)),
                        "facts": arr({"field": text(20), "label": text(40), "value": ("raw", 2000), "observation": text(40)}, 2000), "source": text(200), "url": opt(text(600)),
@@ -203,7 +204,7 @@ def trace_problems(t):
         (all(s["stage"] in {"policy", "start", "control", "action"} and s["kind"] in {"policy", "start", "handoff", "control", "action"} and s["state"] in STATE for s in t["steps"]), "unknown step or state"),
         (all((s["reason"] in {"not_recorded", "not_observable", "unknown"}) == (s["state"] == "not_established") for s in t["steps"]), "only a step that is not established has a reason"),
         (all((s["at"] is None) == (s["state"] == "not_established") for s in t["steps"]), "a step without a time cannot be observed or documented"),
-        (all((s["state"] != "observed" or (s["raw"] is not None and s["url"] is None)) and (s["state"] != "documented" or (s["url"] is not None and s["facts"])) for s in t["steps"]), "a step does not carry the evidence of its state"),
+        (all((s["state"] != "observed" or (s["raw"] is not None and s["url"] is None)) and (s["state"] != "documented" or (s["url"] is not None and (s["facts"] or s["id"].startswith("change-")))) for s in t["steps"]), "a step does not carry the evidence of its state"),
         (all(s["url"] is None or url_ok(s["url"]) for s in t["steps"]), "address outside the approved hosts"),
         (all(q["missing"] in {"scope", "control", "origin"} for q in t["questions"]), "unknown question"),
         (len(asked) == len(t["questions"]) and asked == used and len({s["id"] for s in t["steps"]}) == len(t["steps"]), "steps and questions do not match"),

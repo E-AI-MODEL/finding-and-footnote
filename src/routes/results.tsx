@@ -57,7 +57,7 @@ function RunsPage() {
   return (
     <div>
       <PageHero title="Evidence Vault">
-        <p>Results stay for three days, the 30 newest at most. Save a result to keep it. Your query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
+        <p>What you found before, with its evidence. Results stay for three days, the 30 newest at most. Save a result to keep it. Your query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
       <div className="panel"><div className="panel-body">

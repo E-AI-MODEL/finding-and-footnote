@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { compactLog, PAGES, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
+import { compactLog, PAGES, PUBLISHERS, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
 
 const read = (name: string) => agentTraceSchema.parse(JSON.parse(readFileSync(`src/test/fixtures/${name}.json`, "utf8")));
 const trace = read("agent-trace");
@@ -53,5 +53,7 @@ describe("Agent Trace", () => {
     const source = readFileSync("backend/sil_explorer/agent_docs.py", "utf8");
     const watch = source.slice(source.indexOf("WATCH = {"), source.indexOf("PUBLISHERS = {"));
     expect(PAGES.map(([id]) => id).toSorted()).toEqual([...watch.matchAll(/^ {4}"([^"]+)": \(/gm)].map((m) => m[1] ?? "").toSorted());
+    const names = source.slice(source.indexOf("PUBLISHERS = {"), source.indexOf("GROUP = "));
+    expect(PUBLISHERS.map(([id]) => id).toSorted()).toEqual([...names.matchAll(/"(docs-[a-z]+)":/g)].map((m) => `publisher:${m[1] ?? ""}`).toSorted());
   });
 });

@@ -9,4 +9,5 @@ export type FromWorker =
   | { kind: "reply"; n: number; ok: true; value: string }
   | { kind: "reply"; n: number; ok: false; reason: "rejected" | "failed" }
   | { kind: "status"; id: string; status: string; finding: string | null }
-  | { kind: "ended"; id: string };
+  | { kind: "ended"; id: string }
+  | { kind: "note"; n: number; text: string };

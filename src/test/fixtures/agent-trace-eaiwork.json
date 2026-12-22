@@ -18,6 +18,7 @@
    }
   }
  ],
+ "coverage": [],
  "verdict": {
   "label": "Stopped work",
   "access": "mission-demo: “Mission paused” at 06:03:42 UTC.",
@@ -349,8 +350,8 @@
  ],
  "journal": {
   "events": 47,
-  "head": "161652ae9ca8eef2a7224f393d18ece95b54d09629de49b835f350458fe8c7b8",
+  "head": "a189cf4c6b1566e2f1a85ca11a0bb3b8d7762cdbd42af0c8222f4dcf1207acf5",
   "observations": 29
  },
- "sha256": "42f5df2292e53e5a5c694d662b2202d1d5170486fde7d5c2e3c6ef1ad0a1fc19"
+ "sha256": "8aca928c20d677265cc227e89cc39d8e01237e226866edef650a2a609888303b"
 }

@@ -20,6 +20,7 @@ const fromWorker = z.union([
   z.object({ kind: z.literal("reply"), n: z.number(), ok: z.literal(false), reason: z.enum(["rejected", "failed"]) }),
   z.object({ kind: z.literal("status"), id: z.string(), status: z.string(), finding: z.string().nullable() }),
   z.object({ kind: z.literal("ended"), id: z.string() }),
+  z.object({ kind: z.literal("note"), n: z.number(), text: z.string().max(300) }),
 ]);
 const scopeSchema = z.object({
   mode: z.string(),
@@ -47,11 +48,13 @@ function publicScope(scope: Scope) {
 }
 
 type Answer = Extract<FromWorker, { kind: "reply" }>;
-type Engine = { worker: Worker; waiting: Map<number, (answer: Answer) => void> };
+type Engine = { worker: Worker; waiting: Map<number, (answer: Answer) => void>; notes: Map<number, (text: string) => void> };
 
 let engine: Engine | null = null;
 let active: { id: string; timer: number; waitingForInquiryStart: boolean } | null = null;
 let counter = 0;
+/** What waits for the running search to end, such as an Agent Trace. */
+const queue = new Set<() => void>();
 const live = new Map<string, RunRecord>();
 
 function fail(problem: BackendProblem): { ok: false; problem: BackendProblem } {
@@ -93,6 +96,8 @@ function release(id: string) {
   if (active?.id !== id) return;
   window.clearTimeout(active.timer);
   active = null;
+  for (const resolve of queue) resolve();
+  queue.clear();
 }
 
 function onMessage(source: Engine, data: unknown) {
@@ -102,6 +107,10 @@ function onMessage(source: Engine, data: unknown) {
   if (message.kind === "reply") {
     source.waiting.get(message.n)?.(message);
     source.waiting.delete(message.n);
+    return;
+  }
+  if (message.kind === "note") {
+    source.notes.get(message.n)?.(message.text);
     return;
   }
   if (source !== engine || active?.id !== message.id) return;
@@ -154,7 +163,7 @@ function crashed(source: Engine) {
 
 function boot(): Engine {
   const worker = new Worker(new URL("./engine/engine.worker.ts", import.meta.url), { type: "module" });
-  const created: Engine = { worker, waiting: new Map() };
+  const created: Engine = { worker, waiting: new Map(), notes: new Map() };
   worker.addEventListener("message", (event: MessageEvent<unknown>) => onMessage(created, event.data));
   worker.addEventListener("error", () => crashed(created));
   return created;
@@ -165,18 +174,32 @@ function send(target: Engine, message: ToWorker) {
   target.worker.postMessage(message, []);
 }
 
-function ask(target: Engine, build: (n: number) => ToWorker, limitMs: number): Promise<Answer> {
+/**
+ * Waits until no search runs. The engine works on one thing at a time, and a second engine next to it can be too much
+ * for a phone: the browser then closes the page, and with it the search.
+ */
+async function idle(waiting?: () => void): Promise<void> {
+  if (!active) return;
+  waiting?.();
+  await new Promise<void>((resolve) => { queue.add(resolve); });
+  return idle(waiting);
+}
+
+function ask(target: Engine, build: (n: number) => ToWorker, limitMs: number, note?: (text: string) => void): Promise<Answer> {
   return new Promise((resolve) => {
     counter += 1;
     const n = counter;
     const timer = window.setTimeout(() => {
       target.waiting.delete(n);
+      target.notes.delete(n);
       resolve({ kind: "reply", n, ok: false, reason: "failed" });
     }, limitMs);
     target.waiting.set(n, (answer) => {
       window.clearTimeout(timer);
+      target.notes.delete(n);
       resolve(answer);
     });
+    if (note) target.notes.set(n, note);
     send(target, build(n));
   });
 }
@@ -185,6 +208,7 @@ function stop(id: string, state: "cancelled" | "interrupted", timedOut = false) 
   if (active?.id !== id) return;
   // The engine works without pausing, so the only way to stop it is to end its worker.
   engine?.worker.terminate();
+  for (const resolve of engine?.waiting.values() ?? []) resolve({ kind: "reply", n: 0, ok: false, reason: "failed" });
   engine = null;
   release(id);
   const record = live.get(id);
@@ -390,13 +414,12 @@ export async function cancelRun({ data }: { data: { id: string } }): Promise<Rep
  * One Agent Trace, made by the engine in this browser. The log is not stored and not sent anywhere;
  * only the public page that was chosen is requested.
  */
-export async function runAgentTrace(request: TraceRequest): Promise<{ ok: true; trace: AgentTrace } | { ok: false; problem: string }> {
+export async function runAgentTrace(request: TraceRequest, note?: (text: string) => void): Promise<{ ok: true; trace: AgentTrace } | { ok: false; problem: string }> {
   const failed = { ok: false as const, problem: "The trace could not be made. Try again in a moment." };
   if (!supported()) return failed;
-  const own = active !== null;      // a search in progress keeps its engine busy
-  const target = own ? boot() : (engine ??= boot());
-  const answer = await ask(target, (n) => ({ kind: "trace", n, request: JSON.stringify(request) }), 240_000);
-  if (own) target.worker.terminate();
+  await idle(() => note?.("A search is running. The trace starts when it is done"));
+  engine ??= boot();
+  const answer = await ask(engine, (n) => ({ kind: "trace", n, request: JSON.stringify(request) }), 300_000, note);
   if (!answer.ok) return failed;
   const parsed = traceReplySchema.safeParse(parseJson(answer.value));
   if (!parsed.success) {
@@ -412,11 +435,9 @@ export async function getHistory(): Promise<Reply<History>> {
   const key = `history:${manifest.commit}`;
   const kept = historySchema.safeParse(await readValue(key).catch(() => null));
   if (kept.success) return { ok: true, data: kept.data };
-  // A search in progress keeps its engine busy, so the archive then gets a short-lived engine of its own.
-  const own = active !== null;
-  const target = own ? boot() : (engine ??= boot());
-  const answer = await ask(target, (n) => ({ kind: "history", n }), 240_000);
-  if (own) target.worker.terminate();
+  await idle();
+  engine ??= boot();
+  const answer = await ask(engine, (n) => ({ kind: "history", n }), 240_000);
   if (!answer.ok) return fail("backend_unavailable");
   const parsed = historySchema.safeParse(parseJson(answer.value));
   if (!parsed.success) {

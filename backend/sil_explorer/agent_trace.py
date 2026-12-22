@@ -89,6 +89,12 @@ EFFECT = ("effect", "scope", "What did “{action}” for {target} do: refuse ne
 NOT_PROOF = "A missing line does not show that it did not happen."
 SUBJECT_STAGE = {"agent_stopping": "policy", "agent_defaults": "policy", "agent_existing_access": "start", "agent_approval": "control", "agent_scope": "action"}
 PROMISE = {"policy": "what a stop, a block or a default setting does", "start": "running agents, existing access or a handover", "control": "approval", "action": "what an agent can or cannot reach"}
+# What a publisher's pages leave open. (what is not visible, question, next step)
+UNSAID = {
+    "start": ("scope", "What does the documentation of {publisher} say about agents that are already running when a rule changes?", "Look in the release notes and the administrator guide of the publisher, then test it with a running task and fictitious data."),
+    "control": ("control", "Where does the documentation of {publisher} describe who or what approves an action?", "Look for approval or review on the other pages of the publisher."),
+    "action": ("scope", "What does the documentation of {publisher} say an agent can still reach after a change?", "Look for limits and exceptions on the other pages of the publisher, then test one with fictitious data."),
+}
 HANDS_OVER = re.compile(r"\b(?:hand(?:s|ed|ing)?[ -]?(?:off|over)s?|sub-?agents?|delegat\w+)\b", re.I)
 
 
@@ -221,7 +227,7 @@ class Trace:
         self.ledger = Ledger.create(self.dir / "journal.sqlite")
         self.kind = "fixture" if example else "user"
         self.ledger.append("run", "run_started", {"question": "What happened to a policy decision when an agent started, handed over and acted?",
-                           "scope": "One supplied log and one public page at most. Absence of a line is not evidence of absence.", "max_calls": 8, "mode": "fixture" if example else "live"})
+                           "scope": "One supplied log and the public pages of a fixed list. Absence of a line is not evidence of absence.", "max_calls": 24, "mode": "fixture" if example else "live"})
         self.inputs, self.steps, self.unplaced, self.asks = [], [], [], {}
 
     def record(self, sid, source, query, rows):
@@ -323,38 +329,136 @@ class Trace:
             entries.append(self.expect(sid, f"stage {stage}", "recorded", why, (stage, missing, question, f"{why} {NOT_PROOF}", following)))
         self.ledger.append_many(entries)
 
-    # ------------------------------------------------------------ the public page
-    def read_page(self, record, transport, now, sleep):
-        if record not in D.WATCH:
-            raise Unusable("This page is not on the list.")
-        channel, repo, path = D.WATCH[record]
-        name = D.PUBLISHERS[channel] + ("" if record in D.LOGS else f", page “{record.split(':', 1)[1].replace('-', ' ')}”")
-        fetcher = S.Fetcher(self.dir / "captures", max_requests=4, transport=transport, use_tokens=False, sleep=sleep)
-        rep, status = None, "error"
-        try:
-            status, commit, _ = D._commits(types.SimpleNamespace(fetcher=fetcher), record, "until", now)
-            if status == "observed" and commit:
-                status, rep = D._version(types.SimpleNamespace(fetcher=fetcher), record, commit)
-        except (ValueError, KeyError, TypeError, AttributeError):
-            status = "error"
-        self.inputs.append({"kind": "page", "name": name, "url": rep.meta["html_url"] if rep else f"https://github.com/{repo}/blob/HEAD/{path}",
-                            "sha256": rep.capture_sha256 if rep else None, "version_at": rep.version_at if rep else None, "status": status, "entries": 0, "chain": None})
-        if rep is None:
-            self.record("src:page", {"publisher": name, "reference": f"https://github.com/{repo}/blob/HEAD/{path}", "origin": channel, "kind": "external"}, record, [])
-            return
-        found = {stage: [] for stage in STAGES}
-        for subject, stage in SUBJECT_STAGE.items():
-            for sentence in rep.fields[subject]:
-                found["start" if HANDS_OVER.search(sentence) else stage].append(sentence)
-        where = f"{rep.url}#sha256={rep.capture_sha256};commit={rep.meta['commit']}"
-        at, obs = datetime.fromisoformat(rep.version_at.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat(), []
+    # ------------------------------------------------------------ the public pages
+    def read_pages(self, records, transport, now, sleep, note):
+        """The newest version of each page and the version before it: what the publisher promises, and what it changed last."""
+        fetcher = S.Fetcher(self.dir / "captures", max_requests=3 * len(records) + 3, transport=transport, use_tokens=False, sleep=sleep)
+        proxy = types.SimpleNamespace(fetcher=fetcher)
+        self.pages, read, channels = [], {}, {}
+        for i, record in enumerate(records, 1):
+            channel, repo, path = D.WATCH[record]
+            name = D.PUBLISHERS[channel] + ("" if record in D.LOGS else f", page “{record.split(':', 1)[1].replace('-', ' ')}”")
+            note(f"Reading {name}. Page {i} of {len(records)}")
+            rep, old, status = None, None, "error"
+            try:
+                cap = fetcher.get("api.github.com", f"/repos/{repo}/commits", [("path", path), ("until", now), ("per_page", 2)])
+                status = cap.status
+                rows = cap.json() if status == "observed" else []
+                commits = [c for row in (rows if isinstance(rows, list) else []) if isinstance(row, dict) and (c := D._commit(row))]
+                if commits:
+                    status, rep = D._version(proxy, record, commits[0])
+                    if rep is not None and len(commits) > 1:
+                        _, old = D._version(proxy, record, commits[1])
+                elif status == "observed":
+                    status = "no_result"
+            except (ValueError, KeyError, TypeError, AttributeError):
+                status = "error"
+            sid, address = f"src:page:{record}", f"https://github.com/{repo}/blob/HEAD/{path}"
+            self.inputs.append({"kind": "page", "name": name, "url": rep.meta["html_url"] if rep else address, "sha256": rep.capture_sha256 if rep else None,
+                                "version_at": rep.version_at if rep else None, "status": "observed" if rep else status, "entries": 0, "chain": None})
+            if rep is None:
+                self.record(sid, {"publisher": name, "reference": address, "origin": channel, "kind": "external"}, record, [])
+                continue
+            found = {stage: [] for stage in STAGES}
+            for subject, stage in SUBJECT_STAGE.items():
+                for sentence in rep.fields[subject]:
+                    found["start" if HANDS_OVER.search(sentence) else stage].append(sentence)
+            at, obs, page = _utc(rep.version_at), [], {"record": record, "channel": channel, "name": name, "url": rep.meta["html_url"], "sha": rep.capture_sha256}
+            where = f"{rep.url}#sha256={rep.capture_sha256};commit={rep.meta['commit']}"
+            page["at"], page["found"] = at, {}
+            for stage in STAGES:
+                rows = [("obs:" + sha256(f"{record}|{rep.capture_sha256}|{stage}|{n}|{sentence}".encode())[:32], record, f"{stage} {n}", sentence, at, f"{where};pointer={stage}/{n}")
+                        for n, sentence in enumerate(found[stage], 1)]
+                page["found"][stage] = rows
+                obs += rows
+                if rows:
+                    obs.append(("obs:" + sha256(f"{record}|{rep.capture_sha256}|{stage}|described".encode())[:32], f"docs {channel}", stage, f"{len(rows)} sentences", at, f"{where};pointer={stage}"))
+            page["change"] = self.last_change(record, rep, old, at, where, obs)
+            self.record(sid, {"publisher": name, "reference": rep.reference, "origin": channel, "kind": "external"}, record, obs)
+            self.inputs[-1]["entries"] = sum(len(rows) for rows in page["found"].values())
+            self.pages.append(page)
+            channels.setdefault(channel, []).append(sid)
+            read.setdefault(channel, page)
+        if self.pages:
+            self.page = {stage: [o for page in self.pages for o in page["found"][stage]] for stage in STAGES}
+        self.ledger.append_many([self.expect_docs(sids, channel, read[channel], stage) for channel, sids in channels.items() for stage in UNSAID])
+
+    def expect_docs(self, sids, channel, page, stage):
+        missing, question, following = UNSAID[stage]
+        publisher = re.sub(r" (?:docs|changelog)$", "", D.PUBLISHERS[channel])
+        why = f"The page changed on {page['at'][:10]}. On the pages read, no sentence about {PROMISE[stage]} was recognised. Another page can describe it."
+        eid = "expect:" + sha256(f"docs|{channel}|{stage}".encode())[:24]
+        self.asks[eid] = (f"docs {channel}", missing, question.format(publisher=publisher), why, following)
+        return (eid, "expectation_registered", {"type": "coverage", "source_ids": sids, "record": f"docs {channel}", "field": stage, "min_versions": 1, "purpose": why})
+
+    def last_change(self, record, rep, old, at, where, obs):
+        """The rules that differ between the two newest versions of a page, as recorded observations."""
+        if old is None:
+            return None
+        after, before = ([s for subject in SUBJECT_STAGE for s in version.fields[subject]] for version in (rep, old))
+        gone, pairs, new = D.pair_up(before, after)
+        gone = [] if record in D.LOGS else gone                      # an older entry of a changelog is cut off, not withdrawn
+        changed = [(x, y) for x, y in pairs if D._rule(x) != D._rule(y)]
+        then, there = _utc(old.version_at), f"{old.url}#sha256={old.capture_sha256};commit={old.meta['commit']}"
+        rows = []
+
+        def add(label, sentence, n, earlier):
+            field = f"change {n} {label.lower()}"
+            oid = "obs:" + sha256(f"{record}|{rep.capture_sha256}|{old.capture_sha256}|{field}|{sentence}".encode())[:32]
+            obs.append((oid, record, field, sentence, then if earlier else at, f"{there if earlier else where};pointer=change/{n}"))
+            rows.append({"field": label.lower(), "label": label, "value": sentence, "observation": oid})
+        n = 0
+        for x, y in changed:
+            n += 1
+            add("Before", x, n, True)
+            add("Now", y, n, False)
+        for label, sentences, earlier in (("Gone", gone, True), ("New", new, False)):
+            for sentence in sentences:
+                n += 1
+                add(label, sentence, n, earlier)
+        return {"before": then, "changed": len(changed), "gone": len(gone), "new": len(new), "reworded": len(pairs) - len(changed), "facts": rows}
+
+
+def _utc(at):
+    return datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat()
+
+
+def chosen(page):
+    """The pages behind a choice: one page, all pages of one publisher, or every page on the fixed list."""
+    if page == "all":
+        return list(D.WATCH)
+    if page.startswith("publisher:"):
+        page = page.split(":", 1)[1]
+        return [r for r, (channel, _, _) in D.WATCH.items() if channel == page]
+    return [page] if page in D.WATCH else []
+
+
+def _change_step(i, page):
+    """What a publisher changed last, as one step. The date is that of the version, not of the decision behind it."""
+    c = page["change"]
+    parts = [f"{n} {word}" for n, word in ((c["changed"], "changed"), (c["gone"], "gone"), (c["new"], "new")) if n] if c else []
+    if c is None:
+        head = "only one version could be read, so its last change is not known"
+    elif parts:
+        head = f"last change touched {c['changed'] + c['gone'] + c['new']} {'rule' if c['changed'] + c['gone'] + c['new'] == 1 else 'rules'}: {', '.join(parts)}"
+    else:
+        head = "last change touched no recognised rule"
+    note = (f"This version is of {page['at'][:10]}, the one before it of {c['before'][:10]}. A changed text does not show that the product changed." if c else "Without an earlier version there is nothing to compare.")
+    return {"id": f"change-{i}", "stage": "policy", "state": "documented" if c else "not_established", "at": page["at"] if c else None,
+            "headline": clean(f"{page['name']}: {head}", 400), "note": note, "facts": c["facts"] if c else [], "source": page["name"], "url": page["url"],
+            "place": f"Version of {page['at'][:10]}", "sha256": page["sha"], "raw": None, "questions": [], "kind": "policy", "reason": None if c else "unknown"}
+
+
+def _coverage(pages):
+    """Per publisher: how many sentences were recognised for each of the four steps. Zero means not recognised, not absent."""
+    out = {}
+    for page in pages:
+        row = out.setdefault(page["channel"], {"id": f"publisher:{page['channel']}", "name": D.PUBLISHERS[page["channel"]], "pages": 0, "changed_at": page["at"], **dict.fromkeys(STAGES, 0)})
+        row["pages"] += 1
+        row["changed_at"] = max(row["changed_at"], page["at"])
         for stage in STAGES:
-            for n, sentence in enumerate(found[stage], 1):
-                obs.append(("obs:" + sha256(f"{rep.capture_sha256}|{stage}|{n}|{sentence}".encode())[:32], record, f"{stage} {n}", sentence, at, f"{where};pointer={stage}/{n}"))
-        self.record("src:page", {"publisher": name, "reference": rep.reference, "origin": channel, "kind": "external"}, record, obs)
-        self.inputs[-1]["entries"] = len(obs)
-        self.page = {stage: [o for o in obs if o[2].startswith(stage + " ")] for stage in STAGES}
-        self.page_name, self.page_at, self.page_url, self.page_sha = name, at, rep.meta["html_url"], rep.capture_sha256
+            row[stage] += len(page["found"][stage])
+    return sorted(out.values(), key=lambda r: r["name"])
 
 
 def _headline(s):
@@ -417,7 +521,7 @@ def _verdict(seen):
     return {"label": label, "access": access, "access_state": "observed" if target else "not_established", "agent": agent, "agent_state": "observed", "both": clean(both, 500), "basis": basis}
 
 
-def trace(payload, transport, root, *, now=None, sleep=None):
+def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: None):
     """The checked trace as one dict. Raises Unusable with a readable message for a file that is not a log."""
     import time
     now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -426,11 +530,15 @@ def trace(payload, transport, root, *, now=None, sleep=None):
     log, page = payload.get("log"), payload.get("page")
     if not log and not page:
         raise Unusable("Choose a page or a log first.")
-    t.log, t.page, t.zone, t.cut, t.eaiwork = [], None, True, 0, False
+    t.log, t.page, t.pages, t.zone, t.cut, t.eaiwork = [], None, [], True, 0, False
+    records = chosen(str(page)) if page else []
+    if page and not records:
+        raise Unusable("This page is not on the list.")
     if log:
         t.read_log(str(log.get("name") or "log"), str(log.get("text") or ""))
     if page:
-        t.read_page(page, transport, now, sleep or time.sleep)
+        t.read_pages(records, transport, now, sleep or time.sleep, note)
+    note("Checking every value against its source")
 
     snapshot = t.ledger.read()                 # replays and checks the whole chain
     state = snapshot["state"]
@@ -477,14 +585,20 @@ def trace(payload, transport, root, *, now=None, sleep=None):
                     "Compare the start of the stop with the start of the task.", [*s["obs"].values(), b["obs"]["effect"], b["obs"]["target"]], None)
 
     steps = []
-    if t.page:
-        for stage in STAGES:
-            rows = t.page[stage]
-            steps.append({"id": f"page-{stage}", "stage": stage, "state": "documented" if rows else "not_established", "at": t.page_at if rows else None,
+    first = set()
+    for i, page in enumerate(sorted(t.pages, key=lambda p: p["at"], reverse=True)):
+        step = _change_step(i, page)
+        if page["channel"] not in first:
+            first.add(page["channel"])
+            step["questions"] = by_step.get(f"docs {page['channel']}", [])
+        steps.append(step)
+        for stage in STAGES if len(records) <= 2 else ():         # for many pages the overview per publisher takes the place of these rows
+            rows = page["found"][stage]
+            steps.append({"id": f"page-{i}-{stage}", "stage": stage, "state": "documented" if rows else "not_established", "at": page["at"] if rows else None,
                           "headline": f"The page has {len(rows)} {'sentence' if len(rows) == 1 else 'sentences'} about {PROMISE[stage]}." if rows else f"The page was read, and no sentence about {PROMISE[stage]} was recognised.",
                           "note": "What the publisher promises. It does not show what an agent did." if rows else "Another page can describe it.",
                           "facts": [{"field": "sentence", "label": "The page says", "value": o[3], "observation": o[0]} for o in rows],
-                          "source": t.page_name, "url": t.page_url, "place": f"Version of {t.page_at[:10]}", "sha256": t.page_sha, "raw": None, "questions": [], "kind": stage, "reason": None if rows else "unknown"})
+                          "source": page["name"], "url": page["url"], "place": f"Version of {page['at'][:10]}", "sha256": page["sha"], "raw": None, "questions": [], "kind": stage, "reason": None if rows else "unknown"})
     observed = [{"id": f"line-{s['line']}", "stage": s["stage"], "state": "observed", "at": s["at"], "headline": _headline(s), "note": s["why"],
                  "facts": [{"field": k, "label": LABEL[k], "value": s["f"][k], "observation": s["obs"][k]} for k in LABEL if k in s["f"]],
                  "source": t.inputs[0]["name"], "url": None, "place": f"Entry {s['line']}", "sha256": t.inputs[0]["sha256"], "raw": s["raw"], "questions": by_step.get(s["line"], []), "kind": s["kind"], "reason": None} for s in t.log]
@@ -517,8 +631,11 @@ def trace(payload, transport, root, *, now=None, sleep=None):
         limits.append("No public page was read, so what the product promises is not shown.")
     if t.eaiwork:
         limits.append(W.told(t.inputs[0]["chain"]))
-    if page and t.page is None:
-        limits.append("The public page could not be read. What it promises is not established.")
+    unread = [x["name"] for x in t.inputs if x["kind"] == "page" and x["status"] != "observed"]
+    if unread:
+        limits.append(clean(f"Not read: {'; '.join(unread)}. What {'it promises' if len(unread) == 1 else 'they promise'} is not established.", 1000))
+    if t.pages:
+        limits.append("Sentences are recognised by fixed words. A rule in other words is not counted, and the count says nothing about quality.")
     if not t.zone:
         limits.append("Some lines give no time zone. They were read as UTC.")
     if t.cut:
@@ -526,15 +643,15 @@ def trace(payload, transport, root, *, now=None, sleep=None):
     agents = sorted({s["f"]["agent"] for s in t.log if "agent" in s["f"]})
     if len(agents) > 1:
         limits.append(clean(f"The log names {len(agents)} agents. They share one timeline: {', '.join(agents)}.", 1000))
-    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "verdict": _verdict(t.log), "steps": steps, "questions": questions,
+    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "verdict": _verdict(t.log), "steps": steps, "questions": questions,
            "unplaced": t.unplaced, "limits": limits, "journal": {"events": snapshot["head"]["count"], "head": snapshot["head"]["digest"], "observations": len(state["observations"])}}
     return {**out, "sha256": sha256(json.dumps(out, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())}
 
 
-def trace_json(request, transport, root):
+def trace_json(request, transport, root, note=lambda text: None):
     """For the browser: the trace, or the reason why the file cannot be used."""
     try:
-        made = trace(json.loads(request), transport, root)
+        made = trace(json.loads(request), transport, root, note=note)
         if problems := trace_problems(made):
             raise RuntimeError("the trace does not fit its contract: " + "; ".join(problems[:3]))
         return json.dumps({"ok": True, "trace": made}, ensure_ascii=False)

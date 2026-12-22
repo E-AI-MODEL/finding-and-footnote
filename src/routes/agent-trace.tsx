@@ -1,18 +1,22 @@
-import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
-import { runAgentTrace } from "@/lib/sil.engine";
-import { compactLog, EXAMPLE, PAGES, REASON, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { compactLog, EXAMPLE, PAGES, PUBLISHERS, REASON, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
+
+const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) => id), ...PAGES.map(([id]) => id)]);
 
 export const Route = createFileRoute("/agent-trace")({
+  // A link from Discovery names the page to follow. Anything that is not on the fixed list is ignored.
+  validateSearch: z.object({ source: z.string().max(60).optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Agent Trace | SIL Explorer" },
@@ -59,7 +63,7 @@ function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[]
           <p>{step.note}{step.reason && ` ${REASON[step.reason]}`}</p>
           {step.facts.length > 0 && (
             <dl className={step.state === "documented" ? "space-y-2" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1"}>
-              {step.facts.map((f) => step.state === "documented" ? <dd key={f.observation} className="break-words">{f.value}</dd> : (
+              {step.facts.map((f) => step.state === "documented" ? <dd key={f.observation} className="break-words">{f.field !== "sentence" && <span className="font-medium">{f.label}: </span>}{f.value}</dd> : (
                 <div key={f.observation} className="contents"><dt className="text-muted-foreground">{f.label}</dt><dd className="break-words">{f.value}</dd></div>
               ))}
             </dl>
@@ -75,10 +79,14 @@ function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[]
   );
 }
 
-function Result({ trace }: { trace: AgentTrace }) {
+function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => void }) {
   const [all, setAll] = useState(false);
   const asked = new Map(trace.questions.map((q) => [q.id, q]));
-  const steps = all ? trace.steps : trace.steps.slice(0, FIRST);
+  // With many pages the ones whose last change touched no rule stand apart, so the changes are not buried.
+  const quiet = trace.coverage.length > 1 ? trace.steps.filter((s) => s.id.startsWith("change-") && s.facts.length === 0 && s.questions.length === 0) : [];
+  const told = trace.steps.filter((s) => !quiet.includes(s));
+  const steps = all ? told : told.slice(0, FIRST);
+  const row = (step: TraceStep) => <Step key={step.id} step={step} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />;
   const v = trace.verdict;
   const name = `sil-explorer-agent-trace${trace.example ? `-example-${trace.example}` : ""}-${trace.created_at.slice(0, 10)}`;
   const save = (body: string, type: string, ending: string) =>
@@ -100,12 +108,32 @@ function Result({ trace }: { trace: AgentTrace }) {
           {trace.example && <p className="border-t pt-3 text-sm text-muted-foreground">{EXAMPLE[trace.example]}</p>}
         </Panel>
       )}
+      {trace.coverage.length > 0 && (
+        <Panel id="coverage-title" title="What the documentation covers">
+          <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Sentences recognised per step. Zero means not recognised, not absent.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-normal">Publisher</th>{(["Rule", "Start", "Control", "Action"] as const).map((h) => <th key={h} className="whitespace-nowrap px-1.5 py-2 text-right font-normal">{h}</th>)}<th className="whitespace-nowrap py-2 pl-3 text-right font-normal max-sm:hidden">Last change</th></tr></thead>
+              <tbody>
+                {trace.coverage.map((c) => (
+                  <tr key={c.id} className="border-t">
+                    <td className="py-1 pr-3">{trace.coverage.length > 1 ? <button type="button" className={`${link} min-h-9 text-left`} onClick={() => open(c.id)}>{c.name}</button> : <span className="inline-block py-2">{c.name}</span>}</td>
+                    {([c.policy, c.start, c.control, c.action]).map((n, i) => <td key={["policy", "start", "control", "action"][i]} className={`px-1.5 text-right font-mono tabular-nums ${n === 0 ? "font-medium text-[var(--signal)]" : ""}`}>{n}</td>)}
+                    <td className="pl-3 text-right font-mono text-[13px] tabular-nums max-sm:hidden">{c.changed_at.slice(0, 10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
       <Panel id="timeline-title" title="Timeline" aside={`${trace.questions.length} open ${trace.questions.length === 1 ? "question" : "questions"}`}>
         {!v && trace.example && <p className="mb-3 text-sm text-muted-foreground">{EXAMPLE[trace.example]}</p>}
         <ol className="record">
-          {steps.map((step) => <Step key={step.id} step={step} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />)}
+          {steps.map(row)}
         </ol>
-        {!all && trace.steps.length > FIRST && <button type="button" className="mt-3 min-h-11 rounded-lg border px-4 text-sm font-medium" onClick={() => setAll(true)}>Show all {trace.steps.length} steps</button>}
+        {!all && told.length > FIRST && <button type="button" className="mt-3 min-h-11 rounded-lg border px-4 text-sm font-medium" onClick={() => setAll(true)}>Show all {told.length} steps</button>}
+        {quiet.length > 0 && <Disclosure label={`Pages whose last change touched no recognised rule (${quiet.length})`} className="plain mt-2"><ol className="record">{quiet.map(row)}</ol></Disclosure>}
         {trace.unplaced.length > 0 && (
           <Disclosure label={`Lines without a place (${trace.unplaced.length})`} className="plain mt-2">
             <ul className="space-y-3 py-3 text-sm">
@@ -122,24 +150,29 @@ function Result({ trace }: { trace: AgentTrace }) {
           <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(JSON.stringify(trace, null, 2), "application/json", "json")}>Export as JSON</button>
           {trace.steps.some((s) => s.state === "observed") && <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(compactLog(trace), "text/csv", "csv")}>Compact log (CSV)</button>}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">The compact log names each field once and holds one line per step{trace.unplaced.length > 0 ? `; it leaves out ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} without a place` : ""}. Keep the original as evidence. An export holds values as the log gives them, so read it before you share it. The trace is not saved here: it is gone when you leave this page.</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{trace.steps.some((s) => s.state === "observed") && <>The compact log names each field once and holds one line per step{trace.unplaced.length > 0 ? `; it leaves out ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} without a place` : ""}. Keep the original as evidence.{" "}</>}An export holds values as the log gives them, so read it before you share it. The trace stays while this tab is open, also when you visit another page. It is not saved.</p>
       </Panel>
     </>
   );
 }
 
 function AgentTracePage() {
-  const [page, setPage] = useState("");
-  const [log, setLog] = useState<{ name: string; text: string } | null>(null);
-  const run = useMutation({ mutationFn: runAgentTrace, onError: () => toast.error("The trace could not be made") });
-  const busy = run.isPending;
+  const { source } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { request, note, trace: made, problem } = useTrace();
+  const busy = note !== null;
+  const log = request && !request.example ? request.log : null;
+  const page = request?.page ?? "";
   // A choice starts the trace at once; there is no second step to confirm it.
   function trace(nextLog: typeof log, nextPage: string) {
-    setLog(nextLog);
-    setPage(nextPage);
-    if (nextLog || nextPage) run.mutate({ example: null, log: nextLog, page: nextPage || null });
-    else run.reset();
+    if (nextLog || nextPage) void startTrace({ example: null, log: nextLog, page: nextPage || null });
+    else clearTrace();
   }
+  useEffect(() => {
+    if (!source) return;
+    if (SOURCES.has(source)) void startTrace({ example: null, log: null, page: source });
+    void navigate({ search: {}, replace: true });
+  }, [source, navigate]);
   async function choose(file: File) {
     if (file.size > MAX_FILE) { toast.error("This file is larger than 2 MB. Export a shorter period."); return; }
     try { trace({ name: file.name, text: await file.text() }, page); } catch { toast.error("The file could not be read"); }
@@ -147,7 +180,7 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>What happens to a policy decision once an agent starts, hands over its work and acts.</p>
+        <p>A rule for an AI agent changed. What happened to it once the agent went to work? Start with the documentation we follow, with your own log, or with both.</p>
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">
@@ -163,21 +196,23 @@ function AgentTracePage() {
               </div>
             </div>
             <div className="max-sm:mt-4">
-              <label htmlFor="trace-page" className="block text-sm leading-6 font-medium">Public documentation <span className="font-normal text-muted-foreground">what is promised, optional</span></label>
+              <label htmlFor="trace-page" className="block text-sm leading-6 font-medium">Our sources <span className="font-normal text-muted-foreground">what is promised</span></label>
               <select id="trace-page" value={page} disabled={busy} onChange={(event) => trace(log, event.target.value)} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="">None</option>
-                {PAGES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                <option value="all">All sources (8 publishers, 15 pages)</option>
+                <optgroup label="One publisher">{PUBLISHERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>
+                <optgroup label="One page">{PAGES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>
               </select>
             </div>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            The log stays on this device. Only use one that you are allowed to read. No log at hand? Open an example:{" "}
-            <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => run.mutate({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
-            <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => run.mutate({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
+            Our sources are the same pages that Discovery reads. Use both to compare a promise with what was recorded. The log stays on this device. Only use one that you are allowed to read. No log at hand? See an example:{" "}
+            <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
+            <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
           </p>
           <div aria-live="polite">
-            {busy && <p className="mt-3 flex items-start gap-2 text-sm"><LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />Making the trace. The first time takes longer: the research engine is loaded in this browser.</p>}
-            {run.data && !run.data.ok && <p role="alert" className="mt-3 text-sm leading-relaxed">{run.data.problem}</p>}
+            {busy && <p className="mt-3 flex items-start gap-2 text-sm"><LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /><span>{note}. You can open another page meanwhile.</span></p>}
+            {problem && <p role="alert" className="mt-3 text-sm leading-relaxed">{problem}</p>}
           </div>
           <Disclosure label="What a log needs" className="plain mt-2 border-t">
             <div className="space-y-2 pb-3 text-sm leading-relaxed">
@@ -190,7 +225,7 @@ function AgentTracePage() {
             </div>
           </Disclosure>
         </Panel>
-        {run.data?.ok && !busy && <Result key={run.data.trace.sha256} trace={run.data.trace} />}
+        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => trace(log, next)} />}
       </div>
     </div>
   );

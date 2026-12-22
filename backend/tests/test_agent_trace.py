@@ -213,29 +213,81 @@ class EaiworkTests(unittest.TestCase):
         self.assertEqual(short["verdict"]["both"], made(text=self.LOG)["verdict"]["both"])
 
 
+class Library:
+    """Every page on the list, in two versions. One publisher says nothing about running agents."""
+
+    def __init__(self, broken=()):
+        self.broken, self.asked = broken, []
+
+    def __call__(self, method, host, path, *, params=(), **kw):
+        self.asked.append((host, path, dict(params)))
+        if any(b in path for b in self.broken):
+            return ApiReply("unreachable")
+        if host == "api.github.com":
+            doc = [{"sha": c * 40, "commit": {"committer": {"date": f"2030-03-0{d}T08:00:00Z"}, "message": "docs"}} for c, d in (("b", 2), ("a", 1))]
+            return ApiReply("observed", json.dumps(doc).encode(), "application/json", (), 200)
+        now = "/" + "b" * 40 + "/" in path
+        text = ("# Rules\n\nBlocking the connector stops new sign-ins for every agent.\n\n"
+                + ("An administrator must approve each new connection.\n\n" if now else "An administrator can approve each new connection.\n\nPreview tools are enabled by default for all agents.\n\n")
+                + ("" if "mistral" in path else "A block also reaches every handoff to a sub-agent.\n\n") + ("Only available for managed tenants, except in preview.\n" if now else ""))
+        return ApiReply("observed", text.encode(), "text/plain", (), 200)
+
+
 class PageTests(unittest.TestCase):
-    def test_a_page_alone_only_shows_promises(self):
+    def read(self, page, library=None, note=lambda text: None, **kw):
         with tempfile.TemporaryDirectory() as tmp:
-            t = trace({"page": PAGE}, pages, Path(tmp) / "t", sleep=lambda s: None)
-        states = {s["stage"]: s["state"] for s in t["steps"]}
-        self.assertEqual(states, {"policy": "documented", "start": "documented", "control": "documented", "action": "not_established"})
+            return trace({"page": page, **kw}, library or Library(), Path(tmp) / "t", now="2030-03-05T00:00:00+00:00", sleep=lambda s: None, note=note)
+
+    def test_a_page_alone_only_shows_promises_and_its_last_change(self):
+        t = self.read(PAGE)
+        self.assertEqual({(s["stage"], s["state"]) for s in t["steps"]}, {(x, "documented") for x in T.STAGES})
         self.assertIsNone(t["verdict"])
+        change = t["steps"][0]
+        self.assertIn("last change touched 3 rules: 1 changed, 1 gone, 1 new", change["headline"])
+        self.assertEqual([(f["label"], f["value"].split()[2]) for f in change["facts"][:2]], [("Before", "can"), ("Now", "must")])
+        self.assertIn("does not show that the product changed", change["note"])
         self.assertIn("Without a log this shows what is promised, not what an agent did.", t["limits"])
 
-    def test_both_entrances_share_one_timeline(self):
-        t = made(BLOCK, ACT, page=PAGE)
+    def test_all_sources_give_one_overview_and_one_step_per_page(self):
+        library, notes = Library(), []
+        t = self.read("all", library, notes.append)
+        self.assertEqual(len(t["steps"]), len(D.WATCH))
+        self.assertEqual({c["id"] for c in t["coverage"]}, {f"publisher:{c}" for c in D.PUBLISHERS})
+        self.assertEqual(sum(c["pages"] for c in t["coverage"]), len(D.WATCH))
+        self.assertEqual(len(library.asked), 3 * len(D.WATCH))
+        self.assertIn(f"Page {len(D.WATCH)} of {len(D.WATCH)}", " ".join(notes))
+        self.assertEqual(trace_problems(t), [])
+        self.assertTrue({host for host, _, _ in library.asked} <= {"api.github.com", "raw.githubusercontent.com"})
+
+    def test_what_a_publisher_leaves_open_becomes_a_question_not_a_finding(self):
+        t = self.read("all")
+        asked = [q for q in t["questions"] if "already running" in q["question"]]
+        self.assertEqual([q["question"] for q in asked], ["What does the documentation of Mistral Vibe say about agents that are already running when a rule changes?"])
+        self.assertTrue(asked[0]["gap"].startswith("gap:"))
+        self.assertIn("Another page can describe it.", asked[0]["why"])
+        self.assertEqual(next(c for c in t["coverage"] if c["name"] == "Mistral Vibe docs")["start"], 0)
+
+    def test_one_publisher(self):
+        t = self.read("publisher:docs-copilot")
+        self.assertEqual([c["name"] for c in t["coverage"]], ["GitHub Copilot docs"])
+        self.assertEqual(len([s for s in t["steps"] if s["id"].startswith("page-")]), 8)
+
+    def test_log_and_pages_share_one_timeline(self):
+        t = self.read(PAGE, log={"name": "log.json", "text": json.dumps([BLOCK, ACT])})
         self.assertEqual({s["state"] for s in t["steps"]}, {"documented", "observed", "not_established"})
         why = next(q for q in t["questions"] if q["question"] == "Which control allowed these actions?")["why"]
         self.assertTrue(why.startswith("The page describes approval."))
 
-    def test_an_unreachable_page_is_named(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            t = trace({"page": PAGE, "log": {"name": "l", "text": json.dumps([BLOCK])}}, lambda *a, **k: ApiReply("unreachable"), Path(tmp) / "t", sleep=lambda s: None)
-        self.assertIn("The public page could not be read. What it promises is not established.", t["limits"])
+    def test_a_page_that_cannot_be_read_is_named_and_the_rest_goes_on(self):
+        t = self.read("all", Library(broken=("claude-code",)))
+        self.assertEqual(len(t["steps"]), len(D.WATCH) - 1)
+        self.assertIn("Not read: Claude Code changelog. What it promises is not established.", t["limits"])
+        self.assertEqual(trace_problems(t), [])
 
     def test_only_listed_pages_are_read(self):
-        with self.assertRaises(Unusable):
-            made(BLOCK, page="https://example.com/")
+        for page in ("https://example.com/", "publisher:other", "copilot:none"):
+            with self.assertRaises(Unusable):
+                self.read(page)
         self.assertEqual(set(T.SUBJECT_STAGE), set(D.SUBJECTS))
 
 
