@@ -387,6 +387,29 @@ class RepoTests(unittest.TestCase):
         for r in rows:
             self.assertIn("/commits?" if "says: Co-Authored-By" in r[3] else "/issues?", r[5], r[3])
 
+    def test_the_overview_cites_a_record_that_was_read_by_itself(self):
+        class Older(World):
+            def __call__(self, method, host, path, *, params=(), **kw):
+                if path.endswith("/issues"):
+                    return ApiReply("observed", b"[]", "application/json", (), 200)
+                if "/issues/" in path:
+                    return ApiReply("observed", json.dumps({"number": int(path.split("/")[-1]), "performed_via_github_app": {"slug": "claude"}}).encode(), "application/json", (), 200)
+                return super().__call__(method, host, path, params=params, **kw)
+        w = Older()
+        w.pulls, w.commits = [pull(n, "2030-03-09T09:00:00Z") for n in (7, 8)], {}
+        records = []
+        with patch.object(T.Trace, "record", autospec=True, side_effect=lambda s, sid, source, query, rows, real=T.Trace.record: (records.extend(rows), real(s, sid, source, query, rows))):
+            t = w.trace()
+        self.assertIn("2 of the 2 recent pull requests came from an agent: Claude 2", [s["headline"] for s in t["steps"]])
+        cited = {r[3] + r[5].split("#")[0][-9:] for r in records if r[1] == "all recent pull requests"}
+        self.assertEqual(cited, {"Pull request 7/issues/7", "Pull request 8/issues/8"})
+
+    def test_many_labels_do_not_break_the_report(self):
+        w = World()
+        w.commits, w.pulls = {}, [{**pull(n, "2030-03-09T09:00:00Z", branch=f"codex/{n}"), "labels": [{"name": f"codex {i}"} for i in range(12)]} for n in range(1, 21)]
+        t = w.trace()
+        self.assertLessEqual(max(len(q["basis"]) for q in t["questions"]), 100)
+
     def test_only_an_owner_and_a_name_are_taken(self):
         for typed in ("acme/tool", "https://github.com/acme/tool.git", "github.com/acme/tool/pull/7?x=1"):
             self.assertEqual(R.repo_name(typed), "acme/tool")

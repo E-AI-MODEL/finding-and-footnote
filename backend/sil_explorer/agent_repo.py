@@ -170,7 +170,7 @@ class Repository:
         self.t.inputs.append({"kind": "repo", "name": self.source, "url": f"https://github.com/{self.repo}/pulls", "sha256": listed.sha256, "version_at": self.now, "status": "observed",
                               "entries": len(recent), "chain": None})
         read, robots = [], 0
-        self.issues = self.records()
+        self.issues, self.single = self.records(), {}       # single: number -> the reply of a record that was read by itself
         self.habits = habits(recent, self.issues)
         for p in recent:
             if not self.named(p) and (p.get("user") or {}).get("type") == "Bot":
@@ -226,7 +226,7 @@ class Repository:
         if issue is None and self.record_cap.status != "rate_limited":      # not among the newest hundred records
             held, issue = self.ask(f"/issues/{p['number']}")
             if isinstance(issue, dict):
-                self.issues[p["number"]] = issue
+                self.issues[p["number"]], self.single[p["number"]] = issue, held
         whole = named(p, issue if isinstance(issue, dict) else None)
         found = [(agent, words, held if where == "issue" else listed) for agent, words, where, _ in whole]
         own = next((f for row in commits or [] if (f := in_commit(row))), None)
@@ -259,16 +259,23 @@ class Repository:
         total = sum(map(len, per.values()))
         if total < 2:
             return
-        facts = [("agent", agent, f"{len(rows)} of {len(recent)} recent pull requests: {_many([str(p['number']) for p in rows], LISTED)}", self.record_cap if self.issues else listed) for agent, rows in sorted(per.items(), key=lambda x: -len(x[1]))]
-        if dark:
-            facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], LISTED)}. Neither the account nor the text names the agent", self.record_cap))
+        # A record that was read one by one is cited by itself; the list does not hold it.
+        listing = self.record_cap if self.issues else listed
+        facts = []
+        for agent, rows in sorted(per.items(), key=lambda x: -len(x[1])):
+            if own := [str(p["number"]) for p in rows if p["number"] not in self.single]:
+                facts.append(("agent", agent, f"{len(own)} of {len(recent)} recent pull requests: {_many(own, LISTED)}", listing))
+            facts += [("agent", agent, f"Pull request {p['number']}", self.single[p["number"]]) for p in rows if p["number"] in self.single]
+        if own := [str(p["number"]) for p in dark if p["number"] not in self.single]:
+            facts.append(("hidden", "Only in GitHub's record", f"{len(own)} of them: {_many(own, LISTED)}. Neither the account nor the text names the agent", listing))
+        facts += [("hidden", "Only in GitHub's record", f"Pull request {p['number']}", self.single[p["number"]]) for p in dark if p["number"] in self.single]
         who = " and ".join(f"{agent} {len(rows)}" for agent, rows in sorted(per.items(), key=lambda x: -len(x[1])))
         made = self.step(None, "start", max(_when(p["created_at"]) for rows in per.values() for p in rows), f"{total} of the {len(recent)} recent pull requests came from an agent: {who}",
                          "Counted from the account, the app that GitHub recorded, the text and the assignment. Commits of pull requests that were not read are not counted.", facts, listed, f"https://github.com/{self.repo}/pulls", place="All recent pull requests")
         if dark:
             self.t.paired.append((made["id"], "origin", f"Does a reader of {self.repo} know that an agent opened {'pull request ' + str(dark[0]['number']) if len(dark) == 1 else f'{len(dark)} of these pull requests'}?",
                                   f"The {'account is' if len({login(p) for p in dark}) == 1 else 'accounts are'} {_many(sorted({login(p) for p in dark}), 3)}, and the text names no agent. Only GitHub's record of the app does.",
-                                  "Let the agent name itself in the pull request, so the origin goes along when the work is copied or summarised.", [made["facts"][-1]["observation"]]))
+                                  "Let the agent name itself in the pull request, so the origin goes along when the work is copied or summarised.", [f["observation"] for f in made["facts"] if f["field"] == "hidden"]))
 
     def follow(self, p, found, commits, listed):
         n, sure, base = p["number"], found["sure"], f"/pulls/{p['number']}"

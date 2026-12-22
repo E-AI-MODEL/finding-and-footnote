@@ -605,7 +605,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     def ask(key, missing, question, why, following, basis, gap):
         qid = "q:" + sha256(f"{key}|{question}".encode())[:12]
         if qid not in {q["id"] for q in questions}:
-            questions.append({"id": qid, "missing": missing, "question": clean(question, 500), "why": clean(why, 500), "next": clean(following, 400), "basis": sorted(set(basis)), "gap": gap})
+            questions.append({"id": qid, "missing": missing, "question": clean(question, 500), "why": clean(why, 500), "next": clean(following, 400), "basis": sorted(set(basis))[:100], "gap": gap})
         by_step.setdefault(key, []).append(qid)
 
     for g in gap_engine.detect(snapshot):
