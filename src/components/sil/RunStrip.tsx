@@ -29,7 +29,7 @@ function useAwake(busy: boolean) {
   }, [busy]);
 }
 
-/** One line under the menu, on every page: what is running and where to see it. Opening another page does not stop it. */
+/** A short status under the menu, on every page: what is running and where to see it. Opening another page does not stop it. */
 export function RunStrip() {
   const router = useRouter();
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -59,9 +59,9 @@ export function RunStrip() {
   const link = "shrink-0 font-medium underline underline-offset-4";
   return (
     <div role="status" className="border-t bg-secondary">
-      <div className="mx-auto flex min-h-10 max-w-[58.5rem] items-center gap-2.5 px-4 text-sm sm:px-5">
+      <div className="mx-auto flex min-h-10 max-w-[58.5rem] items-center gap-2.5 px-4 py-1.5 text-sm sm:px-5">
         <LoaderCircle className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{text}</span>
+        <span className="min-w-0 flex-1 break-words">{text}</span>
         {!run ? <Link to="/agent-trace" className={link}>Open</Link> : inquiry ? <Link to="/inquiry" className={link}>Open</Link> : <Link to="/result/$id" params={{ id: run.id }} className={link}>Open</Link>}
       </div>
     </div>

@@ -25,7 +25,7 @@ export function NewestCves({ disabled, onPick }: { disabled: boolean; onPick: (q
               <li key={item.cve} className="min-w-0">
                 <button type="button" disabled={disabled} onClick={() => onPick(item.cve)} className="tile block min-h-11 w-full cursor-pointer !py-2.5 text-left hover:border-input hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45">
                   <span className="block font-mono text-[13px] font-medium">{item.cve}</span>
-                  <span className="block truncate text-[13px] text-muted-foreground">{item.title ?? "No title in the record"}</span>
+                  <span className="block break-words text-[13px] text-muted-foreground">{item.title ?? "No title in the record"}</span>
                 </button>
               </li>
             ))}

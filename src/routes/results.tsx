@@ -15,9 +15,9 @@ import { useTrace } from "@/lib/sil.trace.store";
 export const Route = createFileRoute("/results")({
   head: () => ({
     meta: [
-      { title: "Evidence Vault | SIL Explorer" },
+      { title: "Saved results | SIL Explorer" },
       { name: "description", content: "Your running and finished checks." },
-      { property: "og:title", content: "Evidence Vault | SIL Explorer" },
+      { property: "og:title", content: "Saved results | SIL Explorer" },
       { property: "og:description", content: "Your running and finished checks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -59,8 +59,8 @@ function RunsPage() {
 
   return (
     <div>
-      <PageHero title="Evidence Vault">
-        <p>What you found before, with its evidence. Results stay for three days, the 30 newest at most. Save a result to keep it. Your query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
+      <PageHero title="Saved results">
+        <p>Open a report from this device. Unsaved results expire after three days, and only the 30 newest are kept. Your original query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
       {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}
@@ -79,7 +79,7 @@ function RunsPage() {
             }}
           />
         </label>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A shared report opens as it was saved. Nothing is requested from the sources again.</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Opening a report does not run a new search.</p>
         {(open.isError || (open.isSuccess && !open.data?.ok)) && (
           <p role="alert" className="mt-2 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
             This file is not a SIL Explorer report, or it is damaged. It was not opened.

@@ -1,11 +1,14 @@
+import * as Menu from "@radix-ui/react-dialog";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { ArrowUpRight, X } from "lucide-react";
 
-/** The one menu of the app: four workspaces in one row, the same on every page and screen size. */
+import { DOSSIER } from "@/data/dossier";
+
 const PLACES = [
-  { to: "/trace", label: "Signal Trace", holds: [] },
-  { to: "/inquiry", label: "Discovery", holds: [] },
-  { to: "/agent-trace", label: "Agent Trace", holds: [] },
-  { to: "/results", label: "Vault", holds: ["/result", "/archive"] },
+  { to: "/trace", label: "Signal Trace", detail: "Compare vulnerability sources", holds: [] },
+  { to: "/inquiry", label: "Discovery", detail: "Review recent changes", holds: [] },
+  { to: "/agent-trace", label: "Agent Trace", detail: "Review rules and activity", holds: [] },
+  { to: "/results", label: "Saved results", detail: "Open or import a report", holds: ["/result"] },
 ] as const;
 
 const within = (path: string, place: string) => path === place || path.startsWith(`${place}/`);
@@ -13,17 +16,41 @@ const within = (path: string, place: string) => path === place || path.startsWit
 export function MainNav() {
   const path = useRouterState({ select: (state) => state.location.pathname });
   return (
-    <nav aria-label="Main">
-      <div className="mx-auto flex max-w-[58.5rem] justify-between gap-3 px-4 sm:justify-start sm:gap-8 sm:px-5">
-        {PLACES.map(({ to, label, holds }) => {
-          const current = [to, ...holds].some((held) => within(path, held));
-          return (
-            <Link key={to} to={to} aria-current={within(path, to) ? "page" : undefined} data-current={current} className="mode-tab">
-              {label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <Menu.Root key={path}>
+      <Menu.Trigger type="button" className="sil-menu-button" aria-label="Open menu">
+        <span className="sil-menu-lines" aria-hidden="true"><i /><i /><i /></span>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Overlay className="sil-menu-overlay" />
+        <Menu.Content className="sil-menu-drawer" aria-describedby={undefined}>
+          <div className="sil-menu-head">
+            <Menu.Title className="text-xl font-semibold">Project SIL</Menu.Title>
+            <Menu.Close type="button" className="sil-menu-button" aria-label="Close menu">
+              <X size={20} strokeWidth={1.5} aria-hidden="true" />
+            </Menu.Close>
+          </div>
+          <nav aria-label="Main">
+            {PLACES.map(({ to, label, detail, holds }) => {
+              const current = [to, ...holds].some((held) => within(path, held));
+              return (
+                <Menu.Close key={to} asChild>
+                  <Link to={to} aria-current={current ? (path === to ? "page" : "location") : undefined} className="sil-menu-link">
+                    <span className="font-semibold">{label}</span>
+                    <span className="text-sm text-muted-foreground">{detail}</span>
+                  </Link>
+                </Menu.Close>
+              );
+            })}
+            <div className="sil-menu-research">
+              <Menu.Close asChild><Link to="/archive" className="sil-menu-link">Research cases</Link></Menu.Close>
+              <a href={DOSSIER.pdf} target="_blank" rel="noopener noreferrer" className="sil-menu-link">
+                <span className="flex items-center gap-2">Research dossier (PDF) <ArrowUpRight size={14} aria-hidden="true" /></span>
+              </a>
+              <Menu.Close asChild><Link to="/how-it-works" className="sil-menu-link">How it works</Link></Menu.Close>
+            </div>
+          </nav>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }

@@ -149,17 +149,17 @@ function InquiryBoard() {
     catch {toast.error("Export refused: verification failed or export unavailable");}
   }
   return <div>
-    <PageHero title="Agent Discovery">
-      <p>For when you do not know yet what to look for. It reads what changed in the last days, in vulnerability records and in the rules for AI agents, and tells you which questions that leaves open.</p>
+    <PageHero title="Discovery">
+      <p>Review recent changes in vulnerability records and AI agent rules. Discovery lists questions the sources leave open.</p>
     </PageHero>
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}
     <Panel id="start-title" title="Start a discovery">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <fieldset className="w-full min-w-0 sm:w-auto">
-          <legend className="mb-2 text-xs font-medium text-muted-foreground">Research window</legend>
+          <legend className="mb-2 text-xs font-medium text-muted-foreground">Time period</legend>
           <div className="grid grid-cols-3 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
-            {([3, 7, 30] as const).map(n => <button key={n} type="button" aria-pressed={days === n} disabled={starting || Boolean(busy)} onClick={() => setDays(n)} className={`min-h-12 px-4 text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-65 ${days === n ? "bg-brand text-brand-foreground" : "hover:bg-accent"}`}>{n === 3 ? "72 hours" : `${n} days`}</button>)}
+            {([3, 7, 30] as const).map(n => <button key={n} type="button" aria-pressed={days === n} disabled={starting || Boolean(busy)} onClick={() => setDays(n)} className={`min-h-12 px-1 text-sm font-medium transition-colors sm:px-4 disabled:opacity-65 ${days === n ? "bg-brand text-brand-foreground" : "hover:bg-accent"}`}>{n === 3 ? "72 hours" : `${n} days`}</button>)}
           </div>
         </fieldset>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

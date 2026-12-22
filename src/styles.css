@@ -84,31 +84,31 @@
 :root,
 .dark {
   color-scheme: light;
-  /* Two layers: a pale page and white sections with one frame. Inside a section only lines and space. Slate and petrol carry the
-     text and the buttons; copper (--signal) only marks where sources differ. There is no pure black. */
+  /* Dossier 4.1: white, ink blue, fine blue-grey rules. Red is a graphic accent only. */
+  --dossier-red: oklch(0.52 0.185 31);
   --radius: 3px;
-  --background: oklch(0.978 0.004 230);
-  --foreground: oklch(0.29 0.028 245);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.28 0.049 256);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.4 0.07 235);
+  --primary: oklch(0.33 0.06 256);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.972 0.007 230);
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.95 0.01 230);
-  --muted-foreground: oklch(0.49 0.025 238);
-  --accent: oklch(0.948 0.017 228);
+  --muted-foreground: oklch(0.46 0.045 251);
+  --accent: oklch(0.963 0.011 250);
   --accent-foreground: var(--foreground);
-  --brand: oklch(0.4 0.07 235);
+  --brand: var(--primary);
   --brand-foreground: oklch(1 0 0);
-  --brand-soft: oklch(0.948 0.02 228);
-  --band: oklch(0.915 0.02 230);
-  --signal: oklch(0.52 0.135 45);
-  --destructive: oklch(0.5 0.17 25);
+  --brand-soft: oklch(0.974 0.01 250);
+  --band: oklch(0.957 0.01 250);
+  --signal: oklch(0.43 0.08 253);
+  --destructive: oklch(0.36 0.067 254);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.865 0.015 232);
+  --border: oklch(0.88 0.017 251);
   --input: oklch(0.72 0.03 232);
   --ring: var(--primary);
   --chart-1: var(--signal);
@@ -220,7 +220,7 @@
 .page-hero {
   max-width: 56rem;
   margin-inline: auto;
-  padding-block: 1.75rem 1.25rem;
+  padding-block: 2rem 1.25rem;
 }
 .page-panels {
   display: grid;
@@ -235,9 +235,7 @@
 /* One frame per section. What stands inside it is separated by lines and space, never by a second box. */
 .panel {
   min-width: 0;
-  overflow: clip;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-top: 1px solid var(--border);
   background: var(--card);
 }
 .panel-head {
@@ -246,19 +244,14 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 0.75rem;
-  padding: 0.875rem 1rem 0;
+  padding: 1rem 0 0;
 }
-.panel-body { padding: 0.875rem 1rem 1rem; }
+.panel-body { padding: 0.75rem 0 0.25rem; }
 .tile {
   min-width: 0;
   border-top: 1px solid var(--border);
   padding-block: 0.75rem;
 }
-@media (min-width: 40rem) {
-  .panel-head { padding-inline: 1.25rem; }
-  .panel-body { padding: 1rem 1.25rem 1.25rem; }
-}
-
 /* A step in a record of events: the time first, then what happened. */
 .record { position: relative; }
 .record > li {
@@ -289,26 +282,69 @@
 .state[data-state="not_established"]::before { border-style: dashed; border-color: var(--signal); }
 .state[data-state="not_established"] { color: var(--signal); }
 
-/* The four workspaces, one tap away on every page. */
-.mode-tab {
-  position: relative;
-  display: inline-flex;
-  min-height: 2.75rem;
+/* Keep the global header short; page controls belong in their own workspace. */
+.sil-topbar-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  white-space: nowrap;
+  column-gap: .5rem;
+  min-height: 3.5rem;
+  max-width: 58.5rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
 }
-.mode-tab:hover,
-.mode-tab[data-current="true"] { color: var(--foreground); }
-.mode-tab[data-current="true"] { font-weight: 500; }
-.mode-tab[data-current="true"]::after {
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--primary);
-  content: "";
+.sil-wordmark { grid-area: 1 / 1; width: fit-content; font-size: 1.125rem; font-weight: 600; }
+.sil-topbar-inner > .sil-menu-button { grid-area: 1 / 2; }
+@media (min-width: 40rem) {
+  .sil-topbar-inner { padding-inline: 1.25rem; }
 }
+.sil-menu-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.sil-menu-button:hover { background: var(--secondary); }
+.sil-menu-lines { display: grid; width: 1.375rem; gap: .29rem; }
+.sil-menu-lines i { display: block; height: 1px; background: var(--dossier-red); }
+.sil-menu-overlay { position: fixed; inset: 0; z-index: 60; background: oklch(0.28 0.049 256 / .24); }
+.sil-menu-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 61;
+  width: min(100%, 22rem);
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--background);
+  padding: max(1rem, env(safe-area-inset-top)) 1.375rem max(1rem, env(safe-area-inset-bottom));
+}
+.sil-menu-drawer[data-state="open"] { animation: sil-menu-in 180ms ease-out; }
+.sil-menu-drawer[data-state="closed"] { animation: sil-menu-out 140ms ease-in; }
+@keyframes sil-menu-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes sil-menu-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.sil-menu-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; }
+.sil-menu-link { display: grid; gap: .125rem; min-height: 2.75rem; align-content: center; border-top: 1px solid var(--border); padding-block: .7rem; }
+.sil-menu-link:hover { background: var(--secondary); }
+.sil-menu-link[aria-current] { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
+.sil-menu-research { margin-top: 1.25rem; border-top: 1px solid var(--dossier-red); }
+.sil-menu-research > :first-child { border-top: 0; }
+
+.sil-home { max-width: 56rem; margin-inline: auto; }
+.sil-home-intro { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(2rem, 5vw, 3.5rem); }
+.sil-section-tag { font-size: .75rem; letter-spacing: .075em; text-transform: uppercase; font-weight: 600; color: var(--muted-foreground); }
+.sil-home-intro::before { content: ""; display: block; width: 1.5rem; border-top: 1px solid var(--dossier-red); margin-bottom: 1rem; }
+.sil-home h1 { margin-top: .5rem; max-width: 20ch; font-size: clamp(2.15rem, 7vw, 3.75rem); line-height: 1.05; letter-spacing: -.025em; font-weight: 600; text-wrap: balance; }
+.sil-home-lede { max-width: 44ch; margin-top: 1rem; line-height: 1.5; color: var(--muted-foreground); }
+.sil-primary-action { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1.25rem; gap: .9rem; padding: .5rem .85rem; background: var(--primary); color: var(--primary-foreground); font-size: .95rem; font-weight: 600; border-radius: var(--radius); }
+.sil-primary-action:hover { background: oklch(0.4 0.066 254); }
+.sil-home-case { border-top: 1px solid var(--border); padding-block: 1.5rem 1rem; }
+.sil-home-more { border-top: 1px solid var(--border); }
+.sil-home-resource { display: flex; min-height: 3.1rem; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 600; }
+.sil-home-resource:hover { text-decoration: underline; text-underline-offset: .2em; }
+.sil-home-more > details { border-top: 1px solid var(--border); }
+.sil-home-disclosure > summary { padding-inline: 0; }
 
 /* Native disclosures retain keyboard and screen-reader behavior. */
 .sil-disclosure-summary {
@@ -339,14 +375,14 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .handoff > li { position: relative; padding: 0 0 1.5rem 1.75rem; }
 .handoff > li:last-child { padding-bottom: 0; }
 .handoff > li::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 0.8rem; height: 0.8rem; background: var(--brand); z-index: 1; }
-.handoff > li:not(:last-child)::after { content: ""; position: absolute; left: 0.34rem; top: 0.3rem; bottom: -0.3rem; border-left: 2px solid var(--brand); }
-.handoff > li:nth-last-child(2)::after { border-left: 2px dashed var(--signal); }
-.handoff > li[data-late="true"]::before { background: var(--card); border: 2px solid var(--signal); }
+.handoff > li:not(:last-child)::after { content: ""; position: absolute; left: 0.34rem; top: 0.3rem; bottom: -0.3rem; border-left: 1px solid var(--brand); }
+.handoff > li:nth-last-child(2)::after { border-left: 1px dashed var(--dossier-red); }
+.handoff > li[data-late="true"]::before { background: var(--card); border: 1px solid var(--dossier-red); }
 .handoff-date { margin: 0.15rem 0 0.35rem; font-size: 1.625rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
-.handoff > li[data-late="true"] .handoff-date { color: var(--signal); }
+
 @media (min-width: 48rem) {
   .handoff { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .handoff > li, .handoff > li:last-child { padding: 1.75rem 1.5rem 0 0; }
-  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: 0.65rem; bottom: auto; border-left: 0; border-top: 2px solid var(--brand); }
-  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 2px dashed var(--signal); }
+  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: 0.65rem; bottom: auto; border-left: 0; border-top: 1px solid var(--brand); }
+  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 1px dashed var(--dossier-red); }
 }

@@ -12,7 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import { MainNav } from "@/components/sil/MainNav";
 import { RunStrip } from "@/components/sil/RunStrip";
-import { TOPBAR_ACTIONS, TOPBAR_CONTEXT } from "@/components/sil/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -139,28 +138,19 @@ function RootComponent() {
       >
         Skip to content
       </a>
-      <header className="group sticky top-0 z-40 border-b bg-card">
-        <div className="mx-auto grid h-[51px] max-w-[58.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:gap-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <Link to="/" className="text-[17px] font-semibold tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">
-              SIL Explorer
-            </Link>
-          </div>
-          <div id={TOPBAR_CONTEXT} className="flex min-w-0 items-center gap-2" />
-          <div className="flex items-center gap-1.5">
-            <Link to="/how-it-works" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground group-has-[#topbar-actions:not(:empty)]:hidden aria-[current=page]:font-medium aria-[current=page]:text-foreground">How it works</Link>
-            <div id={TOPBAR_ACTIONS} className="flex items-center gap-1.5" />
-          </div>
+      <header className="sil-topbar sticky top-0 z-40 border-b bg-background">
+        <div className="sil-topbar-inner">
+          <Link to="/" className="sil-wordmark">Project SIL</Link>
+          <MainNav />
         </div>
-        <MainNav />
         <RunStrip />
       </header>
-      <main id="content" className="mx-auto min-h-[calc(100dvh-120px)] max-w-[58.5rem] px-4 pb-12 sm:px-5">
+      <main id="content" className="mx-auto min-h-[calc(100dvh-128px)] max-w-[58.5rem] px-4 pb-12 sm:px-5">
         <Outlet />
       </main>
       <footer className="border-t bg-card">
         <div className="mx-auto flex min-h-16 max-w-[58.5rem] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-5">
-          <span>SIL Explorer</span>
+          <span>Project SIL</span>
           <a href="https://www.eaimodel.nl" className="inline-flex items-baseline gap-1 rounded-md font-medium hover:text-brand">
             By <span className="font-mono text-sm font-medium tracking-tight text-brand">EAI</span>
           </a>

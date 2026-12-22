@@ -26,14 +26,14 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
     ["Locator", e.locator],
   ];
   return (
-    <li id={`evidence-${e.ref}`} className={`min-w-0 scroll-mt-36 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
-      <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3 text-left">
+    <li id={`evidence-${e.ref}`} className={`min-w-0 scroll-mt-36 border-t bg-background ${highlighted ? "border-foreground" : ""}`}>
+      <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left hover:bg-secondary">
         <span className="min-w-0">
           <span className="block text-sm font-medium">
             {number && <span className="mr-1.5 font-mono text-[13px]">{number}</span>}
             {e.field_label} <span className="font-normal text-muted-foreground">at</span> {e.publisher}
           </span>
-          <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
+          <span className="mt-0.5 block break-words font-mono text-xs text-muted-foreground">
             {e.record} · {(readableValue ?? e.recorded_value).slice(0, 90)}
             {highlighted && " · the value you selected"}
           </span>
@@ -41,7 +41,7 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
         <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {expanded && (
-        <div className="animate-in px-3 pb-3 fade-in duration-300">
+        <div className="animate-in pb-3 fade-in duration-300">
           <p className="rounded-xl bg-secondary p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">{e.value_display ?? readableValue ?? e.recorded_value}</p>
           <FullValue evidence={e} />
           {e.fragment && (

@@ -2,8 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { HandoffTrace } from "@/components/sil/HandoffTrace";
-import { Panel } from "@/components/sil/PageHero";
-import { WhichOne } from "@/components/sil/WhichOne";
+import { Disclosure } from "@/components/sil/Disclosure";
 import { DOSSIER } from "@/data/dossier";
 import { manifest } from "@/lib/engine/manifest";
 
@@ -30,7 +29,7 @@ const CODE = "https://github.com/E-AI-MODEL/finding-and-footnote/blob/main/src/l
 const CLAIMS = [
   { claim: "A copy can keep an old value after the source changed it.", basis: "Seen in SIL-001: two issues still showed 2 October, months after CISA moved the date.", check: "Open the case", to: "/how-it-works", hash: "lost" },
   { claim: "It can happen at more than one point in the chain.", basis: `Dossier ${DOSSIER.version} holds ${DOSSIER.cases} case studies. Some were tested or rechecked, others are reports by third parties. Each case says which.`, check: "Read the dossier", to: "/how-it-works", hash: "dossier" },
-  { claim: "Every value in a result has a receipt.", basis: "Its source, version date and SHA-256 fingerprint. A comparison that does not match its receipt is left out, and the result says so.", check: "Trace Log4j and open the evidence", to: "/trace", q: "CVE-2021-44228" },
+  { claim: "See the source and date for each value.", basis: "Results show the source, version date and SHA-256 fingerprint. If a comparison fails verification, the report records that it was left out.", check: "Trace Log4j and open the evidence", to: "/trace", q: "CVE-2021-44228" },
   { claim: "No AI model writes a finding.", basis: "In Deep search a model may pick the next question from a list. It returns the number of one item on that list, and nothing it writes reaches a result.", check: "Read the code", href: `${CODE}/deep-search.server.ts` },
   { claim: "The research engine is open, and yours to inspect.", basis: "It runs in your browser from one fixed version. A file with another fingerprint is refused.", check: `NGBSE at ${manifest.commit.slice(0, 7)}`, href: `https://github.com/${manifest.repository}/tree/${manifest.commit}` },
 ] as const;
@@ -49,35 +48,36 @@ function Check({ row }: { row: (typeof CLAIMS)[number] }) {
 
 function HomePage() {
   return (
-    <div>
-      <header className="page-hero">
-        <h1 className="max-w-[22ch] text-[1.875rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-[2.5rem]">The source was updated. Was your copy?</h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-[17px]">Security information passes through databases, tools, tickets and AI agents. On the way a date goes stale, a condition drops out or a scope changes. We call that Security Information Loss. SIL Explorer shows where it can be seen.</p>
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link to="/trace" className="press inline-flex h-11 items-center rounded-lg bg-brand px-5 text-sm font-medium text-brand-foreground hover:bg-brand/90">Trace a vulnerability</Link>
-          <Link to="/how-it-works" className={`inline-flex min-h-11 items-center text-sm ${link}`}>How it works</Link>
-        </div>
-      </header>
-      <div className="page-panels">
-        <Panel id="case-title" title="One due date, three places"><HandoffTrace /></Panel>
-        <Panel id="which-title" title="What do you want to know?"><WhichOne /></Panel>
-        <Panel id="claims-title" title="What we claim, and where to check it">
+    <div className="sil-home">
+      <section className="sil-home-intro" aria-labelledby="sil-title">
+        <h1 id="sil-title">Security Information Loss</h1>
+        <p className="sil-home-lede">Find where security information changes, arrives late or goes missing between a source and the tools that use it.</p>
+        <Link to="/trace" className="sil-primary-action">Trace a vulnerability <span aria-hidden="true">→</span></Link>
+      </section>
+
+      <section className="sil-home-case" aria-labelledby="case-title">
+        <p className="sil-section-tag">From the research · SIL-001</p>
+        <h2 id="case-title" className="mt-2 text-xl font-semibold sm:text-2xl">CISA moved the deadline. Two alerts kept the old date.</h2>
+        <div className="mt-5 sm:mt-6"><HandoffTrace compact /></div>
+      </section>
+
+      <section className="sil-home-more" aria-label="Research and evidence">
+        <Link to="/how-it-works" hash="dossier" className="sil-home-resource">Read the research dossier <span aria-hidden="true">→</span></Link>
+        <Disclosure label="How results are verified" className="sil-home-disclosure">
           <ul>
             {CLAIMS.map((row) => (
-              <li key={row.claim} className="grid gap-x-8 gap-y-1 border-t py-3.5 sm:grid-cols-[minmax(0,1fr)_14rem]">
-                <div>
-                  <p className="text-[15px] font-semibold">{row.claim}</p>
-                  <p className="mt-0.5 text-[15px] leading-relaxed text-muted-foreground">{row.basis}</p>
-                </div>
-                <p className="flex min-h-9 items-center text-sm sm:items-start sm:justify-end sm:text-right"><Check row={row} /></p>
+              <li key={row.claim} className="border-t py-3 text-sm leading-relaxed">
+                <p className="font-semibold">{row.claim}</p>
+                <p className="mt-1 text-muted-foreground">{row.basis}</p>
+                <p className="mt-1"><Check row={row} /></p>
               </li>
             ))}
           </ul>
-        </Panel>
-        <Panel id="not-title" title="What we do not claim">
-          <ul className="max-w-2xl list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed">{NOT_CLAIMED.map((line) => <li key={line}>{line}</li>)}</ul>
-        </Panel>
-      </div>
+        </Disclosure>
+        <Disclosure label="What the research does not establish" className="sil-home-disclosure">
+          <ul className="space-y-2 pb-4 pl-5 text-sm leading-relaxed list-disc">{NOT_CLAIMED.map((line) => <li key={line}>{line}</li>)}</ul>
+        </Disclosure>
+      </section>
     </div>
   );
 }
