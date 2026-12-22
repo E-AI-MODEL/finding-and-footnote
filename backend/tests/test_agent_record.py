@@ -135,6 +135,13 @@ class RecordTests(unittest.TestCase):
         self.assertIn("before 1.2.", q)
         self.assertIn("before 1.3.", q)
 
+    def test_a_label_can_also_fall_out_in_a_changed_entry(self):
+        w = World()
+        w.history = [change("2026-01-01T10:00:00.000", "CVE Modified", CISA, ("Changed", "Reference Type", f"{PATCH} Types: Patch, Vendor Advisory", f"{PATCH} Types: Patch"), ("Changed", "SSVC", "active", "poc"))]
+        found = [q for q in w.trace()["questions"] if q["question"].startswith("What happened")]
+        self.assertEqual([q["question"] for q in found], ["What happened to 1 reference label that left NVD on 2026-01-01?"])
+        self.assertIn("Vendor Advisory", found[0]["why"])
+
     def test_one_moment_for_several_parties_is_likely_one_run(self):
         t = World().trace()
         self.assertEqual(heads(t, "inferred"), ["A scheduled run likely brings in CVE CISA KEV Update", "One automatic run likely wrote the entries of Meta and CISA-ADP"])

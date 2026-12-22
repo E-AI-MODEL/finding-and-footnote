@@ -89,9 +89,9 @@ def _parts(kind, value):
     return {(str(kind), m[1], label.strip()) for label in m[2].split(",") if label.strip()}
 
 
-def _side(change, *words):
+def _side(change, *words, old=False):
     """Every piece that a change took away ("Removed") or put in ("Added", and the new side of "Changed")."""
-    key = "oldValue" if "Removed" in words else "newValue"
+    key = "oldValue" if old or "Removed" in words else "newValue"
     return {part for d in change["details"] if d.get("action") in words and d.get(key) is not None for part in _parts(d.get("type"), d[key])}
 
 
@@ -117,7 +117,8 @@ def gone(changes):
     out = {}
     for c in changes:
         back = {part for other in changes if other["at"] >= c["at"] for part in _side(other, "Added", "Changed")}
-        for kind, what, label in sorted(_side(c, "Removed") - back):
+        left = _side(c, "Removed") | {part for part in _side(c, "Changed", old=True) if part[2]}      # a value that became another one is asked about in moved()
+        for kind, what, label in sorted(left - back):
             out.setdefault(kind, []).append((f"{label}, at {what}" if label else what, c))
     return out
 
