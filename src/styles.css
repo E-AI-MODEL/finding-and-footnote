@@ -559,3 +559,16 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .sil-front-case-sample .sil-section-tag { display: block; margin-bottom: .12rem; }
   .sil-front-case-sample > svg { flex: none; color: var(--dossier-red); }
 }
+@media (max-width: 40rem) {
+  .sil-front-tools {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem;
+  }
+  .sil-front-tools a { font-size: .73rem; line-height: 1.15; }
+  .sil-front-tools a svg { width: .68rem; flex: none; }
+}
+@media (max-width: 23rem) and (max-height: 42rem) {
+  .sil-home-compact .sil-work-start { padding-block: .8rem; gap: .6rem; }
+  .sil-work-start h1 { font-size: clamp(1.9rem, 8.6vw, 2.45rem); }
+  .sil-work-start .sil-front-search { margin-top: .75rem; }
+  .sil-work-start .sil-front-case-sample { padding-block: .54rem; }
+}
