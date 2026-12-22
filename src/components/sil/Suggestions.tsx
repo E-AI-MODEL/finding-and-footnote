@@ -1,107 +1,96 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { DisclosureSummary } from "./Disclosure";
-import { useState } from "react";
+import { ArrowRight, X } from "lucide-react";
 
-import { GlideBar } from "@/components/sil/controls";
-import { getRunResult } from "@/lib/sil.engine";
-import { followUps, formatMoment } from "@/lib/sil.format";
-import { BROAD, RANSOMWARE, THEMES, trendingSchema, type Suggestion } from "@/lib/sil.themes";
-import { cn } from "@/lib/utils";
+import { formatMoment } from "@/lib/sil.format";
+import { newestSchema, trendingSchema } from "@/lib/sil.themes";
 
-async function readTrending() {
+async function readCisa() {
   const reply = await fetch("/api/trending");
-  if (!reply.ok) throw new Error("trending");
+  if (!reply.ok) throw new Error("CISA KEV unavailable");
   return trendingSchema.parse(await reply.json());
 }
 
-const CHIP = "press bg-card inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 py-1.5 text-left text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45";
+async function readNewest() {
+  const reply = await fetch("/api/newest");
+  if (!reply.ok) throw new Error("CVE Program unavailable");
+  return newestSchema.parse(await reply.json());
+}
 
-/** Two levels: a theme filters the available subfilters; choosing one starts that bounded search. */
-export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: string; lastId: string | null; disabled: boolean; onPick: (query: string) => void }) {
-  const trending = useQuery({ queryKey: ["trending"], queryFn: readTrending, staleTime: 30 * 60_000, retry: false });
-  const last = useQuery({
-    queryKey: ["result", lastId, "suggestions"],
-    queryFn: () => getRunResult({ data: { id: lastId ?? "" } }),
-    enabled: lastId !== null,
-    staleTime: 60_000,
+type Row = { cve: string; label: string; source: string; detail: string | null };
+type Actions = { disabled: boolean; onPick: (query: string) => void };
+
+function RowList({ items, disabled, onPick, close = false }: Actions & { items: Row[]; close?: boolean }) {
+  return (
+    <ul className="border-t" aria-label="Recent vulnerability records">
+      {items.map(({ cve, label, source, detail }) => {
+        const button = (
+          <button type="button" disabled={disabled} onClick={() => onPick(cve)}
+            className="grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-1 py-2.5 text-left hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50">
+            <span className="min-w-0">
+              <strong className="block break-words text-sm font-medium">{label}</strong>
+              <span className="block break-words text-xs leading-relaxed text-muted-foreground">
+                <span className="font-mono">{cve}</span> · {source}{detail && ` · ${detail}`}
+              </span>
+            </span>
+            <ArrowRight size={15} className="text-brand" aria-hidden="true" />
+          </button>
+        );
+        return <li key={cve} className="border-b">{close ? <Dialog.Close asChild>{button}</Dialog.Close> : button}</li>;
+      })}
+    </ul>
+  );
+}
+
+export function Suggestions({ disabled, onPick }: Actions) {
+  const cisa = useQuery({ queryKey: ["trending"], queryFn: readCisa, staleTime: 30 * 60_000, retry: false });
+  const newest = useQuery({ queryKey: ["newest-cves"], queryFn: readNewest, staleTime: 10 * 60_000, retry: false });
+  const kev: Row[] = (cisa.data ?? []).map(({ name, cve, added }) => ({
+    label: name, cve, source: "CISA KEV", detail: `added ${formatMoment(added) ?? added}`,
+  }));
+  const cveStatus = newest.data?.kind === "updated" ? "updated" : "published";
+  const updates: Row[] = (newest.data?.items ?? []).map(({ cve, title }) => ({
+    label: title || "Published vulnerability record", cve, source: "CVE Program", detail: cveStatus,
+  }));
+  // Keep the first view short and give both live sources a place. Never use a title as the query.
+  const rows = [...kev.slice(0, 1), ...updates.slice(0, 1), ...kev.slice(1), ...updates.slice(1)];
+  const seen = new Set<string>();
+  const unique = rows.filter(({ cve }) => {
+    if (seen.has(cve)) return false;
+    seen.add(cve);
+    return true;
   });
-  const finding = last.data?.ok ? last.data.data.finding : null;
-  const own: Suggestion[] = finding ? followUps(finding.scope).slice(0, 6) : [];
-  const tabs = [
-    { key: "now", name: "Actively exploited" },
-    ...(own.length > 0 ? [{ key: "yours", name: "Follow-ups" }] : []),
-    ...THEMES.map(({ key, name }) => ({ key, name })),
-  ];
-  const active = tabs.some((t) => t.key === themeKey) ? themeKey : "now";
-  const theme = THEMES.find((t) => t.key === active);
-  const hint =
-    active === "now"
-      ? "Recently added to the CISA catalog of known exploited vulnerabilities."
-      : active === "yours"
-        ? "Follow-up queries for your latest result."
-        : (theme?.hint ?? "");
-  const sources = active === "now" ? ["CISA KEV"] : (theme?.sources ?? []);
-  const items: (Suggestion & { note?: string })[] =
-    active === "now"
-      ? [...(trending.data ?? []).map((t) => ({ label: t.name, query: t.cve, note: `${t.cve} · added ${formatMoment(t.added) ?? t.added}` })), RANSOMWARE, BROAD]
-      : active === "yours"
-        ? own
-        : (theme?.items ?? []);
-
-  // Closed until asked for, so the start page fits one screen; a chosen topic in the address opens it.
-  const [open, setOpen] = useState(themeKey !== "now");
-  const activeName = tabs.find((t) => t.key === active)?.name ?? "Suggestions";
+  const pending = cisa.isPending || newest.isPending;
 
   return (
-    <details aria-label="Topics and filters" className="group mt-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <DisclosureSummary className="bg-card rounded-lg border px-4">Browse topics &amp; filters</DisclosureSummary>
-      <h2 className="mt-4 px-1 text-sm font-semibold">1. Pick a topic</h2>
-      <GlideBar activeKey={`${active}:${tabs.length}`} className="mt-1 flex flex-wrap gap-1 py-1">
-        {tabs.map((t) => (
-          <Link
-            key={t.key}
-            to="/trace"
-            replace
-            search={(prev) => ({ ...prev, theme: t.key === "now" ? undefined : t.key })}
-            aria-current={t.key === active ? "true" : undefined}
-            data-glide={t.key === active ? "on" : "off"}
-            className={cn(
-              "press inline-flex h-11 cursor-pointer items-center rounded-lg px-4 text-sm font-medium whitespace-nowrap",
-              t.key === active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.name}
-          </Link>
-        ))}
-      </GlideBar>
-      <h3 className="mt-4 px-1 text-sm font-semibold">2. Pick a filter <span className="font-normal text-muted-foreground">in {activeName}</span></h3>
-      <p className="mt-2 px-1 text-[13px] leading-relaxed text-muted-foreground">{hint}</p>
-      {sources.length > 0 && (
-        <p className="mt-1 px-1 font-mono text-xs leading-relaxed text-muted-foreground">
-          {sources.length > 1 ? "Sources" : "Source"}: {sources.join(" · ")}
-        </p>
+    <section className="mt-4" aria-labelledby="sil-recent-suggestions">
+      <h2 id="sil-recent-suggestions" className="mb-1.5 text-sm font-semibold">Recent vulnerabilities</h2>
+      {unique.length > 0 ? <RowList items={unique.slice(0, 3)} disabled={disabled} onPick={onPick} />
+        : <p role="status" className="text-sm text-muted-foreground">
+          {pending ? "Loading recent records…" : "No recent records available. You can still search above."}
+        </p>}
+      {unique.length > 0 && (cisa.isError || newest.isError) && (
+        <p role="status" className="mt-2 text-xs text-muted-foreground">{cisa.isError ? "CISA KEV" : "CVE Program"} updates unavailable.</p>
       )}
-      {active === "now" && trending.isPending && (
-        <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
-          {[40, 52, 36].map((width) => (
-            <span key={width} className="skeleton h-11 rounded-lg" style={{ width: `${width}%` }} />
-          ))}
-        </div>
+      {unique.length > 3 && (
+        <Dialog.Root>
+          <Dialog.Trigger type="button" className="sil-choice-action cursor-pointer">
+            More recent updates <span aria-hidden="true">→</span>
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="sil-menu-overlay" />
+            <Dialog.Content className="sil-menu-drawer">
+              <div className="sil-menu-head">
+                <Dialog.Title className="text-xl font-semibold">Recent updates</Dialog.Title>
+                <Dialog.Close type="button" className="sil-menu-button" aria-label="Close recent updates"><X size={20} aria-hidden="true" /></Dialog.Close>
+              </div>
+              <Dialog.Description className="mb-3 text-sm text-muted-foreground">Select a record to check it. These are source updates, not findings of information loss.</Dialog.Description>
+              {newest.data && <p className="mb-2 text-xs text-muted-foreground">CVE Program list: {formatMoment(newest.data.at) ?? newest.data.at}</p>}
+              <RowList items={unique} disabled={disabled} onPick={onPick} close />
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
-      {active === "now" && trending.isError && (
-        <p className="mt-3 px-1 text-[13px] text-muted-foreground">The CISA catalog is unreachable right now.</p>
-      )}
-      <ul aria-label={`Filters in ${activeName}`} className="mt-3 flex flex-wrap gap-2">
-        {items.map((item) => (
-          <li key={item.query} className="max-w-full">
-            <button type="button" disabled={disabled} onClick={() => onPick(item.query)} className={cn(CHIP, item.note ? "flex-col items-start gap-0 rounded-2xl" : item.label === item.query && "font-mono")}>
-              <span>{item.label}</span>
-              {item.note && <span className="font-mono text-xs text-muted-foreground">{item.note}</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
+    </section>
   );
 }
