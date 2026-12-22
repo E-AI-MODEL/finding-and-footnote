@@ -99,10 +99,16 @@
      "observation": "obs:ceb51b53bb201be08d8aa18c856e1291"
     },
     {
+     "field": "work",
+     "label": "Kinds of work in NVD",
+     "value": "analyse 2, add from another source 2, write again without a new value 2, take over 1",
+     "observation": "obs:15c23cc16f0b258d50653985fb14dd0e"
+    },
+    {
      "field": "agents",
      "label": "Agents that are named",
      "value": "none",
-     "observation": "obs:bcfef8cca2a0ee634cfdf3bb3d148666"
+     "observation": "obs:bdd878430da1e565281c315de6bb6f11"
     }
    ],
    "source": "CVE Program record",
@@ -264,10 +270,16 @@
      "observation": "obs:700ec6366b227d1a763ca0756930e58c"
     },
     {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "take over",
+     "observation": "obs:1d7838cf638298de38e33f894c7c7030"
+    },
+    {
      "field": "change",
      "label": "Added Reference",
      "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
-     "observation": "obs:622fb04bc7f2889397ab7d7653c57f0b"
+     "observation": "obs:301563757759732092cf16a8af08f900"
     }
    ],
    "source": "NVD change history",
@@ -408,10 +420,16 @@
      "observation": "obs:bc86b42676e42c68ad6d64abb2bc3f20"
     },
     {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "analyse",
+     "observation": "obs:32e582dce5e0589a974cdadaead25440"
+    },
+    {
      "field": "change",
      "label": "Added Reference Type",
      "value": "Facebook, Inc.: https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components Types: Patch, Vendor Advisory",
-     "observation": "obs:6701f39243fbd0459121a59a21dba9f3"
+     "observation": "obs:fc5a56bc7ea9ca6b904459478ee2c162"
     }
    ],
    "source": "NVD change history",
@@ -438,10 +456,16 @@
      "observation": "obs:f14e9a7b6d602cb65ab53a5bfa54d1fa"
     },
     {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "add from another source",
+     "observation": "obs:422caa4ebcedc85f1eb98a2e1716ec55"
+    },
+    {
      "field": "change",
      "label": "Added Due Date",
      "value": "2025-12-26",
-     "observation": "obs:e756bb0a92e9cd1c4f0c6d13b46d416e"
+     "observation": "obs:59d669c680d919bb23a8f7a88a18c6eb"
     }
    ],
    "source": "NVD change history",
@@ -468,10 +492,16 @@
      "observation": "obs:de92a7781f33bfe9561622d624e166b1"
     },
     {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "add from another source",
+     "observation": "obs:bc9f0f3f9bd5abbe3901435b6c163c6d"
+    },
+    {
      "field": "change",
      "label": "Changed Due Date",
      "value": "2025-12-26 → 2025-12-12",
-     "observation": "obs:3d29eb93630471fd4dff1e40e64fac3c"
+     "observation": "obs:a9183a626b5aa6daa2e784e6ad1babde"
     }
    ],
    "source": "NVD change history",
@@ -596,22 +626,28 @@
      "observation": "obs:b1f1836e19769f92105c370a4af004a9"
     },
     {
-     "field": "change",
-     "label": "Added Reference",
-     "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
-     "observation": "obs:f6f60334d9fbc8cc8f3c787e84153d1f"
+     "field": "work",
+     "label": "Kind of work",
+     "value": "write again without a new value",
+     "observation": "obs:702c50050908b6d66448748d7f69cfc6"
     },
     {
      "field": "change",
-     "label": "Removed Reference",
+     "label": "Added Reference",
      "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
      "observation": "obs:91d959043c8ba4d26cc26180ecf72649"
     },
     {
      "field": "change",
+     "label": "Removed Reference",
+     "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
+     "observation": "obs:693592f229348325de039ba2ecfa65cc"
+    },
+    {
+     "field": "change",
      "label": "Removed Reference Type",
      "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components Types: Patch, Vendor Advisory",
-     "observation": "obs:55ea1b529f1841ca169881bc79a43aa3"
+     "observation": "obs:22b2b557a7fa153956ceaeb052b42282"
     }
    ],
    "source": "NVD change history",
@@ -640,16 +676,22 @@
      "observation": "obs:ff029fd9876c56a018d4b1e104939510"
     },
     {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "write again without a new value",
+     "observation": "obs:a848f76e77c385923a5ac7e322c69b24"
+    },
+    {
      "field": "change",
      "label": "Added Reference",
      "value": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-55182",
-     "observation": "obs:47b407b4704694fe543b584251adb6e8"
+     "observation": "obs:265358f3081ea810ce5fb9d3e2170f22"
     },
     {
      "field": "change",
      "label": "Removed Reference",
      "value": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-55182",
-     "observation": "obs:265358f3081ea810ce5fb9d3e2170f22"
+     "observation": "obs:6627a0320116e2b11e2fb344ac158ffb"
     }
    ],
    "source": "NVD change history",
@@ -706,6 +748,12 @@
      "label": "Recorded for",
      "value": "NVD",
      "observation": "obs:64788ba67b2c48474f6c60197e78ad9b"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "analyse",
+     "observation": "obs:e15fb01b7cdd57ebb231653097527dbd"
     }
    ],
    "source": "NVD change history",
@@ -726,7 +774,8 @@
    "why": "CISA KEV changed it on 2025-12-10. A copy from before that day keeps the old value until someone looks again.",
    "next": "Look for the old value in tickets, dashboards and advisories made before that day.",
    "basis": [
-    "obs:3d29eb93630471fd4dff1e40e64fac3c",
+    "obs:a9183a626b5aa6daa2e784e6ad1babde",
+    "obs:bc9f0f3f9bd5abbe3901435b6c163c6d",
     "obs:de92a7781f33bfe9561622d624e166b1"
    ],
    "gap": null
@@ -738,10 +787,11 @@
    "why": "Removed, and not added again in the history that was read. Such as: “https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components Types: Patch, Vendor Advisory”. It can have been withdrawn on purpose, or fallen out when the record was processed again.",
    "next": "Compare the NVD page with a copy from before that day, and ask NVD when a label or link that readers use is missing.",
    "basis": [
-    "obs:55ea1b529f1841ca169881bc79a43aa3",
+    "obs:22b2b557a7fa153956ceaeb052b42282",
+    "obs:693592f229348325de039ba2ecfa65cc",
+    "obs:702c50050908b6d66448748d7f69cfc6",
     "obs:91d959043c8ba4d26cc26180ecf72649",
-    "obs:b1f1836e19769f92105c370a4af004a9",
-    "obs:f6f60334d9fbc8cc8f3c787e84153d1f"
+    "obs:b1f1836e19769f92105c370a4af004a9"
    ],
    "gap": null
   },
@@ -764,7 +814,7 @@
    "why": "No agent is named in the 7 sources read. 2 programs give its name, so for the rest the origin stays open.",
    "next": "Ask the party that made the change, and let a record name the program or agent that wrote it.",
    "basis": [
-    "obs:bcfef8cca2a0ee634cfdf3bb3d148666",
+    "obs:bdd878430da1e565281c315de6bb6f11",
     "obs:ceb51b53bb201be08d8aa18c856e1291"
    ],
    "gap": null
@@ -788,9 +838,9 @@
   "“Likely” rests on the pattern of the times alone. The entries that show it are listed with the step."
  ],
  "journal": {
-  "events": 95,
-  "head": "3a176b1e2fbb980b35a81f852bfff0fb0e829b5360e660140b9356b783cf7528",
-  "observations": 48
+  "events": 103,
+  "head": "b17ded23d9e0ecdb39323a56a74680f1ca3089c808938c5308d1372befd22578",
+  "observations": 56
  },
- "sha256": "9090f85aea8549e53b8ffc09ef91573a8330d6d3f701d753c5a3901209a2244a"
+ "sha256": "46b8c8986fc2439e1d7571b50022f2f139d4fe635029afb8c5d04bbdda6910ec"
 }

@@ -227,6 +227,24 @@ def same_thing(a, b):
     return bool(a) and a == b            # “mission-1” is not “mission-10”
 
 
+def hidden_worker(rows):
+    """What points to a program behind the lines of one actor that name no agent. Two kinds of trace have to agree."""
+    at = [datetime.fromisoformat(s["at"]).timestamp() for s in rows]
+    gaps = sorted(b - a for a, b in zip(at, at[1:]))
+    out, turns = [], sum({a["stage"], b["stage"]} == {"action", "control"} for a, b in zip(rows, rows[1:]))
+    if len(rows) >= 5 and gaps[len(gaps) // 2] <= 30:
+        out.append(f"{len(rows)} lines follow each other with about {round(gaps[len(gaps) // 2])} seconds between them")
+    if len(rows) >= 5 and turns >= 2:
+        out.append(f"the work goes back and forth between acting and checking {turns} times")
+    days = {}
+    for s in rows:
+        days.setdefault(s["at"][:10], set()).add(s["at"][11:13])
+    day = max(days, key=lambda d: len(days[d]))
+    if len(days[day]) >= 14:
+        out.append(f"on {day} there are lines in {len(days[day])} different hours")
+    return out if len(out) >= 2 else []
+
+
 # ---------------------------------------------------------------- journal
 class Trace:
     def __init__(self, root, example):
@@ -623,6 +641,15 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
                 ask(s["line"], "scope", f"Did “{clean(b['f']['action'], 120)}” for {clean(b['f']['target'], 120)} reach this task?",
                     f"The line of {b['at'][11:19]} UTC says: {clean(b['f']['effect'], 120)}. This later line belongs to the same work.",
                     "Compare the start of the stop with the start of the task.", [*s["obs"].values(), b["obs"]["effect"], b["obs"]["target"]], None)
+
+    quiet = {}
+    for s in t.log:
+        if s["f"].get("actor") and not s["f"].get("agent"):
+            quiet.setdefault(s["f"]["actor"], []).append(s)
+    for actor, rows in quiet.items():
+        if found := hidden_worker(rows):
+            ask(rows[0]["line"], "origin", f"Did a program or an agent do the work of {clean(actor, 80)}?", f"No agent is named, but the traces point to one: {'; '.join(found)}. A plain script leaves the same traces.",
+                "Look up which program uses this account, and let it write its own name in the log.", [x for s in rows for x in s["obs"].values()][:100], None)
 
     for key, missing, question, why, following, basis in t.paired:
         ask(key, missing, question, why, following, basis, None)

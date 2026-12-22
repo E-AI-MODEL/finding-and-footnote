@@ -2,13 +2,15 @@
 
 Two levels, never mixed. "Named": GitHub's own record, an account, a session address or a line names the agent.
 "Likely": nothing names one, but the traces point to an agent. One trace that carries a product's name is enough, such
-as the branch claude/fix; of the other traces two have to agree. Every trace that counted is shown with the result.
+as the branch claude/fix. Of the other traces two different kinds have to agree, and at least one has to be of this very
+work: its pace, the order of its tasks, its text, or its likeness to work of a known agent. Every trace is shown.
+How often these rules are right was measured, see docs/agent-signals.md. Style of writing is not a trace.
 """
 from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from statistics import median
 
 ACCOUNTS = {"copilot": "GitHub Copilot", "copilot-swe-agent": "GitHub Copilot", "claude": "Claude", "chatgpt-codex-connector": "Codex", "codex": "Codex",
@@ -80,11 +82,104 @@ def named(pull, issue=None):
     return out
 
 
-def likely(pull, commits, habits):
+# The six kinds of work are those of the worker catalogue of EAIwork. The first word of a commit decides, in English or Dutch.
+TASKS = (("check", r"test\w*|verif\w*|check\w*|cover\w*|validat\w*|assert\w*|review\w*|regress\w*|audit\w*|controleer\w*|controle\w*|toets\w*|bewaak\w*|ci"),
+         ("combine", r"merge\w*|integrat\w*|combin\w*|document\w*|docs?|changelog|release\w*|report\w*|record|readme|publi\w*|beschrijf|leg|noteer"),
+         ("plan", r"plan\w*|scope\w*|propos\w*|design\w*|roadmap|todo"), ("analyse", r"analy\w*|investigat\w*|measure\w*|profil\w*|benchmark\w*|inspect\w*|meet|onderzoek\w*"),
+         ("search", r"search\w*|research\w*|collect\w*|gather\w*|fetch\w*|zoek\w*"))
+SWITCHES, DAY_HOURS, PROFILE = 2, 14, 3
+
+
+def task(subject):
+    """The kind of work that one commit names."""
+    plain = re.sub(r"^[\w.()/ -]{1,30}: *", lambda m: m[0] if re.match(r"(?i)(?:test|ci|docs)", m[0]) else "", subject).strip().lower()
+    first = re.match(r"[a-z]+", plain)
+    return next((kind for kind, rx in TASKS if first and re.fullmatch(rx, first[0])), "make")
+
+
+def _work(commits):
+    """[(time, kind of work)] in the order in which it was written."""
+    out = []
+    for c in commits or []:
+        at = _seconds(((c.get("commit") or {}).get("author") or {}).get("date"))
+        if at is not None and len(c.get("parents") or []) < 2:
+            out.append((at, task(str((c.get("commit") or {}).get("message") or "").split("\n", 1)[0])))
+    return sorted(out)
+
+
+def tasks(commits):
+    """How much of each kind of work, in words."""
+    count = Counter(kind for _, kind in _work(commits))
+    return ", ".join(f"{kind} {n}" for kind, n in count.most_common())
+
+
+def working(commits):
+    """{kind of trace: words} from how the commits follow each other."""
+    work, out = _work(commits), {}
+    if len(work) < RAPID:
+        return out
+    gap = median(b[0] - a[0] for a, b in zip(work, work[1:]))
+    if gap <= RAPID_SECONDS:
+        out["pace"] = f"{len(work)} commits were written with about {round(gap)} seconds between them"
+    turns = sum({a[1], b[1]} == {"make", "check"} for a, b in zip(work, work[1:]))
+    if turns >= SWITCHES:
+        out["order"] = f"The work goes back and forth between making and checking {turns} times in {len(work)} commits"
+    return out
+
+
+def long_days(commits):
+    """account -> words, for an account that wrote in so many hours of one day that a person would not have slept."""
+    hours = {}
+    for c in commits:
+        who, at = login(c, "author"), _seconds(((c.get("commit") or {}).get("author") or {}).get("date"))
+        if at is not None and who != "unknown account" and "[bot]" not in who:
+            day = datetime.fromtimestamp(at, timezone.utc)
+            hours.setdefault((who, day.date().isoformat()), set()).add(day.hour)
+    out = {}
+    for (who, day), found in sorted(hours.items()):
+        if len(found) >= DAY_HOURS:
+            out[who] = f"The account {who} wrote commits in {len(found)} different hours of {day}"
+    return out
+
+
+def traits(pull, commits):
+    """How a pull request was made, without anything that names an agent."""
+    body, ref = str(pull.get("body") or ""), str((pull.get("head") or {}).get("ref") or "")
+    texts = [str((c.get("commit") or {}).get("message") or "").strip() for c in commits]
+    own = [bool("\n" in t) for t in texts]
+    signed = ((commits[0].get("commit") or {}).get("verification") or {}).get("verified") if commits else None
+    return {"pace": "at high pace" if "pace" in working(commits) else "at an ordinary pace",
+            "messages": "commits with an explanation" if own and all(own) else "commits of one line" if not any(own) else "commits of both kinds",
+            "signed": "signed commits" if signed else "unsigned commits",
+            "branch": "a branch that ends in a date" if re.search(r"20\d{6}$", ref) else "a branch with a kind in front" if "/" in ref else "a branch without a kind in front",
+            "size": "a short text" if len(body) < 300 else "a text of middle length" if len(body) < 1500 else "a long text",
+            "lists": "a text with lists" if re.search(r"(?m)^[-*] ", body) else "a text without lists",
+            "bold": "a text with bold words" if "**" in body else "a text without bold words",
+            "commits": "one commit" if len(commits) < 2 else "a few commits" if len(commits) < 8 else "many commits"}
+
+
+def fingerprint(own, known):
+    """(agent, words) when work looks like that of one known agent and not like that of the other ones.
+
+    known: agent -> [(number, traits)]. Without work of a second agent to compare with there is no answer."""
+    known = {agent: rows for agent, rows in known.items() if len(rows) >= PROFILE}
+    if len(known) < 2:
+        return None
+    share = {agent: {k: sum(row.get(k) == v for _, row in rows) / len(rows) for k, v in own.items()} for agent, rows in known.items()}
+    best, second = sorted(share, key=lambda a: -sum(share[a].values()))[:2]
+    typical = [k for k in own if share[best][k] >= .7 and share[second][k] <= .35]
+    against = [k for k in own if share[second][k] >= .7 and share[best][k] <= .35]
+    if len(typical) < 2 or against:
+        return None
+    like = [n for n, row in known[best] if all(row.get(k) == own[k] for k in typical)]
+    return best, f"It was made like {', '.join(map(str, like[:4]))} of {best}: {', '.join(own[k] for k in typical)}. The work of {second} here looks different"
+
+
+def likely(pull, commits, habits, days=None, known=None):
     """(agent or None, [traces]) when the traces point to an agent that nothing names; None when they do not.
 
     habits: account -> Counter of the agents that are named in its other pull requests, with "" for none."""
-    direct, around, agent = [], [], None
+    direct, own, account, agent = [], [], [], None
     if m := BRANCH.match(str((pull.get("head") or {}).get("ref") or "")):
         agent = PRODUCT[m[1].lower()]
         direct.append(f"The branch is called {pull['head']['ref']}")
@@ -93,19 +188,22 @@ def likely(pull, commits, habits):
         if m := LABELLED.search(name):
             agent = agent or PRODUCT.get(m[1].lower())
             direct.append(f"It carries the label {name}")
-    times = sorted(t for c in commits or [] if (t := _seconds(((c.get("commit") or {}).get("author") or {}).get("date"))) is not None)
-    if len(times) >= RAPID and (gap := median(b - a for a, b in zip(times, times[1:]))) <= RAPID_SECONDS:
-        around.append(f"{len(times)} commits were written with about {round(gap)} seconds between them")
+    own += working(commits).values()
     body = str(pull.get("body") or "")
     if SUMMARY.search(body) and TESTS.search(body):
-        around.append("The text has a summary and a test section, as coding agents often write")
-    known = habits.get(login(pull)) or Counter()
-    usual, times_named = next(((a, n) for a, n in known.most_common() if a), (None, 0))
-    if times_named >= 2 and times_named * 2 >= sum(known.values()):
-        around.append(f"{times_named} other pull requests of the same account name {usual}")
-        agent = agent or (usual if len(around) > 1 else None)
-    if direct or len(around) >= 2:
-        return agent, [*direct, *around]
+        own.append("The text has a summary and a test section, as coding agents often write")
+    looks = fingerprint(traits(pull, commits), known) if commits and known else None
+    if looks:
+        own.append(looks[1])
+    if day := (days or {}).get(login(pull)):
+        account.append(day)
+    seen = habits.get(login(pull)) or Counter()
+    usual, times_named = next(((a, n) for a, n in seen.most_common() if a), (None, 0))
+    regular = times_named >= 2 and times_named * 2 >= sum(seen.values())
+    if regular and not looks:
+        account.append(f"{times_named} other pull requests of the same account name {usual}")
+    if direct or (own and len(own) + len(account) >= 2):
+        return agent or (looks[0] if looks else usual if regular else None), [*direct, *own, *account]
     return None
 
 

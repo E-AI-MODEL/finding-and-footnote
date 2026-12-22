@@ -166,6 +166,40 @@ class RepoTests(unittest.TestCase):
         self.assertEqual([f["value"] for f in start["facts"] if f["label"] == "Likely agent"], ["not known which one"])
         self.assertIn("6 commits were written with about 60 seconds between them", [f["value"] for f in start["facts"]])
 
+    def test_pace_and_order_together_are_two_traces(self):
+        w = World()
+        texts = ("Add a page", "Test the page", "Fix the title", "Verify the title", "Document the page")
+        w.commits[7] = [commit(f"{n:040x}", f"2030-03-09T08:0{n}:00Z", text) for n, text in enumerate(texts)]
+        start = step(w.trace(), "start")
+        self.assertEqual(start["state"], "inferred")
+        told = {f["label"]: f["value"] for f in start["facts"]}
+        self.assertEqual(told["Kind of work, by commit"], "make 2, check 2, combine 1")
+        self.assertIn("back and forth between making and checking 3 times", " ".join(f["value"] for f in start["facts"]))
+
+    def test_kinds_of_work_in_two_languages(self):
+        for text, kind in (("Add a page", "make"), ("test(app): cover login", "check"), ("Controleer de links", "check"), ("Voeg pagina toe", "make"), ("WP6d: verify totals", "check"), ("Document the API", "combine"), ("Measure the delay", "analyse")):
+            self.assertEqual(S.task(text), kind, text)
+
+    def test_a_long_day_counts_only_beside_a_trace_of_the_work_itself(self):
+        day = [commit(f"{n:040x}", f"2030-03-09T{n:02d}:00:00Z") for n in range(15)]
+        days = S.long_days(day)
+        self.assertIn("15 different hours of 2030-03-09", days["kim"])
+        self.assertEqual(S.long_days(day[:13]), {})
+        p = pull(7, "2030-03-09T09:00:00Z")
+        self.assertIsNone(S.likely(p, day[:1], {}, days))
+        self.assertIsNotNone(S.likely({**p, "body": "## Summary\nA\n\n## Test plan\nB"}, day[:1], {}, days))
+
+    def test_a_fingerprint_needs_two_known_agents_to_compare(self):
+        a = [commit(f"{n:040x}", f"2030-03-09T08:0{n}:00Z") for n in range(6)]
+        b = [commit("a" * 40, "2030-03-09T08:00:00Z", "Add a page\n\nIt was missing.")]
+        fast, slow = pull(1, "x", branch="fix/a", body="Short."), pull(2, "x", branch="page", body="**Long** " * 60 + "\n- a")
+        known = {"Codex": [(n, S.traits(fast, a)) for n in (1, 2, 3)], "Claude": [(n, S.traits(slow, b)) for n in (4, 5, 6)]}
+        agent, words = S.fingerprint(S.traits(fast, a), known)
+        self.assertEqual(agent, "Codex")
+        self.assertIn("It was made like 1, 2, 3 of Codex", words)
+        self.assertIsNone(S.fingerprint(S.traits(fast, a), {"Codex": known["Codex"]}))
+        self.assertIsNone(S.fingerprint(S.traits(fast, a), {**known, "Claude": known["Claude"][:2]}))
+
     def test_the_app_that_github_recorded_names_the_agent(self):
         w = World()
         w.pulls = [pull(n, "2030-03-09T09:00:00Z", "2030-03-09T09:04:00Z", merge=f"{n:040x}") for n in (7, 8)]
@@ -277,7 +311,7 @@ class RepoTests(unittest.TestCase):
         t = w.trace()
         self.assertEqual(sum(s["stage"] == "start" for s in t["steps"]), R.FOLLOW)
         self.assertLessEqual(len(w.calls), R.REQUESTS)
-        self.assertIn(f"Of the 50 newest pull requests that changed in the last 30 days, {R.FOLLOW} were read", " ".join(t["limits"]))
+        self.assertIn(f"Of the 50 newest pull requests that changed in the last 30 days, {R.LOOK} were read: {R.LOOK} name an agent", " ".join(t["limits"]))
 
     def test_every_value_points_at_the_reply_that_holds_it(self):
         w = World()

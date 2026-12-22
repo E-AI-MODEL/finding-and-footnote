@@ -12,7 +12,7 @@ import types
 from datetime import datetime, timedelta, timezone
 
 from . import agent_docs as D
-from .agent_signals import by_account, habits, hidden, in_commit, lasted, likely, login, named
+from .agent_signals import by_account, habits, hidden, in_commit, lasted, likely, login, long_days, named, tasks, traits
 from .conclude import clean, sha256
 
 # owner/name, also from a pasted address. Everything after the name is ignored.
@@ -169,27 +169,37 @@ class Repository:
         recent = [p for p in pulls if isinstance(p.get("number"), int) and (_when(p.get("updated_at")) or "") >= since and _when(p.get("created_at"))]
         self.t.inputs.append({"kind": "repo", "name": self.source, "url": f"https://github.com/{self.repo}/pulls", "sha256": listed.sha256, "version_at": self.now, "status": "observed",
                               "entries": len(recent), "chain": None})
-        agents, looked, robots = [], 0, 0
+        read, robots = [], 0
         self.issues = self.records()
         self.habits = habits(recent, self.issues)
         for p in recent:
             if not self.named(p) and (p.get("user") or {}).get("type") == "Bot":
                 robots += 1
                 continue
-            if len(agents) >= FOLLOW or looked >= LOOK:
+            if len(read) >= LOOK:
                 break
-            looked += 1
-            self.note(f"Reading pull request {p['number']} of {self.repo}. {looked} of at most {LOOK}")
-            cap, commits = self.rows(f"/pulls/{p['number']}/commits")
-            if found := self.recognise(p, commits, cap, listed):
-                agents.append((p, found, commits or []))
+            self.note(f"Reading pull request {p['number']} of {self.repo}. {len(read) + 1} of at most {LOOK}")
+            read.append((p, *self.rows(f"/pulls/{p['number']}/commits")))
+        # First what is named; that shows how each agent works here, and what is not named is compared with it.
+        self.days, self.known, looked = long_days([c for _, _, commits in read for c in commits or []]), {}, len(read)
+        certain = {}
+        for p, cap, commits in read:
+            if found := self.recognise(p, commits, cap, listed, sure=True):
+                certain[p["number"]] = found
+                if commits:
+                    self.known.setdefault(found["agent"].removesuffix(" Code"), []).append((p["number"], traits(p, commits)))
+        agents = [(p, found, commits or []) for p, cap, commits in read if (found := certain.get(p["number"]) or self.recognise(p, commits, cap, listed, sure=False))]
+        count = {True: sum(f["sure"] for _, f, _ in agents), False: sum(not f["sure"] for _, f, _ in agents)}
+        # What is only likely needs a look most, so it is never pushed out by work that names its agent.
+        first = {p["number"] for p, _, _ in sorted(agents, key=lambda a: a[1]["sure"])[:FOLLOW // 2] if not certain.get(p["number"])}
+        first |= {p["number"] for p, _, _ in [a for a in agents if a[0]["number"] not in first][:FOLLOW - len(first)]}
+        agents = [a for a in agents if a[0]["number"] in first]
         self.overview(recent, listed)
         for p, found, commits in agents:
             self.follow(p, found, commits, listed)
-        self.direct(since, {str(c.get("sha")) for _, _, commits in agents for c in commits} | {str(p.get("merge_commit_sha")) for p in pulls})
+        self.direct(since, {str(c.get("sha")) for _, _, commits in read for c in commits or []} | {str(p.get("merge_commit_sha")) for p in pulls})
         self.questions()
-        sure = sum(f["sure"] for _, f, _ in agents)
-        self.limits.append(clean(f"Of the {len(recent)} {'newest ' if len(recent) == LISTED else ''}pull requests that changed in the last {DAYS} days, {looked} were read and {len(agents)} followed: {sure} {'names' if sure == 1 else 'name'} an agent, {len(agents) - sure} {'is' if len(agents) - sure == 1 else 'are'} likely the work of one."
+        self.limits.append(clean(f"Of the {len(recent)} {'newest ' if len(recent) == LISTED else ''}pull requests that changed in the last {DAYS} days, {looked} were read: {count[True]} {'names' if count[True] == 1 else 'name'} an agent, {count[False]} {'is' if count[False] == 1 else 'are'} likely the work of one. {len(agents)} {'was' if len(agents) == 1 else 'were'} followed to the merge."
                                  + (f" {robots} of other automatic accounts were not followed." if robots else "")
                                  + ("" if self.recorded else " GitHub's record of the app behind a pull request could not be read.")
                                  + " An agent that leaves no trace is not seen here, and a trace can be wrong.", 1000))
@@ -204,8 +214,11 @@ class Repository:
     def named(self, p):
         return named(p, self.issues.get(p.get("number")))
 
-    def recognise(self, p, commits, cap, listed):
+    def recognise(self, p, commits, cap, listed, sure):
         """Who made it, whether that is certain, and every trace with the reply that holds it."""
+        if not sure:
+            guess = likely(p, commits, self.habits, self.days, self.known)
+            return {"agent": guess[0], "sure": False, "traces": [(words, cap if commits and re.search(r"commits (?:were )?written|back and forth|It was made like|wrote commits", words) else listed) for words in guess[1]], "hidden": False} if guess else None
         issue, held = self.issues.get(p["number"]), self.record_cap
         if issue is None and self.issues:            # an older pull request, below the newest hundred records
             held, issue = self.ask(f"/issues/{p['number']}")
@@ -216,8 +229,6 @@ class Repository:
             found.append((*own, cap))
         if found:
             return {"agent": found[0][0], "sure": True, "traces": [(words, where) for _, words, where in found], "hidden": hidden(whole) and own is None}
-        if guess := likely(p, commits, self.habits):
-            return {"agent": guess[0], "sure": False, "traces": [(words, cap if " seconds between " in words else listed) for words in guess[1]], "hidden": False}
         return None
 
     def overview(self, recent, listed):
@@ -256,7 +267,7 @@ class Repository:
         title = clean(str(p.get("title") or ""), 250)
         start = self.step(n, "start", made, f"{'' if sure else 'Likely '}{agent}: opened pull request {n}, “{title}”", ("" if sure else "Nothing names an agent here. The traces below point to one. ") + "This is when the work was handed in. When the agent started is not visible here.",
                           [("agent", "Agent" if sure else "Likely agent", agent if found["agent"] else "not known which one"), *(("basis", "Recognised by" if sure else "Points to an agent", *trace) for trace in found["traces"]), ("actor", "Account", login(p)), ("task", "Branch", (p.get("head") or {}).get("ref") or "not stated"),
-                           ("result", "State when read", state), ("commits", "Commits", len(commits))], listed, url, "observed" if sure else "inferred")
+                           ("result", "State when read", state), ("commits", "Commits", len(commits)), *([("work", "Kind of work, by commit", tasks(commits))] if commits else [])], listed, url, "observed" if sure else "inferred")
         # ---- control
         facts, people, times = [], [], []
         for r in sorted(reviews or [], key=lambda r: str(r.get("submitted_at"))):

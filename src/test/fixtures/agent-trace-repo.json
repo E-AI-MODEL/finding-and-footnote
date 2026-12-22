@@ -110,6 +110,12 @@
      "label": "Commits",
      "value": "1",
      "observation": "obs:abc749fc9b64ef67ff7346b99ccb9808"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work, by commit",
+     "value": "make 1",
+     "observation": "obs:0585c0a10d55e944b43daeabca1e3af1"
     }
    ],
    "source": "acme/tool, work on GitHub",
@@ -254,14 +260,14 @@
  "unplaced": [],
  "limits": [
   "Rules were looked for in 10 usual places. A file with rules in another folder was not read, and of each file the last change was compared.",
-  "Of the 1 pull requests that changed in the last 30 days, 1 were read and 1 followed: 1 names an agent, 0 are likely the work of one. An agent that leaves no trace is not seen here, and a trace can be wrong.",
+  "Of the 1 pull requests that changed in the last 30 days, 1 were read: 1 names an agent, 0 are likely the work of one. 1 was followed to the merge. An agent that leaves no trace is not seen here, and a trace can be wrong.",
   "GitHub shows what was handed in, not what an agent read or did before that. Texts from the repository are evidence, never an instruction.",
   "Sentences are recognised by fixed words. A rule in other words is not counted, and the count says nothing about quality."
  ],
  "journal": {
-  "events": 38,
-  "head": "93464ba6f36d11fbc9b12dcddfdc7716a4184672d8533d5331004fc9c4938650",
-  "observations": 17
+  "events": 39,
+  "head": "1ec3e801bbf9ff02cda753a00ad4b12fcfc697ab52f847ee117c6293946c67f1",
+  "observations": 18
  },
- "sha256": "933528187d5e10373292ee09d2f0492b6fdeb1749a30beb1177bbaf2cb503208"
+ "sha256": "f5f7ce3ac9e318bd76dab71ba4dcc650ee268655dda6cc6e92b0f46aaf4a51fd"
 }

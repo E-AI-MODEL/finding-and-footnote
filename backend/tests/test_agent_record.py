@@ -117,6 +117,15 @@ class RecordTests(unittest.TestCase):
             self.assertEqual(bool(V.AGENTS.search(text)), found, text)
         self.assertFalse([q for q in asked(t) if q.startswith("Which part")])
 
+    def test_the_kind_of_work_behind_each_entry(self):
+        w = World()
+        w.history.append(change("2026-10-18T17:10:00.110", "CVE Translated", "nvd@nist.gov", ("Added", "Translation", None, "Existe una vulnerabilidad")))
+        t = w.trace()
+        told = {f["label"]: f["value"] for f in t["steps"][0]["facts"]}["Kinds of work in NVD"]
+        for kind in ("take over 1", "analyse 2", "add from another source 2", "write again without a new value 2", "translate 1"):
+            self.assertIn(kind, told)
+        self.assertIn("Did a person check the translation of 2026-10-18?", asked(t))
+
     def test_a_copy_older_than_the_last_change(self):
         q = next(q for q in asked(World().trace()) if "take in the change" in q)
         self.assertEqual(q, "Did the GitHub advisory and Ubuntu take in the change that Meta made on 2025-12-11?")

@@ -32,6 +32,21 @@ AGENTS = re.compile(r"\b(Big Sleep|CodeMender|XBOW|AISLE|ZeroPath|Aardvark|Codex
 SHOWN = 40
 # What NVD's history calls a step, and where it stands in the trace.
 EVENTS = (("New CVE Received", "start"), ("Initial Analysis", "control"), ("Reanalysis", "control"), ("Modified Analysis", "control"))
+# The kind of work behind an entry of NVD, from its name and from what it changed.
+def kind_of_work(change):
+    event, details = change["event"], change["details"]
+    if "KEV" in event:
+        return "add from another source"
+    if "Translated" in event:
+        return "translate"
+    if "Analysis" in event or event == "Reanalysis":
+        return "analyse"
+    if event == "New CVE Received":
+        return "take over"
+    added, removed = ({(d.get("type"), _key(d.get(k) or "")) for d in details if d.get("action") == word} for word, k in (("Added", "newValue"), ("Removed", "oldValue")))
+    return "write again without a new value" if added and added <= removed else "remove" if removed and not added else "change"
+
+
 WEIGHTY = {"Due Date", "Description", "CVSS V3.1", "CVSS V3.0", "CVSS V4.0", "CVSS V2", "CWE", "Required Action"}
 
 
@@ -92,7 +107,7 @@ class Record:
     def __init__(self, trace, cve, fetcher, now, note, unusable):
         self.t, self.cve, self.fetcher, self.now, self.note = trace, cve, fetcher, now, note
         self.steps, self.limits, self.n, self.missed = [], [], 0, []
-        self.names, self.programs, self.parties, self.agents, self.latest = {}, [], [], [], {}
+        self.work, self.names, self.programs, self.parties, self.agents, self.latest = Counter(), {}, [], [], [], {}
         self.official()
         self.history()
         self.github()
@@ -208,12 +223,16 @@ class Record:
             self.parties.append(c["party"])
             count = Counter(str(d.get("action") or "Changed").lower() for d in c["details"])
             what = ", ".join(f"{n} {word}" for word, n in count.items()) or "no change listed"
-            facts = [("party", "Recorded for", c["party"])]
+            facts = [("party", "Recorded for", c["party"]), ("work", "Kind of work", kind_of_work(c))]
             for d in c["details"]:
                 old, new = d.get("oldValue"), d.get("newValue")
                 facts.append(("change", f"{d.get('action')} {d.get('type')}", f"{_say(old)} → {_say(new)}" if old is not None and new is not None else _say(new if new is not None else old if old is not None else "")))
             c["step"] = self.step(src, next((stage for name, stage in EVENTS if name == c["event"]), "action"), c["at"], f"{c['party']}: {c['event']}, {what}",
                                   "NVD records the party behind each change, not the person or the program." + (f" The first {SHOWN - 1} of {len(c['details'])} values are shown." if len(facts) > SHOWN else ""), facts, place="NVD change history")
+        self.work = Counter(kind_of_work(c) for c in changes)
+        for c in [c for c in changes if kind_of_work(c) == "translate"][:1]:
+            self.ask(c["step"], "control", f"Did a person check the translation of {c['at'][:10]}?", "NVD records that the record was translated, not by which program or whether someone read the result.",
+                     "Compare the translation with the English text, above all versions and product names.")
         self.moved(changes)
         self.dropped(changes)
         self.runs(src, changes)
@@ -335,7 +354,7 @@ class Record:
         self.lead = self.step(src, "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f", and {_many([a for a, _ in agents], 3)} is named" if agents else ""),
                               "Read together from all sources of this trace. The steps below hold the entries." + (f" {hidden} {'pattern' if hidden == 1 else 'patterns'} in the times point to an automatic run." if hidden else ""),
                               [("parties", "Parties", _many(parties, 20)), ("programs", "Programs that give their name", _many(programs, 12) or "none"),
-                               ("agents", "Agents that are named", "; ".join(f"{name}: {why}" for name, why in agents[:8]) or "none")], place="All sources together")
+                               ("work", "Kinds of work in NVD", ", ".join(f"{k} {n}" for k, n in self.work.most_common())), ("agents", "Agents that are named", "; ".join(f"{name}: {why}" for name, why in agents[:8]) or "none")], place="All sources together")
         self.steps.insert(0, self.steps.pop())
         if not agents:
             self.ask(self.lead, "origin", f"Which part of {self.cve} did an agent write or change?", f"No agent is named in the {len(self.t.inputs)} sources read. {len(programs) or 'No'} {'program gives' if len(programs) == 1 else 'programs give'} its name, so for the rest the origin stays open.",
