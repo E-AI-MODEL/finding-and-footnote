@@ -27,7 +27,7 @@ export function RunProgress({ run, stopping, onStop, compact = false }: { run: R
     ["Comparisons", run.progress.comparisons],
   ];
   return (
-    <section aria-labelledby="progress" className="research-panel rounded-2xl border p-4 sm:p-5">
+    <section aria-labelledby="progress" className="panel p-4 sm:p-5">
       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{run.state === "queued" ? "Queued" : "Current phase"}</p>
       <h1 id="progress" className={`mt-0.5 font-medium tracking-tight ${compact ? "text-base" : "text-xl sm:text-2xl"}`}>
         {run.state === "queued" ? "Starting shortly" : (STEPS[index]?.[1] ?? "In progress")}

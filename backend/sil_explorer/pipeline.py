@@ -21,6 +21,7 @@ from datetime import timedelta
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import nuggets
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
 ROOT, SIL = use_ngbse()
@@ -184,6 +185,7 @@ class QuestionPipeline(P.Pipeline):
                                 "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
         if not self.was_cancelled:
             self.external_checks = X.collect(self)
+            nuggets.collect(self)
         self.hooks.phase("checking")
         return super().finalize()
 

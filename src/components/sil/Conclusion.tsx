@@ -35,10 +35,7 @@ export function CoverageList({ coverage, reach }: { coverage: readonly Coverage[
       {coverage.length > 0 && (
         <ul className="mt-2 divide-y rounded-2xl border bg-card px-3">
           {coverage.map((entry) => (
-            <li key={entry.publisher} className="grid grid-cols-[1.1rem_minmax(0,1fr)] gap-2 py-2 text-[13px]">
-              <span aria-hidden="true" className="font-mono">
-                {COVERAGE[entry.state].sign}
-              </span>
+            <li key={entry.publisher} className="py-2 text-[13px]">
               <span className="min-w-0">
                 <span className="font-medium">{entry.publisher}</span>
                 <span className="text-muted-foreground">

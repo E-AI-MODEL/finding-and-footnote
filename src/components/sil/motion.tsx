@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -86,32 +86,17 @@ export function ProgressRing({ share, children }: { share: number | null; childr
   );
 }
 
-const HEART = "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z";
-
-/** A heart that fills up like a liquid when switched on. The words beside it say the same. */
-export function LiquidHeart({ on, busy, onChange }: { on: boolean; busy: boolean; onChange: (value: boolean) => void }) {
-  const clip = `heart${useId().replaceAll(/[^a-zA-Z0-9]/g, "")}`;
+/** Keeps a result, or lets it go again. The word says which of the two it is now. */
+export function SaveButton({ on, busy, onChange }: { on: boolean; busy: boolean; onChange: (value: boolean) => void }) {
   return (
     <button
       type="button"
       aria-pressed={on}
       disabled={busy}
       onClick={() => onChange(!on)}
-      className="press inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent disabled:cursor-not-allowed"
+      className={cn("press inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border px-3.5 text-[13px] font-medium disabled:cursor-not-allowed", on ? "border-primary/40 bg-brand-soft text-brand" : "border-input bg-card hover:bg-accent")}
     >
-      <svg key={String(on)} viewBox="0 0 24 24" aria-hidden="true" className={cn("size-4 text-brand", on && "heart-pop")}>
-        <clipPath id={clip}>
-          <path d={HEART} />
-        </clipPath>
-        <g clipPath={`url(#${clip})`}>
-          <g className="heart-level" style={{ transform: `translateY(${on ? 1 : 25}px)` }}>
-            <path className="heart-wave" fill="currentColor" d="M-24 0q6-2.5 12 0t12 0 12 0 12 0 12 0 12 0V30H-24Z" />
-          </g>
-        </g>
-        <path d={HEART} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="hidden sm:inline">{on ? "Saved" : "Save"}</span>
-      <span className="sr-only sm:hidden">{on ? "Saved" : "Save"}</span>
+      {on ? "Saved" : "Save"}
     </button>
   );
 }

@@ -1,6 +1,6 @@
 import { ClaimLoss, FullValue } from "./AuditDetails";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, ExternalLink, GitCompareArrows, History, Search } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { useState } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,9 +19,6 @@ export function ResultBadge({ comparison }: { comparison: Comparison }) {
   const strong = r.sign === "≠" || r.sign === "Δ";
   return (
     <span className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap ${strong ? "border-signal text-signal" : "border-input bg-secondary"}`}>
-      <span aria-hidden="true" className="font-mono">
-        {r.sign}
-      </span>
       {r.text}
     </span>
   );
@@ -44,7 +41,6 @@ export function RecordChip({ record }: { record: string }) {
         {researchable && (
           <DropdownMenuItem asChild className="h-10 rounded-xl px-3">
             <Link to="/" search={{ q: record }}>
-              <Search aria-hidden="true" />
               New query on this ID
             </Link>
           </DropdownMenuItem>
@@ -293,7 +289,6 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
   const wide = c.panels.some((p) => p.value.length > 48) || c.panels.length > 2;
   const cols = proof ? "grid-cols-1 sm:grid-cols-2" : merged || !wide ? "grid-cols-2" : c.panels.length === 3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2";
   const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
-  const Icon = revision ? History : c.relation.directed ? ArrowRight : GitCompareArrows;
   return (
     <article id={c.id} className="scroll-mt-36 rounded-2xl border bg-card p-3 sm:p-4" aria-labelledby={`${c.id}-title`}>
       <ClaimLoss comparison={c} />
@@ -307,7 +302,6 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
         <ResultBadge comparison={c} />
       </header>
       <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
         {relationText(c)}
         {c.relation.directed && c.relation.documentation && (
           <a href={c.relation.documentation} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">

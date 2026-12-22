@@ -272,6 +272,12 @@ export const findingSchema = z.strictObject({
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
+  // Unusual text in a source: a key, a command, text for an AI model. Reported as the source shows it, not masked.
+  nuggets: z.array(z.strictObject({
+    kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code"]),
+    what: text(120), record: text(40), publisher: text(160), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), quote: text(300).nullable(),
+    question: text(600), others: text(600), why: text(300), harmless: text(200), next: text(600),
+  })).max(8).optional(),
   inquiry: inquiryReportSchema.optional(),
   counts: z.strictObject({
     requests: z.number().int(),
@@ -283,7 +289,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const i = f.integrity;

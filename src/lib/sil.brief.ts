@@ -109,12 +109,15 @@ export function brief(finding: Finding): Brief {
   const groups = groupComparisons(finding.comparisons);
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
+  const nuggets = finding.nuggets ?? [];
   // A list of possible explanations is no starting point for someone who opens the result.
-  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence");
+  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_"));
   const loss = finding.conclusion?.loss;
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
+  const nugget = nuggets[0];
   const found = [
+    ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.publisher}, ${nugget.record}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
     ...values(top, title),
     ...(listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
@@ -135,6 +138,7 @@ export function brief(finding: Finding): Brief {
 
   const severity = groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));
   const next = [
+    ...(nugget ? [nugget.next] : []),
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),
     ...(listed && recordName ? [`Check whether you use the affected product${versionsComparisons(finding).length > 0 ? ", and compare your version with the ranges under Affected versions" : ""}.`] : []),
     ...(severity ? ["When you use a severity score, name the source and read its reasons. Do not mix two scores."] : []),

@@ -1,5 +1,5 @@
 import { AuditDetails } from "./AuditDetails";
-import { ArrowDown, ArrowRight, Minus, RotateCw } from "lucide-react";
+import { ArrowDown, ArrowRight, Minus } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
@@ -10,6 +10,8 @@ import { copySummary, evidenceNumbers } from "@/lib/sil.report";
 import type { Comparison, Finding } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
+import { HighAlert } from "./HighAlert";
+import { Panel } from "./PageHero";
 import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
 import { CopyButton, SquashSwitch } from "./controls";
@@ -134,10 +136,10 @@ type FoldProps = { id: string; title: string; count: number | null; opened: bool
 function Fold({ id, title, count, opened, onToggle, children }: FoldProps) {
   return (
     <details id={id} open={opened} onToggle={(event) => { if (event.currentTarget.open !== opened) onToggle(id, event.currentTarget.open); }} className="scroll-mt-28 border-b min-w-0">
-      <DisclosureSummary className="min-h-13 !px-0">
+      <DisclosureSummary className="min-h-13 !rounded-none !px-4 sm:!px-5">
         {title} {count !== null && <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{count}</span>}
       </DisclosureSummary>
-      <div className="min-w-0 pt-1 pb-6">{children}</div>
+      <div className="min-w-0 border-t bg-background px-3 py-4 sm:px-5">{children}</div>
     </details>
   );
 }
@@ -191,18 +193,18 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
   return (
     <div className="animate-in fade-in duration-500">
-      <section aria-label="Summary" className="pt-7 sm:pt-10">
+      <section aria-label="Summary" className="pt-5 sm:pt-7">
+        <HighAlert finding={finding} className="mb-5" />
         <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} />
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
-            <Link to="/inquiry" className="press inline-flex min-h-10 items-center border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            <Link to="/inquiry" className="press inline-flex min-h-10 items-center rounded-lg border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
               Review {finding.inquiry.inquiries.length === 1 ? "the open question" : `${finding.inquiry.inquiries.length} open questions`}
             </Link>
           )}
           {finding.final && <DeepSearch finding={finding} id={id} search={search} explored={explored} />}
           {warnings.length > 0 && again && !active && (
-            <button type="button" disabled={search.busy !== null} onClick={() => search.repeat(again)} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">
-              <RotateCw className="size-4" strokeWidth={1.5} aria-hidden="true" />
+            <button type="button" disabled={search.busy !== null} onClick={() => search.repeat(again)} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">
               Run again
             </button>
           )}
@@ -211,7 +213,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
           </CopyButton>
         </div>
         {search.problem && (
-          <p role="alert" className="mt-3 border border-foreground bg-card p-3 text-sm leading-relaxed">
+          <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}
           </p>
         )}
@@ -223,9 +225,30 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         )}
       </section>
 
-      <div className="mt-8 min-w-0 border-b">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-foreground pb-2">
-          <h2 className="text-lg font-medium tracking-tight">Evidence behind this</h2>
+      {finding.nuggets && finding.nuggets.length > 0 && (
+        <div className="mt-6">
+          <Panel id="nuggets" title="Golden nuggets" aside={`${finding.nuggets.length} found`}>
+            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source. A reason to look, not proof of an attack or a leak. Shown as the source shows it.</p>
+            <ul className="space-y-4">
+              {finding.nuggets.map((n) => (
+                <li key={n.question} className="rounded-lg border border-input/70 p-4">
+                  <p className="text-base leading-snug font-medium break-words">{n.question}</p>
+                  <dl className="mt-3 grid gap-2 text-sm leading-relaxed sm:grid-cols-3">
+                    {[["Are we the only ones?", n.others], ["Why it matters", n.why], ["Harmless if", `${n.harmless}.`]].map(([label, value]) => (
+                      <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{value}</dd></div>
+                    ))}
+                  </dl>
+                  <p className="mt-3 text-sm leading-relaxed"><span className="font-semibold">Next step: </span>{n.next}</p>
+                  <a href={n.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-9 items-center rounded-lg border px-3 text-sm font-medium text-brand hover:bg-secondary">Open the source<span className="sr-only"> (opens in a new window)</span></a>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      )}
+      <div className="panel mt-6 [&>details:last-child]:border-b-0">
+        <div className="panel-head">
+          <h2 className="text-[15px] font-semibold">Evidence behind this</h2>
           <SquashSwitch checked={proof} onChange={onProof}>
             Show hashes and commits
           </SquashSwitch>

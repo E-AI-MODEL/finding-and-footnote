@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import nuggets
 from .inquiry import report as inquiry_report
 from .conclude import derive
 from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
@@ -107,6 +108,8 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                           "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
+           "nuggets": optional(arr({"kind": text(40), "what": text(120), "record": text(40), "publisher": text(160), "url": text(600), "sha256": text(64),
+                                    "quote": opt(text(300)), "question": text(600), "others": text(600), "why": text(300), "harmless": text(200), "next": text(600)}, 8)),
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
                                "omitted_by_budget": N, "deferred": arr({"id": text(64), "origin_id": text(100), "subject": opt(text(40)), "question": text(600)}, 16384),
@@ -500,7 +503,12 @@ def validate(run_dir, finding, edges, *, final):
                                      omitted=omitted, limit=limit, verification=verification)
     finding["review"] = review_block(result, finding["open_questions"])
     finding.pop("inquiry", None)
+    # Read again from the captured files, never taken over from the builder. Also while the run
+    # is still going: a high alert should not wait for the end.
+    finding.pop("nuggets", None)
+    if (found := nuggets.report(run_dir, v.snapshot["state"])):
+        finding["nuggets"] = [row for row in found if url_ok(row["url"])]
     if final and finding["scope"]["mode"] == "inquiry":
-        finding["inquiry"] = inquiry_report(v.snapshot, result, finding)
+        finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
     report["schema_problems"] = check_schema(finding, FINDING)
     return (None if report["schema_problems"] else finding), report

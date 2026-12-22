@@ -1,8 +1,8 @@
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { FileUp } from "lucide-react";
 
+import { PageHero } from "@/components/sil/PageHero";
 import { VaultNav } from "@/components/sil/MainNav";
 import { Notice } from "@/components/sil/controls";
 import { TiltList } from "@/components/sil/motion";
@@ -56,18 +56,15 @@ function RunsPage() {
   const done = items.filter((run) => !isActive(run));
 
   return (
-    <div className="mx-auto max-w-2xl pt-12 sm:pt-20">
-      <h1 className="page-title">Evidence Vault</h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Results stay for three days. Save a result to keep it. Your query text is not stored.
-      </p>
-      <div className="mt-4">
-        <VaultNav />
-      </div>
-
-      <div className="mt-4">
+    <div>
+      <PageHero title="Evidence Vault">
+        <p>Results stay for three days. Save a result to keep it. Your query text is not stored.</p>
+      </PageHero>
+      <div className="page-panels">
+      <div className="panel"><div className="panel-body">
+      <VaultNav />
+      <div>
         <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
-          <FileUp className="size-4" aria-hidden="true" />
           Open a report (JSON)
           <input
             type="file"
@@ -136,6 +133,8 @@ function RunsPage() {
         </section>
       )}
       <ExportPage name="results" data={{ schema: "sil-explorer/page/v1", page: "results", runs: items, saved: [...saved] }} disabled={!runs.data?.ok} />
+      </div></div>
+      </div>
     </div>
   );
 }

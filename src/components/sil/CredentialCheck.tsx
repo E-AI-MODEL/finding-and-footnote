@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { FileSearch, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 
+import { Panel } from "./PageHero";
 import { inspectFile, type FileOrigin } from "@/lib/credentials";
 import { formatMoment } from "@/lib/sil.format";
 
@@ -18,7 +19,7 @@ function Origin({ file }: { file: FileOrigin }) {
   const c = file.credentials;
   const ai = c?.steps.some((s) => s.ai) ?? false;
   return (
-    <div className="mt-4 border-t border-foreground pt-4" aria-live="polite">
+    <div className="tile mt-4 bg-secondary" aria-live="polite">
       <p className="text-base font-medium break-words">
         {!c ? "No Content Credentials in this file" : c.state === "broken" ? "The record no longer fits this file" : ai ? "Recorded as made with AI" : "This file has a signed record of its origin"}
       </p>
@@ -57,11 +58,10 @@ function Origin({ file }: { file: FileOrigin }) {
 export function CredentialCheck() {
   const check = useMutation({ mutationFn: inspectFile });
   return (
-    <section aria-labelledby="origin-title" className="border-t border-foreground bg-background pt-5">
-      <h2 id="origin-title" className="text-lg font-medium tracking-tight">Check where a file came from</h2>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Read the Content Credentials (C2PA) in a PDF or image: which software or AI model made it, when, and who signed that. The file stays on your device.</p>
-      <label className="press mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 border border-input bg-card px-4 text-sm font-medium focus-within:outline-2 focus-within:outline-ring hover:bg-accent">
-        {check.isPending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <FileSearch className="size-4" strokeWidth={1.5} aria-hidden="true" />}
+    <Panel id="origin-title" title="Check where a file came from">
+      <p className="text-sm leading-relaxed text-muted-foreground">Read the Content Credentials (C2PA) in a PDF or image: which software or AI model made it, when, and who signed that. The file stays on your device.</p>
+      <label className="press mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium focus-within:outline-2 focus-within:outline-ring hover:bg-accent">
+        {check.isPending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
         {check.isPending ? "Reading…" : "Choose a file"}
         <input type="file" className="sr-only" disabled={check.isPending} accept="application/pdf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/tiff"
           onChange={(event) => {
@@ -72,6 +72,6 @@ export function CredentialCheck() {
       </label>
       {check.isError && <p role="alert" className="mt-3 text-sm">{check.error.message || "This file could not be read."}</p>}
       {check.data && !check.isPending && <Origin file={check.data} />}
-    </section>
+    </Panel>
   );
 }

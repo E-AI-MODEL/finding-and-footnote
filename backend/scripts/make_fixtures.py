@@ -52,4 +52,6 @@ if __name__ == "__main__":
         _, _, inquiry, report = inquiry_run(tmp)
         assert inquiry is not None, report
         (OUT / "inquiry.json").write_text(json.dumps(inquiry, indent=1, ensure_ascii=False) + "\n")
+    from test_nuggets import KEY, nuggets
+    (OUT / "nugget.json").write_text(json.dumps(nuggets(KEY)[1], indent=1, ensure_ascii=False) + "\n")
     print("fixtures written to", OUT)

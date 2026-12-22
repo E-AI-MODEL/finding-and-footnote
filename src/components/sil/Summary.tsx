@@ -21,7 +21,7 @@ function FactValue({ fact }: { fact: Fact }) {
           <ExternalLink className="size-3" aria-hidden="true" />
           <span className="sr-only"> (opens in a new window)</span>
         </a>
-        {fact.differs && <span className="font-medium text-signal">≠ Sources differ</span>}
+        {fact.differs && <span className="font-medium text-signal">Sources differ</span>}
         {long && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="cursor-pointer font-medium underline underline-offset-2 hover:text-foreground">
             {open ? "Show less" : "Show all"}

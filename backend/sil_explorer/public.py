@@ -13,6 +13,7 @@ from pathlib import Path
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import nuggets
 from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256  # noqa: F401  (re-exported)
 
 use_ngbse()
@@ -528,6 +529,7 @@ class Builder:
             bases.update(oid for oid, (_, _, _, field) in self.by_oid.items()
                          if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage", "agent_change_notes"})
             bases.update(oid for oid, (_, channel, _, field) in self.by_oid.items() if channel == "cve-services" and field == "state")
+            bases.update(oid for row in nuggets.find(p.dir, snapshot["state"]) for oid in row["basis"][:3] if oid in self.by_oid)
             for oid in sorted(bases):
                 panel = self.panel("a", oid)
                 used.add(panel["evidence_ref"])

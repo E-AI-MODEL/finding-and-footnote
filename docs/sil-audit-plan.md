@@ -77,3 +77,13 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 ### Report for an AI assistant
 
 **Export → For your AI assistant (.md)** puts a fixed guide (SIL, NGBSE evidence rules, Blindspot check, first questions to the person) before the unchanged Markdown report. The JSON audit export holds no instructions.
+
+### Golden nuggets and high alerts
+
+`backend/sil_explorer/nuggets.py` reads the free text of the captured files (GitHub issues, advisories, CVE and NVD descriptions, the watched agent pages) and looks for text that nobody asked for: a key, a pasted chat or list of phone numbers, text aimed at an AI model, a command that downloads and runs code, invisible characters, encoded text, active code. It works in Signal Trace and in Agent Discovery.
+
+- **Order of the questions.** Are we the only ones who noticed? Why does it matter? What would make it harmless? What to do next.
+- **High alert.** The first four kinds raise a high alert: at the top of the page, also while the run is still going, and as the first thing in the Markdown, JSON and AI-assistant exports and the copied summary. The other kinds are shown without an alarm.
+- **Nothing is masked.** Evidence and exports hold the text as the source shows it. A key is quoted in the alert. A chat is reported by its place, and the evidence around it is unchanged.
+- **Attention from others.** At most three exact searches in public GitHub issues per run. A key or personal text is never searched for. No result does not prove that nobody noticed.
+- **Limits.** Found by form, never tried, run or opened. In 15,081 advisories of December 2026 the rules gave 34 finds: 30 code blocks, 3 encoded texts, 1 command. Two of the encoded texts were lists of commit hashes and are now left out. Text outside the fields above, attachments and issue comments are not read.
