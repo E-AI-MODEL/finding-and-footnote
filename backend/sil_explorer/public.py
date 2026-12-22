@@ -13,6 +13,7 @@ from pathlib import Path
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import nuggets
 from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256  # noqa: F401  (re-exported)
 
 use_ngbse()
@@ -62,7 +63,7 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"}}
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
-MAX_QUESTIONS = 8
+MAX_QUESTIONS = 256
 REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
 EDGE_LABEL = {"E1": "Same advisory, published through the GitHub API and the GitHub archive",
               "E2": "OSV.dev imports advisories from GitHub", "E3": "GitHub shows an EPSS value from FIRST",
@@ -528,6 +529,7 @@ class Builder:
             bases.update(oid for oid, (_, _, _, field) in self.by_oid.items()
                          if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage", "agent_change_notes"})
             bases.update(oid for oid, (_, channel, _, field) in self.by_oid.items() if channel == "cve-services" and field == "state")
+            bases.update(oid for row in nuggets.find(p.dir, snapshot["state"])[0] for oid in row["basis"] if oid in self.by_oid)
             for oid in sorted(bases):
                 panel = self.panel("a", oid)
                 used.add(panel["evidence_ref"])
@@ -719,7 +721,7 @@ class Builder:
         if getattr(p, "keyword_fallback", False):
             out.append("No matching records were modified in the requested period; the search also checked older matching records.")
         out.extend(p.scope.get("not_examined") or [])
-        return [clean(x, 400) for x in out][:16]
+        return [clean(x, 400) for x in out][:64]
 
 
 def build(pipeline, *, final, run_id=None):

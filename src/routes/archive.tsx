@@ -1,11 +1,12 @@
 import { DisclosureSummary } from "@/components/sil/Disclosure";
 import { ExportPage } from "@/components/sil/AuditDetails";
+import { PageHero } from "@/components/sil/PageHero";
 import { VaultNav } from "@/components/sil/MainNav";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { ChevronDown, Download, ExternalLink, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Download, ExternalLink, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CopyButton, ExpandSearch, Notice } from "@/components/sil/controls";
@@ -234,27 +235,29 @@ function HistoryPage() {
 
   if (!reply) {
     return (
-      <div className="mx-auto max-w-3xl pt-12 sm:pt-20" role="status">
-        <h1 className="page-title mb-4">Evidence Vault</h1>
+      <div role="status">
+        <PageHero title="Evidence Vault"><p>Historical cases, not re-checked</p></PageHero>
+        <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <VaultNav />
-        <h2 className="text-lg font-medium">Historical cases, not re-checked</h2>
         <p className="mt-3 text-muted-foreground">Loading and verifying the archive. The first time takes a moment.</p>
         <div className="skeleton mt-5 h-28 rounded-2xl" />
         <div className="skeleton mt-3 h-28 rounded-2xl" />
+        </div></div></div>
       </div>
     );
   }
   if (!reply.ok) {
     return (
-      <div className="mx-auto max-w-3xl pt-12 sm:pt-20">
-        <h1 className="page-title mb-4">Evidence Vault</h1>
+      <div>
+        <PageHero title="Evidence Vault"><p>Historical cases, not re-checked</p></PageHero>
+        <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <VaultNav />
-        <h2 className="text-lg font-medium">Historical cases, not re-checked</h2>
         <div className="mt-5">
           <Notice title="Not available right now">
             The archive could not be loaded. Check your internet connection and try again.
           </Notice>
         </div>
+        </div></div></div>
       </div>
     );
   }
@@ -279,10 +282,10 @@ function HistoryPage() {
     void navigate({ to: ".", search: (prev) => ({ ...prev, [key]: value || undefined }), replace: true, resetScroll: false });
 
   return (
-    <div className="mx-auto max-w-3xl pt-12 sm:pt-20">
-      <h1 className="page-title mb-4">Evidence Vault</h1>
+    <div>
+      <PageHero title="Evidence Vault"><p>Historical cases, not re-checked</p></PageHero>
+      <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
       <VaultNav />
-      <h2 className="text-lg font-medium">Historical cases, not re-checked</h2>
       <p className="mt-3 leading-relaxed">
         {dossier.findings.length} cases from earlier research (dossier {dossier.dossier_version}, {dossier.edition_date}). Each case states whether it was established, is a hypothesis or
         is a comparison only.
@@ -302,7 +305,7 @@ function HistoryPage() {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">These files were verified against their release manifest when the archive opened.</p>
 
-      <div className="sticky top-[97px] z-30 -mx-4 mt-6 bg-background px-4 py-2 sm:-mx-5 sm:px-5">
+      <div className="sticky top-[97px] z-30 mt-6 bg-card py-2">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Search the archive" placeholder="Search by ID or word" />
           <button
@@ -312,7 +315,6 @@ function HistoryPage() {
             onClick={() => setFiltersOpen(!filtersOpen)}
             className={`press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${active > 0 ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-accent"}`}
           >
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
             Filters{active > 0 && ` (${active})`}
           </button>
         </div>
@@ -363,6 +365,7 @@ function HistoryPage() {
         </div>
       )}
       <ExportPage name="archive" data={{ schema: "sil-explorer/page/v1", page: "archive", origin: "historical_dossier", dossier: { ...dossier, findings: shown } }} />
+      </div></div></div>
     </div>
   );
 }

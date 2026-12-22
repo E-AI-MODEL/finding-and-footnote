@@ -15,13 +15,13 @@ function withValues(finding: Finding, field: string, ...values: [string, string]
 }
 
 describe("the first screen of a result", () => {
-  it("stays one screen, for every kind of result", () => {
+  it("stays short, and drops no line for length", () => {
     for (const name of NAMES) {
       const b = brief(fixture(name));
       expect(b.headline.length, name).toBeLessThanOrEqual(200);
       for (const items of [b.found, b.uncertain, b.next]) {
         expect(items.length, name).toBeGreaterThan(0);
-        expect(items.length, name).toBeLessThanOrEqual(3);
+        expect(items.length, name).toBeLessThanOrEqual(6);
       }
     }
   });

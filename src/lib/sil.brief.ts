@@ -96,7 +96,7 @@ function counted(finding: Finding): string[] {
   return [`Of ${plural(finding.comparisons.length, "comparison")}, ${list(parts)}.${small ? ` ${g.changes.length === 1 ? "That change concerns" : "Those changes concern"} only reference links or spacing.` : ""}`];
 }
 
-/** The three short lists of the first screen. Two or three lines each, the most telling first. */
+/** The three short lists of the first screen. The most telling line first; no line is dropped for length. */
 export function brief(finding: Finding): Brief {
   const top = lead(finding);
   const title = headline(finding, top);
@@ -109,17 +109,20 @@ export function brief(finding: Finding): Brief {
   const groups = groupComparisons(finding.comparisons);
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
+  const nuggets = finding.nuggets ?? [];
   // A list of possible explanations is no starting point for someone who opens the result.
-  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence");
+  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_"));
   const loss = finding.conclusion?.loss;
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
+  const nugget = nuggets[0];
   const found = [
+    ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.places[0]?.publisher ?? "a source"}${nugget.record ? `, ${nugget.record}` : ""}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
     ...values(top, title),
     ...(listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
     ...counted(finding),
-  ].slice(0, 3);
+  ];
 
   const uncertain = [
     ...(finding.final ? [] : ["The check is still running, so this can change."]),
@@ -131,10 +134,11 @@ export function brief(finding: Finding): Brief {
             : groups.equal.length > 0 ? ["Equal values do not confirm each other when one source copies the other."]
               : agents.length > 0 ? ["A changed text does not show whether the product changed, or how an agent behaves."]
                 : ["Finding nothing here does not mean that nothing is wrong elsewhere."]),
-  ].slice(0, 2);
+  ];
 
   const severity = groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));
   const next = [
+    ...(nugget ? [nugget.next] : []),
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),
     ...(listed && recordName ? [`Check whether you use the affected product${versionsComparisons(finding).length > 0 ? ", and compare your version with the ranges under Affected versions" : ""}.`] : []),
     ...(severity ? ["When you use a severity score, name the source and read its reasons. Do not mix two scores."] : []),
@@ -142,7 +146,7 @@ export function brief(finding: Finding): Brief {
     ...(warnings.length > 0 ? ["Run the check again later for the sources that did not answer fully."] : []),
     ...(groups.discrepancies.length > 0 && !severity ? ["Open both sources below and compare their version dates before you rely on either value."] : []),
     ...(groups.discrepancies.length === 0 && groups.changes.length > 0 && !onlySmall(groups.changes) && !first ? ["Read the changed values below and decide whether your own copy needs the same change."] : []),
-  ].slice(0, 2);
+  ];
   if (next.length === 0) next.push("Save this result if you want to compare it with a later check.");
   return { headline: title, found, uncertain, next };
 }

@@ -1,13 +1,13 @@
 import { DisclosureSummary } from "@/components/sil/Disclosure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
 import { NewestCves } from "@/components/sil/NewestCves";
-import { SignalLines } from "@/components/sil/SignalLines";
+import { PageHero, Panel } from "@/components/sil/PageHero";
 import { RunRow } from "@/components/sil/RunList";
 import { Suggestions } from "@/components/sil/Suggestions";
 import { dossierCode, findIdentifiers } from "@/lib/sil.format";
@@ -122,17 +122,18 @@ function Home() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl pt-12 sm:pt-20">
-      <SignalLines />
-      <h1 className="page-title">Signal Trace</h1>
-      <p className="mt-4 text-base font-medium">Find Security Information Loss</p>
-      <p className="mt-1 text-base leading-relaxed text-pretty text-muted-foreground">
-        A due date changes, a version range narrows, a condition disappears, and the copy people rely on does not show it. See what each public source said, when it changed, and what stays unknown.
-      </p>
+    <div>
+      <PageHero title="Signal Trace">
+        <p className="font-medium">Find Security Information Loss</p>
+        <p className="mt-1">
+          A due date changes, a version range narrows, a condition disappears, and the copy people rely on does not show it. See what each public source said, when it changed, and what stays unknown.
+        </p>
+      </PageHero>
 
-      <form onSubmit={submit} role="search" className="mt-8" noValidate>
-        <div className="grid h-14 bg-card grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1 rounded-lg border border-input pl-4 focus-within:outline-2 focus-within:outline-ring">
-          <Search className="size-5 text-muted-foreground" aria-hidden="true" />
+      <div className="page-panels">
+      <Panel id="trace-title" title="Trace a record">
+      <form onSubmit={submit} role="search" noValidate>
+        <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 overflow-hidden rounded-lg border border-input bg-card pl-2 focus-within:outline-2 focus-within:outline-ring">
           <input
             ref={field}
             id="query"
@@ -229,7 +230,7 @@ function Home() {
                 type="button"
                 disabled={starting || Boolean(busyRun)}
                 onClick={() => search(item.query)}
-                className="press inline-flex bg-card h-11 cursor-pointer items-center rounded-lg border px-4 text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
+                className="press inline-flex bg-secondary h-11 cursor-pointer items-center rounded-lg border px-4 text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {item.label}
               </button>
@@ -245,46 +246,35 @@ function Home() {
           )}
         </div>
       </form>
+      </Panel>
 
       <NewestCves disabled={starting || Boolean(busyRun)} onPick={search} />
 
       {(runs.length > 0 || unreachable) && (
-        <section aria-labelledby="latest" className="mt-8">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="latest" className="text-sm font-semibold">
-              Your latest results
-            </h2>
-            {runs.length > 0 && (
-              <Link to="/results" className="text-sm font-medium underline underline-offset-4">
-                View all
-              </Link>
-            )}
-          </div>
+        <Panel id="latest" title="Your latest results" aside={runs.length > 0 && <Link to="/results" className="text-sm font-medium text-brand underline underline-offset-4">View all</Link>}>
           {unreachable ? (
-            <p className="mt-3 rounded-2xl border border-brand/40 bg-card p-4 text-sm leading-relaxed">
+            <p className="text-sm leading-relaxed">
               Search is unavailable right now. Check your internet connection.
             </p>
           ) : (
-            <TiltList className="mt-3 grid animate-in gap-2 fade-in duration-500">
+            <TiltList className="grid animate-in gap-2 fade-in duration-500">
               {runs.map((item) => (
                 <RunRow key={item.id} run={item} saved={saved.has(item.id)} />
               ))}
             </TiltList>
           )}
-        </section>
+        </Panel>
       )}
-      <section aria-labelledby="principles" className="mt-10 bg-background">
-        <h2 id="principles" className="border-b border-foreground pb-2 text-sm font-medium">How SIL Explorer reaches an answer</h2>
-        <dl>
+      <Panel id="principles" title="How SIL Explorer reaches an answer">
+        <dl className="grid gap-3 sm:grid-cols-2">
           {PRINCIPLES.map(([name, text]) => (
-            <div key={name} className="grid gap-x-6 border-b py-3 sm:grid-cols-[13rem_minmax(0,1fr)]">
-              <dt className="text-sm font-medium">{name}</dt>
-              <dd className="mt-0.5 text-sm leading-relaxed text-muted-foreground sm:mt-0">{text}</dd>
+            <div key={name} className="tile">
+              <dt className="text-sm font-semibold">{name}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</dd>
             </div>
           ))}
         </dl>
-      </section>
-      <details className="group bg-background pt-2">
+      <details className="group mt-3">
         <DisclosureSummary>Tracked data points</DisclosureSummary>
         <dl className="mt-2 grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
@@ -308,6 +298,8 @@ function Home() {
           Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
         </p>
       </details>
+      </Panel>
+      </div>
     </div>
   );
 }

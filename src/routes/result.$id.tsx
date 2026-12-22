@@ -7,7 +7,7 @@ import { DeeperGain } from "@/components/sil/DeeperGain";
 import { ExportMenu } from "@/components/sil/ExportMenu";
 import { FindingView } from "@/components/sil/FindingView";
 import { useStartSearch } from "@/components/sil/Leads";
-import { LiquidHeart } from "@/components/sil/motion";
+import { SaveButton } from "@/components/sil/motion";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
 import { TOPBAR_ACTIONS, TOPBAR_CONTEXT, TopBarSlot } from "@/components/sil/TopBar";
 import { deeperGain } from "@/lib/deep-search";
@@ -53,7 +53,6 @@ const TONE: Record<Pill["tone"], string> = {
   busy: "border-input bg-card",
   muted: "border-input bg-card text-muted-foreground",
 };
-const SIGN: Record<Pill["tone"], string> = { ok: "✓", warn: "!", busy: "…", muted: "–" };
 
 /** The queried ID and the one status of the run, in the top bar. */
 function ContextStrip({ label, pill }: { label: string; pill: Pill }) {
@@ -63,9 +62,6 @@ function ContextStrip({ label, pill }: { label: string; pill: Pill }) {
         {label}
       </span>
       <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold whitespace-nowrap ${TONE[pill.tone]}`}>
-        <span aria-hidden="true" className="font-mono">
-          {SIGN[pill.tone]}
-        </span>
         <span className={pill.text.length > 12 ? "max-[430px]:sr-only" : ""}>{pill.text}</span>
         {pill.text.length > 12 && (
           <span aria-hidden="true" className="min-[431px]:hidden">
@@ -165,7 +161,7 @@ function RunPage() {
         <ContextStrip label={runTitle(run.scope)} pill={pill} />
       </TopBarSlot>
       <TopBarSlot slot={TOPBAR_ACTIONS}>
-        {!active && finding && saved.data !== undefined && <LiquidHeart on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
+        {!active && finding && saved.data !== undefined && <SaveButton on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
         {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
       </TopBarSlot>
       <div aria-live="polite" className="sr-only">

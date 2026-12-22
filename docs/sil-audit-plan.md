@@ -77,3 +77,14 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 ### Report for an AI assistant
 
 **Export → For your AI assistant (.md)** puts a fixed guide (SIL, NGBSE evidence rules, Blindspot check, first questions to the person) before the unchanged Markdown report. The JSON audit export holds no instructions.
+
+### Golden nuggets and high alerts
+
+`backend/sil_explorer/nuggets.py` reads the free text of the captured files (GitHub issues, advisories, CVE and NVD descriptions, the watched agent pages) and looks for text that nobody asked for: a key, a pasted chat or list of phone numbers, text aimed at an AI model, a command that downloads and runs code, invisible characters, encoded text, active code. It works in Signal Trace and in Agent Discovery.
+
+- **Order of the questions.** Are we the only ones who noticed? Why does it matter? What would make it harmless? What to do next.
+- **Every find is reported with its passage.** The kind never decides whether a passage is shown. A weak or probably harmless find gets that status with the reason, and stays. Invisible characters are written as their code, such as `[U+200B]`.
+- **High alert.** A possible key, a private conversation, orders to an AI model and a download-and-run command always stand in red at the top of the page and first in every export, with their status, also when that is "probably harmless". The alert names how many other finds there are.
+- **Everything captured is read,** also search answers and lists around a record. The report says how many files were read, also when nothing was found.
+- **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found, also a key, a name, a phone number or a line of a chat. The request runs through the app server and the GitHub connection.
+- **Limits.** Found by form, never tried, run or opened. Attachments and comments under an issue are not retrieved. A passage over 20,000 characters shows its start and its full length.

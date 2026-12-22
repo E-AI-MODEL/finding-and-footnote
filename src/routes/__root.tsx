@@ -138,10 +138,10 @@ function RootComponent() {
       >
         Skip to content
       </a>
-      <header className="group sticky top-0 z-40 border-b border-foreground bg-background">
+      <header className="group sticky top-0 z-40 border-b bg-card shadow-sm">
         <div className="mx-auto grid h-[51px] max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:gap-3 sm:px-5">
           <div className="flex items-center gap-2">
-            <Link to="/" className="wordmark text-[17px] font-light tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">
+            <Link to="/" className="text-[17px] font-semibold tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">
               SIL Explorer
             </Link>
           </div>
@@ -150,10 +150,10 @@ function RootComponent() {
         </div>
         <MainNav />
       </header>
-      <main id="content" className="mx-auto min-h-[calc(100dvh-120px)] max-w-5xl px-4 pb-10 sm:px-5">
+      <main id="content" className="mx-auto min-h-[calc(100dvh-120px)] max-w-5xl px-4 pb-12 sm:px-5">
         <Outlet />
       </main>
-      <footer className="border-t border-foreground bg-card">
+      <footer className="border-t bg-card">
         <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-5">
           <span>SIL Explorer</span>
           <a href="https://www.eaimodel.nl" className="inline-flex items-baseline gap-1 rounded-md font-medium hover:text-brand">

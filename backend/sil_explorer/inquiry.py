@@ -7,12 +7,13 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from .conclude import MINOR, clean, effective, sha256
 from . import agent_docs as D
+from . import nuggets as N
 from . import use_ngbse
 
 use_ngbse()
 from ngbse.gaps import detect
 
-LIMIT = 30
+LIMIT = 2048      # bounds the report, not the reader: the page folds the list
 BUDGET = {"max_requests": 180, "max_runtime_seconds": 240, "max_actions": 100, "max_searches": 16}
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
@@ -20,7 +21,7 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
-PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, **{kind: -1 for kind in N.ORDER}, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
             "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
 # Where a new identifier should appear next, by the origin the native source model gives.
 NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
@@ -66,7 +67,7 @@ def digest(value):
     return sha256(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())
 
 
-def candidates(snapshot, result, finding):
+def candidates(snapshot, result, finding, run_dir):
     """Use actual native gap/seed IDs, not inferred CVE-specific templates.
 
     Source access failures are open access questions, not evidence of absence.
@@ -106,7 +107,7 @@ def candidates(snapshot, result, finding):
         signature = digest([origin, key, subject, fields, sorted({digest([state["sources"][o["source_id"]]["reference"], o["record"], o["field"], o["version_at"], o["value"]]) for o in relevant})])
         loss = next(iter(classes & LOSS_FORMS)) if len(classes & LOSS_FORMS) == 1 else None
         related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
-        if origin in {"source_access", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
+        if origin in N.ORDER or origin in {"source_access", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
             loss = related = None
         loss = suspected or loss
         out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
@@ -137,9 +138,11 @@ def candidates(snapshot, result, finding):
             add("source_difference", c["id"], f"Why do {a} and {b} show a different {c['field_label']} for {c['record']}?",
                 "Check who made each assessment and when; look for a dated correction before calling either value outdated.", basis, c["record"],
                 rationale="Two sources state different values. Which one applies is not established.")
+    for row in N.questions(run_dir, state):
+        add(row["kind"], row["print"], row["question"], row["next"], row["basis"], row["record"], rationale=row["rationale"])
     gaps = detect(snapshot)
     for row in D.questions(gaps, obs, finding["evidence"]):
-        add(row["kind"], digest([row["gap"].topic_key, row["kind"]]), row["question"], row["expected"], row["basis"], row["record"],
+        add(row["kind"], digest([row["gap"].topic_key, row["kind"], *([row["part"]] if row.get("part") else [])]), row["question"], row["expected"], row["basis"], row["record"],
             rationale=row["rationale"], origin_id=row["gap"].id, suspected=row["loss"])
     for g in gaps:
         if any(b in obs and obs[b]["record"] in D.WATCH for b in g.basis):
@@ -226,8 +229,8 @@ def candidates(snapshot, result, finding):
                   not bool(i["evidence_refs"]), i["origin"], i["id"]))
 
 
-def report(snapshot, result, finding):
-    items = candidates(snapshot, result, finding)
+def report(snapshot, result, finding, run_dir):
+    items = candidates(snapshot, result, finding, run_dir)
     # Every candidate remains visible, including those not selected for drafting.
     retained, deferred = items[:LIMIT], items[LIMIT:]
     budgets = result["budgets"]

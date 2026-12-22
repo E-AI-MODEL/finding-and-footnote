@@ -69,7 +69,7 @@ export const reviewSchema = z.strictObject({
     level_reasons: z.array(text(600)).max(20), alternative_explanations: z.array(text(600)).max(20),
     counter_checks: z.array(text(600)).max(20), evidence_limits: z.array(text(600)).max(20), chain_functions: z.array(text(600)).max(20),
   })).max(2048),
-  follow_up_tasks: z.array(openQuestionSchema).max(8),
+  follow_up_tasks: z.array(openQuestionSchema).max(256),
   gatekeeper: z.array(z.strictObject({ round: z.number().int(), gap_type: text(60), decision: text(200), gaps: z.number().int(), tasks: z.number().int() })).max(2048),
 });
 export const externalSourceSchema = z.strictObject({
@@ -193,11 +193,11 @@ export const inquiryItemSchema = z.strictObject({
 });
 export const inquiryReportSchema = z.strictObject({
   schema: z.literal("sil-explorer/inquiry/v1"), run_id: text(40), window_days: z.number().int().min(1).max(30),
-  candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(30), omitted_by_budget: z.number().int().nonnegative(),
+  candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(2048), omitted_by_budget: z.number().int().nonnegative(),
   deferred: z.array(z.strictObject({ id: inquiryId, origin_id: text(100), subject: text(40).nullable(), question: text(600) })).max(16384),
   deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
   stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.literal(240),
-  inquiries: z.array(inquiryItemSchema).max(30), sha256: inquiryId,
+  inquiries: z.array(inquiryItemSchema).max(2048), sha256: inquiryId,
 }).superRefine((r, ctx) => {
   const ids = [...r.inquiries.map(i => i.id), ...r.deferred.map(i => i.id)];
   if (r.candidates !== ids.length || new Set(ids).size !== ids.length || r.evaluated !== r.inquiries.length ||
@@ -256,7 +256,7 @@ export const findingSchema = z.strictObject({
       }),
     )
     .max(24),
-  not_established: z.array(text(400)).max(16),
+  not_established: z.array(text(400)).max(64),
   // Results kept from before this field existed have none.
   open_questions: z
     .array(
@@ -266,12 +266,24 @@ export const findingSchema = z.strictObject({
         subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable(),
       }),
     )
-    .max(8)
+    .max(256)
     .default([]),
   evidence: z.array(evidenceSchema).max(16384),
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
+  // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
+  nuggets: z.array(z.strictObject({
+    kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code"]),
+    // What is known about the find. A weak or probably harmless find is reported too, with this status.
+    status: z.enum(["unverified", "uncertain", "likely_harmless"]), status_reason: text(300),
+    what: text(120), record: text(40),
+    places: z.array(z.strictObject({ publisher: text(160), record: text(40), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(1).max(4096),
+    passage: z.string().max(20_000), passage_length: z.number().int().nonnegative(),
+    question: text(600), others: text(600), why: text(300), harmless: text(200), next: text(600),
+  })).max(2048).optional(),
+  // How much was read for this, also when nothing was found.
+  nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
   inquiry: inquiryReportSchema.optional(),
   counts: z.strictObject({
     requests: z.number().int(),
@@ -283,7 +295,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const i = f.integrity;

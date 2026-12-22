@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import nuggets
 from .inquiry import report as inquiry_report
 from .conclude import derive
 from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
@@ -93,8 +94,8 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120), "claims": arr(text(20), MAX_COMPARISONS)}, 16384),
            "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
                            "problems": arr({"status": text(30), "count": N}, 8)}, 24),
-           "not_established": arr(text(400), 16),
-           "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
+           "not_established": arr(text(400), 64),
+           "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 256), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
            "integrity": opt({"complete": B, "generated": N, "validated": N, "rejected": N, "retained": N,
                              "evidence_count": N, "omitted_by_safety_limit": N, "omitted_ids": arr(text(20), MAX_COMPARISONS),
                              "omitted_reason": opt(text(30)), "limit": N, "full_values_unavailable": N, "sha256_audit": text(64),
@@ -103,10 +104,15 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "review": opt({"state": text(20), "blindspots": arr({"id": text(80), "record": text(40), "level": text(100),
                               "self_review": B, "independent_validation": B,
                               **{k: arr(text(600), 20) for k in ("level_reasons", "alternative_explanations", "counter_checks", "evidence_limits", "chain_functions")}}, MAX_COMPARISONS),
-                          "follow_up_tasks": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8),
+                          "follow_up_tasks": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 256),
                           "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
+           "nuggets": optional(arr({"kind": text(40), "what": text(120), "status": text(20), "status_reason": text(300), "record": text(40),
+                                    "places": arr({"publisher": text(160), "record": text(40), "url": text(600), "sha256": text(64)}, 4096),
+                                    "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
+                                    "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
+           "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
                                "omitted_by_budget": N, "deferred": arr({"id": text(64), "origin_id": text(100), "subject": opt(text(40)), "question": text(600)}, 16384),
@@ -115,7 +121,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                                  "hypothesis": text(600), "open_question": text(600), "next_step": text(600), "expected_evidence": text(80),
                                                  "evidence_status_now": text(80), "loss_form": opt(text(40)), "related_phenomenon": opt(text(40)), "loss_claimed": B,
                                                  "chain_positions": arr(text(3), 17), "fields": arr(text(160), 2048), "basis_ids": arr(text(200), 16384),
-                                                 "seed_ids": arr(text(80), 16384), "evidence_refs": arr(text(20), 16384), "comparison_ids": arr(text(20), MAX_COMPARISONS), "status": text(20)}, 30)}),
+                                                 "seed_ids": arr(text(80), 16384), "evidence_refs": arr(text(20), 16384), "comparison_ids": arr(text(20), MAX_COMPARISONS), "status": text(20)}, 2048)}),
            "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
 
 
@@ -463,7 +469,7 @@ def validate(run_dir, finding, edges, *, final):
     if report["removed"]:
         finding = {**finding, "not_established": (finding["not_established"] + [
             ("One comparison is" if len(report["removed"]) == 1 else f"{len(report['removed'])} comparisons are")
-            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:16]}
+            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:64]}
     # Whatever the builder wrote is replaced: answer, arrows, counts and status are rebuilt from what passed.
     limit = comparison_limit()
     generated = len(finding["comparisons"])
@@ -481,7 +487,7 @@ def validate(run_dir, finding, edges, *, final):
     omitted = kept[limit:]
     kept = kept[:limit]
     if omitted:
-        finding = {**finding, "not_established": (finding["not_established"][:15] + [
+        finding = {**finding, "not_established": (finding["not_established"][:63] + [
             f"{len(omitted)} validated comparisons omitted by the safety limit; their evidence is retained."])}
         if finding["final"]:
             finding["outcome"] = "partial"
@@ -500,7 +506,15 @@ def validate(run_dir, finding, edges, *, final):
                                      omitted=omitted, limit=limit, verification=verification)
     finding["review"] = review_block(result, finding["open_questions"])
     finding.pop("inquiry", None)
+    # Read again from the captured files, never taken over from the builder. Also while the run
+    # is still going: a high alert should not wait for the end.
+    finding.pop("nuggets", None)
+    finding.pop("nugget_scan", None)
+    rows, finding["nugget_scan"] = nuggets.report(run_dir, v.snapshot["state"])
+    if rows:
+        # An address outside the source list is no link, but the find stays.
+        finding["nuggets"] = [{**row, "places": [{**p, "url": p["url"] if url_ok(p["url"]) else ""} for p in row["places"]]} for row in rows]
     if final and finding["scope"]["mode"] == "inquiry":
-        finding["inquiry"] = inquiry_report(v.snapshot, result, finding)
+        finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
     report["schema_problems"] = check_schema(finding, FINDING)
     return (None if report["schema_problems"] else finding), report

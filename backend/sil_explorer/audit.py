@@ -8,7 +8,7 @@ from .conclude import clean, sha256
 
 # The public safety cap is distinct from the validator's input bound.
 MAX_CANDIDATES = 2048
-DEFAULT_LIMIT = 80
+DEFAULT_LIMIT = MAX_CANDIDATES
 MAX_VALUE = 12_000_000
 
 

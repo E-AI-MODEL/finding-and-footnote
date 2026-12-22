@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { LoaderCircle, Search } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 
 import { deepSearchInput, deepSearchLimitReached, type DeepSearchInput } from "@/lib/deep-search";
 import { selectDeepLead } from "@/lib/deep-search.functions";
@@ -34,7 +34,7 @@ export function DeepSearch({ finding, id, search, explored }: Props) {
         onClick={() => selection.mutate(input)}
         className="press inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Search className="size-4" aria-hidden="true" />}
+        {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
         <span aria-live="polite">{selection.isPending ? "Choosing a follow-up…" : starting ? "Starting the check…" : "Deep search"}</span>
       </button>
       {problem && (

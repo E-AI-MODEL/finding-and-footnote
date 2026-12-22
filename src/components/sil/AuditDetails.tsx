@@ -51,8 +51,8 @@ export function AuditDetails({ finding, imported }: { finding: Finding; imported
   return (
     <section className="space-y-2" aria-label="Audit integrity and review">
       {audit && !audit.complete && <p role="alert" className="rounded-xl border bg-card px-3 py-2 text-sm font-medium">{audit.omitted_by_safety_limit} comparisons omitted by safety limit; their evidence is retained.</p>}
-      <Disclosure label="Audit integrity and review" className="[&>summary]:min-h-13 [&>summary]:!px-0">
-      <div className="space-y-3 pb-6">
+      <Disclosure label="Audit integrity and review" className="[&>summary]:min-h-13 [&>summary]:!rounded-none [&>summary]:!px-4 sm:[&>summary]:!px-5">
+      <div className="space-y-3 border-t bg-background px-4 py-4 sm:px-5">
       {!audit ? <p className="text-sm text-muted-foreground">Legacy report. Audit completeness and full-value recovery were not recorded.</p> : (
         <>
           <p className="text-sm font-medium">
@@ -114,7 +114,7 @@ export async function exportAudit(finding: Finding, id: string, engine?: ReportE
 export function ExportPage({ name, data, disabled = false, onExport }: { name: string; data?: unknown; disabled?: boolean; onExport?: () => void }) {
   return (
     <div className="mt-8 border-t pt-4 pb-4">
-      <button type="button" disabled={disabled} className="rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
+      <button type="button" disabled={disabled} className="rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium disabled:opacity-50"
         onClick={() => {
           if (onExport) { onExport(); return; }
           void deliverFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }), `sil-explorer-${name}.json`).catch(() => toast.error("Page export failed."));
