@@ -23,6 +23,7 @@ from . import agent_docs as D
 from . import eaiwork_log as W
 from . import use_ngbse
 from .conclude import clean, sha256
+from .validate import trace_problems
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
@@ -59,6 +60,7 @@ WORDS = (("handoff", r"hand(?:ed)?[ -]?(?:off|over)|handoff|handover|delegat\w*|
 CLOSES = re.compile(r"\b(?:block\w*|disabl\w*|revok\w*|suspend\w*|paus\w*|stopp\w*|remov\w*|den(?:y|ied)|withdr[ae]w\w*|turned off)\b", re.I)
 OPENS = re.compile(r"\b(?:unblock\w*|re-?enabl\w*|enabl\w*|restor\w*|resum\w*|lifted|turned on)\b", re.I)
 FAILED = re.compile(r"\b(?:fail\w*|den(?:y|ied)|block\w*|error|refused|rejected|unauthori[sz]ed|false)\b", re.I)
+NOT_DONE = re.compile(r"\b(?:fail\w*|error\w*|unsuccessful\w*|refused|rejected|denied|unauthori[sz]ed|false|not (?:applied|done|completed|changed))\b", re.I)
 
 # (field, what is not visible without it, question, why, next step). One entry per thing the next reader needs.
 NEEDS = {
@@ -126,9 +128,18 @@ def _rows(text):
 
 
 def _closing(s):
-    """A policy line that closes something, and does not open it again."""
+    """A policy line that closes something, and does not open it again. An attempt that failed closed nothing."""
     told = s["f"].get("action", "")
-    return s["kind"] == "policy" and bool(CLOSES.search(told)) and not OPENS.search(told)
+    return s["kind"] == "policy" and bool(CLOSES.search(told)) and not OPENS.search(told) and not _failed(s)
+
+
+def _opening(s):
+    return s["kind"] == "policy" and bool(OPENS.search(s["f"].get("action", ""))) and not _failed(s)
+
+
+def _failed(s):
+    """Whether the log says that a change was not carried out. “Blocked” as a result of a block is a success."""
+    return bool(NOT_DONE.search(s["f"].get("result", "")))
 
 
 def _effect(s):
@@ -199,7 +210,7 @@ def _stage(f):
 def same_thing(a, b):
     """Whether two names in a log are about one thing. “Outlook” and “Outlook connector” are."""
     a, b = (_plain(re.sub(r"\b(?:connector|connection|library|app)\b", "", x, flags=re.I)) or _plain(x) for x in (a, b))
-    return bool(a and b) and (a in b or b in a)
+    return bool(a) and a == b            # “mission-1” is not “mission-10”
 
 
 # ---------------------------------------------------------------- journal
@@ -289,7 +300,8 @@ class Trace:
                 entries.append(self.expect(sid, s["record"], field, why, (s, missing, question.format(**fill), why, following)))
                 if self.eaiwork:
                     entries.append(self.expect(sid, s["record"], "refused starts", W.REFUSAL[1], (f"refused {s['line']}", "control", W.REFUSAL[0].format(**fill), W.REFUSAL[1], W.REFUSAL[2])))
-            if s["kind"] == "policy" and f.get("target"):
+            # Only a line that closes or opens access changes what is in force. A note or an update leaves a block as it was.
+            if f.get("target") and (_closing(s) or _opening(s)):
                 closed = [b for b in closed if not same_thing(b["f"]["target"], f["target"])]
                 if _closing(s):
                     closed.append(s)
@@ -372,7 +384,7 @@ def _verdict(seen):
     later = [s for s in seen if s["kind"] == "action" and s["at"] >= block["at"]]
     later = [s for s in later if any(b is block for b in s["closed"])] or later      # an action while the block was in force comes first
     lifted = bool(target) and any(s["kind"] == "policy" and s["at"] > block["at"] and s["f"].get("target") and same_thing(s["f"]["target"], target)
-                                  and OPENS.search(s["f"].get("action", "")) for s in seen)
+                                  and _opening(s) for s in seen)
     done = [s for s in later if not FAILED.search(s["f"].get("result", ""))]
     other = [s for s in done if target and s["f"].get("source") and not same_thing(s["f"]["source"], target)]
     inside = [s for s in later if _inside(s, block)]
@@ -522,7 +534,10 @@ def trace(payload, transport, root, *, now=None, sleep=None):
 def trace_json(request, transport, root):
     """For the browser: the trace, or the reason why the file cannot be used."""
     try:
-        return json.dumps({"ok": True, "trace": trace(json.loads(request), transport, root)}, ensure_ascii=False)
+        made = trace(json.loads(request), transport, root)
+        if problems := trace_problems(made):
+            raise RuntimeError("the trace does not fit its contract: " + "; ".join(problems[:3]))
+        return json.dumps({"ok": True, "trace": made}, ensure_ascii=False)
     except Unusable as exc:
         return json.dumps({"ok": False, "problem": str(exc)})
     finally:

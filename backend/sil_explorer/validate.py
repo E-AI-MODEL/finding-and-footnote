@@ -174,6 +174,45 @@ def locator_sha(locator):
     return m.group(1) if m else None
 
 
+STATE = {"documented", "observed", "not_established"}
+TRACE = {"schema": text(40), "example": opt(text(20)), "created_at": text(40),
+         "inputs": arr({"kind": text(10), "name": text(200), "url": opt(text(600)), "sha256": opt(text(64)), "version_at": opt(text(40)), "status": text(40), "entries": N,
+                        "chain": opt({"state": text(10), "line": opt(N), "from_start": B})}, 2),
+         "verdict": opt({"label": text(40), "access": text(300), "access_state": text(20), "agent": text(300), "agent_state": text(20), "both": text(500), "basis": arr(text(40), 10)}),
+         "steps": arr({"id": text(40), "stage": text(10), "state": text(20), "at": opt(text(40)), "headline": text(400), "note": text(300), "kind": text(10), "reason": opt(text(20)),
+                       "facts": arr({"field": text(20), "label": text(40), "value": ("raw", 2000), "observation": text(40)}, 2000), "source": text(200), "url": opt(text(600)),
+                       "place": text(60), "sha256": opt(text(64)), "raw": opt(("raw", 2000)), "questions": arr(text(20), 50)}, 1100),
+         "questions": arr({"id": text(20), "missing": text(10), "question": text(500), "why": text(500), "next": text(400), "basis": arr(text(80), 100), "gap": opt(text(80))}, 5000),
+         "unplaced": arr({"line": N, "reason": text(300), "raw": ("raw", 2000)}, 1000), "limits": arr(text(1000), 10),
+         "journal": {"events": N, "head": text(64), "observations": N}, "sha256": text(64)}
+
+
+def trace_problems(t):
+    """What is wrong with an Agent Trace: its shape, and what its parts say about each other. Mirrors src/lib/sil.trace.ts."""
+    out = check_schema(t, TRACE)
+    if out:
+        return out
+    hashes = [t["sha256"], t["journal"]["head"], *(x["sha256"] for x in [*t["inputs"], *t["steps"]] if x["sha256"] is not None)]
+    asked, used = {q["id"] for q in t["questions"]}, {q for s in t["steps"] for q in s["questions"]}
+    recorded = {f["observation"] for s in t["steps"] for f in s["facts"]}
+    unsigned = {k: v for k, v in t.items() if k != "sha256"}
+    checks = (
+        (t["schema"] == "sil-explorer/agent-trace/v1" and t["example"] in {None, "connector", "eaiwork"}, "unknown schema or example"),
+        (bool(t["inputs"]) and all(i["kind"] in {"log", "page"} and (i["chain"] is None or i["chain"]["state"] in {"intact", "broken"}) for i in t["inputs"]), "unknown input"),
+        (all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes), "invalid hash"),
+        (all(s["stage"] in {"policy", "start", "control", "action"} and s["kind"] in {"policy", "start", "handoff", "control", "action"} and s["state"] in STATE for s in t["steps"]), "unknown step or state"),
+        (all((s["reason"] in {"not_recorded", "not_observable", "unknown"}) == (s["state"] == "not_established") for s in t["steps"]), "only a step that is not established has a reason"),
+        (all((s["at"] is None) == (s["state"] == "not_established") for s in t["steps"]), "a step without a time cannot be observed or documented"),
+        (all((s["state"] != "observed" or (s["raw"] is not None and s["url"] is None)) and (s["state"] != "documented" or (s["url"] is not None and s["facts"])) for s in t["steps"]), "a step does not carry the evidence of its state"),
+        (all(s["url"] is None or url_ok(s["url"]) for s in t["steps"]), "address outside the approved hosts"),
+        (all(q["missing"] in {"scope", "control", "origin"} for q in t["questions"]), "unknown question"),
+        (len(asked) == len(t["questions"]) and asked == used and len({s["id"] for s in t["steps"]}) == len(t["steps"]), "steps and questions do not match"),
+        (t["verdict"] is None or (t["verdict"]["access_state"] in STATE and t["verdict"]["agent_state"] in STATE and set(t["verdict"]["basis"]) <= recorded), "the verdict does not rest on shown values"),
+        (t["sha256"] == sha256(json.dumps(unsigned, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode()), "the digest does not match"),
+    )
+    return [problem for ok, problem in checks if not ok]
+
+
 class Validator:
     def __init__(self, run_dir, edges):
         self.dir = Path(run_dir)

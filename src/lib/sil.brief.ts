@@ -61,6 +61,7 @@ function headline(finding: Finding, top: Comparison | null): string {
   const sentence = finding.conclusion?.sentence ?? finding.answer;
   if (!top || (sentence.length <= 130 && !sentence.includes("CVSS:"))) return sentence;
   const { a, b } = sides(top);
+  if (top.result === "not_directly_comparable" && a && b) return `${publisherName(a.publisher)} and ${publisherName(b.publisher)} score ${top.record} with different CVSS versions, so the scores cannot be compared.`;
   const field = lowerFirst(fieldLabel(top.field, top.field_label));
   if (top.kind === "revision") return `${a ? publisherName(a.publisher) : "A source"} changed the ${field} of ${top.record}.`;
   if ((top.kind !== "plain" && top.kind !== "lineage") || !a || !b) return sentence;
@@ -96,20 +97,29 @@ function counted(finding: Finding): string[] {
   return [`Of ${plural(finding.comparisons.length, "comparison")}, ${list(parts)}.${small ? ` ${g.changes.length === 1 ? "That change concerns" : "Those changes concern"} only reference links or spacing.` : ""}`];
 }
 
+const CISA = new Set(["kev-feed", "kev-git", "kev-csv"]);
 type Listed = { records: string[]; name: string; added: string; due: string; passed: boolean };
 
 /** The checked vulnerabilities that CISA lists as exploited, taken together when name and dates are the same. */
 export function exploitedRecords(finding: Finding): Listed[] {
-  const latest = new Map<string, Record<string, string>>();
+  // Only what CISA itself says counts: its own site first, then the newest version of its mirror. Never the copy of another source.
+  const best = new Map<string, { value: string; own: boolean; at: string }>();
+  const records = new Set<string>();
   for (const c of finding.comparisons) {
     if (!["listed", "date_added", "due_date", "vulnerability_name"].includes(c.field) || c.kind === "mention") continue;
-    const panel = c.panels.at(-1);
-    if (!panel?.value_present) continue;
-    const known = latest.get(c.record);
-    // One source that says "not listed" is enough to leave the claim out of the headline.
-    if (c.field === "listed" && known?.["listed"] !== undefined && known["listed"] !== "true") continue;
-    latest.set(c.record, { ...known, [c.field]: panel.value });
+    for (const panel of c.kind === "revision" ? c.panels.slice(-1) : c.panels) {
+      if (!CISA.has(panel.channel) || !panel.value_present || panel.record !== c.record) continue;
+      const key = `${c.record}|${c.field}`;
+      const next = { value: panel.value, own: panel.channel === "kev-feed", at: panel.effective_at ?? "" };
+      const known = best.get(key);
+      if (!known || (next.own && !known.own) || (next.own === known.own && next.at > known.at)) best.set(key, next);
+      records.add(c.record);
+    }
   }
+  const latest = [...records].map((record): [string, Record<string, string>] => [record, Object.fromEntries(["listed", "date_added", "due_date", "vulnerability_name"].flatMap((field) => {
+    const found = best.get(`${record}|${field}`);
+    return found ? [[field, found.value]] : [];
+  }))]);
   const groups = new Map<string, Listed>();
   for (const [record, v] of latest) {
     if (v["listed"] !== "true") continue;

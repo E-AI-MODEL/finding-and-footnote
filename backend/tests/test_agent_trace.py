@@ -3,10 +3,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from sil_explorer import agent_docs as D
 from sil_explorer import agent_trace as T
 from sil_explorer.agent_trace import Unusable, trace, trace_json
+from sil_explorer.validate import trace_problems
 from ngbse.public_transport import ApiReply
 
 EXAMPLE = (Path(__file__).resolve().parents[2] / "src/data/agent-trace-example.json").read_text()
@@ -121,6 +123,54 @@ class StopTests(unittest.TestCase):
         self.assertIn(reach, questions(made(start, {**stop, "effect": "Stops running work"}, act)))
         self.assertIn(reach, questions(made({**start, "time": "2030-03-04T09:12:00Z"}, {**stop, "effect": "Refuses new work"}, act)))
         self.assertIn("started at 09:05:00 UTC, before the stop. Both can be true.", made(start, stop, act)["verdict"]["both"])
+
+
+class PolicyStateTests(unittest.TestCase):
+    ASK = "Did the block of Outlook connector cover this agent and this task?"
+
+    def later(self, **kw):
+        return {**BLOCK, "time": "2030-03-04T09:15:00Z", **kw}
+
+    def test_a_block_that_failed_blocked_nothing(self):
+        self.assertIsNone(made({**BLOCK, "result": "Failure"}, {**ACT, "source": "Outlook"})["verdict"])
+        self.assertIsNotNone(made({**BLOCK, "result": "Blocked"}, ACT)["verdict"])
+
+    def test_a_reopening_that_failed_leaves_the_block(self):
+        t = made(BLOCK, self.later(action="Connector enabled", result="Failed"), {**ACT, "source": "Outlook"})
+        self.assertIn(self.ASK, questions(t))
+        self.assertNotIn("opened again", t["verdict"]["access"])
+
+    def test_an_update_that_says_nothing_about_access_leaves_the_block(self):
+        self.assertIn(self.ASK, questions(made(BLOCK, self.later(action="Policy updated"), {**ACT, "source": "Outlook"})))
+
+    def test_names_that_look_alike_are_not_the_same(self):
+        self.assertFalse(T.same_thing("mission-1", "mission-10"))
+        self.assertTrue(T.same_thing("Outlook", "Outlook connector"))
+        stop = {"time": "2030-03-04T09:10:00Z", "step": "policy", "action": "Mission paused", "target": "mission-1", "mission": "mission-1"}
+        resume = {**stop, "time": "2030-03-04T09:12:00Z", "action": "Mission resumed", "target": "mission-10", "mission": "mission-10"}
+        t = made(stop, resume, {**ACT, "mission": "mission-1"})
+        self.assertNotIn("opened again", t["verdict"]["access"])
+        self.assertIn("part of mission-1.", t["verdict"]["both"])
+
+
+class ContractTests(unittest.TestCase):
+    def test_every_kind_of_trace_fits_the_contract(self):
+        for t in (made(text=EXAMPLE, example="connector"), made(text=EaiworkTests.LOG, example="eaiwork"), made(BLOCK, ACT, page=PAGE), made({"time": "x"}, BLOCK),
+                  made({**ACT, "target": "two\nlines\tand a tab"})):
+            self.assertEqual(trace_problems(t), [])
+
+    def test_a_trace_that_contradicts_itself_is_not_returned(self):
+        def spoil(change):
+            t = made(BLOCK, ACT)
+            change(t)
+            return trace_problems(t)
+        self.assertIn("steps and questions do not match", spoil(lambda t: t["questions"].pop()))
+        self.assertIn("the digest does not match", spoil(lambda t: t["limits"].append("x")))
+        self.assertIn("the verdict does not rest on shown values", spoil(lambda t: t["verdict"]["basis"].append("obs:none")))
+        self.assertTrue(any("not established has a reason" in p for p in spoil(lambda t: next(s for s in t["steps"] if s["reason"]).update(state="observed"))))
+        self.assertTrue(spoil(lambda t: t.update(extra=1)))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(T, "trace_problems", return_value=["x"]), self.assertRaises(RuntimeError):
+            trace_json(json.dumps({"log": {"name": "l", "text": json.dumps([BLOCK])}}), pages, Path(tmp) / "t")
 
 
 class EaiworkTests(unittest.TestCase):
