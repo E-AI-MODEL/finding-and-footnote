@@ -235,7 +235,7 @@ function HistoryPage() {
   if (!reply) {
     return (
       <div role="status">
-        <PageHero title="Dossier archive"><p>The documented cases: what was found, the evidence for it, and what it does not show. Opening one does not run a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+        <PageHero title="Dossier archive"><p>Real cases from our research: what we found, what backs it up, and what we can’t say. Opening one doesn’t start a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <p className="mt-3 text-muted-foreground">Loading and verifying the archive. The first time takes a moment.</p>
         <div className="skeleton mt-5 h-28 rounded-2xl" />
@@ -247,7 +247,7 @@ function HistoryPage() {
   if (!reply.ok) {
     return (
       <div>
-        <PageHero title="Dossier archive"><p>The documented cases: what was found, the evidence for it, and what it does not show. Opening one does not run a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+        <PageHero title="Dossier archive"><p>Real cases from our research: what we found, what backs it up, and what we can’t say. Opening one doesn’t start a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <div className="mt-5">
           <Notice title="Not available right now">
@@ -280,7 +280,7 @@ function HistoryPage() {
 
   return (
     <div>
-      <PageHero title="Dossier archive"><p>The documented cases: what was found, the evidence for it, and what it does not show. Opening one does not run a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+      <PageHero title="Dossier archive"><p>Real cases from our research: what we found, what backs it up, and what we can’t say. Opening one doesn’t start a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
       <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
       <p className="mt-3 leading-relaxed">
         {dossier.findings.length} cases in dossier {dossier.dossier_version} ({dossier.edition_date}). Each case separates what the records show from what remains unconfirmed.

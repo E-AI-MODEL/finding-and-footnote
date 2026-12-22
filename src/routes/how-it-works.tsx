@@ -104,7 +104,7 @@ function HowItWorks() {
   return (
     <div>
       <PageHero title="How it works">
-        <p>Project SIL examines the consistency and the origin of security information. When a fact arrives late, changes meaning or is missing from a later record, we call that Security Information Loss (SIL).</p>
+        <p>Security info gets passed along, and things fall off. An update shows up late. A condition disappears. A fix never gets mentioned. That’s Security Information Loss, or SIL. We follow the info and show you where it happened.</p>
       </PageHero>
       <Disclosure label="On this page" className="sil-home-disclosure mx-auto mb-4 max-w-[56rem] border-y">
       <nav aria-label="On this page">
@@ -145,9 +145,9 @@ function HowItWorks() {
         </Panel></div>
         <div id="different"><Panel id="different-title" title="What is different about it">
           <div className={text}>
-            <p>Aggregators combine sources and match IDs. Scanners look for what affects your systems. Research papers have compared databases, usually as a one-time study. Each covers a part.</p>
-            <p>Project SIL brings four things together in one report that you can run again: recent changes, the documented origin of the data, evidence for every value, and a classification of what is equal, different or changed. We know of few others that offer this combination.</p>
-            <p>Origin matters because agreement can mislead. If OSV.dev imports an advisory from GitHub, two matching records are one source, not two confirmations. A difference is a reason to look further, not evidence that information was lost.</p>
+            <p>Aggregators pull sources together. Scanners tell you what’s running on your systems. Researchers have compared the databases, usually once. All useful, and each one covers part of the picture.</p>
+            <p>Project SIL puts it in one report you can run again: what changed, where the data came from, what doesn’t match, and the evidence for all of it. We haven’t found many others doing that.</p>
+            <p>Where data comes from matters. OSV.dev imports advisories from GitHub, so when those two agree, that’s one source, not two. And when sources disagree, that’s a reason to dig in, not proof that something got lost.</p>
           </div>
         </Panel></div>
         <div id="dossier"><Panel id="dossier-title" title="Research dossier" aside={`Version ${DOSSIER.version}`}>

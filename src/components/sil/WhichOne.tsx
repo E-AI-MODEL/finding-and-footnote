@@ -8,17 +8,17 @@ export const CHECKS = [
   {
     to: "/trace", name: "Signal Trace", id: "01",
     when: "Compare one vulnerability across sources", action: "Open Signal Trace",
-    benefit: "See what is equal, what differs, what changed over time, and which source takes its data from which.",
+    benefit: "See who says what, side by side: what matches, what doesn’t, and what’s still out of date.",
   },
   {
     to: "/inquiry", name: "Discovery", id: "02",
     when: "Find recent changes", action: "Open Discovery",
-    benefit: "Find changed references, descriptions and scores, with the questions they leave open. A lead is not a finding of information loss.",
+    benefit: "Catch the edits nobody announced, and the questions they leave open. A lead is a place to start, not proof that something got lost.",
   },
   {
     to: "/agent-trace", name: "Agent Trace", id: "03",
     when: "Follow a rule to an AI agent", action: "Open Agent Trace",
-    benefit: "Compare a rule with what was recorded. If approval was required but there is no entry, the report shows the gap and does not guess.",
+    benefit: "See if a rule made it all the way to what the agent did. No log entry for the approval? You’ll see the gap. We don’t guess.",
   },
 ] as const;
 
@@ -55,7 +55,7 @@ export function WhichOne() {
         ))}
       </Accordion.Root>
       <Link to="/results" className="sil-saved-link">
-        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Reports with their evidence</span></span>
+        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Your reports, receipts attached</span></span>
         <span aria-hidden="true">→</span>
       </Link>
     </>

@@ -150,7 +150,7 @@ function InquiryBoard() {
   }
   return <div>
     <PageHero title="Discovery">
-      <p>References, descriptions and CVSS vectors change after publication. Discovery finds the recent changes across sources and turns what stays unexplained into questions, each with its evidence.</p>
+      <p>What did you miss this week? Records change after they’re published, and nobody sends you a memo. Discovery finds the changes and the questions they leave open.</p>
     </PageHero>
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}

@@ -103,7 +103,7 @@ function SignalTrace() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p>One vulnerability across NVD, GitHub Advisory, OSV.dev, CISA KEV, EUVD and others. See where they are equal, where they differ, what changed over time, and which source takes its data from which.</p>
+        <p>Got a CVE? See who says what. NVD, CISA, GitHub, Microsoft, and Red Hat, side by side: what matches, what doesn’t, what changed, and what’s still out of date.</p>
       </PageHero>
 
       <div className="page-panels">

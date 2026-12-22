@@ -190,7 +190,7 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>The same forensic method, for rules that AI agents work under. Follow a rule from policy to action, with a source for every step. A step that nobody recorded stays visible as a gap.</p>
+        <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. If nobody logged a step, we don’t make one up.</p>
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">

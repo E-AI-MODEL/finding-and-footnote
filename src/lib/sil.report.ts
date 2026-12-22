@@ -9,6 +9,7 @@ import { ALWAYS, brief } from "./sil.brief";
 import { formatMoment, panelLabel } from "./sil.format";
 import { RESULT, TERMINOLOGY } from "./sil.labels";
 import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
+import { staleText } from "./sil.stale";
 import { fieldLabel, groupComparisons, keyFacts, terminologyOnly, timeline, versionRows, versionsComparisons, vulnerabilityName } from "./sil.summary";
 
 export const REPORT_SCHEMA = "sil-explorer/report/v3";
@@ -136,6 +137,8 @@ function alike<T>(items: readonly T[], key: (item: T) => string): { first: T; sa
 function detailLines(c: Comparison, n: number, numbers: Map<string, string>): string[] {
   const lines = ["", `#### ${n}. ${c.statement || `${fieldLabel(c.field, c.field_label)} (${c.record})`}`, ""];
   lines.push(`- Result: ${resultText(c).text} · ${fieldLabel(c.field, c.field_label)} · ${c.record}${c.relevant ? "" : " · outside the query"}`);
+  const stale = staleText(c);
+  if (stale) lines.push(`- How long: ${stale}`);
   lines.push(`- Relation: ${relationText(c)}${c.relation.directed && c.relation.documentation ? ` (documentation: ${c.relation.documentation})` : ""}`);
   c.panels.forEach((panel, i) => {
     const dates = [
