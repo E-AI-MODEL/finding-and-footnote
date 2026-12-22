@@ -120,19 +120,26 @@ class StopTests(unittest.TestCase):
         self.assertNotIn(reach, questions(made(start, {**stop, "effect": "Refuses new work"}, act)))
         self.assertIn(reach, questions(made(start, {**stop, "effect": "Stops running work"}, act)))
         self.assertIn(reach, questions(made({**start, "time": "2030-03-04T09:12:00Z"}, {**stop, "effect": "Refuses new work"}, act)))
-        self.assertIn("started at 09:05 UTC, before the stop. Both can be true.", made(start, stop, act)["verdict"]["both"])
+        self.assertIn("started at 09:05:00 UTC, before the stop. Both can be true.", made(start, stop, act)["verdict"]["both"])
 
 
 class EaiworkTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[2]
     LOG = (ROOT / "src/data/agent-trace-eaiwork.jsonl").read_text()
 
-    def test_a_paused_mission_and_a_finished_task_are_both_true(self):
+    def test_a_paused_mission_and_a_task_that_fails_after_it(self):
         t = made(text=self.LOG, example="eaiwork")
         self.assertEqual((t["verdict"]["label"], t["verdict"]["access_state"], t["verdict"]["agent_state"]), ("Stopped work", "observed", "observed"))
         self.assertIn("before the stop. Both can be true. The log does not say what the stop does to running work.", t["verdict"]["both"])
+        self.assertIn("Did this task fail because of the stop, or for another reason?", questions(t, "origin"))
         self.assertEqual(t["inputs"][0]["chain"], {"state": "intact", "line": None, "from_start": True})
         self.assertEqual({u["reason"] for u in t["unplaced"]}, {"This EAIwork event is administration, not one of the four steps."})
+
+    def test_the_file_with_refused_starts_is_read_too(self):
+        t = made(text=(self.ROOT / "backend/tests/eaiwork-refused-starts.jsonl").read_text())
+        step = next(s for s in t["steps"] if s["state"] == "observed")
+        self.assertEqual((step["stage"], step["headline"]), ("control", "Start refused, mission-demo: Refused (mission paused)"))
+        self.assertEqual(t["inputs"][0]["chain"]["state"], "intact")
 
     def test_a_refusal_is_not_observable_here(self):
         t = made(text=self.LOG)

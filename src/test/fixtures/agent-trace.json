@@ -16,9 +16,9 @@
  ],
  "verdict": {
   "label": "Source access",
-  "access": "Outlook connector: “Connector blocked” at 09:10 UTC.",
+  "access": "Outlook connector: “Connector blocked” at 09:10:00 UTC.",
   "access_state": "observed",
-  "agent": "Report agent: “File created” at 09:17 UTC.",
+  "agent": "Report agent: “File created” at 09:17:00 UTC.",
   "agent_state": "observed",
   "both": "Both are true in this log. The action used SharePoint library, not Outlook connector. An active agent does not mean that the blocked source is open.",
   "basis": [
@@ -350,8 +350,8 @@
  ],
  "journal": {
   "events": 60,
-  "head": "02d6cb4efede315370b9ca6703cf70a641039dbec502ed7a4fdd7275498d18b9",
+  "head": "f5274047bf0a810216d4515691aecd69606426bf4105b27f08e05e7a377170cd",
   "observations": 39
  },
- "sha256": "6093a7da60464b0239154a86b1affb128bdf1ed93d804d6e7b643eb3a3fe41ad"
+ "sha256": "37ba28cf7dca371ee0065a1d6914a5fbc8f4803d9c2af5b92561ac5b8baeed2d"
 }

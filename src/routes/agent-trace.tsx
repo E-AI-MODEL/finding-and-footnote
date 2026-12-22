@@ -55,7 +55,7 @@ function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[]
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-xs font-semibold">{STAGE[step.stage]}</span>
               <State state={step.state} />
-              {step.at && <span className="font-mono text-xs text-muted-foreground tabular-nums">{step.state === "documented" ? step.at.slice(0, 10) : step.at.slice(11, 16)}</span>}
+              {step.at && <span className="font-mono text-xs text-muted-foreground tabular-nums">{step.state === "documented" ? step.at.slice(0, 10) : step.at.slice(11, 19)}</span>}
             </span>
             <span className="mt-1.5 block text-[15px] leading-snug font-medium break-words">{step.headline}</span>
             {questions.length > 0 && <span className="mt-1 block text-sm font-normal text-muted-foreground">{questions.map((q) => MISSING[q.missing]).filter((x, i, all) => all.indexOf(x) === i).join(", ")}</span>}

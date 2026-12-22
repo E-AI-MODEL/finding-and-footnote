@@ -15,7 +15,7 @@ PLACED = "Placed by the type of the EAIwork event."
 UNPLACED = "This EAIwork event is administration, not one of the four steps."
 REFUSAL = ("Was new work refused after “{action}”?",
            "EAIwork refuses a start before it writes to this log, so a refusal cannot be seen here. That is a limit of the log, not a sign that nothing was refused.",
-           "Look at the answers of the EAIwork server for the same period, or let EAIwork record refused starts.")
+           "Read refused-starts.jsonl from the same folder. Older versions of EAIwork do not make that file.")
 
 
 def read(text):
@@ -79,6 +79,8 @@ def _entry(payload, runs):
         return {**base, "step": "check", "action": "Condition approved", "target": event.get("constraintId"), "result": "Approved"}
     if kind == "mission.automation.start":
         return {**base, "step": "check", "action": "Automatic execution approved", "target": event.get("missionId"), "result": f"Approved for {event.get('maxStarts')} starts"}
+    if kind == "start.refused":
+        return {**base, "step": "check", "action": "Start refused", "target": event.get("taskId") or event.get("missionId"), "result": f"Refused ({event.get('reason')})"}
     if kind == "quality.record":
         m = event.get("measurement") or {}
         return {**base, "step": "check", "action": "Worker tested", "target": m.get("workerId"), "result": f"{m.get('numerator')} of {m.get('denominator')}"}

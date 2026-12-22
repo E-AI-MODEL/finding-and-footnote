@@ -51,7 +51,7 @@ export const REASON: Record<NonNullable<TraceStep["reason"]>, string> = {
 };
 export const EXAMPLE: Record<NonNullable<AgentTrace["example"]>, string> = {
   connector: "Invented example. It says nothing about a real product or organization.",
-  eaiwork: "Log written by the real EAIwork code during a test. The task and the times are invented.",
+  eaiwork: "Log written by the real EAIwork runner during a test. The task is invented.",
 };
 
 /** The public pages that can be read, the same fixed list as in backend/sil_explorer/agent_docs.py. */

@@ -1,5 +1,5 @@
 time,step,agent,action,target,source,result,actor,task,mission
-2030-03-04T09:03:00Z,check,,Worker tested,text-normalize,,3 of 3,check:builtins,,
-2030-03-04T09:06:00Z,start,text-normalize,Task started,,builtin:text-normalize,,system:mission-runner,task-a,mission-demo
-2030-03-04T09:07:00Z,policy,,Mission paused,mission-demo,,,person:operator,,mission-demo
-2030-03-04T09:09:00Z,action,text-normalize,Task completed,,builtin:text-normalize,Completed,system:mission-runner,task-a,mission-demo
+2026-12-22T06:03:42.289000Z,check,,Worker tested,text-normalize,,3 of 3,check:builtins,,
+2026-12-22T06:03:42.297000Z,start,text-normalize,Task started,,text-normalize,,system:mission-runner,task-a,mission-demo
+2026-12-22T06:03:42.309000Z,policy,,Mission paused,mission-demo,,,person:operator,,mission-demo
+2026-12-22T06:03:42.496000Z,action,text-normalize,Task failed,,text-normalize,Failed (worker-unavailable),system:mission-runner,task-a,mission-demo

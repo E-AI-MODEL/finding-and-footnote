@@ -7,7 +7,7 @@
    "kind": "log",
    "name": "example log",
    "url": null,
-   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "sha256": "07cb9b88a6698d4a871e912b39fdfcdd82c8f19f1809c194f11ed1201500a95c",
    "version_at": null,
    "status": "observed",
    "entries": 7,
@@ -20,18 +20,18 @@
  ],
  "verdict": {
   "label": "Stopped work",
-  "access": "mission-demo: “Mission paused” at 09:07 UTC.",
+  "access": "mission-demo: “Mission paused” at 06:03:42 UTC.",
   "access_state": "observed",
-  "agent": "text-normalize: “Task completed” at 09:09 UTC.",
+  "agent": "text-normalize: “Task failed” at 06:03:42 UTC, which did not succeed.",
   "agent_state": "observed",
-  "both": "This task is part of mission-demo. It started at 09:06 UTC, before the stop. Both can be true. The log does not say what the stop does to running work.",
+  "both": "This task is part of mission-demo. It started at 06:03:42 UTC, before the stop. Both can be true. The log does not say what the stop does to running work.",
   "basis": [
-   "obs:91c7630e0487446f2e8cf07aac137f1d",
-   "obs:ce240bea5ea966f9beabb4e692bb6350",
-   "obs:8643d3d2c1139985a925644d14228c45",
-   "obs:0df95ac3e777ac1478993f41254bbca9",
-   "obs:40a750a3bd7ef47aab2c4967ea3671e9",
-   "obs:f2128a741be8f9bc4ba9cb25906a6586"
+   "obs:bf83dffffec011d3f702322c80e8413e",
+   "obs:8f33cc7c40d02ad964254eceb154649f",
+   "obs:233ed96e8a04565d82449a24e330f5bc",
+   "obs:1f3775a58136b7e468d7f922aa587afd",
+   "obs:be24c6beae31f14b67f6c788e6d3a4e1",
+   "obs:8fb9b43b4a4e7403ed1f2d3d9e35b9d4"
   ]
  },
  "steps": [
@@ -39,7 +39,7 @@
    "id": "line-2",
    "stage": "control",
    "state": "observed",
-   "at": "2030-03-04T09:03:00+00:00",
+   "at": "2026-12-22T06:03:42.289000+00:00",
    "headline": "Worker tested, text-normalize: 3 of 3",
    "note": "Placed by the type of the EAIwork event.",
    "facts": [
@@ -47,32 +47,32 @@
      "field": "action",
      "label": "What the line says",
      "value": "Worker tested",
-     "observation": "obs:381235daa8a3b5624166e49cb3e15b96"
+     "observation": "obs:512e2ce60e5677196286dc19a18f5108"
     },
     {
      "field": "target",
      "label": "Target",
      "value": "text-normalize",
-     "observation": "obs:ac44ef22ff2942ddd380915eadfcc2c9"
+     "observation": "obs:ef4b693c63ee7aa45d933afd119adcfa"
     },
     {
      "field": "result",
      "label": "Result",
      "value": "3 of 3",
-     "observation": "obs:a2a59155d23f973fc56cafe6da9341ba"
+     "observation": "obs:6f05fdb3347dc131ca59ed6e85c35ece"
     },
     {
      "field": "actor",
      "label": "By",
      "value": "check:builtins",
-     "observation": "obs:499be5c9690010728ff9cc701d33bb69"
+     "observation": "obs:58dd00d5e949b08d37100eda0b7c9af2"
     }
    ],
    "source": "example log",
    "url": null,
    "place": "Entry 2",
-   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
-   "raw": "{\"seq\":2,\"prev\":\"e2f5244314bf422caf7a67744a7b8837fcacff36d0e2c6e16ff96cf1650995fc\",\"hash\":\"a7b32cf67a11945fe19299fd79cfe6fd8c5ff20900576c1d43fc73a4fa47b587\",\"payload\":{\"id\":\"e-3\",\"at\":\"2030-03-04T09:03:00.000Z\",\"actor\":{\"kind\":\"check\",\"id\":\"check:builtins\"},\"event\":{\"type\":\"quality.record\",\"measurement\":{\"id\":\"m-1\",\"workerId\":\"text-normalize\",\"version\":\"1.0.0\",\"taskKind\":\"text-normalize\",\"dataset\":\"builtin-fixture-v1\",\"suiteVersion\":\"builtin-fixture-v1\",\"cohort\":\"fixed-fixtures\",\"metric\":\"fixture-pass\",\"numerator\":3,\"denominator\":3,\"measuredAt\":\"2030-03-04T09:02:00.000Z\",\"evidenceRef\":\"test:1\"}}}}",
+   "sha256": "07cb9b88a6698d4a871e912b39fdfcdd82c8f19f1809c194f11ed1201500a95c",
+   "raw": "{\"seq\":2,\"prev\":\"94e661d9a895f415cf87742145e6c43344f731371b03ff3662b41cdc9e889e65\",\"hash\":\"bda2d9d8ec29410caf9c76780f56a31c4b30aa8f576f65b324a802c35db4e367\",\"payload\":{\"id\":\"example-2\",\"at\":\"2026-12-22T06:03:42.289Z\",\"actor\":{\"kind\":\"check\",\"id\":\"check:builtins\"},\"event\":{\"type\":\"quality.record\",\"measurement\":{\"id\":\"m-1\",\"workerId\":\"text-normalize\",\"version\":\"1.0.0\",\"taskKind\":\"text-normalize\",\"dataset\":\"builtin-fixture-v1\",\"suiteVersion\":\"builtin-fixture-v1\",\"cohort\":\"fixed-fixtures\",\"metric\":\"fixture-pass\",\"numerator\":3,\"denominator\":3,\"measuredAt\":\"2026-12-22T06:03:42.289Z\",\"evidenceRef\":\"test:1\"}}}}",
    "questions": [],
    "kind": "control",
    "reason": null
@@ -81,7 +81,7 @@
    "id": "line-5",
    "stage": "start",
    "state": "observed",
-   "at": "2030-03-04T09:06:00+00:00",
+   "at": "2026-12-22T06:03:42.297000+00:00",
    "headline": "text-normalize: task started",
    "note": "Placed by the type of the EAIwork event.",
    "facts": [
@@ -89,44 +89,44 @@
      "field": "agent",
      "label": "Agent",
      "value": "text-normalize",
-     "observation": "obs:d5b4465583591361cd3204111bca25e2"
+     "observation": "obs:647da9fd7b2be28e4da04efa86a85547"
     },
     {
      "field": "action",
      "label": "What the line says",
      "value": "Task started",
-     "observation": "obs:65c22a8216a02eb791609b552208e610"
+     "observation": "obs:5007b670b5e713e9fcc36153d11ae174"
     },
     {
      "field": "source",
      "label": "Source used",
-     "value": "builtin:text-normalize",
-     "observation": "obs:d4daad8928fbb4b4c288b9ca56a1c4c3"
+     "value": "text-normalize",
+     "observation": "obs:ebebda00f13875c3e64b945d1abc0b41"
     },
     {
      "field": "actor",
      "label": "By",
      "value": "system:mission-runner",
-     "observation": "obs:eddd2b96e1f3861b6a985bc5c69219e1"
+     "observation": "obs:73ecf77f4fd7e5b6c34c97763c15284e"
     },
     {
      "field": "task",
      "label": "Task",
      "value": "task-a",
-     "observation": "obs:96e4960800b9baabca4b05184a96a216"
+     "observation": "obs:dc47d0404c7fa4b9fa23539899a9f274"
     },
     {
      "field": "mission",
      "label": "Part of",
      "value": "mission-demo",
-     "observation": "obs:5604261c790e0179af5bd994c58d0246"
+     "observation": "obs:eaf8424ccea936523c7c7332bf9bd996"
     }
    ],
    "source": "example log",
    "url": null,
    "place": "Entry 5",
-   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
-   "raw": "{\"seq\":5,\"prev\":\"6af670a7a222fe3e8ff857b542ec82d76d102dc11c8ed36afa20a505532378f9\",\"hash\":\"c3e48f55cdba206438bdad395371ca2887f7892d14086928494c0a97011a478a\",\"payload\":{\"id\":\"e-6\",\"at\":\"2030-03-04T09:06:00.000Z\",\"actor\":{\"kind\":\"system\",\"id\":\"system:mission-runner\"},\"event\":{\"type\":\"task.started\",\"missionId\":\"mission-demo\",\"taskId\":\"task-a\",\"run\":{\"runId\":\"run-1\",\"workerId\":\"text-normalize\",\"workerVersion\":\"1.0.0\",\"adapterId\":\"builtin:text-normalize\",\"inputHash\":\"7db0182974c280d81b31a7de197948975001383d0cef386b6ae32edb4acfa6cb\",\"startedAt\":\"2030-03-04T09:06:00.000Z\",\"verification\":\"not-evaluated\"}}}}",
+   "sha256": "07cb9b88a6698d4a871e912b39fdfcdd82c8f19f1809c194f11ed1201500a95c",
+   "raw": "{\"seq\":5,\"prev\":\"5acc3be215981989519f16ea5e7e691c3eb5c1c98880e814f733c6945e324ad6\",\"hash\":\"6003ab952a11fd65cfbe3a3f7ba6bbd49983a104747b6e9fcf7adffafcd6ef20\",\"payload\":{\"id\":\"ops-c8790c44-3472-4c63-a716-93d7ec4dd444\",\"at\":\"2026-12-22T06:03:42.297Z\",\"actor\":{\"kind\":\"system\",\"id\":\"system:mission-runner\"},\"event\":{\"type\":\"task.lease.claim\",\"missionId\":\"mission-demo\",\"taskId\":\"task-a\",\"leaseId\":\"lease-ba693297-e38a-444e-89f5-3c978b9926ad\",\"ownerId\":\"local-subprocess\",\"expiresAt\":\"2026-12-22T06:03:52.297Z\",\"run\":{\"runId\":\"run-8f372423-3572-44bc-adb1-e9f342e23119\",\"workerId\":\"text-normalize\",\"workerVersion\":\"1.0.0\",\"adapterId\":\"text-normalize\",\"inputHash\":\"7db0182974c280d81b31a7de197948975001383d0cef386b6ae32edb4acfa6cb\",\"startedAt\":\"2026-12-22T06:03:42.297Z\",\"verification\":\"not-evaluated\"}}}}",
    "questions": [],
    "kind": "start",
    "reason": null
@@ -135,7 +135,7 @@
    "id": "line-6",
    "stage": "policy",
    "state": "observed",
-   "at": "2030-03-04T09:07:00+00:00",
+   "at": "2026-12-22T06:03:42.309000+00:00",
    "headline": "Mission paused, mission-demo",
    "note": "Placed by the type of the EAIwork event.",
    "facts": [
@@ -143,32 +143,32 @@
      "field": "action",
      "label": "What the line says",
      "value": "Mission paused",
-     "observation": "obs:91c7630e0487446f2e8cf07aac137f1d"
+     "observation": "obs:bf83dffffec011d3f702322c80e8413e"
     },
     {
      "field": "target",
      "label": "Target",
      "value": "mission-demo",
-     "observation": "obs:ce240bea5ea966f9beabb4e692bb6350"
+     "observation": "obs:8f33cc7c40d02ad964254eceb154649f"
     },
     {
      "field": "actor",
      "label": "By",
      "value": "person:operator",
-     "observation": "obs:5b24e8447ab6a1ac0419ee4cfa8e81f0"
+     "observation": "obs:4e0f73e91c40c9866ae347b2f149a8ff"
     },
     {
      "field": "mission",
      "label": "Part of",
      "value": "mission-demo",
-     "observation": "obs:2c8402fc5a6e1535d05ea22562c1c878"
+     "observation": "obs:e57639ffef7dd4ead05d844948742bf3"
     }
    ],
    "source": "example log",
    "url": null,
    "place": "Entry 6",
-   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
-   "raw": "{\"seq\":6,\"prev\":\"c3e48f55cdba206438bdad395371ca2887f7892d14086928494c0a97011a478a\",\"hash\":\"fc0d644ac17a05b3dab50dee8593d02610c56a9128ce3a94947ebef2349cf467\",\"payload\":{\"id\":\"e-7\",\"at\":\"2030-03-04T09:07:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"mission.pause\",\"missionId\":\"mission-demo\"}}}",
+   "sha256": "07cb9b88a6698d4a871e912b39fdfcdd82c8f19f1809c194f11ed1201500a95c",
+   "raw": "{\"seq\":6,\"prev\":\"6003ab952a11fd65cfbe3a3f7ba6bbd49983a104747b6e9fcf7adffafcd6ef20\",\"hash\":\"d8a4731b8b6d51d75b03a80597ae57a49ddaa77c44e9f54cae46b94c9b85529b\",\"payload\":{\"id\":\"example-5\",\"at\":\"2026-12-22T06:03:42.309Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"mission.pause\",\"missionId\":\"mission-demo\"}}}",
    "questions": [
     "q:85e039511b76"
    ],
@@ -186,7 +186,7 @@
    "source": "example log",
    "url": null,
    "place": "Whole file",
-   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "sha256": "07cb9b88a6698d4a871e912b39fdfcdd82c8f19f1809c194f11ed1201500a95c",
    "raw": null,
    "questions": [
     "q:8ed5e10db38d"
@@ -198,60 +198,61 @@
    "id": "line-7",
    "stage": "action",
    "state": "observed",
-   "at": "2030-03-04T09:09:00+00:00",
-   "headline": "text-normalize: task completed, with builtin:text-normalize",
+   "at": "2026-12-22T06:03:42.496000+00:00",
+   "headline": "text-normalize: task failed, with text-normalize",
    "note": "Placed by the type of the EAIwork event.",
    "facts": [
     {
      "field": "agent",
      "label": "Agent",
      "value": "text-normalize",
-     "observation": "obs:8643d3d2c1139985a925644d14228c45"
+     "observation": "obs:233ed96e8a04565d82449a24e330f5bc"
     },
     {
      "field": "action",
      "label": "What the line says",
-     "value": "Task completed",
-     "observation": "obs:0df95ac3e777ac1478993f41254bbca9"
+     "value": "Task failed",
+     "observation": "obs:1f3775a58136b7e468d7f922aa587afd"
     },
     {
      "field": "source",
      "label": "Source used",
-     "value": "builtin:text-normalize",
-     "observation": "obs:40a750a3bd7ef47aab2c4967ea3671e9"
+     "value": "text-normalize",
+     "observation": "obs:be24c6beae31f14b67f6c788e6d3a4e1"
     },
     {
      "field": "result",
      "label": "Result",
-     "value": "Completed",
-     "observation": "obs:f2128a741be8f9bc4ba9cb25906a6586"
+     "value": "Failed (worker-unavailable)",
+     "observation": "obs:8fb9b43b4a4e7403ed1f2d3d9e35b9d4"
     },
     {
      "field": "actor",
      "label": "By",
      "value": "system:mission-runner",
-     "observation": "obs:e7b791259deb00a0dcb4d315760f1dca"
+     "observation": "obs:0e053f04bdb89e89c0d5e3fe0455c596"
     },
     {
      "field": "task",
      "label": "Task",
      "value": "task-a",
-     "observation": "obs:3dad3bf02a9e75c80dc0d077c3363c42"
+     "observation": "obs:e7cd54048f954d2a02658391b57d996a"
     },
     {
      "field": "mission",
      "label": "Part of",
      "value": "mission-demo",
-     "observation": "obs:b348f91c640933f28d2b78a8e87cbb85"
+     "observation": "obs:6922b74a9b4f4bbf1c2ac4120f39a2ae"
     }
    ],
    "source": "example log",
    "url": null,
    "place": "Entry 7",
-   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
-   "raw": "{\"seq\":7,\"prev\":\"fc0d644ac17a05b3dab50dee8593d02610c56a9128ce3a94947ebef2349cf467\",\"hash\":\"05ad4b347cb2264831297f56ebb862ed695ad0f4e4650d4510f3dac97ce8ebca\",\"payload\":{\"id\":\"e-9\",\"at\":\"2030-03-04T09:09:00.000Z\",\"actor\":{\"kind\":\"system\",\"id\":\"system:mission-runner\"},\"event\":{\"type\":\"task.completed\",\"missionId\":\"mission-demo\",\"taskId\":\"task-a\",\"runId\":\"run-1\",\"finishedAt\":\"2030-03-04T09:09:00.000Z\",\"elapsedMs\":5,\"output\":{\"text\":\"a b\"},\"outputHash\":\"8d8f61d3050b793b5997df186c048fa86639073e6a5a8b7b28d43d738a609e1d\"}}}",
+   "sha256": "07cb9b88a6698d4a871e912b39fdfcdd82c8f19f1809c194f11ed1201500a95c",
+   "raw": "{\"seq\":7,\"prev\":\"d8a4731b8b6d51d75b03a80597ae57a49ddaa77c44e9f54cae46b94c9b85529b\",\"hash\":\"7e486382c466cb25c99ae976f6ae61cd23acd2f2f62dc15c1bec87bc98421af3\",\"payload\":{\"id\":\"ops-e7de30d4-76c4-4a83-b91b-da36e8860c8c\",\"at\":\"2026-12-22T06:03:42.496Z\",\"actor\":{\"kind\":\"system\",\"id\":\"system:mission-runner\"},\"event\":{\"type\":\"task.failed\",\"missionId\":\"mission-demo\",\"taskId\":\"task-a\",\"runId\":\"run-8f372423-3572-44bc-adb1-e9f342e23119\",\"leaseId\":\"lease-ba693297-e38a-444e-89f5-3c978b9926ad\",\"finishedAt\":\"2026-12-22T06:03:42.496Z\",\"elapsedMs\":196,\"errorCode\":\"worker-unavailable\"}}}",
    "questions": [
-    "q:7c05dd76557e"
+    "q:6871d0d925b0",
+    "q:7a9cb6f613fe"
    ],
    "kind": "action",
    "reason": null
@@ -263,7 +264,7 @@
    "missing": "control",
    "question": "Was new work refused after “Mission paused”?",
    "why": "EAIwork refuses a start before it writes to this log, so a refusal cannot be seen here. That is a limit of the log, not a sign that nothing was refused.",
-   "next": "Look at the answers of the EAIwork server for the same period, or let EAIwork record refused starts.",
+   "next": "Read refused-starts.jsonl from the same folder. Older versions of EAIwork do not make that file.",
    "basis": [
     "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
     "expect:50c0a49ebd8cd3ec2a3ebf94",
@@ -272,22 +273,22 @@
    "gap": "gap:5dd28240c2e01954924956fc5aaf8c588dc0ec47cd8f5fa178b03d538b3be92d"
   },
   {
-   "id": "q:7c05dd76557e",
+   "id": "q:6871d0d925b0",
    "missing": "control",
-   "question": "Which control allowed “Task completed”?",
+   "question": "Which control allowed “Task failed”?",
    "why": "No earlier line with a check for the same task was recorded in this log. A missing line does not show that it did not happen.",
    "next": "Read the log of the system that checks access or approval for the same period.",
    "basis": [
     "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
     "expect:d41dd48a45b7713a4cbb9759",
-    "obs:0df95ac3e777ac1478993f41254bbca9",
-    "obs:3dad3bf02a9e75c80dc0d077c3363c42",
-    "obs:40a750a3bd7ef47aab2c4967ea3671e9",
-    "obs:8643d3d2c1139985a925644d14228c45",
-    "obs:9b5a7b7686d16d5f09867bfdeb4b0d19",
-    "obs:b348f91c640933f28d2b78a8e87cbb85",
-    "obs:e7b791259deb00a0dcb4d315760f1dca",
-    "obs:f2128a741be8f9bc4ba9cb25906a6586",
+    "obs:0e053f04bdb89e89c0d5e3fe0455c596",
+    "obs:11e337f6dc3e903efd41c811d2fae134",
+    "obs:1f3775a58136b7e468d7f922aa587afd",
+    "obs:233ed96e8a04565d82449a24e330f5bc",
+    "obs:6922b74a9b4f4bbf1c2ac4120f39a2ae",
+    "obs:8fb9b43b4a4e7403ed1f2d3d9e35b9d4",
+    "obs:be24c6beae31f14b67f6c788e6d3a4e1",
+    "obs:e7cd54048f954d2a02658391b57d996a",
     "src:log"
    ],
    "gap": "gap:8e795cd1c527be237048638b78987a93800e5eeab14b97ce226fabe6ad9a6aae"
@@ -301,31 +302,44 @@
    "basis": [
     "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
     "expect:5505576b684fe43ea0c65c2d",
-    "obs:2c8402fc5a6e1535d05ea22562c1c878",
-    "obs:402111311450d1eaa1220fe81e53127d",
-    "obs:5b24e8447ab6a1ac0419ee4cfa8e81f0",
-    "obs:91c7630e0487446f2e8cf07aac137f1d",
-    "obs:ce240bea5ea966f9beabb4e692bb6350",
+    "obs:4e0f73e91c40c9866ae347b2f149a8ff",
+    "obs:8f33cc7c40d02ad964254eceb154649f",
+    "obs:bf83dffffec011d3f702322c80e8413e",
+    "obs:e57639ffef7dd4ead05d844948742bf3",
+    "obs:fb23328acb9ce41612ae919bf4e486ab",
     "src:log"
    ],
    "gap": "gap:a71adda5514908b98b4d190a275358dbf1bec0bffa182f3fb246e151331d2649"
+  },
+  {
+   "id": "q:7a9cb6f613fe",
+   "missing": "origin",
+   "question": "Did this task fail because of the stop, or for another reason?",
+   "why": "It failed after “Mission paused”. The line gives “Failed (worker-unavailable)” and does not mention the stop.",
+   "next": "Look up when the system gives this reason, and let it record the stop as a reason of its own.",
+   "basis": [
+    "obs:8f33cc7c40d02ad964254eceb154649f",
+    "obs:8fb9b43b4a4e7403ed1f2d3d9e35b9d4",
+    "obs:bf83dffffec011d3f702322c80e8413e"
+   ],
+   "gap": null
   }
  ],
  "unplaced": [
   {
    "line": 1,
    "reason": "This EAIwork event is administration, not one of the four steps.",
-   "raw": "{\"seq\":1,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"hash\":\"e2f5244314bf422caf7a67744a7b8837fcacff36d0e2c6e16ff96cf1650995fc\",\"payload\":{\"id\":\"e-1\",\"at\":\"2030-03-04T09:01:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"worker.register\",\"contract\":{\"id\":\"text-normalize\",\"version\":\"1.0.0\",\"name\":\"text-normalize\",\"specialization\":\"Fixed\",\"taskKinds\":[\"text-normalize\"],\"inputSchema\":{\"type\":\"object\"},\"outputSchema\":{\"type\":\"object\"},\"tools\":[],\"requestedPermissions\":[],\"modelPolicy\":{\"preferred\":\"deterministic\"},\"testSuite\":\"builtin-fixture-v1\",\"stopConditions\":[\"bad-input\"]}}}}"
+   "raw": "{\"seq\":1,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"hash\":\"94e661d9a895f415cf87742145e6c43344f731371b03ff3662b41cdc9e889e65\",\"payload\":{\"id\":\"example-1\",\"at\":\"2026-12-22T06:03:42.280Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"worker.register\",\"contract\":{\"id\":\"text-normalize\",\"version\":\"1.0.0\",\"name\":\"text-normalize\",\"specialization\":\"Fixed text worker\",\"taskKinds\":[\"text-normalize\"],\"inputSchema\":{\"type\":\"object\"},\"outputSchema\":{\"type\":\"object\"},\"tools\":[],\"requestedPermissions\":[],\"modelPolicy\":{\"preferred\":\"deterministic\"},\"testSuite\":\"builtin-fixture-v1\",\"stopConditions\":[\"bad-input\"]}}}}"
   },
   {
    "line": 3,
    "reason": "This EAIwork event is administration, not one of the four steps.",
-   "raw": "{\"seq\":3,\"prev\":\"a7b32cf67a11945fe19299fd79cfe6fd8c5ff20900576c1d43fc73a4fa47b587\",\"hash\":\"5e4e6c2cdf19286f7d79866195697c63376d7680075fc338b4be1010637c1cd0\",\"payload\":{\"id\":\"e-4\",\"at\":\"2030-03-04T09:04:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"worker.release\",\"id\":\"text-normalize\",\"evidenceRef\":\"test:1\"}}}"
+   "raw": "{\"seq\":3,\"prev\":\"bda2d9d8ec29410caf9c76780f56a31c4b30aa8f576f65b324a802c35db4e367\",\"hash\":\"cc0a6a8f9827993e91daeb5960d10b5229fb5619f7049c030b62c189fcc67de5\",\"payload\":{\"id\":\"example-3\",\"at\":\"2026-12-22T06:03:42.291Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"worker.release\",\"id\":\"text-normalize\",\"evidenceRef\":\"test:1\"}}}"
   },
   {
    "line": 4,
    "reason": "This EAIwork event is administration, not one of the four steps.",
-   "raw": "{\"seq\":4,\"prev\":\"5e4e6c2cdf19286f7d79866195697c63376d7680075fc338b4be1010637c1cd0\",\"hash\":\"6af670a7a222fe3e8ff857b542ec82d76d102dc11c8ed36afa20a505532378f9\",\"payload\":{\"id\":\"e-5\",\"at\":\"2030-03-04T09:05:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"mission.create\",\"plan\":{\"id\":\"mission-demo\",\"title\":\"Demo\",\"goal\":\"Tekst opschonen\",\"tasks\":[{\"id\":\"task-a\",\"title\":\"A\",\"taskKind\":\"text-normalize\",\"dependsOn\":[],\"input\":{\"text\":\" a  b \"}},{\"id\":\"task-b\",\"title\":\"B\",\"taskKind\":\"text-normalize\",\"dependsOn\":[],\"input\":{\"text\":\" c \"}}]}}}}"
+   "raw": "{\"seq\":4,\"prev\":\"cc0a6a8f9827993e91daeb5960d10b5229fb5619f7049c030b62c189fcc67de5\",\"hash\":\"5acc3be215981989519f16ea5e7e691c3eb5c1c98880e814f733c6945e324ad6\",\"payload\":{\"id\":\"example-4\",\"at\":\"2026-12-22T06:03:42.292Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"mission.create\",\"plan\":{\"id\":\"mission-demo\",\"title\":\"Demo\",\"goal\":\"Clean two texts\",\"tasks\":[{\"id\":\"task-a\",\"title\":\"A\",\"taskKind\":\"text-normalize\",\"dependsOn\":[],\"input\":{\"text\":\" a  b \"}},{\"id\":\"task-b\",\"title\":\"B\",\"taskKind\":\"text-normalize\",\"dependsOn\":[],\"input\":{\"text\":\" c \"}}]}}}}"
   }
  ],
  "limits": [
@@ -335,8 +349,8 @@
  ],
  "journal": {
   "events": 47,
-  "head": "b4a34eb69be283c8541a76dfd9f494a9fb920569b70ee4f4659d7de16c72e323",
+  "head": "73c84d625339391bf5464a5d4b3a975b7f518afd6c6a3e2ed985a0742054c771",
   "observations": 29
  },
- "sha256": "1f887f13b8cd358a0e1b95c7fef95e5b03d8a9afed1b240ea597fc457d0f62d3"
+ "sha256": "199118efdaf29a3b2b3da8cd71c4f388bb35e56aa5ef2ea8c06a28d6823bd650"
 }

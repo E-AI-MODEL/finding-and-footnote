@@ -375,17 +375,17 @@ def _verdict(seen):
                                   and OPENS.search(s["f"].get("action", "")) for s in seen)
     done = [s for s in later if not FAILED.search(s["f"].get("result", ""))]
     other = [s for s in done if target and s["f"].get("source") and not same_thing(s["f"]["source"], target)]
-    inside = [s for s in done if _inside(s, block)]
+    inside = [s for s in later if _inside(s, block)]
     chosen = (inside or other or done or later or [None])[0]
     label = "Stopped work" if any(_inside(s, block) for s in seen) else "Source access"
-    access = (f"{clean(target, 120)}: “{clean(block['f']['action'], 120)}” at {block['at'][11:16]} UTC{', and opened again later' if lifted else ''}." if target
+    access = (f"{clean(target, 120)}: “{clean(block['f']['action'], 120)}” at {block['at'][11:19]} UTC{', and opened again later' if lifted else ''}." if target
               else "Something was blocked, but the log does not say what.")
     basis = [block["obs"][k] for k in ("action", "target") if k in block["obs"]]
     if chosen is None:
         return {"label": label, "access": access, "access_state": "observed" if target else "not_established", "agent": "No action after the block was recorded in this log.", "agent_state": "not_established",
                 "both": f"Whether the agent still works is not established. {NOT_PROOF}", "basis": basis}
     f = chosen["f"]
-    agent = clean(f"{f.get('agent') or 'The agent'}: “{f.get('action')}” at {chosen['at'][11:16]} UTC{', which did not succeed' if chosen not in done else ''}.", 300)
+    agent = clean(f"{f.get('agent') or 'The agent'}: “{f.get('action')}” at {chosen['at'][11:19]} UTC{', which did not succeed' if chosen not in done else ''}.", 300)
     basis += [chosen["obs"][k] for k in ("agent", "action", "source", "result") if k in chosen["obs"]]
     if target and not any(b is block for b in chosen["closed"]):
         both = f"The log shows a later change for {clean(target, 120)} before this action, so the block and the action do not meet in this log."
@@ -393,7 +393,7 @@ def _verdict(seen):
         both = "An action after a block is not a contradiction. What was blocked is not visible, so what it means for this agent is not established."
     elif _inside(chosen, block):
         began = next((s for s in seen if s["kind"] == "start" and f.get("task") and s["f"].get("task") == f["task"] and s["at"] <= chosen["at"]), None)
-        when = "" if began is None else f" It started at {began['at'][11:16]} UTC, {'before' if began['at'] <= block['at'] else 'after'} the stop."
+        when = "" if began is None else f" It started at {began['at'][11:19]} UTC, {'before' if began['at'] <= block['at'] else 'after'} the stop."
         does = {"refuse": "The stop refuses new work.", "reject": "The stop rejects results.", "stop": "The stop also ends running work."}.get(_effect(block), "The log does not say what the stop does to running work.")
         both = f"This task is part of {clean(target, 120)}.{when} Both can be true. {does}"
     elif not f.get("source"):
@@ -448,15 +448,20 @@ def trace(payload, transport, root, *, now=None, sleep=None):
         for b in s.get("closed", []) if s["kind"] == "action" and s["f"].get("source") and not FAILED.search(s["f"].get("result", "")) else ():
             if same_thing(s["f"]["source"], b["f"]["target"]):
                 ask(s["line"], "scope", f"Did the block of {clean(b['f']['target'], 120)} cover this agent and this task?",
-                    f"The line names {clean(s['f']['source'], 120)} as source after the block of {b['at'][11:16]} UTC. The block may have another scope or start later.",
+                    f"The line names {clean(s['f']['source'], 120)} as source after the block of {b['at'][11:19]} UTC. The block may have another scope or start later.",
                     "Compare the scope and the start time of the block with the task.", [s["obs"]["source"], b["obs"]["target"], b["obs"]["action"]], None)
 
+        for b in s.get("closed", []) if s["kind"] == "action" and FAILED.search(s["f"].get("result", "")) else ():
+            if _inside(s, b):
+                ask(s["line"], "origin", "Did this task fail because of the stop, or for another reason?",
+                    f"It failed after “{clean(b['f']['action'], 120)}”. The line gives “{clean(s['f']['result'], 120)}” and does not mention the stop.",
+                    "Look up when the system gives this reason, and let it record the stop as a reason of its own.", [s["obs"]["result"], b["obs"]["action"], b["obs"]["target"]], None)
         for b in s.get("closed", []) if s["stage"] in {"start", "action"} else ():
             kind = _effect(b)
             began = next((x["at"] for x in t.log if x["kind"] == "start" and s["f"].get("task") and x["f"].get("task") == s["f"]["task"]), None)
             if _inside(s, b) and (kind in {"stop", "reject"} and s["kind"] == "action" or kind == "refuse" and s["kind"] == "start" and began and began > b["at"]):
                 ask(s["line"], "scope", f"Did “{clean(b['f']['action'], 120)}” for {clean(b['f']['target'], 120)} reach this task?",
-                    f"The line of {b['at'][11:16]} UTC says: {clean(b['f']['effect'], 120)}. This later line belongs to the same work.",
+                    f"The line of {b['at'][11:19]} UTC says: {clean(b['f']['effect'], 120)}. This later line belongs to the same work.",
                     "Compare the start of the stop with the start of the task.", [*s["obs"].values(), b["obs"]["effect"], b["obs"]["target"]], None)
 
     steps = []
