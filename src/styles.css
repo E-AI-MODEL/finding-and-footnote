@@ -519,18 +519,10 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 }
 .sil-main[data-wide] { min-height: calc(100svh - 106px); padding-bottom: .75rem; }
 .sil-main[data-wide] + footer > div { min-height: 3rem; padding-block: .5rem; }
-.sil-front-case-link { display: none; }
 @media (max-width: 52.99rem) and (max-height: 47rem),
        (max-width: 21.99rem) and (max-height: 50rem) {
   .sil-home-compact .sil-front { padding-block: 1rem; }
   .sil-home-compact .sil-front-case { display: none; }
-  .sil-front-case-link {
-    display: flex; justify-content: space-between; align-items: center; gap: .75rem;
-    min-height: 3.75rem; padding: .65rem .15rem; border-block: 1px solid var(--border);
-  }
-  .sil-front-case-link .sil-section-tag { display: block; margin-bottom: .12rem; }
-  .sil-front-case-link svg { flex: none; color: var(--dossier-red); }
-  .sil-front-case-link:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 }
 
 .sil-work-start .sil-front-search { margin-top: 1.15rem; max-width: 34rem; }
@@ -546,18 +538,10 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-front-input button svg, .sil-front-tools svg { color: var(--dossier-red); }
 .sil-front-tools { display: flex; flex-wrap: wrap; column-gap: .9rem; row-gap: 0; margin-top: .2rem; }
 .sil-front-tools a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .28rem; text-decoration: underline; text-underline-offset: .2em; font-size: .79rem; }
-.sil-front-case-values { display: block; margin-top: .32rem; font-size: .78rem; color: var(--muted-foreground); }
-.sil-front-case-values span { color: var(--dossier-red); }
 #sil-recent-suggestions { scroll-margin-top: 4.5rem; }
 @media (max-width: 52.99rem) {
   .sil-home-compact .sil-work-start { gap: .9rem; }
   .sil-work-start .sil-front-case { display: none; }
-  .sil-work-start .sil-front-case-sample {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: .65rem; border-block: 1px solid var(--border); padding-block: .72rem;
-  }
-  .sil-front-case-sample .sil-section-tag { display: block; margin-bottom: .12rem; }
-  .sil-front-case-sample > svg { flex: none; color: var(--dossier-red); }
 }
 @media (max-width: 40rem) {
   .sil-front-tools {
@@ -570,8 +554,12 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .sil-home-compact .sil-work-start { padding-block: .8rem; gap: .6rem; }
   .sil-work-start h1 { font-size: clamp(1.9rem, 8.6vw, 2.45rem); }
   .sil-work-start .sil-front-search { margin-top: .75rem; }
-  .sil-work-start .sil-front-case-sample { padding-block: .54rem; }
 }
+
+.sil-case-figure { display: block; padding-block: .85rem .8rem; }
+.sil-case-figure-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .78rem; text-align: center; }
+.sil-case-figure-names > :last-child { color: var(--dossier-red); font-weight: 600; }
+@media (min-width: 53rem) { .sil-front .sil-case-figure { display: none; } }
 
 /* The home film uses the same white as the page underneath. */
 .sil-home-film {

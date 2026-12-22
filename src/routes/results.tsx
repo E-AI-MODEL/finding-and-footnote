@@ -60,7 +60,7 @@ function RunsPage() {
   return (
     <div>
       <PageHero title="Saved results">
-        <p>Reopen a check or import a report to inspect its evidence. This device keeps up to 30 recent results for three days unless you save them. The original query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
+        <p>Your reports, receipts attached. Every value still links back to its source. This device keeps your 30 most recent results for three days, or longer if you save them. We don’t store what you typed. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
       {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}

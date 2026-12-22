@@ -10,6 +10,31 @@ const sourceLabels = [["CISA revision"], ["VulnRadar data snapshot"], ["GitHub i
 const headline = ["CISA moved the deadline.", "VulnRadar showed the new date.", "Two issues still showed the old date."];
 const day = (value: string) => new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+/** Three records on a line. The dotted part is where the change was not seen. */
+function Wire() {
+  return (
+    <svg viewBox="0 0 300 80" className="sil-reader-wire" role="img" aria-label="Three records compared. The first two show the new date. The third still shows the old date. Lines are comparisons, not evidence of delivery.">
+      <path d="M66 39H134" className="sil-reader-line" />
+      <path d="M166 39H234" className="sil-reader-line sil-reader-line-alt" />
+      {[50, 150, 250].map((x, i) => <g key={x} transform={`translate(${x} 39)`} className={i === 2 ? "sil-reader-symbol sil-reader-symbol-alt" : "sil-reader-symbol"}>
+        <rect x="-12" y="-16" width="24" height="32" rx="1" />
+        <path d="M-7 -8H6M-7 -3H6M-7 2H2" />
+        <circle cx="7" cy="10" r="2" />
+      </g>)}
+    </svg>
+  );
+}
+
+/** The drawing on its own, for a phone: no dates and no story, and the whole drawing opens the case. */
+export function CaseFigure() {
+  return (
+    <Link to="/how-it-works" search={{ case: TRACED.id }} className="sil-case-reader sil-case-figure" aria-label={`Open case ${TRACED.id}: one deadline, three records`}>
+      <Wire />
+      <span className="sil-case-figure-names">{recordLabels.map((name) => <span key={name}>{name}</span>)}</span>
+    </Link>
+  );
+}
+
 export function CaseReader({ full = false }: { full?: boolean }) {
   return (
     <section className="sil-case-reader" aria-label="One deadline, three records">
@@ -19,15 +44,7 @@ export function CaseReader({ full = false }: { full?: boolean }) {
       </div>
       <Tabs.Root defaultValue="2" className="sil-reader-tabs">
         <figure className="sil-reader-figure">
-          <svg viewBox="0 0 300 80" className="sil-reader-wire" role="img" aria-label="Three records compared. The first two show the new date. The third still shows the old date. Lines are comparisons, not evidence of delivery.">
-            <path d="M66 39H134" className="sil-reader-line" />
-            <path d="M166 39H234" className="sil-reader-line sil-reader-line-alt" />
-            {[50, 150, 250].map((x, i) => <g key={x} transform={`translate(${x} 39)`} className={i === 2 ? "sil-reader-symbol sil-reader-symbol-alt" : "sil-reader-symbol"}>
-              <rect x="-12" y="-16" width="24" height="32" rx="1" />
-              <path d="M-7 -8H6M-7 -3H6M-7 2H2" />
-              <circle cx="7" cy="10" r="2" />
-            </g>)}
-          </svg>
+          <Wire />
           <figcaption className="sr-only">Due dates for {TRACED.record} in three published records</figcaption>
         </figure>
         <Tabs.List className="sil-reader-steps" aria-label="Select a record">

@@ -9,6 +9,7 @@ import { diffParts, findIdentifiers, formatMoment, panelLabel, wordDiff, type Di
 import { readable, type Readable } from "@/lib/sil.readable";
 import { relationText, resultText } from "@/lib/sil.report";
 import type { Comparison, Evidence, Panel } from "@/lib/sil.schema";
+import { staleText } from "@/lib/sil.stale";
 import { fieldLabel, isDigest, referenceChanges, referenceLinks } from "@/lib/sil.summary";
 
 const MARK = "rounded-sm bg-brand-soft px-0.5 font-semibold text-foreground underline decoration-signal decoration-2 underline-offset-2";
@@ -285,6 +286,7 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
   const revision = c.kind === "revision";
   const texts = c.field === "details_sha" && revision && a && b && a !== b && !isDigest(a.value) && !isDigest(b.value) && a.value_present && b.value_present;
   const refs = c.field === "references" && revision && a && b ? referenceChanges(a.value, b.value) : null;
+  const stale = staleText(c);
   const merged = Boolean(texts) || refs !== null;
   const wide = c.panels.some((p) => p.value.length > 48) || c.panels.length > 2;
   const cols = proof ? "grid-cols-1 sm:grid-cols-2" : merged || !wide ? "grid-cols-2" : c.panels.length === 3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2";
@@ -311,6 +313,7 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
         )}
         {!c.relevant && <span>· outside the query</span>}
       </p>
+      {stale && <p className="mt-2 text-sm font-semibold text-signal">{stale}</p>}
       {texts && a && b && (
         <div className="mt-3 rounded-xl border bg-background p-3">
           <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">What changed in the text</p>

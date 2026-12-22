@@ -103,7 +103,7 @@ function SignalTrace() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p>Enter a product or vulnerability ID. See what sources report at different points in the chain and which details changed.</p>
+        <p>Got a CVE? See who says what. NVD, CISA, GitHub, Microsoft, and Red Hat, side by side: what matches, what doesn’t, what changed, and what’s still out of date.</p>
       </PageHero>
 
       <div className="page-panels">

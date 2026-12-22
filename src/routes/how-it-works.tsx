@@ -104,7 +104,7 @@ function HowItWorks() {
   return (
     <div>
       <PageHero title="How it works">
-        <p>Security Information Loss (SIL) occurs when a fact or instruction that matters to a security decision arrives late, changes meaning or is missing from a later record.</p>
+        <p>Security info gets passed along, and things fall off. An update shows up late. A condition disappears. A fix never gets mentioned. That’s Security Information Loss, or SIL. We follow the info and show you where it happened.</p>
       </PageHero>
       <Disclosure label="On this page" className="sil-home-disclosure mx-auto mb-4 max-w-[56rem] border-y">
       <nav aria-label="On this page">
@@ -145,9 +145,9 @@ function HowItWorks() {
         </Panel></div>
         <div id="different"><Panel id="different-title" title="What is different about it">
           <div className={text}>
-            <p>A side-by-side comparison can show that two records disagree. It cannot, on its own, show whether one received information from the other or whether a correction arrived.</p>
-            <p>Project SIL follows the same fact or instruction across the chain: from advisory to database to alert, or from policy to a record of what an agent did.</p>
-            <p>The report separates differences between records, documented handoffs and questions the sources cannot answer. A difference alone is not evidence that information was lost.</p>
+            <p>Aggregators pull sources together. Scanners tell you what’s running on your systems. Researchers have compared the databases, usually once. All useful, and each one covers part of the picture.</p>
+            <p>Project SIL puts it in one report you can run again: what changed, where the data came from, what doesn’t match, and the evidence for all of it. We haven’t found many others doing that.</p>
+            <p>Where data comes from matters. OSV.dev imports advisories from GitHub, so when those two agree, that’s one source, not two. And when sources disagree, that’s a reason to dig in, not proof that something got lost.</p>
           </div>
         </Panel></div>
         <div id="dossier"><Panel id="dossier-title" title="Research dossier" aside={`Version ${DOSSIER.version}`}>

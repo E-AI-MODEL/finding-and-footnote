@@ -31,7 +31,7 @@ export function CheckPicker() {
             ))}
             <Dialog.Close asChild>
               <Link to="/results" className="sil-menu-link sil-check-picker-link">
-                <span><strong>Saved results</strong><span className="block text-sm text-muted-foreground">Reopen a check or import a report</span></span>
+                <span><strong>Saved results</strong><span className="block text-sm text-muted-foreground">Your reports, receipts attached</span></span>
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </Dialog.Close>

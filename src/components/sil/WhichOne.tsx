@@ -7,18 +7,18 @@ import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 export const CHECKS = [
   {
     to: "/trace", name: "Signal Trace", id: "01",
-    when: "Check a known vulnerability", action: "Open Signal Trace",
-    benefit: "Find which sources show the revised date, version or instruction and which still show an earlier one.",
+    when: "Compare one vulnerability across sources", action: "Open Signal Trace",
+    benefit: "See who says what, side by side: what matches, what doesn’t, and what’s still out of date.",
   },
   {
     to: "/inquiry", name: "Discovery", id: "02",
-    when: "Find a change worth checking", action: "Open Discovery",
-    benefit: "Turn a recent change into a question you can investigate. A lead is not a finding of information loss.",
+    when: "Find recent changes", action: "Open Discovery",
+    benefit: "Catch the edits nobody announced, and the questions they leave open. A lead is a place to start, not proof that something got lost.",
   },
   {
     to: "/agent-trace", name: "Agent Trace", id: "03",
-    when: "Compare an agent rule with a log", action: "Open Agent Trace",
-    benefit: "Compare the rule with what the log records. If approval was required but there is no entry, the log cannot tell you whether it happened.",
+    when: "Follow a rule to an AI agent", action: "Open Agent Trace",
+    benefit: "See if a rule made it all the way to what the agent did. No log entry for the approval? You’ll see the gap. We don’t guess.",
   },
 ] as const;
 
@@ -55,7 +55,7 @@ export function WhichOne() {
         ))}
       </Accordion.Root>
       <Link to="/results" className="sil-saved-link">
-        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Reopen a check or import a report</span></span>
+        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Your reports, receipts attached</span></span>
         <span aria-hidden="true">→</span>
       </Link>
     </>
