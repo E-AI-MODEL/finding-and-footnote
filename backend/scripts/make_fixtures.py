@@ -64,4 +64,6 @@ if __name__ == "__main__":
     (OUT / "agent-trace-repo.json").write_text(json.dumps(Repository().trace(), indent=1, ensure_ascii=False) + "\n")
     from test_agent_repo import linked
     (OUT / "agent-trace-linked.json").write_text(json.dumps(linked().trace("linked"), indent=1, ensure_ascii=False) + "\n")
+    from test_agent_record import World as Vulnerability
+    (OUT / "agent-trace-record.json").write_text(json.dumps(Vulnerability().trace(), indent=1, ensure_ascii=False) + "\n")
     print("fixtures written to", OUT)

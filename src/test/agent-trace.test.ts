@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { compactLog, PAGES, PUBLISHERS, repoName, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
+import { compactLog, cveId, PAGES, PUBLISHERS, repoName, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
 
 const read = (name: string) => agentTraceSchema.parse(JSON.parse(readFileSync(`src/test/fixtures/${name}.json`, "utf8")));
 const trace = read("agent-trace");
@@ -67,6 +67,13 @@ describe("Agent Trace", () => {
     // Whatever Discovery reads through the GitHub connection is also looked at for work of agents.
     expect(source).toContain("for _, repo, _ in D.WATCH.values()");
     for (const repo of ["github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5"]) expect(source).toContain(`"${repo}"`);
+  });
+  it("follows one vulnerability record from party to party", () => {
+    const text = traceToMarkdown(read("agent-trace-record"));
+    expect(text).toContain("Public record: NVD change history, 7 entries");
+    expect(text).toContain("- Likely, 2026-10-07 18:17:14 UTC");
+    expect(cveId(" cve-2025-55182 ")).toBe("CVE-2025-55182");
+    for (const typed of ["CVE-2025-1", "acme/tool", "CVE-2025-55182/x"]) expect(cveId(typed), typed).toBeNull();
   });
   it("ties every question to a step", () => {
     const used = new Set(trace.steps.flatMap((step) => step.questions));

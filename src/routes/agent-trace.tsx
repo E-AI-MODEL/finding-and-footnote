@@ -9,7 +9,7 @@ import { PageHero, Panel } from "@/components/sil/PageHero";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
-import { compactLog, EXAMPLE, fromLog, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { compactLog, cveId, EXAMPLE, fromLog, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
 import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
 
 const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) => id), ...PAGES.map(([id]) => id)]);
@@ -182,7 +182,7 @@ function AgentTracePage() {
   const busy = note !== null;
   const log = request && !request.example ? request.log : null;
   const page = request?.page ?? "";
-  const repo = page.startsWith("repo:") ? page.slice(5) : "";
+  const repo = page.startsWith("repo:") ? page.slice(5) : page.startsWith("cve:") ? page.slice(4) : "";
   const [typed, setTyped] = useState(repo);
   // A choice starts the trace at once; there is no second step to confirm it.
   function trace(nextLog: typeof log, nextPage: string) {
@@ -191,8 +191,10 @@ function AgentTracePage() {
   }
   function follow(event: FormEvent) {
     event.preventDefault();
+    const cve = cveId(typed);
+    if (cve) { setTyped(cve); trace(log, `cve:${cve}`); return; }
     const name = repoName(typed);
-    if (!name) { toast.error("Give the address of a public repository on GitHub, such as github.com/owner/name."); return; }
+    if (!name) { toast.error("Give a CVE number, or a public repository on GitHub such as github.com/owner/name."); return; }
     setTyped(name);
     trace(log, `repo:${name}`);
   }
@@ -234,14 +236,14 @@ function AgentTracePage() {
             </div>
           </div>
           <form onSubmit={follow} className="mt-4">
-            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">Public repository</label>
+            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">Vulnerability or public repository</label>
             <div className="mt-1.5 flex gap-2">
-              <input id="trace-repo" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="github.com/owner/name" className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm" />
+              <input id="trace-repo" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="CVE-2025-55182 or github.com/owner/name" className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm" />
               <button type="submit" disabled={busy || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-60">Review</button>
             </div>
           </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            The metadata often gives an agent away when the text doesn’t: the app GitHub recorded, a session link, the branch, the pace of the commits.{" "}
+            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, and what fell out along the way. For a repository: the app, the branch and the pace of the commits.{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

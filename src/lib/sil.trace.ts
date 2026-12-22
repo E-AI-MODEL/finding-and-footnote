@@ -24,7 +24,7 @@ const questionSchema = z.strictObject({
 });
 export const agentTraceSchema = z.strictObject({
   schema: z.literal("sil-explorer/agent-trace/v1"), example: z.enum(["connector", "eaiwork"]).nullable(), created_at: text(40),
-  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page", "repo"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
+  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page", "repo", "record"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
     // Only for a log whose lines are tied together, such as that of EAIwork.
     chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(16),
   // Per publisher: how many sentences were recognised for each step. Zero means not recognised, not absent.
@@ -79,7 +79,10 @@ export const PAGES = [
 
 export const stepTime = (at: string | null): string => (at ? `${at.slice(0, 10)} ${at.slice(11, 19)} UTC` : "No time");
 
-const KIND: Record<AgentTrace["inputs"][number]["kind"], [string, string]> = { log: ["Supplied log", "entries"], page: ["Public page", "sentences"], repo: ["Public repository", "recent pull requests"] };
+const KIND: Record<AgentTrace["inputs"][number]["kind"], [string, string]> = { log: ["Supplied log", "entries"], page: ["Public page", "sentences"], repo: ["Public repository", "recent pull requests"], record: ["Public record", "entries"] };
+
+/** The number of a vulnerability from what was typed, or null. */
+export const cveId = (typed: string): string | null => /^CVE-\d{4}-\d{4,7}$/.exec(typed.trim().toUpperCase())?.[0] ?? null;
 
 /** owner/name from a pasted address, or null. The engine checks it again. */
 export function repoName(typed: string): string | null {
