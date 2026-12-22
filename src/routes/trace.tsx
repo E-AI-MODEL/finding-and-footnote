@@ -116,7 +116,7 @@ function SignalTrace() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p>Enter a product or vulnerability ID to compare what public sources report.</p>
+        <p>Enter a product or vulnerability ID. See what sources report at different points in the chain and which details changed.</p>
       </PageHero>
 
       <div className="page-panels">
@@ -254,13 +254,13 @@ function SignalTrace() {
           )}
         </Panel>
       )}
-      <Disclosure label="What sources and fields are compared?" className="sil-home-disclosure border-t">
+      <Disclosure label="Sources and fields covered" className="sil-home-disclosure border-t">
         <dl className="grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
             ["Version changes", "What a source changed in its own advisory, with the old and the new value."],
             ["Cross-source discrepancies", "Where two sources state different values for the same vulnerability."],
-            ["Affected versions", "The ranges each source lists as affected, and where it is fixed."],
-            ["Remediation due dates", "The current CISA KEV due date, and places that still show an old one."],
+            ["Affected versions", "The versions each source lists as affected or fixed."],
+            ["Remediation due dates", "The CISA KEV due date and earlier dates that still appear in the records checked."],
             ["Severity", "CVSS, EPSS, weakness (CWE) and known ransomware use."],
             ["Status", "Whether an advisory was withdrawn or a record rejected."],
           ].map(([name, text]) => (
@@ -271,7 +271,7 @@ function SignalTrace() {
           ))}
         </dl>
         <p className="mt-6 border-t pt-4 text-sm leading-relaxed text-muted-foreground">
-          Every value links to its source and its evidence. Save a result, export it as Markdown or JSON, or go further with Deep search.
+          Open the evidence behind a value. You can save the result, export it as Markdown or JSON, or follow a new question in Deep search.
         </p>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.

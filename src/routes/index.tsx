@@ -6,8 +6,8 @@ import { Disclosure } from "@/components/sil/Disclosure";
 import { DOSSIER } from "@/data/dossier";
 import { manifest } from "@/lib/engine/manifest";
 
-const TITLE = "SIL Explorer: what gets lost between security sources";
-const ABOUT = "A source can be right while the copy you work from is old. SIL Explorer compares public security sources and shows what changed, where it stopped and what stays unknown.";
+const TITLE = "Project SIL | Follow security information through the chain";
+const ABOUT = "Project SIL follows security facts and instructions from advisories into databases, tools and alerts. See what the records establish and where the evidence stops.";
 
 export const Route = createFileRoute("/")({
   // Signal Trace used to live here; an old address with a query still opens it.
@@ -27,18 +27,18 @@ const CODE = "https://github.com/E-AI-MODEL/finding-and-footnote/blob/main/src/l
 
 /** What the site claims. Each line says what it rests on and gives the place to check it. */
 const CLAIMS = [
-  { claim: "A copy can keep an old value after the source changed it.", basis: "Seen in SIL-001: two issues still showed 2 October, months after CISA moved the date.", check: "Open the case", to: "/how-it-works", hash: "lost" },
-  { claim: "It can happen at more than one point in the chain.", basis: `Dossier ${DOSSIER.version} holds ${DOSSIER.cases} case studies. Some were tested or rechecked, others are reports by third parties. Each case says which.`, check: "Read the dossier", to: "/how-it-works", hash: "dossier" },
+  { claim: "An update can reach one step and not appear in an earlier output.", basis: "In SIL-001, VulnRadar reflected CISA’s revised deadline. Two earlier GitHub issues still showed 2 October when we checked.", check: "Open the case", to: "/how-it-works", hash: "lost" },
+  { claim: "Information loss can occur at different handoffs.", basis: `Dossier ${DOSSIER.version} documents ${DOSSIER.cases} case studies. Each case identifies its sources and says what the evidence establishes.`, check: "Read the dossier", to: "/how-it-works", hash: "dossier" },
   { claim: "See the source and date for each value.", basis: "Results show the source, version date and SHA-256 fingerprint. If a comparison fails verification, the report records that it was left out.", check: "Trace Log4j and open the evidence", to: "/trace", q: "CVE-2021-44228" },
-  { claim: "No AI model writes a finding.", basis: "In Deep search a model may pick the next question from a list. It returns the number of one item on that list, and nothing it writes reaches a result.", check: "Read the code", href: `${CODE}/deep-search.server.ts` },
-  { claim: "The research engine is open, and yours to inspect.", basis: "It runs in your browser from one fixed version. A file with another fingerprint is refused.", check: `NGBSE at ${manifest.commit.slice(0, 7)}`, href: `https://github.com/${manifest.repository}/tree/${manifest.commit}` },
+  { claim: "AI does not write the findings.", basis: "In Deep search, a model can select a question from the engine’s list. It does not write the question, supply evidence or decide what the sources establish.", check: "Read the code", href: `${CODE}/deep-search.server.ts` },
+  { claim: "The engine runs in your browser.", basis: "The site uses a fixed version of NGBSE and checks the fingerprint of each engine file before loading it.", check: `NGBSE at ${manifest.commit.slice(0, 7)}`, href: `https://github.com/${manifest.repository}/tree/${manifest.commit}` },
 ] as const;
 
 const NOT_CLAIMED = [
-  "How often information gets lost. The cases were chosen to look at different hand-overs, not to count them.",
-  "That a loss led to a breach, or that a team acted on an old value.",
-  "Which source is right when two sources differ.",
-  "That others have repeated the research. As far as we know, no independent party has.",
+  "How often information is lost. The cases document different kinds of handoff; they do not measure frequency.",
+  "Whether anyone acted on an older value, or whether the loss led to a breach.",
+  "Which source is right when the records only establish a disagreement.",
+  "Whether the results hold up in an independent replication. We are not aware of one.",
 ] as const;
 
 function Check({ row }: { row: (typeof CLAIMS)[number] }) {
@@ -50,20 +50,20 @@ function HomePage() {
   return (
     <div className="sil-home">
       <section className="sil-home-intro" aria-labelledby="sil-title">
-        <h1 id="sil-title">Security Information Loss</h1>
-        <p className="sil-home-lede">Find where security information changes, arrives late or goes missing between a source and the tools that use it.</p>
-        <Link to="/trace" className="sil-primary-action">Trace a vulnerability <span aria-hidden="true">→</span></Link>
+        <h1 id="sil-title">Follow security information through the chain</h1>
+        <p className="sil-home-lede">Project SIL follows the same fact or instruction from an advisory to the tools and alerts people use to act. We show what each record says, where the information changes or goes missing, and what the evidence cannot establish.</p>
       </section>
 
       <section className="sil-home-case" aria-labelledby="case-title">
         <p className="sil-section-tag">From the research · SIL-001</p>
-        <h2 id="case-title" className="mt-2 text-xl font-semibold sm:text-2xl">CISA moved the deadline. Two alerts kept the old date.</h2>
+        <h2 id="case-title" className="mt-2 text-xl font-semibold sm:text-2xl">CISA revised the deadline. Two GitHub issues still showed the old date.</h2>
         <div className="mt-5 sm:mt-6"><HandoffTrace compact /></div>
       </section>
 
       <section className="sil-home-more" aria-label="Research and evidence">
         <Link to="/how-it-works" hash="dossier" className="sil-home-resource">Read the research dossier <span aria-hidden="true">→</span></Link>
-        <Disclosure label="How results are verified" className="sil-home-disclosure">
+        <Link to="/trace" className="sil-home-resource border-t">Run your own check <span aria-hidden="true">→</span></Link>
+        <Disclosure label="Sources and verification" className="sil-home-disclosure">
           <ul>
             {CLAIMS.map((row) => (
               <li key={row.claim} className="border-t py-3 text-sm leading-relaxed">

@@ -13,6 +13,7 @@ export function HandoffTrace({ compact = false }: { compact?: boolean }) {
             <p className="text-[13px] text-muted-foreground">{stage.role}</p>
             <p className="font-semibold">{stage.name}</p>
             <p className="handoff-date">
+              {stage.value === TRACED.before && <span className="mr-2 text-sm font-medium text-muted-foreground">Still showed</span>}
               {stage.was && <del className="mr-2 text-base font-normal text-muted-foreground"><span className="sr-only">was </span>{day(stage.was)}</del>}
               <span className="whitespace-nowrap">{day(stage.value)}</span>
             </p>
@@ -24,7 +25,7 @@ export function HandoffTrace({ compact = false }: { compact?: boolean }) {
         ))}
       </ol>
       <figcaption id="handoff-caption" className="mt-4 max-w-2xl border-t pt-3 text-sm leading-relaxed text-muted-foreground">
-        {compact ? <Disclosure label="View sources and what this case shows" className="sil-home-disclosure">
+        {compact ? <Disclosure label="View the sources and limits" className="sil-home-disclosure">
           <p className="mb-2">The due date of {TRACED.record}. {TRACED.limit}</p>
           <ul className="mb-2 space-y-1">
             {TRACED.stages.map((stage) => <li key={stage.name}>

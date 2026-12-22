@@ -60,7 +60,7 @@ function RunsPage() {
   return (
     <div>
       <PageHero title="Saved results">
-        <p>Open a report from this device. Unsaved results expire after three days, and only the 30 newest are kept. Your original query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
+        <p>Reopen a check or import a report to inspect its evidence. This device keeps up to 30 recent results for three days unless you save them. The original query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
       {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}
@@ -104,7 +104,7 @@ function RunsPage() {
       {runs.data?.ok && items.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed p-8 text-center">
           <p className="text-lg font-semibold">No results yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Run your first check. The result appears here.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Run a check or open a JSON report.</p>
           <Link to="/trace" className={`${newQuestion} mt-5`}>
             Start a trace
           </Link>

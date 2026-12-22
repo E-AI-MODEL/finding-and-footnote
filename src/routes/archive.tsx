@@ -29,9 +29,9 @@ export const Route = createFileRoute("/archive")({
   head: () => ({
     meta: [
       { title: "Dossier archive | SIL Explorer" },
-      { name: "description", content: "Fifteen documented cases of security information loss, each with its classification and sources." },
+      { name: "description", content: "Cases, comparisons and trace evidence from the Project SIL research dossier." },
       { property: "og:title", content: "Dossier archive | SIL Explorer" },
-      { property: "og:description", content: "Fifteen documented cases of security information loss, each with its classification and sources." },
+      { property: "og:description", content: "Cases, comparisons and trace evidence from the Project SIL research dossier." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -235,7 +235,7 @@ function HistoryPage() {
   if (!reply) {
     return (
       <div role="status">
-        <PageHero title="Dossier archive"><p>Browse findings from the published dossier. Opening a case does not run a new search. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+        <PageHero title="Dossier archive"><p>Read the cases as published in the research dossier. Opening one does not run a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <p className="mt-3 text-muted-foreground">Loading and verifying the archive. The first time takes a moment.</p>
         <div className="skeleton mt-5 h-28 rounded-2xl" />
@@ -247,7 +247,7 @@ function HistoryPage() {
   if (!reply.ok) {
     return (
       <div>
-        <PageHero title="Dossier archive"><p>Browse findings from the published dossier. Opening a case does not run a new search. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+        <PageHero title="Dossier archive"><p>Read the cases as published in the research dossier. Opening one does not run a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <div className="mt-5">
           <Notice title="Not available right now">
@@ -280,11 +280,10 @@ function HistoryPage() {
 
   return (
     <div>
-      <PageHero title="Dossier archive"><p>Browse findings from the published dossier. Opening a case does not run a new search. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+      <PageHero title="Dossier archive"><p>Read the cases as published in the research dossier. Opening one does not run a new check. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
       <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
       <p className="mt-3 leading-relaxed">
-        {dossier.findings.length} cases from earlier research (dossier {dossier.dossier_version}, {dossier.edition_date}). Each case states whether it was established, is a hypothesis or
-        is a comparison only.
+        {dossier.findings.length} cases in dossier {dossier.dossier_version} ({dossier.edition_date}). Each case separates what the records show from what remains unconfirmed.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
         {[

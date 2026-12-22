@@ -150,7 +150,7 @@ function InquiryBoard() {
   }
   return <div>
     <PageHero title="Discovery">
-      <p>Review recent changes in vulnerability records and AI agent rules. Discovery lists questions the sources leave open.</p>
+      <p>Start with recent changes in vulnerability records and AI agent rules. Discovery turns those changes into questions you can check. A question is not a finding of information loss.</p>
     </PageHero>
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}
@@ -190,7 +190,7 @@ function InquiryBoard() {
           {latest.outcome === "timeout"
             ? latest.phase === "queued" ? "The browser engine did not finish starting in time. " : "The run exceeded the browser time limit. "
             : "The run did not finish. "}
-          Last recorded: {latest.phase_label}, {latest.progress.requests} requests, {latest.progress.comparisons} comparisons. {latest.partial_available ? "Only an interim result is available." : "No interim result is available."}
+          When the run stopped: {latest.phase_label}, {latest.progress.requests} requests, {latest.progress.comparisons} comparisons. {latest.partial_available ? "Only an interim result is available." : "No interim result is available."}
         </p>}
       </div>}
     </Panel>

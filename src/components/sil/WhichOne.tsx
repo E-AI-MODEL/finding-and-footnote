@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 
 const PARTS = [
-  { to: "/trace", name: "Signal Trace", when: "You know the record.", asks: "Do all sources still say the same about this vulnerability?", gives: "A result with each source, its date and its value." },
-  { to: "/inquiry", name: "Discovery", when: "You do not know yet what to look for.", asks: "What changed in the last days that others may have missed?", gives: "A list of open questions, the most pressing first." },
-  { to: "/agent-trace", name: "Agent Trace", when: "A rule for an AI agent changed.", asks: "What happened to that rule once the agent went to work?", gives: "A timeline: rule, start, control, action. From public documentation, a public repository or your own log." },
-  { to: "/results", name: "Saved results", when: "You have searched before.", asks: "What did the earlier checks find?", gives: "Open an earlier report or search the results saved on this device." },
+  { to: "/trace", name: "Signal Trace", when: "Start with a vulnerability or product.", asks: "Which details changed, and which versions do the sources show?", gives: "The values, dates and records behind each comparison." },
+  { to: "/inquiry", name: "Discovery", when: "Start without a specific record.", asks: "What changed recently, and what still needs checking?", gives: "Open questions linked to the changes that prompted them." },
+  { to: "/agent-trace", name: "Agent Trace", when: "Start with documentation, a repository or a log.", asks: "What rule was stated, and what activity was recorded?", gives: "A timeline that separates documented rules from observed activity." },
+  { to: "/results", name: "Saved results", when: "Return to an earlier check.", asks: "What did the earlier checks find?", gives: "Open an earlier report or search the results saved on this device." },
 ] as const;
 
 /** The four parts side by side, each by the question it answers. */

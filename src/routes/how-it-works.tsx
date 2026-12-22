@@ -11,7 +11,7 @@ export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
       { title: "How it works | SIL Explorer" },
-      { name: "description", content: "What Security Information Loss is, how SIL Explorer finds it and what it does not claim." },
+      { name: "description", content: "How Project SIL tracks security information through the chain and separates documented loss from a difference between sources." },
     ],
   }),
   component: HowItWorks,
@@ -20,23 +20,23 @@ export const Route = createFileRoute("/how-it-works")({
 const STEPS = [
   ["Read", "The engine reads public sources at their own address and takes a fingerprint (SHA-256) of each file exactly as it came in."],
   ["Record", "Every value goes into a journal with its source, version date and place. Each line also holds the fingerprint of the line before it."],
-  ["Compare", "Copies are compared with the source they come from. An arrow is only drawn when that hand-over is documented."],
-  ["Ask", "What does not fit, or is not said, becomes a question with a next step. A gap is a result here, not an error."],
+  ["Compare", "Compare the same field or instruction across dated records. Draw a handoff only when the evidence links the two records."],
+  ["Ask", "Turn a missing detail or an unexplained difference into a question that another source can answer."],
   ["Check", "The journal is replayed and every value in the report is compared with it. The page then checks the report once more. What does not match its evidence is left out, and the report says so."],
 ] as const;
 
 const HANDOFF = [
   ["Keep the reference", "Keep the source record, its date and the exact field or instruction. Compare it with the version the recipient used, not only with the newest one you can find."],
   ["Name the difference", "Say whether the recipient had an older fact, another meaning or a missing instruction. Keep disagreements and software delivery apart until the evidence supports more."],
-  ["Look at the outcome", "Mark what was observed, modelled or reported. When nobody saw a decision or an effect, leave it open."],
+  ["Look at the outcome", "Separate what a record shows from what someone reports or models. If the decision or outcome is not in the evidence, say so."],
 ] as const;
 
 const SECTIONS = [["lost", "What gets lost"], ["parts", "The four parts"], ["check", "How a check runs"], ["different", "What is different"], ["dossier", "Research dossier"], ["words", "Words"], ["limits", "Limits"], ["data", "Your data"]] as const;
 
 const WORDS = [
-  ["Documented", "A publisher states it. That does not show that it happened."],
-  ["Observed", "A log or a source holds it, with a time."],
-  ["Not established", "It was not found, or this source cannot show it. That is never read as “it did not happen”."],
+  ["Documented", "A published source states it. That is not the same as observing it happen."],
+  ["Observed", "A dated source or log records it."],
+  ["Not established", "The records checked do not establish it. That does not mean it did not happen."],
   ["Lead", "A reason to look further. Not proof of loss, an attack or a mistake."],
 ] as const;
 
@@ -78,7 +78,7 @@ function HowItWorks() {
   return (
     <div>
       <PageHero title="How it works">
-        <p>Security Information Loss occurs when information changes, arrives late or is missing at the next step in the security chain.</p>
+        <p>Security Information Loss (SIL) occurs when a fact or instruction that matters to a security decision arrives late, changes meaning or is missing from a later record.</p>
       </PageHero>
       <Disclosure label="On this page" className="sil-home-disclosure mx-auto mb-4 max-w-[56rem] border-y">
       <nav aria-label="On this page">
@@ -89,16 +89,16 @@ function HowItWorks() {
       </Disclosure>
       <div className="page-panels [&>div]:scroll-mt-32">
         <div id="lost"><Panel id="what-title" title="What gets lost">
-          <p className={`${text} mb-5`}>Security information travels. From a supplier to a database, from there to a scanner, a ticket or an agent. Each step can be correct and still drop something the next one needs. This is one documented case.</p>
+          <p className={`${text} mb-5`}>Follow the same fact across the records that carry it. A provider can publish a correction and a database can pick it up, while an earlier alert still shows the old value. The case below traces one such update.</p>
           <HandoffTrace />
           <h3 className="mt-7 mb-2 text-[15px] font-semibold">Three forms of loss</h3>
           <Forms loss />
-          <h3 className="mt-5 mb-2 text-[15px] font-semibold">Two things that look like it, and are not</h3>
+          <h3 className="mt-5 mb-2 text-[15px] font-semibold">Two related observations</h3>
           <Forms loss={false} />
-          <p className={`${text} border-t pt-3 text-muted-foreground`}>The form says what kind of change a case is about. It does not say that loss was proven: each case in the dossier has its own evidence status. For AI agents the same question applies to a rule. A log that only says “blocked” does not tell the next person what that means for a running agent.</p>
+          <p className={`${text} border-t pt-3 text-muted-foreground`}>A category names what the case examines. It does not prove that loss occurred. For an agent, a log entry such as “blocked” may record a decision without showing what happened to work that had already started.</p>
           <Disclosure label="The chain: 17 functions in ten groups" className="plain mt-3">
             <div className="py-3">
-              <p className={`${text} mb-4`}>The dossier groups 17 functions, from discovery to reassessment. The description of a vulnerability and its fix travel along separate routes and meet at the team that has to act. Organisations can combine, repeat or overlap them.</p>
+              <p className={`${text} mb-4`}>The dossier groups 17 functions, from discovery to reassessment. One route carries information about the vulnerability. The other delivers the fix. Both matter to the team that has to act; an accurate advisory does not show that the fix reached a system.</p>
               <div className="grid gap-5 sm:grid-cols-3">
                 {CHAIN.map(({ route, groups }) => <div key={route}><p className="text-sm font-semibold">{route}</p><ul className="mt-1.5 space-y-1 text-sm leading-relaxed">{groups.map((group) => <li key={group} className="border-l-2 border-brand/40 pl-2.5">{group}</li>)}</ul></div>)}
               </div>
@@ -119,15 +119,15 @@ function HowItWorks() {
         </Panel></div>
         <div id="different"><Panel id="different-title" title="What is different about it">
           <div className={text}>
-            <p>Comparing vulnerability databases is not new, and neither is logging what an agent does. Most tools answer: am I vulnerable, or what did my agent do?</p>
-            <p>SIL Explorer asks what happened to the information in between. It looks at the hand-over itself, and uses the same method for a due date that travels between databases and for a rule that travels to an agent.</p>
-            <p>Two choices follow from that. What a source does not say is shown as clearly as what it does say. And a difference is not called a loss until the hand-over and the timing support it.</p>
+            <p>A side-by-side comparison can show that two records disagree. It cannot, on its own, show whether one received information from the other or whether a correction arrived.</p>
+            <p>Project SIL follows the same fact or instruction across the chain: from advisory to database to alert, or from policy to a record of what an agent did.</p>
+            <p>The report separates differences between records, documented handoffs and questions the sources cannot answer. A difference alone is not evidence that information was lost.</p>
           </div>
         </Panel></div>
         <div id="dossier"><Panel id="dossier-title" title="Research dossier" aside={`Version ${DOSSIER.version}`}>
           <div className={text}>
-            <p>{DOSSIER.cases} case studies, one comparative study and one trace across two consumers, with evidence through 21 December 2026. Each finding names the hand-over, its sources and what stays unknown.</p>
-            <p>The cases show that information loss can be documented at several points. They do not measure how often it happens and do not show that it caused a breach. The research was done by the makers of this site and has, as far as we know, not been repeated independently.</p>
+            <p>{DOSSIER.cases} case studies, one comparative study and one trace across two consumers, with evidence through 21 December 2026. Each case names the records checked, the relevant step in the chain and what the evidence does not establish.</p>
+            <p>The cases show that information loss can be documented at several points in the chain. They do not measure its frequency or establish that it caused a breach. The research was done by the makers of this site and has, as far as we know, not been repeated independently.</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {([[DOSSIER.pdf, "Dossier (PDF, 203 kB)"], [DOSSIER.json, "Data (JSON, 48 kB)"]] as const).map(([href, label]) => <a key={href} href={href} download className="inline-flex min-h-11 items-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent">{label}</a>)}
@@ -147,7 +147,7 @@ function HowItWorks() {
         <div id="data"><Panel id="data-title" title="Where your data goes">
           <div className={text}>
             <p><span className="font-medium">On this device.</span> The research engine (written in Python) runs in your own browser, and results stay there. A log for Agent Trace is not stored and not sent anywhere.</p>
-            <p><span className="font-medium">To the sources.</span> They receive the search itself, such as a CVE number or the name of a repository. A repository is only read after GitHub has said that it is public. A striking text in a source, for example a key, can be looked up on GitHub to see whether others have noticed it.</p>
+            <p><span className="font-medium">To the sources.</span> They receive the search itself, such as a CVE number or the name of a repository. A repository is only read after GitHub has said that it is public. Some follow-up searches send text from a source to GitHub. Source text can contain sensitive information.</p>
             <p><span className="font-medium">To an AI model, only in Deep search.</span> It gets the short answer of the result, the CVE numbers, subjects and search words it is about, and at most ten possible next questions to choose from. It does not get the passages, your log or your other results. With only one, no model is asked.</p>
             <p><span className="font-medium">How long.</span> The 30 newest results stay for three days. A result you save stays until you undo that, and Discovery results are saved by themselves. To remove everything at once, clear the data of this site in your browser.</p>
             <p>You can open other pages while something runs. Closing or reloading the tab does stop it, because the work happens in that tab.</p>
