@@ -9,7 +9,6 @@ import { FindingView } from "@/components/sil/FindingView";
 import { useStartSearch } from "@/components/sil/Leads";
 import { SaveButton } from "@/components/sil/motion";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
-import { TOPBAR_ACTIONS, TOPBAR_CONTEXT, TopBarSlot } from "@/components/sil/TopBar";
 import { deeperGain } from "@/lib/deep-search";
 import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
 import { repeatRun } from "@/lib/sil.format";
@@ -41,7 +40,7 @@ function NextSteps() {
         New query
       </Link>
       <Link to="/results" className={secondary}>
-        Evidence Vault
+        Saved results
       </Link>
     </>
   );
@@ -58,16 +57,11 @@ const TONE: Record<Pill["tone"], string> = {
 function ContextStrip({ label, pill }: { label: string; pill: Pill }) {
   return (
     <>
-      <span className="min-w-0 truncate font-mono text-[13px] font-medium" title={label}>
+      <span className="min-w-0 break-words font-mono text-[13px] font-medium">
         {label}
       </span>
-      <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold whitespace-nowrap ${TONE[pill.tone]}`}>
-        <span className={pill.text.length > 12 ? "max-[430px]:sr-only" : ""}>{pill.text}</span>
-        {pill.text.length > 12 && (
-          <span aria-hidden="true" className="min-[431px]:hidden">
-            Warnings
-          </span>
-        )}
+      <span className={`inline-flex min-h-6 items-center border px-2 text-xs font-medium ${TONE[pill.tone]}`}>
+        {pill.text}
       </span>
     </>
   );
@@ -157,13 +151,13 @@ function RunPage() {
 
   return (
     <div>
-      <TopBarSlot slot={TOPBAR_CONTEXT}>
-        <ContextStrip label={runTitle(run.scope)} pill={pill} />
-      </TopBarSlot>
-      <TopBarSlot slot={TOPBAR_ACTIONS}>
-        {!active && finding && saved.data !== undefined && <SaveButton on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
-        {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
-      </TopBarSlot>
+      <section aria-label="Run status and actions" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2"><ContextStrip label={runTitle(run.scope)} pill={pill} /></div>
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          {!active && finding && saved.data !== undefined && <SaveButton on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
+          {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
+        </div>
+      </section>
       <div aria-live="polite" className="sr-only">
         {active ? runStateText(run) : `Done: ${pill.text}`}
       </div>

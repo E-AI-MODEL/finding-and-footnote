@@ -12,7 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import { MainNav } from "@/components/sil/MainNav";
 import { RunStrip } from "@/components/sil/RunStrip";
-import { TOPBAR_ACTIONS, TOPBAR_CONTEXT } from "@/components/sil/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -142,8 +141,6 @@ function RootComponent() {
       <header className="sil-topbar sticky top-0 z-40 border-b bg-background">
         <div className="sil-topbar-inner">
           <Link to="/" className="sil-wordmark">Project SIL</Link>
-          <div id={TOPBAR_CONTEXT} className="sil-topbar-context min-w-0" />
-          <div id={TOPBAR_ACTIONS} className="sil-topbar-actions flex min-w-0 flex-wrap items-center justify-end gap-1" />
           <MainNav />
         </div>
         <RunStrip />

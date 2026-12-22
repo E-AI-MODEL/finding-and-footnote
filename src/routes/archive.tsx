@@ -86,13 +86,13 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
   }, [chosen]);
   return (
     <li ref={card} className="scroll-mt-40">
-      <article aria-labelledby={`${f.id}-titel`} className="rounded-3xl border bg-card">
+      <article aria-labelledby={`${f.id}-titel`} className="border-t bg-background">
         <h2 id={`${f.id}-titel`}>
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-3xl p-4 text-left sm:p-5"
+            className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-4 text-left hover:bg-secondary"
           >
             <span className="min-w-0">
               <span className="block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -109,24 +109,24 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
           </button>
         </h2>
         {open && (
-          <div className="animate-in px-4 pb-5 fade-in duration-300 sm:px-5">
+          <div className="animate-in pb-5 fade-in duration-300">
             <p className="max-w-3xl leading-relaxed">
               {f.finding}
             </p>
             <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
-              <div className="rounded-2xl bg-secondary p-3">
+              <div className="border-t py-2.5">
                 <dt className="text-xs text-muted-foreground">Evidence status</dt>
                 <dd className="mt-0.5">
                   {f.evidence_status_label}
                 </dd>
               </div>
-              <div className="rounded-2xl bg-secondary p-3">
+              <div className="border-t py-2.5">
                 <dt className="text-xs text-muted-foreground">Parties</dt>
                 <dd className="mt-0.5">
                   {f.parties.map((p) => `${p.name} (${p.role})`).join(", ")}
                 </dd>
               </div>
-              <div className="rounded-2xl bg-secondary p-3">
+              <div className="border-t py-2.5">
                 <dt className="text-xs text-muted-foreground">Hand-over</dt>
                 <dd className="mt-0.5">
                   {f.handoff}
@@ -235,7 +235,7 @@ function HistoryPage() {
   if (!reply) {
     return (
       <div role="status">
-        <PageHero title="Dossier archive"><p>Historical cases, not re-checked. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+        <PageHero title="Dossier archive"><p>Browse findings from the published dossier. Opening a case does not run a new search. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <p className="mt-3 text-muted-foreground">Loading and verifying the archive. The first time takes a moment.</p>
         <div className="skeleton mt-5 h-28 rounded-2xl" />
@@ -247,7 +247,7 @@ function HistoryPage() {
   if (!reply.ok) {
     return (
       <div>
-        <PageHero title="Dossier archive"><p>Historical cases, not re-checked. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+        <PageHero title="Dossier archive"><p>Browse findings from the published dossier. Opening a case does not run a new search. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <div className="mt-5">
           <Notice title="Not available right now">
@@ -280,7 +280,7 @@ function HistoryPage() {
 
   return (
     <div>
-      <PageHero title="Dossier archive"><p>Historical cases, not re-checked. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
+      <PageHero title="Dossier archive"><p>Browse findings from the published dossier. Opening a case does not run a new search. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
       <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
       <p className="mt-3 leading-relaxed">
         {dossier.findings.length} cases from earlier research (dossier {dossier.dossier_version}, {dossier.edition_date}). Each case states whether it was established, is a hypothesis or
@@ -301,7 +301,7 @@ function HistoryPage() {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">These files were verified against their release manifest when the archive opened.</p>
 
-      <div className="sticky top-[95px] z-30 mt-6 bg-card py-2">
+      <div className="mt-6 border-y bg-background py-2">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Search the archive" placeholder="Search by ID or word" />
           <button
@@ -316,7 +316,7 @@ function HistoryPage() {
         </div>
       </div>
       {filtersOpen && (
-        <div id="filters" className="mt-2 grid animate-in grid-cols-1 gap-3 rounded-3xl border bg-card p-4 fade-in duration-300 sm:grid-cols-3">
+        <div id="filters" className="mt-2 grid animate-in grid-cols-1 gap-3 border-b bg-background pb-4 fade-in duration-300 sm:grid-cols-3">
           <Filter label="Party" value={search.party} options={parties} onChange={(value) => set("party", value)} />
           <Filter label="Loss type" value={search.type} options={types} onChange={(value) => set("type", value)} />
           <Filter label="Evidence status" value={search.status} options={statuses} onChange={(value) => set("status", value)} />
@@ -342,7 +342,7 @@ function HistoryPage() {
         {shown.length} of {dossier.findings.length} shown
       </p>
 
-      <ul className="mt-3 grid gap-2">
+      <ul className="mt-3 grid">
         {shown.map((f) => (
           <HistoryCard key={`${f.id}-${String(f.id === code)}`} f={f} dossier={dossier} chosen={f.id === code} />
         ))}

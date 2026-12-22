@@ -15,9 +15,9 @@ import { useTrace } from "@/lib/sil.trace.store";
 export const Route = createFileRoute("/results")({
   head: () => ({
     meta: [
-      { title: "Evidence Vault | SIL Explorer" },
+      { title: "Saved results | SIL Explorer" },
       { name: "description", content: "Your running and finished checks." },
-      { property: "og:title", content: "Evidence Vault | SIL Explorer" },
+      { property: "og:title", content: "Saved results | SIL Explorer" },
       { property: "og:description", content: "Your running and finished checks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
