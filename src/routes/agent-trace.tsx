@@ -190,13 +190,13 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>Review what sources say about an agent’s rules and what a log records about its actions.</p>
+        <p>Follow an agent rule from policy to action. Documentation tells you what a rule says. A log tells you what was recorded. Neither can fill in a missing step.</p>
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">
           <div className="sm:grid sm:grid-cols-2 sm:gap-x-8">
             <div>
-              <p className="text-sm leading-6 font-medium">Your log <span className="font-normal text-muted-foreground">recorded activity</span></p>
+              <p className="text-sm leading-6 font-medium">Your log <span className="font-normal text-muted-foreground">(recorded activity)</span></p>
               <div className="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3">
                 <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:bg-brand/90 focus-within:ring-3 focus-within:ring-ring">
                   {log ? "Choose another file" : "Choose a file"}
@@ -216,14 +216,14 @@ function AgentTracePage() {
             </div>
           </div>
           <form onSubmit={follow} className="mt-4">
-            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">A public repository <span className="font-normal text-muted-foreground">rules and recorded activity</span></label>
+            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">Public repository</label>
             <div className="mt-1.5 flex gap-2">
               <input id="trace-repo" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="github.com/owner/name" className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm" />
               <button type="submit" disabled={busy || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-60">Review</button>
             </div>
           </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Compare a log with published documentation or a repository. The log stays on this device. Only use a log you are allowed to read. Try an example:{" "}
+            Compare a log with the published rules. Use a log you’re allowed to read; it stays on this device. Or open an example:{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
           </p>

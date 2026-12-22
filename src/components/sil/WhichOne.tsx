@@ -1,22 +1,63 @@
+import * as Accordion from "@radix-ui/react-accordion";
 import { Link } from "@tanstack/react-router";
+import { ChevronDown } from "lucide-react";
 
-const PARTS = [
-  { to: "/trace", name: "Signal Trace", when: "You know the record.", asks: "Do all sources still say the same about this vulnerability?", gives: "A result with each source, its date and its value." },
-  { to: "/inquiry", name: "Discovery", when: "You do not know yet what to look for.", asks: "What changed in the last days that others may have missed?", gives: "A list of open questions, the most pressing first." },
-  { to: "/agent-trace", name: "Agent Trace", when: "A rule for an AI agent changed.", asks: "What happened to that rule once the agent went to work?", gives: "A timeline: rule, start, control, action. From public documentation, a public repository or your own log." },
-  { to: "/results", name: "Saved results", when: "You have searched before.", asks: "What did the earlier checks find?", gives: "Open an earlier report or search the results saved on this device." },
+import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
+
+const CHECKS = [
+  {
+    to: "/trace", name: "Signal Trace", id: "01",
+    when: "Check a known vulnerability", action: "Open Signal Trace",
+    benefit: "Find which sources show the revised date, version or instruction and which still show an earlier one.",
+  },
+  {
+    to: "/inquiry", name: "Discovery", id: "02",
+    when: "Find a change worth checking", action: "Open Discovery",
+    benefit: "Turn a recent change into a question you can investigate. A lead is not a finding of information loss.",
+  },
+  {
+    to: "/agent-trace", name: "Agent Trace", id: "03",
+    when: "Compare an agent rule with a log", action: "Open Agent Trace",
+    benefit: "Compare the rule with what the log records. If approval was required but there is no entry, the log cannot tell you whether it happened.",
+  },
 ] as const;
 
-/** The four parts side by side, each by the question it answers. */
-export function WhichOne({ here }: { here?: (typeof PARTS)[number]["to"] }) {
+export function WhichOne() {
   return (
-    <dl>
-      {PARTS.map((p) => (
-        <div key={p.to} className="grid gap-x-6 gap-y-0.5 border-t py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
-          <dt className="text-[15px] font-semibold">{p.to === here ? p.name : <Link to={p.to} className="underline underline-offset-4">{p.name}</Link>}{p.to === here && <span className="block text-xs font-normal text-muted-foreground">You are here</span>}</dt>
-          <dd className="text-[15px] leading-relaxed">{p.when} <span className="font-medium">{p.asks}</span> <span className="block text-sm text-muted-foreground">{p.gives}</span></dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <Accordion.Root type="single" collapsible aria-label="Ways to investigate">
+        {CHECKS.map((check) => (
+          <Accordion.Item key={check.to} value={check.to} className="sil-choice">
+            <Accordion.Header asChild>
+              <h3>
+                <Accordion.Trigger className="sil-choice-trigger">
+                  <span className="sil-choice-index" aria-hidden="true">{check.id}</span>
+                  <span className="sil-choice-label">
+                    <span className="font-semibold">{check.name}</span>
+                    <span className="text-sm text-muted-foreground">{check.when}</span>
+                  </span>
+                  <ChevronDown className="sil-choice-icon size-4" aria-hidden="true" />
+                </Accordion.Trigger>
+              </h3>
+            </Accordion.Header>
+            <Accordion.Content className="sil-choice-content">
+              <div className="sil-choice-detail">
+                <div>
+                  <p className="sil-check-description">{check.benefit}</p>
+                  <Link to={check.to} className="sil-choice-action">
+                    {check.action} <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+                <WorkspaceFigure workspace={check.to} />
+              </div>
+            </Accordion.Content>
+          </Accordion.Item>
+        ))}
+      </Accordion.Root>
+      <Link to="/results" className="sil-saved-link">
+        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Reopen a check or import a report</span></span>
+        <span aria-hidden="true">→</span>
+      </Link>
+    </>
   );
 }

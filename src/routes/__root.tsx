@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
+  useRouterState,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -128,6 +129,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const wide = useRouterState({ select: (state) => state.location.pathname === "/" });
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -145,7 +147,7 @@ function RootComponent() {
         </div>
         <RunStrip />
       </header>
-      <main id="content" className="mx-auto min-h-[calc(100dvh-128px)] max-w-[58.5rem] px-4 pb-12 sm:px-5">
+      <main id="content" data-wide={wide || undefined} className="sil-main mx-auto min-h-[calc(100dvh-128px)] max-w-[58.5rem] px-4 pb-12 sm:px-5">
         <Outlet />
       </main>
       <footer className="border-t bg-card">

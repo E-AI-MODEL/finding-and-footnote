@@ -84,37 +84,37 @@
 :root,
 .dark {
   color-scheme: light;
-  /* Dossier 4.1: white, ink blue, fine blue-grey rules. Red is a graphic accent only. */
+  /* Dossier 4.1: white, dark ink, fine warm-grey rules and one red accent. */
   --dossier-red: oklch(0.52 0.185 31);
   --radius: 3px;
   --background: oklch(1 0 0);
-  --foreground: oklch(0.28 0.049 256);
+  --foreground: oklch(.23 .008 55);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.33 0.06 256);
+  --primary: oklch(.29 .012 50);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.972 0.007 230);
+  --secondary: oklch(.975 .005 65);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.95 0.01 230);
-  --muted-foreground: oklch(0.46 0.045 251);
-  --accent: oklch(0.963 0.011 250);
+  --muted: oklch(.955 .007 65);
+  --muted-foreground: oklch(.43 .013 55);
+  --accent: oklch(.951 .009 65);
   --accent-foreground: var(--foreground);
   --brand: var(--primary);
   --brand-foreground: oklch(1 0 0);
-  --brand-soft: oklch(0.974 0.01 250);
-  --band: oklch(0.957 0.01 250);
-  --signal: oklch(0.43 0.08 253);
-  --destructive: oklch(0.36 0.067 254);
+  --brand-soft: oklch(.97 .008 65);
+  --band: oklch(.949 .008 65);
+  --signal: oklch(.43 .018 55);
+  --destructive: oklch(.36 .012 55);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.88 0.017 251);
-  --input: oklch(0.72 0.03 232);
+  --border: oklch(.88 .009 60);
+  --input: oklch(.7 .01 55);
   --ring: var(--primary);
   --chart-1: var(--signal);
   --chart-2: var(--primary);
-  --chart-3: oklch(0.6 0.05 230);
-  --chart-4: oklch(0.8 0.03 230);
+  --chart-3: oklch(.62 .018 55);
+  --chart-4: oklch(.8 .014 60);
   --chart-5: var(--border);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
@@ -309,7 +309,7 @@
 .sil-menu-button:hover { background: var(--secondary); }
 .sil-menu-lines { display: grid; width: 1.375rem; gap: .29rem; }
 .sil-menu-lines i { display: block; height: 1px; background: var(--dossier-red); }
-.sil-menu-overlay { position: fixed; inset: 0; z-index: 60; background: oklch(0.28 0.049 256 / .24); }
+.sil-menu-overlay { position: fixed; inset: 0; z-index: 60; background: oklch(.25 .008 55 / .22); }
 .sil-menu-drawer {
   position: fixed;
   inset: 0 0 0 auto;
@@ -328,18 +328,22 @@
 .sil-menu-link { display: grid; gap: .125rem; min-height: 2.75rem; align-content: center; border-top: 1px solid var(--border); padding-block: .7rem; }
 .sil-menu-link:hover { background: var(--secondary); }
 .sil-menu-link[aria-current] { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
-.sil-menu-research { margin-top: 1.25rem; border-top: 1px solid var(--dossier-red); }
+.sil-menu-research { margin-top: 1.25rem; border-top: 1px solid var(--border); }
 .sil-menu-research > :first-child { border-top: 0; }
 
 .sil-home { max-width: 56rem; margin-inline: auto; }
-.sil-home-intro { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(2rem, 5vw, 3.5rem); }
+.sil-home-intro { padding-block: clamp(2.15rem, 5vw, 4.5rem) clamp(1.85rem, 4.5vw, 2.85rem); }
 .sil-section-tag { font-size: .75rem; letter-spacing: .075em; text-transform: uppercase; font-weight: 600; color: var(--muted-foreground); }
-.sil-home-intro::before { content: ""; display: block; width: 1.5rem; border-top: 1px solid var(--dossier-red); margin-bottom: 1rem; }
+.sil-home-intro::before { content: ""; display: block; width: 1.5rem; border-top: 1px solid var(--dossier-red); margin-bottom: .85rem; }
 .sil-home h1 { margin-top: .5rem; max-width: 20ch; font-size: clamp(2.15rem, 7vw, 3.75rem); line-height: 1.05; letter-spacing: -.025em; font-weight: 600; text-wrap: balance; }
-.sil-home-lede { max-width: 44ch; margin-top: 1rem; line-height: 1.5; color: var(--muted-foreground); }
-.sil-primary-action { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1.25rem; gap: .9rem; padding: .5rem .85rem; background: var(--primary); color: var(--primary-foreground); font-size: .95rem; font-weight: 600; border-radius: var(--radius); }
-.sil-primary-action:hover { background: oklch(0.4 0.066 254); }
-.sil-home-case { border-top: 1px solid var(--border); padding-block: 1.5rem 1rem; }
+.sil-home-lede { max-width: 52ch; margin-top: 1rem; line-height: 1.5; color: var(--muted-foreground); }
+.sil-primary-action { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .7rem; padding: .5rem .8rem; border: 1px solid var(--input); background: var(--background); color: var(--foreground); font-size: .95rem; font-weight: 600; border-radius: var(--radius); }
+.sil-primary-action:hover { background: var(--secondary); border-color: var(--muted-foreground); }
+.sil-primary-action > span { color: var(--dossier-red); }
+.sil-home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.2rem; margin-top: 1.25rem; }
+.sil-home-case { border-top: 1px solid var(--border); padding-block: 1.35rem 1.1rem; }
+.sil-case-reveal { margin-top: .35rem; }
+#check-options-title { scroll-margin-top: 4.5rem; }
 .sil-home-more { border-top: 1px solid var(--border); }
 .sil-home-resource { display: flex; min-height: 3.1rem; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 600; }
 .sil-home-resource:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -370,19 +374,131 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   transform: rotate(180deg);
 }
 
-/* The traced hand-over: one line through three places. It breaks where the change did not arrive. */
+/* Small nodes indicate records; only the comparison to the older output is dotted. */
 .handoff { display: grid; gap: 0; }
-.handoff > li { position: relative; padding: 0 0 1.5rem 1.75rem; }
+.handoff > li { position: relative; padding: 0 0 1.65rem 1.5rem; }
 .handoff > li:last-child { padding-bottom: 0; }
-.handoff > li::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 0.8rem; height: 0.8rem; background: var(--brand); z-index: 1; }
-.handoff > li:not(:last-child)::after { content: ""; position: absolute; left: 0.34rem; top: 0.3rem; bottom: -0.3rem; border-left: 1px solid var(--brand); }
-.handoff > li:nth-last-child(2)::after { border-left: 1px dashed var(--dossier-red); }
+.handoff > li::before {
+  content: ""; position: absolute; left: 0; top: .44rem; width: .375rem; height: .375rem;
+  border-radius: 50%; background: var(--muted-foreground); z-index: 1;
+}
+.handoff > li:not(:last-child)::after {
+  content: ""; position: absolute; left: .15625rem; top: .44rem; bottom: -.44rem;
+  border-left: 1px solid var(--input);
+}
+.handoff > li:nth-last-child(2)::after { border-left: 1px dotted var(--dossier-red); }
 .handoff > li[data-late="true"]::before { background: var(--card); border: 1px solid var(--dossier-red); }
-.handoff-date { margin: 0.15rem 0 0.35rem; font-size: 1.625rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
-
+.handoff-date { margin: .15rem 0 .35rem; font-size: 1.625rem; line-height: 1.25; font-weight: 500; letter-spacing: -.01em; }
 @media (min-width: 48rem) {
   .handoff { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .handoff > li, .handoff > li:last-child { padding: 1.75rem 1.5rem 0 0; }
-  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: 0.65rem; bottom: auto; border-left: 0; border-top: 1px solid var(--brand); }
-  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 1px dashed var(--dossier-red); }
+  .handoff > li, .handoff > li:last-child { padding: 1.45rem 1.5rem 0 0; }
+  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: .5975rem; bottom: auto; border-left: 0; border-top: 1px solid var(--input); }
+  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 1px dotted var(--dossier-red); }
+}
+
+/* Dossier 4.1, pp. 4–5: ruled sections and individually labelled relationships. */
+.sil-home-checks { border-top: 1px solid var(--border); padding-block: 2rem; }
+.sil-check-intro { max-width: 52ch; margin-block: .55rem 1.2rem; font-size: .98rem; line-height: 1.55; }
+/* Workspaces reveal one useful example at a time; the list stays visible. */
+.sil-choice { border-top: 1px solid var(--border); }
+.sil-choice-trigger {
+  display: grid;
+  grid-template-columns: 1.55rem minmax(0, 1fr) auto;
+  gap: .4rem;
+  align-items: center;
+  width: 100%;
+  min-height: 3.9rem;
+  padding: .6rem 0;
+  text-align: left;
+  cursor: pointer;
+}
+.sil-choice-trigger:hover, .sil-saved-link:hover { background: var(--secondary); }
+.sil-choice-index { color: var(--dossier-red); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sil-choice-label { display: grid; gap: .12rem; }
+.sil-choice-icon { color: var(--muted-foreground); transition: transform 140ms ease; }
+.sil-choice-trigger[data-state="open"] .sil-choice-icon { transform: rotate(180deg); }
+.sil-choice-content[data-state="open"] { animation: sil-show-choice 140ms ease-out; }
+@keyframes sil-show-choice { from { opacity: 0; } to { opacity: 1; } }
+.sil-choice-detail { display: grid; gap: .5rem 1.5rem; padding: .35rem 0 1.1rem; }
+.sil-choice-action { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; color: var(--foreground); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: .23em; }
+.sil-choice-action span, .sil-saved-link > span:last-child { color: var(--dossier-red); }
+.sil-check-description { font-size: .94rem; line-height: 1.52; }
+/* Explanatory copy and the figure are separate. The marks, not boxes of text,
+   carry the date comparison, revision and gap respectively. */
+.sil-workspace-example { width: min(100%, 19rem); margin-block: .2rem .15rem; }
+.sil-workspace-example svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sil-workspace-example figcaption { margin-top: .55rem; color: var(--muted-foreground); font-size: .73rem; }
+.sil-workspace-example svg text {
+  fill: var(--muted-foreground); text-anchor: middle; font-family: var(--font-sans); font-size: 11px;
+}
+.sil-workspace-example svg .sil-figure-value { fill: var(--foreground); font-size: 12px; font-weight: 600; }
+.sil-workspace-example svg .sil-figure-question { fill: var(--foreground); font-size: 13px; font-weight: 600; }
+.sil-figure-ink, .sil-figure-red {
+  fill: none; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+.sil-figure-ink { stroke: var(--muted-foreground); }
+.sil-figure-light { stroke: var(--input); }
+.sil-figure-red { stroke: var(--dossier-red); }
+.sil-figure-dots { stroke-dasharray: .7 3.2; }
+.sil-figure-point { fill: var(--dossier-red); }
+.sil-figure-neutral-point { fill: var(--muted-foreground); }
+.sil-figure-hole { fill: var(--background); }
+.sil-saved-link { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .65rem; border-block: 1px solid var(--border); padding-block: .5rem; }
+@media (min-width: 46rem) {
+  .sil-choice-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); align-items: start; padding-inline-start: 1.95rem; }
+}
+
+/* The research example has its own interactive frame, not another document section. */
+.sil-main[data-wide] { max-width: 80rem; padding-inline: clamp(1.1rem, 3.2vw, 2.5rem); }
+.sil-main[data-wide] .sil-home { max-width: none; }
+.sil-hero-rail, .sil-reader-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  font: 500 .7rem/1.3 var(--font-mono); letter-spacing: .065em; text-transform: uppercase;
+}
+.sil-hero-rail { min-height: 3.25rem; border-bottom: 1px solid var(--border); color: var(--muted-foreground); }
+.sil-hero-rail a { display: inline-flex; gap: .4rem; align-items: center; min-height: 2.75rem; }
+.sil-hero-rail a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.sil-hero-rail a svg, .sil-case-nav span, .sil-case-nav svg, .sil-front .sil-choice-action svg { color: var(--dossier-red); }
+.sil-front { display: grid; align-items: center; gap: 1.65rem; padding-block: clamp(1.75rem, 5vw, 4.65rem); }
+.sil-front .sil-home-intro { padding: 0; min-width: 0; }
+.sil-front .sil-home-intro::before { display: none; }
+.sil-front h1 { margin: 0; max-width: 14ch; font-size: clamp(2.5rem, 6vw, 5.85rem); line-height: .99; letter-spacing: -.06em; text-wrap: initial; }
+.sil-front .sil-home-lede { margin-top: 1.15rem; max-width: 48ch; font-size: clamp(1rem, 1.5vw, 1.125rem); line-height: 1.55; }
+.sil-front .sil-home-actions { margin-top: 1.25rem; }
+.sil-case-reader { position: relative; min-width: 0; padding: 1rem clamp(.8rem, 2vw, 1.45rem) .35rem; border: 1px solid var(--border); background: var(--card); }
+.sil-case-reader::before, .sil-case-reader::after { content: ""; pointer-events: none; position: absolute; width: .68rem; height: .68rem; border-color: var(--dossier-red); }
+.sil-case-reader::before { inset: -1px auto auto -1px; border-top-width: 1px; border-left-width: 1px; }
+.sil-case-reader::after { inset: auto -1px -1px auto; border-bottom-width: 1px; border-right-width: 1px; }
+.sil-reader-heading { border-bottom: 1px solid var(--border); padding-block: .1rem .7rem; }
+.sil-reader-heading .sil-section-tag { font-size: .64rem; }
+.sil-reader-wire { display: block; width: 100%; height: auto; margin: .2rem auto 0; overflow: visible; }
+.sil-reader-line, .sil-reader-symbol { fill: none; stroke: var(--muted-foreground); stroke-width: .8; }
+.sil-reader-symbol rect { fill: var(--card); }
+.sil-reader-line-alt, .sil-reader-symbol-alt { stroke: var(--dossier-red); }
+.sil-reader-line-alt { stroke-dasharray: 1 4; stroke-linecap: round; }
+.sil-reader-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--border); }
+.sil-reader-step { min-height: 3.15rem; padding: .3rem .1rem .5rem; border-bottom: 1px solid transparent; display: grid; align-content: center; gap: .15rem; font-size: clamp(.72rem, 1.4vw, .89rem); cursor: pointer; }
+.sil-reader-step time { font-size: .75rem; color: var(--muted-foreground); }
+.sil-reader-step[data-state="active"] { border-color: var(--dossier-red); font-weight: 600; }
+.sil-reader-step:hover { background: var(--secondary); }
+.sil-reader-detail { padding-block: 1.05rem .2rem; min-height: 7.8rem; }
+.sil-reader-detail h2 { font-size: 1.14rem; font-weight: 600; line-height: 1.18; letter-spacing: -.02em; margin-block: .32rem; }
+.sil-reader-detail > p:last-of-type { font-size: .9rem; color: var(--muted-foreground); line-height: 1.45; }
+.sil-reader-proof { margin-top: .75rem; border-top: 1px solid var(--border); }
+.sil-reader-proof li { display: grid; border-top: 1px solid var(--border); padding-bottom: .4rem; overflow-wrap: anywhere; }
+.sil-reader-proof a { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .5rem; width: fit-content; text-decoration: underline; text-underline-offset: .2em; }
+.sil-case-page { max-width: 43rem; margin-inline: auto; }
+.sil-case-nav { min-height: 3.25rem; display: flex; justify-content: space-between; gap: .8rem; border-bottom: 1px solid var(--border); }
+.sil-case-title { margin-block: clamp(2rem, 5vw, 4rem) 1.55rem; }
+.sil-case-title h1 { font-size: clamp(2.15rem, 6vw, 4.6rem); font-weight: 600; line-height: .99; letter-spacing: -.055em; margin-block: .65rem .85rem; }
+.sil-case-title > p:last-child, .sil-case-limit p { max-width: 62ch; color: var(--muted-foreground); line-height: 1.55; }
+.sil-case-limit { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.sil-case-limit h2 { font-weight: 600; margin-bottom: .35rem; }
+@media (min-width: 53rem) {
+  .sil-front { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: clamp(1.8rem, 5.5vw, 6.5rem); }
+  .sil-front .sil-case-reader { min-height: 22.75rem; display: flex; flex-direction: column; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sil-reader-detail[data-state="active"] { animation: sil-reader-reveal 170ms ease-out; }
+  @keyframes sil-reader-reveal { from { opacity: .65; } to { opacity: 1; } }
 }

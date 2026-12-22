@@ -5,9 +5,9 @@ import { ArrowUpRight, X } from "lucide-react";
 import { DOSSIER } from "@/data/dossier";
 
 const PLACES = [
-  { to: "/trace", label: "Signal Trace", detail: "Compare vulnerability sources", holds: [] },
-  { to: "/inquiry", label: "Discovery", detail: "Review recent changes", holds: [] },
-  { to: "/agent-trace", label: "Agent Trace", detail: "Review rules and activity", holds: [] },
+  { to: "/trace", label: "Signal Trace", detail: "Follow a vulnerability across sources", holds: [] },
+  { to: "/inquiry", label: "Discovery", detail: "Find changes worth checking", holds: [] },
+  { to: "/agent-trace", label: "Agent Trace", detail: "Compare stated rules and recorded activity", holds: [] },
   { to: "/results", label: "Saved results", detail: "Open or import a report", holds: ["/result"] },
 ] as const;
 
