@@ -6,8 +6,8 @@ import { CaseReader } from "@/components/sil/CaseReader";
 import { CheckPicker } from "@/components/sil/CheckPicker";
 import { TRACED } from "@/data/dossier";
 
-const TITLE = "Project SIL | The chain behind a security decision";
-const ABOUT = "Advisories, databases and tools help people decide what to fix. Project SIL shows where information arrives late, changes meaning or goes missing.";
+const TITLE = "Project SIL | The security information chain";
+const ABOUT = "Advisories, databases and alerts carry information people use to decide what to fix. Project SIL shows what arrives late, changes meaning or goes missing.";
 
 export const Route = createFileRoute("/")({
   // Signal Trace used to live here; an old address with a query still opens it.
@@ -31,8 +31,8 @@ function HomePage() {
       </div>
       <div className="sil-front">
         <section className="sil-home-intro" aria-labelledby="sil-title">
-          <h1 id="sil-title">The chain behind a security decision</h1>
-          <p className="sil-home-lede">Advisories, databases and tools help people decide what to fix. Project SIL shows where information arrives late, changes meaning or goes missing.</p>
+          <h1 id="sil-title">The security information chain</h1>
+          <p className="sil-home-lede">Advisories, databases and alerts carry information people use to decide what to fix. Project SIL shows what arrives late, changes meaning or goes missing.</p>
           <div className="sil-home-actions">
             <CheckPicker />
             <Link to="/how-it-works" hash="dossier" className="sil-choice-action">Read the research <ArrowUpRight size={14} aria-hidden="true" /></Link>
