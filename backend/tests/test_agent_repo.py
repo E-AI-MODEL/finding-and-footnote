@@ -348,7 +348,7 @@ class RepoTests(unittest.TestCase):
         w.apps = {n: "claude" for n in range(1, 51)}        # so the overview and the pull requests that were not followed are both shown
         t = w.trace()
         self.assertEqual(sum(s["stage"] == "start" and s["place"].startswith("Pull request") for s in t["steps"]), R.FOLLOW)
-        self.assertEqual(len(next(s for s in t["steps"] if s["place"] == "Read, not followed")["facts"]), R.LOOK - R.FOLLOW)
+        self.assertEqual(len({f["label"] for f in next(s for s in t["steps"] if s["place"] == "Read, not followed")["facts"]}), R.LOOK - R.FOLLOW)
         self.assertLessEqual(len(w.calls), R.REQUESTS)
         self.assertIn(f"Of the 50 newest pull requests that changed in the last 30 days, {R.LOOK} were read: {R.LOOK} name an agent", " ".join(t["limits"]))
 
@@ -361,6 +361,18 @@ class RepoTests(unittest.TestCase):
         where = {row[2].split()[1]: row[5] for row in records if row[1] == "pull request 7"}
         self.assertIn("/pulls/7/reviews?", where["review"])
         self.assertIn("/pulls/7/commits?", where["basis"])
+
+    def test_a_trace_of_a_listed_pull_request_points_at_its_own_reply(self):
+        w = World()
+        w.pulls = [pull(n, "2030-03-09T09:00:00Z") for n in range(1, 13)]
+        w.commits, w.apps = {n: [commit(f"{n + 100:040x}", "2030-03-09T08:00:00Z", CLAUDE)] for n in range(1, 13)}, {n: "claude" for n in range(1, 13)}
+        records = []
+        with patch.object(T.Trace, "record", autospec=True, side_effect=lambda s, sid, source, query, rows, real=T.Trace.record: (records.extend(rows), real(s, sid, source, query, rows))):
+            w.trace()
+        rows = [r for r in records if r[1] == "read, not followed"]
+        self.assertEqual(len(rows), 8)
+        for r in rows:
+            self.assertIn("/commits?" if "says: Co-Authored-By" in r[3] else "/issues?", r[5], r[3])
 
     def test_only_an_owner_and_a_name_are_taken(self):
         for typed in ("acme/tool", "https://github.com/acme/tool.git", "github.com/acme/tool/pull/7?x=1"):

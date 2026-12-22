@@ -242,7 +242,7 @@ class Repository:
             return
         unsure = [p for p, f, _ in rest if not f["sure"]]
         made = self.step(None, "start", max(_when(p["created_at"]) for p, _, _ in rest), f"{len(rest)} more {'pull request' if len(rest) == 1 else 'pull requests'} of an agent" + (f", {len(unsure)} of them likely" if unsure else ""),
-                         "These were read and not followed to review and merge.", [("basis", f"Pull request {p['number']}", f"{'' if f['sure'] else 'Likely '}{f['agent'] or 'an agent'}: {'; '.join(words for words, _ in f['traces'])}") for p, f, _ in rest],
+                         "These were read and not followed to review and merge.", [("basis", f"Pull request {p['number']}", f"{'' if f['sure'] else 'Likely '}{f['agent'] or 'an agent'}: {words}", held) for p, f, _ in rest for words, held in f["traces"]],
                          listed, f"https://github.com/{self.repo}/pulls", "inferred" if len(unsure) == len(rest) else "observed", place="Read, not followed")
         if unsure:
             self.t.paired.append((made["id"], "origin", f"Did an agent make pull requests {_many([str(p['number']) for p in unsure], LOOK)}?" if len(unsure) > 1 else f"Did an agent make pull request {unsure[0]['number']}?",
@@ -445,7 +445,7 @@ class Linked:
         if dark:
             facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], LISTED)}. Neither the account nor the text names the agent", r.record_cap))
         facts += [("likely", f"Likely {agent or 'an agent'}", f"pull request {p['number']}: {'; '.join(why)}", listed) for p, (agent, why) in maybe]
-        facts += [("basis", f"Pull request {p['number']}", f"{agent}: {'; '.join(words for _, words, _, _ in r.named(p))}", r.record_cap if r.issues else listed) for agent, ps in per.items() for p in ps]
+        facts += [("basis", f"Pull request {p['number']}", f"{agent}: {words}", r.record_cap if where == "issue" else listed) for ps in per.values() for p in ps for agent, words, where, _ in r.named(p)]
         facts += [("commit", f"{agent}, commit", words, held) for _, (agent, words) in told]
         blind = [p for p in recent if p["number"] not in r.issues]
         if blind:
