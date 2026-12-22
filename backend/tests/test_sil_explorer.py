@@ -10,6 +10,8 @@ import unittest
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlsplit
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -549,6 +551,30 @@ def browser_fetch(world, redirect=None):
 
 class BrowserTests(Base):
     """The in-browser entry runs the same pipeline, builder and validators as the hosted worker."""
+
+    def test_preview_uses_existing_comparisons_and_does_not_mutate_pipeline(self):
+        sent = []
+        hooks = browser.BrowserHooks("c" * 32, {}, "2030-01-26T12:00:00+00:00",
+                                     lambda status, finding: sent.append((json.loads(status), finding)))
+        pipeline = SimpleNamespace(obs={"one": [1]}, round=1, fetcher=SimpleNamespace(requests=1),
+                                   revisions=[1], differences=[], controls=[], dir=self.tmp.name,
+                                   cfg={"lineage_edges": []}, hooks=hooks, detect_revisions=Mock(), compare=Mock())
+        with patch.object(browser, "build", return_value={}) as build_preview, \
+             patch.object(browser, "validate", return_value=({"comparisons": [1]}, {})):
+            hooks.progress(pipeline)
+        build_preview.assert_called_once_with(pipeline, final=False, run_id="c" * 32)
+        pipeline.detect_revisions.assert_not_called()
+        pipeline.compare.assert_not_called()
+        self.assertIs(pipeline.hooks, hooks)
+        self.assertTrue(sent[-1][0]["partial_available"])
+
+    def test_broken_preview_does_not_abort_progress(self):
+        hooks = browser.BrowserHooks("c" * 32, {}, "2030-01-26T12:00:00+00:00", lambda *_: None)
+        pipeline = SimpleNamespace(obs={"one": [1]}, round=1, fetcher=SimpleNamespace(requests=1),
+                                   revisions=[1], differences=[], controls=[])
+        with patch.object(browser, "build", side_effect=ValueError), self.assertLogs(browser.__name__, "WARNING"):
+            hooks.progress(pipeline)
+        self.assertFalse(hooks.partial)
 
     def in_browser(self, world, **kw):
         sent = []

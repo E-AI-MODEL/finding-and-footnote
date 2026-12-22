@@ -8,6 +8,7 @@ the queue, the WSGI service or the upstream hosting layer.
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 import time
 from datetime import datetime, timezone
@@ -30,6 +31,7 @@ PHASE_LABEL = {"queued": "Queued", "preparing": "Preparing", "searching": "Searc
 OUTCOMES = {"completed", "partial", "no_sources", "no_difference", "insufficient_evidence", "source_unavailable",
             "rate_limited", "timeout", "cancelled", "backend_error"}
 PARTIAL_INTERVAL = 8.0
+LOGGER = logging.getLogger(__name__)
 
 
 def now():
@@ -132,13 +134,15 @@ class BrowserHooks(Hooks):
         if obs == self.last_obs or time.monotonic() - self.last_partial < PARTIAL_INTERVAL or pipeline.round < 1:
             return
         self.last_obs, self.last_partial = obs, time.monotonic()
-        pipeline.hooks = Hooks()      # partial results go through the same builder and validator as the final one
+        # A preview projects work the engine already completed; it must not
+        # recompute comparisons or add observations to the active journal.
+        if not (pipeline.revisions or pipeline.differences or pipeline.controls):
+            return
         try:
-            pipeline.detect_revisions()
-            pipeline.compare()
             finding, _ = validate(pipeline.dir, build(pipeline, final=False, run_id=self.rid), pipeline.cfg["lineage_edges"], final=False)
-        finally:
-            pipeline.hooks = self
+        except Exception as exc:  # noqa: BLE001  a preview failure must not end the live run
+            LOGGER.warning("Interim report unavailable (%s)", type(exc).__name__)
+            return
         if finding and finding["comparisons"]:
             self.partial = True
             self.send("running", finding=finding)

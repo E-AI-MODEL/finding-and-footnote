@@ -10,6 +10,8 @@ import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type Run
 import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus, type ReportEngine } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
+const INQUIRY_STARTUP_LIMIT_MS = 120_000;
+const INQUIRY_COMPLETION_LIMIT_MS = 270_000;
 const STALE_MS = 90_000;
 
 const fromWorker = z.union([
@@ -47,7 +49,7 @@ type Answer = Extract<FromWorker, { kind: "reply" }>;
 type Engine = { worker: Worker; waiting: Map<number, (answer: Answer) => void> };
 
 let engine: Engine | null = null;
-let active: { id: string; timer: number } | null = null;
+let active: { id: string; timer: number; waitingForInquiryStart: boolean } | null = null;
 let counter = 0;
 const live = new Map<string, RunRecord>();
 
@@ -72,7 +74,7 @@ function save(record: RunRecord) {
   void writeRun(record).catch((error: unknown) => console.error("Result not saved on this device", error));
 }
 
-function ended(record: RunRecord, state: "failed" | "cancelled" | "interrupted"): RunRecord {
+function ended(record: RunRecord, state: "failed" | "cancelled" | "interrupted", timedOut = false): RunRecord {
   return {
     ...record,
     status: {
@@ -81,7 +83,7 @@ function ended(record: RunRecord, state: "failed" | "cancelled" | "interrupted")
       cancel_requested: false,
       updated_at: new Date().toISOString(),
       final_available: false,
-      outcome: state === "cancelled" ? "cancelled" : "backend_error",
+      outcome: timedOut ? "timeout" : state === "cancelled" ? "cancelled" : "backend_error",
     },
   };
 }
@@ -101,6 +103,7 @@ function onMessage(source: Engine, data: unknown) {
     source.waiting.delete(message.n);
     return;
   }
+  if (source !== engine || active?.id !== message.id) return;
   const record = live.get(message.id);
   if (!record) return;
   if (message.kind === "ended") {
@@ -112,6 +115,12 @@ function onMessage(source: Engine, data: unknown) {
   if (!status.success) {
     console.error("Engine status outside the contract", status.error.issues.slice(0, 3));
     return;
+  }
+  if (status.data.id !== message.id) return;
+  if (active.waitingForInquiryStart && status.data.state === "running" && status.data.started_at) {
+    window.clearTimeout(active.timer);
+    active.waitingForInquiryStart = false;
+    active.timer = window.setTimeout(() => stop(message.id, "interrupted", true), INQUIRY_COMPLETION_LIMIT_MS);
   }
   let finding = record.finding;
   if (message.finding !== null) {
@@ -171,14 +180,14 @@ function ask(target: Engine, build: (n: number) => ToWorker, limitMs: number): P
   });
 }
 
-function stop(id: string, state: "cancelled" | "interrupted") {
+function stop(id: string, state: "cancelled" | "interrupted", timedOut = false) {
   if (active?.id !== id) return;
   // The engine works without pausing, so the only way to stop it is to end its worker.
   engine?.worker.terminate();
   engine = null;
   release(id);
   const record = live.get(id);
-  if (record) save(ended(record, state));
+  if (record) save(ended(record, state, timedOut));
 }
 
 /** A run that says it is busy but is not running on this page was cut off (the page was closed or reloaded). */
@@ -234,7 +243,10 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   });
   if (!status.success) return fail("invalid_response");
   save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
-  active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), data.inquiryDays === undefined ? RUN_LIMIT_MS : 270_000) };
+  const isInquiry = data.inquiryDays !== undefined;
+  active = { id, waitingForInquiryStart: isInquiry, timer: window.setTimeout(
+    () => stop(id, "interrupted", isInquiry), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
+  ) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };
 }
