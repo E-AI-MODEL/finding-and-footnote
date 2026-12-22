@@ -1,0 +1,120 @@
+// Agent Trace: the report the engine makes of one log and one public page, and its Markdown export.
+import { z } from "zod";
+
+const text = (max: number) => z.string().max(max);
+const count = z.number().int().nonnegative();
+const digest = z.string().regex(/^[0-9a-f]{64}$/);
+const stage = z.enum(["policy", "start", "control", "action"]);
+const state = z.enum(["documented", "observed", "not_established"]);
+
+const stepSchema = z.strictObject({
+  id: text(40), stage, state, at: text(40).nullable(), headline: text(400), note: text(300), kind: z.enum(["policy", "start", "handoff", "control", "action"]),
+  // Why a step is not established: the log holds such events but none here, the log cannot show it, or that is not known.
+  reason: z.enum(["not_recorded", "not_observable", "unknown"]).nullable(),
+  facts: z.array(z.strictObject({ field: text(20), label: text(40), value: text(2000), observation: text(40) })).max(2000),
+  source: text(200), url: z.string().max(600).startsWith("https://").nullable(), place: text(60), sha256: digest.nullable(), raw: text(2000).nullable(),
+  questions: z.array(text(20)).max(50),
+});
+const questionSchema = z.strictObject({
+  id: text(20), missing: z.enum(["scope", "control", "origin"]), question: text(500), why: text(500), next: text(400),
+  // The journal entries this question rests on. `gap` is the engine's own gap; null when it follows from two recorded lines.
+  basis: z.array(text(80)).max(100), gap: text(80).nullable(),
+});
+export const agentTraceSchema = z.strictObject({
+  schema: z.literal("sil-explorer/agent-trace/v1"), example: z.enum(["connector", "eaiwork"]).nullable(), created_at: text(40),
+  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
+    // Only for a log whose lines are tied together, such as that of EAIwork.
+    chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(2),
+  verdict: z.strictObject({ label: text(40), access: text(300), access_state: state, agent: text(300), agent_state: state, both: text(500), basis: z.array(text(40)).max(10) }).nullable(),
+  steps: z.array(stepSchema).max(1100),
+  questions: z.array(questionSchema).max(5000),
+  unplaced: z.array(z.strictObject({ line: count, reason: text(300), raw: text(2000) })).max(1000),
+  limits: z.array(text(1000)).max(10),
+  journal: z.strictObject({ events: count, head: digest, observations: count }),
+  sha256: digest,
+});
+export type AgentTrace = z.infer<typeof agentTraceSchema>;
+export type TraceStep = AgentTrace["steps"][number];
+export type TraceQuestion = AgentTrace["questions"][number];
+export type TraceRequest = { example: AgentTrace["example"]; log: { name: string; text: string } | null; page: string | null };
+export const traceReplySchema = z.discriminatedUnion("ok", [
+  z.strictObject({ ok: z.literal(true), trace: agentTraceSchema }),
+  z.strictObject({ ok: z.literal(false), problem: text(300) }),
+]);
+
+export const STAGE: Record<TraceStep["stage"], string> = { policy: "Policy change", start: "Start or handover", control: "Control", action: "Action" };
+export const STATE: Record<TraceStep["state"], string> = { documented: "Documented", observed: "Observed", not_established: "Not established" };
+export const MISSING: Record<TraceQuestion["missing"], string> = { scope: "Scope not visible", control: "Control not visible", origin: "Origin not visible" };
+
+export const REASON: Record<NonNullable<TraceStep["reason"]>, string> = {
+  not_recorded: "This log does record such events. It holds none.", not_observable: "Not observable: this log cannot show it.", unknown: "Whether this source can show it is not known.",
+};
+export const EXAMPLE: Record<NonNullable<AgentTrace["example"]>, string> = {
+  connector: "Invented example. It says nothing about a real product or organization.",
+  eaiwork: "Log written by the real EAIwork runner during a test. The task is invented.",
+};
+
+/** The public pages that can be read, the same fixed list as in backend/sil_explorer/agent_docs.py. */
+export const PAGES = [
+  ["copilot:agent-settings", "GitHub Copilot: agent settings"], ["copilot:block-agentic-features", "GitHub Copilot: block agentic features"],
+  ["entra:conditional-access-agents", "Microsoft Entra: conditional access for agents"], ["entra:disable-agent-identities", "Microsoft Entra: disable agent identities"],
+  ["openai:human-in-the-loop", "OpenAI Agents SDK: human in the loop"], ["openai:guardrails", "OpenAI Agents SDK: guardrails"],
+  ["claude-code:changelog", "Claude Code: changelog"], ["gemini-cli:policy-engine", "Gemini CLI: policy engine"], ["gemini-cli:trusted-folders", "Gemini CLI: trusted folders"],
+  ["grok-build:background-tasks", "Grok Build: background tasks"], ["grok-build:permissions", "Grok Build: permissions"],
+  ["mistral-vibe:configuration", "Mistral Vibe: configuration"], ["mistral-vibe:shell-tools", "Mistral Vibe: shell tools"],
+  ["mcp:authorization-security", "MCP: authorization security"], ["mcp:tools", "MCP: tools"],
+] as const;
+
+export const stepTime = (at: string | null): string => (at ? `${at.slice(0, 10)} ${at.slice(11, 19)} UTC` : "No time");
+
+const LONG = 300;
+
+function block(raw: string): string[] {
+  if (raw.length > LONG) return [raw.length < 2000 ? `- Entry: ${raw.length} characters, in full in the JSON export` : "- Entry: the JSON export holds its first 2000 characters, the log itself the rest"];
+  const fence = "`".repeat(Math.max(3, ...[...raw.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+  return ["", `  ${fence}`, ...raw.split("\n").map((line) => `  ${line}`), `  ${fence}`];
+}
+
+/**
+ * The whole trace as Markdown, with the words of the screen. Each source is described once and then named by number;
+ * what is shortened says so. The JSON export holds every value with its place in the journal.
+ */
+export function traceToMarkdown(trace: AgentTrace): string {
+  const asked = new Map(trace.questions.map((q) => [q.id, q]));
+  const number = new Map(trace.inputs.map((input, i) => [input.name, i + 1]));
+  const v = trace.verdict;
+  return [
+    "# Agent Trace", "",
+    ...(trace.example ? [EXAMPLE[trace.example], ""] : []),
+    ...(v ? ["## What can both be true", "", `- ${v.label} (${STATE[v.access_state].toLowerCase()}): ${v.access}`, `- Agent (${STATE[v.agent_state].toLowerCase()}): ${v.agent}`, `- ${v.both}`, ""] : []),
+    "## Sources", "",
+    ...trace.inputs.map((s, i) => `${i + 1}. ${s.kind === "log" ? "Supplied log" : "Public page"}: ${s.name}, ${s.entries} ${s.kind === "log" ? "entries" : "sentences"}${s.version_at ? `, version of ${s.version_at.slice(0, 10)}` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? `, SHA-256 ${s.sha256}` : `, not read (${s.status.replaceAll("_", " ")})`}`), "",
+    "## Timeline", "",
+    ...trace.steps.flatMap((s) => [
+      `### ${STAGE[s.stage]}: ${s.headline}`, "",
+      `- ${STATE[s.state]}, ${stepTime(s.at)}, source ${number.get(s.source) ?? s.source}, ${s.place}`,
+      `- ${s.note}${s.reason ? ` ${REASON[s.reason]}` : ""}`,
+      ...(s.state === "documented" ? s.facts.map((f) => `- ${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
+      ...s.questions.flatMap((id) => { const q = asked.get(id); return q ? [`- Question, ${MISSING[q.missing].toLowerCase()}: ${q.question}`, `  - Why: ${q.why}`, `  - Next step: ${q.next}`] : []; }),
+      ...(s.raw ? block(s.raw) : []), "",
+    ]),
+    ...(trace.unplaced.length > 0 ? ["## Lines without a place", "", ...trace.unplaced.flatMap((u) => [`- Entry ${u.line}: ${u.reason}`, ...block(u.raw)]), ""] : []),
+    "## Limits", "", ...trace.limits.map((line) => `- ${line}`), "- An open question is not a finding and does not establish information loss.",
+    "- Journal references per value and per question are in the JSON export.", "",
+    `NGBSE journal: ${trace.journal.events} events, ${trace.journal.observations} observations, last hash ${trace.journal.head}. SHA-256 of this trace: ${trace.sha256}`, "",
+  ].join("\n");
+}
+
+const COLUMNS = ["time", "step", "agent", "action", "target", "scope", "effect", "source", "result", "actor", "task", "parent", "mission", "policy"] as const;
+const STEP: Record<TraceStep["kind"], string> = { policy: "policy", start: "start", handoff: "handoff", control: "check", action: "action" };
+const cell = (value: string): string => {
+  const safe = /^[=+@-]/.test(value) ? `'${value}` : value; // a spreadsheet would run a value that starts like a formula
+  return /[",\n\r]/.test(safe) || safe !== safe.trim() ? `"${safe.replaceAll('"', '""')}"` : safe;
+};
+
+/** The placed lines of the log as a short table: the field names once, one line per step. Agent Trace can read it again. */
+export function compactLog(trace: AgentTrace): string {
+  const rows = trace.steps.filter((s) => s.state === "observed").map((s): Record<string, string> => ({ ...Object.fromEntries(s.facts.map((f) => [f.field, f.value])), time: (s.at ?? "").replace("+00:00", "Z"), step: STEP[s.kind] }));
+  const used = COLUMNS.filter((name) => rows.some((row) => row[name]));
+  return [used.join(","), ...rows.map((row) => used.map((name) => cell(row[name] ?? "")).join(","))].join("\n") + "\n";
+}

@@ -1,18 +1,11 @@
 import type { ReactNode } from "react";
 
-const wave = (y: number) => `M0,${y} Q300,${y - 22} 600,${y} T1200,${y}`;
-
-/** The band at the top of a workspace: the title on its own layer. The panels below it lie over its lower edge. */
+/** The top of a workspace: its name and, in one or two lines, what it is for. */
 export function PageHero({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="page-hero">
-      <svg className="page-hero-lines" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
-        {[60, 100, 140, 180, 220].map((y) => <path key={y} d={wave(y)} />)}
-      </svg>
-      <div className="mx-auto max-w-4xl px-4 pt-9 pb-20 sm:px-5 sm:pt-12">
-        <h1 className="page-title">{title}</h1>
-        {children && <div className="mt-3 max-w-2xl text-base leading-relaxed text-pretty">{children}</div>}
-      </div>
+      <h1 className="page-title">{title}</h1>
+      {children && <div className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-pretty text-muted-foreground">{children}</div>}
     </header>
   );
 }
@@ -22,7 +15,7 @@ export function Panel({ id, title, aside, children, className = "" }: { id: stri
   return (
     <section aria-labelledby={id} className={`panel ${className}`}>
       <div className="panel-head">
-        <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
+        <h2 id={id} className="text-base font-semibold">{title}</h2>
         {aside && <div className="text-xs text-muted-foreground">{aside}</div>}
       </div>
       <div className="panel-body">{children}</div>

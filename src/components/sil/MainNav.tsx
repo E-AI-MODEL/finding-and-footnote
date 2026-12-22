@@ -1,25 +1,22 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 
-/** The one menu of the app: three workspaces, the same on every page and screen size. */
+/** The one menu of the app: four workspaces in one row, the same on every page and screen size. */
 const PLACES = [
   { to: "/", label: "Signal Trace", holds: [] },
-  { to: "/inquiry", label: "Agent Discovery", holds: [] },
-  { to: "/results", label: "Evidence Vault", holds: ["/result", "/archive"] },
+  { to: "/inquiry", label: "Discovery", holds: [] },
+  { to: "/agent-trace", label: "Agent Trace", holds: [] },
+  { to: "/results", label: "Vault", holds: ["/result", "/archive"] },
 ] as const;
-
-function usePath(): string {
-  return useRouterState({ select: (state) => state.location.pathname });
-}
 
 const within = (path: string, place: string) => path === place || path.startsWith(`${place}/`);
 
 export function MainNav() {
-  const path = usePath();
+  const path = useRouterState({ select: (state) => state.location.pathname });
   return (
-    <nav aria-label="Main" className="border-t border-border">
-      <div className="mx-auto flex max-w-5xl justify-between gap-4 px-4 sm:justify-start sm:gap-9 sm:px-5">
+    <nav aria-label="Main">
+      <div className="mx-auto flex max-w-[58.5rem] justify-between gap-3 px-4 sm:justify-start sm:gap-8 sm:px-5">
         {PLACES.map(({ to, label, holds }) => {
-          const current = to === "/" ? path === "/" : [to, ...holds].some((place) => within(path, place));
+          const current = to === "/" ? path === "/" : [to, ...holds].some((held) => within(path, held));
           return (
             <Link key={to} to={to} aria-current={within(path, to) ? "page" : undefined} data-current={current} className="mode-tab">
               {label}
@@ -27,20 +24,6 @@ export function MainNav() {
           );
         })}
       </div>
-    </nav>
-  );
-}
-
-/** What the Evidence Vault holds: the visitor's own results and the historical dossier. */
-export function VaultNav() {
-  const path = usePath();
-  return (
-    <nav aria-label="Evidence Vault" className="mb-6 flex gap-5 border-b">
-      {([["/results", "Your results"], ["/archive", "Dossier archive"]] as const).map(([to, label]) => (
-        <Link key={to} to={to} aria-current={within(path, to) ? "page" : undefined} data-current={within(path, to)} className="vault-tab">
-          {label}
-        </Link>
-      ))}
     </nav>
   );
 }

@@ -7,11 +7,12 @@ import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
 import type { FromWorker, ToWorker } from "./engine/protocol";
 import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
+import { traceReplySchema, type AgentTrace, type TraceRequest } from "./sil.trace";
 import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus, type ReportEngine } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
 const INQUIRY_STARTUP_LIMIT_MS = 120_000;
-const INQUIRY_COMPLETION_LIMIT_MS = 270_000;
+const INQUIRY_COMPLETION_LIMIT_MS = 480_000;
 const STALE_MS = 90_000;
 
 const fromWorker = z.union([
@@ -383,6 +384,26 @@ export async function cancelRun({ data }: { data: { id: string } }): Promise<Rep
   stop(data.id, "cancelled");
   const record = await find(data.id);
   return record ? { ok: true, data: record.status } : fail("not_found");
+}
+
+/**
+ * One Agent Trace, made by the engine in this browser. The log is not stored and not sent anywhere;
+ * only the public page that was chosen is requested.
+ */
+export async function runAgentTrace(request: TraceRequest): Promise<{ ok: true; trace: AgentTrace } | { ok: false; problem: string }> {
+  const failed = { ok: false as const, problem: "The trace could not be made. Try again in a moment." };
+  if (!supported()) return failed;
+  const own = active !== null;      // a search in progress keeps its engine busy
+  const target = own ? boot() : (engine ??= boot());
+  const answer = await ask(target, (n) => ({ kind: "trace", n, request: JSON.stringify(request) }), 240_000);
+  if (own) target.worker.terminate();
+  if (!answer.ok) return failed;
+  const parsed = traceReplySchema.safeParse(parseJson(answer.value));
+  if (!parsed.success) {
+    console.error("Agent Trace outside the contract", parsed.error.issues.slice(0, 3).map((issue) => issue.path.join(".")));
+    return failed;
+  }
+  return parsed.data;
 }
 
 /** Dossier 4.1, checked against its release manifest by the engine. The checked result is kept on this device. */

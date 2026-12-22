@@ -10,7 +10,7 @@ import { copySummary, evidenceNumbers } from "@/lib/sil.report";
 import type { Comparison, Finding } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
-import { scanText } from "@/lib/sil.alert";
+import { isBareAddress, placeText, scanText } from "@/lib/sil.alert";
 import { HighAlert } from "./HighAlert";
 import { NuggetBody } from "./NuggetBody";
 import { Panel } from "./PageHero";
@@ -233,7 +233,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
           <Panel id="nuggets" title="Golden nuggets" aside={`${finding.nuggets.length} found`}>
             <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source. A reason to look, not proof of an attack or a leak. {scanText(finding)}</p>
             <ul className="space-y-4">
-              {finding.nuggets.map((n) => (
+              {finding.nuggets.filter((n) => !isBareAddress(n)).map((n) => (
                 <li key={n.question} className="rounded-lg border border-input/70 p-4">
                   <p className="text-base leading-snug font-medium break-words">{n.question}</p>
                   <div className="mt-3"><NuggetBody nugget={n} /></div>
@@ -246,6 +246,20 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
                 </li>
               ))}
             </ul>
+            {finding.nuggets.some(isBareAddress) && (
+              <details className="mt-4 rounded-lg border border-input/70 p-4 text-sm">
+                <summary className="min-h-6 cursor-pointer font-medium">E-mail addresses in data fields ({finding.nuggets.filter(isBareAddress).length})</summary>
+                <p className="mt-2 text-muted-foreground">Such as the author of a commit or the source of a record. Not searched for elsewhere.</p>
+                <ul className="mt-3 space-y-2">
+                  {finding.nuggets.filter(isBareAddress).map((n) => (
+                    <li key={n.question} className="break-words">
+                      <span className="font-mono">{n.passage.trim()}</span>
+                      <ul className="text-muted-foreground">{n.places.map((p) => <li key={`${p.sha256}-${p.url}`} className="break-all">{placeText(p)}</li>)}</ul>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </Panel>
         </div>
       )}

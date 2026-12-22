@@ -133,7 +133,7 @@ function RunPage() {
       <div className="pt-6">
         {problem === "not_found" ? (
           <Notice title="This result is no longer here" action={<NextSteps />}>
-            Results are removed after three days unless you save them.
+            Results are removed after three days, or when 30 newer ones exist, unless you save them.
           </Notice>
         ) : problem === "invalid_response" ? (
           <Notice title="Result not shown" action={<NextSteps />}>

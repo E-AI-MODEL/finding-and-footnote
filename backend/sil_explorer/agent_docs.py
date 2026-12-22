@@ -295,6 +295,7 @@ def questions(gaps, observations, evidence):
             changed = [(x, y) for x, y in pairs if here(y) and _rule(x) != _rule(y)]
             styled = [(x, y) for x, y in pairs if here(y) and _rule(x) == _rule(y)]
             fresh = sorted((s for s in new if here(s) and CONTROL.search(s)), key=lambda s: -len({w.lower() for w in CONTROL.findall(s)}))
+            other = [s for s in new if here(s) and not CONTROL.search(s)]
             subject = LABEL[field].lower()
             base = {"record": record, "gap": g, "basis": [a, b]}
             for s in lost:
@@ -314,6 +315,11 @@ def questions(gaps, observations, evidence):
                             "question": f"Does your setup account for this new statement about {subject} in {name}: “{_short(s, 420)}”",
                             "rationale": "The statement was not in the version before the window. It can be a new rule or older behavior that is only now documented." + about,
                             "expected": "Check the setting, and whether agents, tasks or permissions from before this date are covered." + said})
+            for s in other:
+                out.append({**base, "part": s, "kind": "agent_statement_added", "loss": None,
+                            "question": f"Does this new sentence in {name} matter to you: “{_short(s, 420)}”",
+                            "rationale": "The sentence was not in the version before the window. It does not name permissions, approval or another form of control, so it is probably less important.",
+                            "expected": "Read it once. No loss is suspected."})
             if styled or moved:
                 target = next(iter(moved.values()), None)
                 out.append({**base, "kind": "agent_wording", "loss": None,

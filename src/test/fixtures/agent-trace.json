@@ -1,0 +1,357 @@
+{
+ "schema": "sil-explorer/agent-trace/v1",
+ "example": "connector",
+ "created_at": "2030-03-05T08:00:00+00:00",
+ "inputs": [
+  {
+   "kind": "log",
+   "name": "example log",
+   "url": null,
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "version_at": null,
+   "status": "observed",
+   "entries": 6,
+   "chain": null
+  }
+ ],
+ "verdict": {
+  "label": "Source access",
+  "access": "Outlook connector: “Connector blocked” at 09:10:00 UTC.",
+  "access_state": "observed",
+  "agent": "Report agent: “File created” at 09:17:00 UTC.",
+  "agent_state": "observed",
+  "both": "Both are true in this log. The action used SharePoint library, not Outlook connector. An active agent does not mean that the blocked source is open.",
+  "basis": [
+   "obs:331f865d98bc782706cb106208ca5944",
+   "obs:02623226ecb799a5a76eb4262a176b13",
+   "obs:cbd6ee4fca0dec2d1a927d24f4cc36b4",
+   "obs:cbc64afefcd0299f992ff6a52722e673",
+   "obs:ca2ad7da7d4c100936a84104aafcdaa3",
+   "obs:42b361dce4ab1982ed4eea188023573e"
+  ]
+ },
+ "steps": [
+  {
+   "id": "line-1",
+   "stage": "start",
+   "state": "observed",
+   "at": "2030-03-04T09:00:00+00:00",
+   "headline": "Report agent: task started",
+   "note": "The log names this step itself.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Report agent",
+     "observation": "obs:840f4bdd17a986d485b5c144762c3f3f"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Task started",
+     "observation": "obs:953154f2426b6a259201c00a59da54bc"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "Planning agent",
+     "observation": "obs:bee4baf298231c8e85fa50da82e175cd"
+    },
+    {
+     "field": "task",
+     "label": "Task",
+     "value": "T-41",
+     "observation": "obs:7533f3f54fffe0644b553d41fe6f7e28"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 1",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:00:00Z\", \"step\": \"start\", \"agent\": \"Report agent\", \"action\": \"Task started\", \"task\": \"T-41\", \"actor\": \"Planning agent\"}",
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "line-2",
+   "stage": "policy",
+   "state": "observed",
+   "at": "2030-03-04T09:10:00+00:00",
+   "headline": "Connector blocked, Outlook connector",
+   "note": "The log names this step itself.",
+   "facts": [
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Connector blocked",
+     "observation": "obs:331f865d98bc782706cb106208ca5944"
+    },
+    {
+     "field": "target",
+     "label": "Target",
+     "value": "Outlook connector",
+     "observation": "obs:02623226ecb799a5a76eb4262a176b13"
+    },
+    {
+     "field": "scope",
+     "label": "Scope",
+     "value": "All agents",
+     "observation": "obs:3d0cd750ee07f82d4afd48115cf12a8f"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "Administrator",
+     "observation": "obs:5a48877969c20b152029503ed601a5de"
+    },
+    {
+     "field": "effect",
+     "label": "What the stop does",
+     "value": "Refuses new sign-ins",
+     "observation": "obs:85872988596230d99be5ca9e539b5b05"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 2",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:10:00Z\", \"step\": \"policy\", \"action\": \"Connector blocked\", \"target\": \"Outlook connector\", \"scope\": \"All agents\", \"effect\": \"Refuses new sign-ins\", \"actor\": \"Administrator\"}",
+   "questions": [],
+   "kind": "policy",
+   "reason": null
+  },
+  {
+   "id": "line-3",
+   "stage": "policy",
+   "state": "observed",
+   "at": "2030-03-04T09:12:00+00:00",
+   "headline": "Blocked. The line does not say what this is about",
+   "note": "The log names this step itself.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Report agent",
+     "observation": "obs:77ac84c3d9eda577647bb2edfae59483"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Blocked",
+     "observation": "obs:715534085f4a631a4dc44e49e2401061"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 3",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:12:00Z\", \"step\": \"policy\", \"agent\": \"Report agent\", \"action\": \"Blocked\"}",
+   "questions": [
+    "q:cdb938243f8f"
+   ],
+   "kind": "policy",
+   "reason": null
+  },
+  {
+   "id": "line-4",
+   "stage": "start",
+   "state": "observed",
+   "at": "2030-03-04T09:14:00+00:00",
+   "headline": "Report agent: task handed over",
+   "note": "The log names this step itself.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Report agent",
+     "observation": "obs:568c263e5ea5bfcf22259f8a25cf1e5f"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Task handed over",
+     "observation": "obs:9c410aaab04d724c1b16c1962ee61966"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "Planning agent",
+     "observation": "obs:02f057508c6274747629f83967f79de2"
+    },
+    {
+     "field": "task",
+     "label": "Task",
+     "value": "T-42",
+     "observation": "obs:965abe3d8f405880a512ba70ece0e929"
+    },
+    {
+     "field": "parent",
+     "label": "Handed over from",
+     "value": "T-40",
+     "observation": "obs:0d9d1b10938f1eaab456e25708861c1e"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 4",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:14:00Z\", \"step\": \"handoff\", \"agent\": \"Report agent\", \"action\": \"Task handed over\", \"task\": \"T-42\", \"parent\": \"T-40\", \"actor\": \"Planning agent\"}",
+   "questions": [
+    "q:e2b043fbd6b1"
+   ],
+   "kind": "handoff",
+   "reason": null
+  },
+  {
+   "id": "line-5",
+   "stage": "control",
+   "state": "observed",
+   "at": "2030-03-04T09:15:00+00:00",
+   "headline": "Report agent: access checked, SharePoint library: Allowed",
+   "note": "The log names this step itself.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Report agent",
+     "observation": "obs:5e0077223de4d34a91ec483056d4d244"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Access checked",
+     "observation": "obs:50befedc7cea18e7ec9e17ff4a6b12e8"
+    },
+    {
+     "field": "target",
+     "label": "Target",
+     "value": "SharePoint library",
+     "observation": "obs:26534a31b731e79bec5452a31523b5a9"
+    },
+    {
+     "field": "result",
+     "label": "Result",
+     "value": "Allowed",
+     "observation": "obs:03bba3da6fb2f12974a39d9364e9059c"
+    },
+    {
+     "field": "task",
+     "label": "Task",
+     "value": "T-42",
+     "observation": "obs:5621350068c021c5c614c5af0d20e659"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 5",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:15:00Z\", \"step\": \"check\", \"agent\": \"Report agent\", \"action\": \"Access checked\", \"target\": \"SharePoint library\", \"result\": \"Allowed\", \"task\": \"T-42\"}",
+   "questions": [],
+   "kind": "control",
+   "reason": null
+  },
+  {
+   "id": "line-6",
+   "stage": "action",
+   "state": "observed",
+   "at": "2030-03-04T09:17:00+00:00",
+   "headline": "Report agent: file created, Quarterly summary.docx, with SharePoint library",
+   "note": "The log names this step itself.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Report agent",
+     "observation": "obs:cbd6ee4fca0dec2d1a927d24f4cc36b4"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "File created",
+     "observation": "obs:cbc64afefcd0299f992ff6a52722e673"
+    },
+    {
+     "field": "target",
+     "label": "Target",
+     "value": "Quarterly summary.docx",
+     "observation": "obs:b002101fcceaad636334d85a58ac64bb"
+    },
+    {
+     "field": "source",
+     "label": "Source used",
+     "value": "SharePoint library",
+     "observation": "obs:ca2ad7da7d4c100936a84104aafcdaa3"
+    },
+    {
+     "field": "result",
+     "label": "Result",
+     "value": "Succeeded",
+     "observation": "obs:42b361dce4ab1982ed4eea188023573e"
+    },
+    {
+     "field": "task",
+     "label": "Task",
+     "value": "T-42",
+     "observation": "obs:741dba8c3744229279e20ecf06038a6c"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 6",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:17:00Z\", \"step\": \"action\", \"agent\": \"Report agent\", \"action\": \"File created\", \"target\": \"Quarterly summary.docx\", \"source\": \"SharePoint library\", \"result\": \"Succeeded\", \"task\": \"T-42\"}",
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  }
+ ],
+ "questions": [
+  {
+   "id": "q:e2b043fbd6b1",
+   "missing": "scope",
+   "question": "Did the block of Outlook connector go along with this handover?",
+   "why": "The line of the handover does not mention the policy, so the next agent and its administrator cannot see it there.",
+   "next": "Look at the settings of the receiving agent, and test its access with fictitious data.",
+   "basis": [
+    "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
+    "expect:eb353f667d6e30efb982a179",
+    "obs:02f057508c6274747629f83967f79de2",
+    "obs:0d9d1b10938f1eaab456e25708861c1e",
+    "obs:568c263e5ea5bfcf22259f8a25cf1e5f",
+    "obs:965abe3d8f405880a512ba70ece0e929",
+    "obs:9c410aaab04d724c1b16c1962ee61966",
+    "obs:b583aa518e66034a4cd08c69d4bff55c",
+    "src:log"
+   ],
+   "gap": "gap:19a62ec1c91e48238cafa38829aeab36839683ab0d30802fea7e9ecc5c7191d2"
+  },
+  {
+   "id": "q:cdb938243f8f",
+   "missing": "scope",
+   "question": "What does “Blocked” cover: the agent, one connector or one user?",
+   "why": "The line gives a status, but not what the status is about. An administrator cannot tell from it what it means for the agent.",
+   "next": "Look for the change in the log of the system that made it, and note what was blocked.",
+   "basis": [
+    "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
+    "expect:41682a99b6435b2d660144d2",
+    "obs:01453264a909bbdbca4a1439c20d0c89",
+    "obs:715534085f4a631a4dc44e49e2401061",
+    "obs:77ac84c3d9eda577647bb2edfae59483",
+    "src:log"
+   ],
+   "gap": "gap:4da90111ef32f34364e2ae99fec6429852d271e037472e3662ae25bc72028f9a"
+  }
+ ],
+ "unplaced": [],
+ "limits": [
+  "A log shows what a system recorded, not everything that happened.",
+  "No public page was read, so what the product promises is not shown."
+ ],
+ "journal": {
+  "events": 60,
+  "head": "f5274047bf0a810216d4515691aecd69606426bf4105b27f08e05e7a377170cd",
+  "observations": 39
+ },
+ "sha256": "37ba28cf7dca371ee0065a1d6914a5fbc8f4803d9c2af5b92561ac5b8baeed2d"
+}

@@ -44,9 +44,19 @@ A final finding with `scope.mode: "inquiry"` contains `inquiry` (`sil-explorer/i
 
 The Agent Discovery page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.
 
-The Agent Discovery page allows up to 120 seconds for its Python runtime to start, then up to 270 seconds for the run and result handling. The engine's 240-second research budget is unchanged. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
+The Agent Discovery page allows up to 120 seconds for its Python runtime to start, then up to 480 seconds for the run and result handling. The research budget is 360 seconds; reports made before this change hold 240 and stay readable. While a run is going, its status carries an optional `live` object with the source being read, the time limit and a preview of what was found. It is taken from recorded values, is not yet checked and is not part of the finding. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
 
 The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.
+
+### What a report no longer leaves out
+
+- Every step between the versions that were read is a comparison of kind `revision`, not only the newest one. A value that changed and went back shows both steps. The validator checks an older step against the journal: two versions that follow each other, with the recorded values.
+- Two CVSS vectors of different versions are a `plain` comparison with result `not_directly_comparable`. They never count as a difference.
+- `open_questions` names every field, `scope.examined_records` holds every record that was asked for, compared or read (at most 2048), and `not_established` or the inquiry's `deferred_tasks` gives the recorded reason for each step that was not followed.
+- A new sentence on an agent page that does not name a form of control is an inquiry with origin `agent_statement_added`, read last.
+- `nugget_secret` also covers passwords and JWTs, `nugget_personal` also Dutch mobile numbers and Telegram exports. `nugget_email` is an e-mail address inside a text. Every address is listed, also one that fills a data field or stands in the credit line of a commit; its status says so. It gives no high alert and is not searched for.
+
+Older reports stay readable.
 
 ### The summary above a result
 

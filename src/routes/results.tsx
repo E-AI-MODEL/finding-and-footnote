@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { PageHero } from "@/components/sil/PageHero";
-import { VaultNav } from "@/components/sil/MainNav";
 import { Notice } from "@/components/sil/controls";
 import { TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
@@ -58,11 +57,10 @@ function RunsPage() {
   return (
     <div>
       <PageHero title="Evidence Vault">
-        <p>Results stay for three days. Save a result to keep it. Your query text is not stored.</p>
+        <p>Results stay for three days, the 30 newest at most. Save a result to keep it. Your query text is not stored. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
       </PageHero>
       <div className="page-panels">
       <div className="panel"><div className="panel-body">
-      <VaultNav />
       <div>
         <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
           Open a report (JSON)

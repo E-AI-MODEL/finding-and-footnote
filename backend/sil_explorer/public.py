@@ -63,7 +63,10 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"}}
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
-MAX_QUESTIONS = 256
+# The channels whose older versions are read, and the part of the address that tells them apart in the journal.
+REVISION_CHANNELS = {"advisory-db-git": "/github/advisory-database/", "kev-git": "/cisagov/kev-data/", "cvelist-git": "/CVEProject/cvelistV5/"}
+NON_SUBSTANTIVE = {"published_at", "github_reviewed_at", "adp_containers", "cna_updated_at"}
+MAX_QUESTIONS, MAX_RECORDS = 256, 2048
 REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
 EDGE_LABEL = {"E1": "Same advisory, published through the GitHub API and the GitHub archive",
               "E2": "OSV.dev imports advisories from GitHub", "E3": "GitHub shows an EPSS value from FIRST",
@@ -101,7 +104,8 @@ SIDE_BY_SIDE = (("cve-services", "cna_affected"), ("nvd-api", "cpe_ranges"), ("g
 VERSION = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?:[-.]?[A-Za-z0-9]+)?(?![\w.]*\.\d)")
 HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub (files)", "api.osv.dev": "OSV.dev",
                   "services.nvd.nist.gov": "NVD", "cveawg.mitre.org": "CVE Program", "api.first.org": "FIRST EPSS",
-                  "www.cisa.gov": "CISA"}
+                  "www.cisa.gov": "CISA", "euvdservices.enisa.europa.eu": "EUVD", "api.msrc.microsoft.com": "Microsoft MSRC", "access.redhat.com": "Red Hat",
+                  "ubuntu.com": "Ubuntu", "ftp.suse.com": "SUSE", "gitlab.com": "Exploit-DB"}
 
 
 def parse_fields(channel, ident, doc):
@@ -309,6 +313,8 @@ class Builder:
             else:
                 failed = sum(t["bad"].values())
                 why = next((text for key, text in BAD_WHY if key in t["bad"]), "retrieval error")
+                if why == "request limit reached":
+                    why = f"{p.stopped_by()} limit reached"
                 if failed and (t["ok"] or n):
                     state, detail = "partly", f"{unit}; {failed} {'request' if failed == 1 else 'requests'} failed: {why}"
                 elif failed:
@@ -348,6 +354,27 @@ class Builder:
                                          "documentation": None, "edge": None},
                             "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
                             "notes": notes, "analysis": None})
+        for (ident, channel), versions in sorted(self.p.obs.items()):
+            if channel in REVISION_CHANNELS:
+                dated = {v["version_at"]: v for v in versions if v.get("version_at")}
+                out.extend(self.earlier_steps(ident, channel, [dated[at] for at in sorted(dated)][:-1]))
+        return out
+
+    def earlier_steps(self, ident, channel, versions):
+        """What changed between the older versions that were read, so a value that changed and went back is visible."""
+        out = []
+        for old, new in zip(versions, versions[1:]):
+            for name in sorted((set(old["fields"]) | set(new["fields"])) - NON_SUBSTANTIVE, key=lambda f: (not self.relevant(f), f)):
+                if old["fields"].get(name, [None])[0] == new["fields"].get(name, [None])[0]:
+                    continue
+                a = self.panel("earlier", old["fields"][name][1]) if name in old["fields"] else self.absent_panel("earlier", ident, channel, old)
+                b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
+                out.append({"id": "c:" + sha256(f"step|{channel}|{ident}|{old['version_at']}|{new['version_at']}|{name}".encode())[:12], "kind": "revision",
+                            "result": "changed", "field": name, "field_label": FIELD.get(name, name), "record": ident, "relevant": False,
+                            "relation": {"type": "same_record", "directed": True, "label": "Later version of the same record", "documentation": None, "edge": None},
+                            "panels": [a, b], "timing": None, "freshness": None,
+                            "notes": ["An earlier step: a newer version of this record was read too.", "The timestamp is when the change was recorded, not when the source decided on it."],
+                            "analysis": None})
         return out
 
     def lineage(self):
@@ -425,7 +452,7 @@ class Builder:
     def side_by_side(self):
         out = []
         subjects = {}
-        for ident in self.p.scope["identifiers"] or sorted(self.p.ids)[:6]:
+        for ident in self.p.scope["identifiers"] or sorted(self.p.ids):
             root = ident if S.CVE.fullmatch(ident) else self.p.alias.get(ident, ident)
             subjects.setdefault(root, set()).update({ident, self.p.alias.get(ident)} - {None})
             subjects[root].add(root)
@@ -474,11 +501,11 @@ class Builder:
                     notes.append("The NVD value is NVD's own assessment." + (f" NVD also shows the score supplied with the CVE record: {supplied[0]}." if supplied else ""))
                 av, bv = a["fields"][field][0], b["fields"][other][0]
                 aa, bb = cvss_base(av), cvss_base(bv)
-                if not aa or not bb or aa[0] != bb[0]:
+                if not aa or not bb:
                     continue
                 panels = [self.panel("a", a["fields"][field][1]), self.panel("b", b["fields"][other][1])]
                 out.append({"id": "c:" + sha256(f"extra|{ident}|{field}".encode())[:12], "kind": "plain",
-                            "result": "equal" if av == bv else "different", "field": field, "field_label": FIELD[field],
+                            "result": "not_directly_comparable" if aa[0] != bb[0] else "equal" if av == bv else "different", "field": field, "field_label": FIELD[field],
                             "record": ident, "relevant": False, "relation": {"type": "compared", "directed": False,
                             "label": "Compared", "documentation": None, "edge": None}, "panels": panels, "timing": None,
                             "freshness": None, "notes": notes, "analysis": None})
@@ -497,10 +524,10 @@ class Builder:
                 continue
             (av, ao), (bv, bo) = a["fields"]["cvss_v3_vector"], b["fields"]["cna_cvssv3_1_vector"]
             aa, bb = cvss_base(av), cvss_base(bv)
-            if not aa or not bb or aa[0] != bb[0]:
+            if not aa or not bb:
                 continue
             out.append({"id": "c:" + sha256(f"alias-cvss|{ghsa}|{cve}".encode())[:12], "kind": "plain",
-                        "result": "equal" if av == bv else "different", "field": "cvss_v3_vector", "field_label": FIELD["cvss_v3_vector"],
+                        "result": "not_directly_comparable" if aa[0] != bb[0] else "equal" if av == bv else "different", "field": "cvss_v3_vector", "field_label": FIELD["cvss_v3_vector"],
                         "record": cve, "relevant": False, "relation": {"type": "compared", "directed": False,
                         "label": "Compared", "documentation": None, "edge": None}, "panels": [self.panel("a", ao), self.panel("b", bo)],
                         "timing": None, "freshness": None, "analysis": None,
@@ -574,12 +601,11 @@ class Builder:
         if not comps:
             return []
         if self.p.scope["mode"] != "keyword":
-            # What was compared comes first: an alphabetical cut would hide the very records a result is about.
+            # Every record that was asked for, compared or read. An ID that only turned up in a text was not checked.
             compared = {r for c in comps for r in [c["record"], *(pn["record"] for pn in c["panels"])]}
             read = {ident for (ident, _), versions in self.p.obs.items() if versions}
-            order = lambda i: (i not in self.asked, i not in compared, i not in read, i)  # noqa: E731
-            return sorted(sorted(set(self.p.ids) | compared, key=order)[:20])
-        return sorted({r for c in comps for r in [c["record"], *(pn["record"] for pn in c["panels"])]})[:20]
+            return sorted((self.asked & set(self.p.ids)) | compared | read)[:MAX_RECORDS]
+        return sorted({r for c in comps for r in [c["record"], *(pn["record"] for pn in c["panels"])]})[:MAX_RECORDS]
 
     def outcome(self, comps, hosts):
         p = self.p
@@ -652,27 +678,23 @@ class Builder:
             elif record and name in FIELD and gap.type.startswith("expected_"):
                 note("expected", record, f"“{low(FIELD[name])}”", FIELD_SUBJECT.get(name))
 
-        def listed(items, rest):
-            shown = items[:3]
-            more = len(items) - len(shown)
-            if more:
-                return ", ".join(shown) + f" and {more} more {rest}"
-            return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
+        def listed(items):
+            return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
         out = []
         for (kind, record), group in groups.items():
             items, many = group["items"], len(group["items"]) > 1
             subject = next(iter(group["subjects"])) if len(group["subjects"]) == 1 else None
             text = {
-                "relation": lambda: f"{'Do' if many else 'Does'} {listed(items, 'repositories')} take {'their' if many else 'its'} data on {record} from this source? That is not proven.",
+                "relation": lambda: f"{'Do' if many else 'Does'} {listed(items)} take {'their' if many else 'its'} data on {record} from this source? That is not proven.",
                 "difference": lambda: f"Why do the sources differ on {record}? No explanation was found.",
                 "consequence": lambda: f"Did the difference on {record} have consequences? That is not proven.",
-                "temporal_change": lambda: f"Why {'were' if many else 'was'} {listed(items, 'fields')} of {record} changed? The source gives no reason.",
-                "version_conflict": lambda: f"{listed(items, 'fields')} of {record} {'have' if many else 'has'} two values with the same timestamp. Which one applies is not known.",
-                "expected_temporal": lambda: f"Only one version of {listed(items, 'fields')} of {record} was found. Whether it was different before is not known.",
-                "expected": lambda: f"{listed(items, 'fields')} of {record} {'were' if many else 'was'} not found.",
+                "temporal_change": lambda: f"Why {'were' if many else 'was'} {listed(items)} of {record} changed? The source gives no reason.",
+                "version_conflict": lambda: f"{listed(items)} of {record} {'have' if many else 'has'} two values with the same timestamp. Which one applies is not known.",
+                "expected_temporal": lambda: f"Only one version of {listed(items)} of {record} was found. Whether it was different before is not known.",
+                "expected": lambda: f"{listed(items)} of {record} {'were' if many else 'was'} not found.",
             }[kind]()
-            out.append({"text": clean(text[0].upper() + text[1:], 300), "record": record, "subject": subject})
+            out.append({"text": clean(text[0].upper() + text[1:], 4000), "record": record, "subject": subject})
         return out[:MAX_QUESTIONS]
 
     def not_established(self, comps, hosts, dropped):
@@ -697,7 +719,7 @@ class Builder:
                 out.append(f"{n} follow-up {'search' if n == 1 else 'searches'} at {HOST_PUBLISHER.get(h, h)} failed. Mentions elsewhere may have been missed.")
             bad = {k: n for k, n in v["failed"].items() if k != "no_result"}
             if bad:
-                why = "rate limited" if "rate_limited" in bad else "unreachable"
+                why = "rate limited" if "rate_limited" in bad else f"{p.stopped_by()} limit reached" if set(bad) == {"budget_exhausted"} else "unreachable"
                 n = sum(bad.values())
                 out.append(f"Not everything was checked at {HOST_PUBLISHER.get(h, h)}: {why} ({n} {'request' if n == 1 else 'requests'}).")
         for cve, b in sorted(p.kev_brackets.items()):
@@ -710,8 +732,18 @@ class Builder:
             elif b.get("note") == "unchanged_since_first_version":
                 out.append(f"{cve} in the CISA KEV catalog was compared with the version of {b['first_version_at'][:10]}. The versions in between were not checked separately.")
         stop = {"runtime_budget": "time", "request_budget": "request", "action_budget": "action", "round_budget": "research round"}.get(p.stop_reason)
+        unread = [c for c in getattr(p, "external_checks", []) if c["status"] == "budget_exhausted"]
+        if unread:
+            names = sorted({c["publisher"] for c in unread})
+            out.append(f"The {p.stopped_by()} limit was reached before {', '.join(names[:-1]) + ' and ' + names[-1] if len(names) > 1 else names[0]} could be read.")
         if stop:
             out.append(f"The check stopped at its {stop} limit. Nothing further was searched.")
+        if p.scope["mode"] != "inquiry":          # Agent Discovery lists these one by one in its own report
+            missed = {}
+            for row in not_followed(p.negatives, p.agenda):
+                if row["subject"] not in missed.setdefault(row["reason"], []):
+                    missed[row["reason"]].append(row["subject"])
+            out.extend(f"Not followed, {low(reason)}: {', '.join(x for x in subjects if x) or 'no name recorded'}." for reason, subjects in sorted(missed.items()))
         if dropped:
             out.append(("One comparison is" if dropped == 1 else f"{dropped} comparisons are")
                        + " not shown: the result would become too large.")
@@ -721,7 +753,28 @@ class Builder:
         if getattr(p, "keyword_fallback", False):
             out.append("No matching records were modified in the requested period; the search also checked older matching records.")
         out.extend(p.scope.get("not_examined") or [])
-        return [clean(x, 400) for x in out][:64]
+        return [clean(x, 4000) for x in out][:256]
+
+
+# Why the engine left something alone. A kind that is not in this list is bookkeeping, not a missed step.
+NOT_FOLLOWED = {"kev_history_not_available": "No earlier version of the CISA KEV entry could be retrieved", "reference_not_followed": "A reference has no https address",
+                "skipped_rate_limited": "The source allowed no more requests", "history_cap": "The limit for reading older versions was reached",
+                "linked_record_not_addressable": "The linked record has no fixed address that can be read", "undated_representation": "The record has no usable date",
+                "relation_claim_cap": "The limit for recorded relations was reached", "category_not_allowed": "This kind of source is not part of the check",
+                "document_not_addressable": "The document has no fixed address that can be read", "budget_deferred": "No room left in this run"}
+
+
+def not_followed(negatives, agenda):
+    """[{reason, subject}]: every step that was planned or possible but not taken, with the reason the engine recorded."""
+    rows = [{"reason": clean(NOT_FOLLOWED.get(str(t.get("status")), str(t.get("status") or "")), 300), "subject": clean(t.get("target") or t.get("query") or "", 300)}
+            for a in agenda for t in a.get("deferred", []) or []]
+    for t in negatives:
+        kind, subject = t.get("kind"), t.get("identifier") or t.get("target") or t.get("url")
+        if kind in {"discovery_budget_deferred", "discovery_sample_limit", "agent_page_missing"}:
+            rows.append({"reason": clean(t.get("detail"), 300), "subject": clean(subject or "NVD listing", 300)})
+        elif kind in NOT_FOLLOWED:
+            rows.append({"reason": NOT_FOLLOWED[kind], "subject": clean(subject or t.get("detail") or t.get("route") or "", 300)})
+    return rows
 
 
 def build(pipeline, *, final, run_id=None):

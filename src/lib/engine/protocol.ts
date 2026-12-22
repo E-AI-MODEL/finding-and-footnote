@@ -2,7 +2,8 @@
 export type ToWorker =
   | { kind: "scope"; n: number; question: string }
   | { kind: "run"; id: string; scope: string; created: string }
-  | { kind: "history"; n: number };
+  | { kind: "history"; n: number }
+  | { kind: "trace"; n: number; request: string };
 
 export type FromWorker =
   | { kind: "reply"; n: number; ok: true; value: string }

@@ -61,7 +61,7 @@ export const integritySchema = z.strictObject({
     report_reproduced: z.boolean().nullable(),
   }),
 });
-const openQuestionSchema = z.strictObject({ text: text(300), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable() });
+const openQuestionSchema = z.strictObject({ text: text(4000), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable() });
 export const reviewSchema = z.strictObject({
   state: z.enum(["completed", "pending"]),
   blindspots: z.array(z.strictObject({
@@ -196,7 +196,7 @@ export const inquiryReportSchema = z.strictObject({
   candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(2048), omitted_by_budget: z.number().int().nonnegative(),
   deferred: z.array(z.strictObject({ id: inquiryId, origin_id: text(100), subject: text(40).nullable(), question: text(600) })).max(16384),
   deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
-  stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.literal(240),
+  stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.union([z.literal(240), z.literal(360)]),
   inquiries: z.array(inquiryItemSchema).max(2048), sha256: inquiryId,
 }).superRefine((r, ctx) => {
   const ids = [...r.inquiries.map(i => i.id), ...r.deferred.map(i => i.id)];
@@ -225,7 +225,7 @@ export const findingSchema = z.strictObject({
     identifiers: z.array(text(40)).max(3),
     focus: z.array(text(40)).max(5),
     keywords: z.array(text(40)).max(3),
-    examined_records: z.array(text(40)).max(20),
+    examined_records: z.array(text(40)).max(2048),
     window_days: z.number().int(),
     // The question as it was understood: field keys, named publications in their order, the records it is about.
     fields: z.array(text(20)).max(5).default([]),
@@ -256,12 +256,12 @@ export const findingSchema = z.strictObject({
       }),
     )
     .max(24),
-  not_established: z.array(text(400)).max(64),
+  not_established: z.array(text(4000)).max(256),
   // Results kept from before this field existed have none.
   open_questions: z
     .array(
       z.strictObject({
-        text: text(300),
+        text: text(4000),
         record: text(40),
         subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable(),
       }),
@@ -274,11 +274,11 @@ export const findingSchema = z.strictObject({
   external_sources: z.array(externalSourceSchema).max(24).optional(),
   // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
   nuggets: z.array(z.strictObject({
-    kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code"]),
+    kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code", "nugget_email"]),
     // What is known about the find. A weak or probably harmless find is reported too, with this status.
     status: z.enum(["unverified", "uncertain", "likely_harmless"]), status_reason: text(300),
     what: text(120), record: text(40),
-    places: z.array(z.strictObject({ publisher: text(160), record: text(40), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(1).max(4096),
+    places: z.array(z.strictObject({ publisher: text(160), record: text(40), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), version_at: text(10).optional() })).min(1).max(4096),
     passage: z.string().max(20_000), passage_length: z.number().int().nonnegative(),
     question: text(600), others: text(600), why: text(300), harmless: text(200), next: text(600),
   })).max(2048).optional(),
@@ -348,6 +348,8 @@ export const statusSchema = z.strictObject({
     records: z.number().int(),
     comparisons: z.number().int(),
   }),
+  // What a running check can already tell; a finished run has none.
+  live: z.strictObject({ now: text(160), found: z.array(text(240)).max(60), found_total: z.number().int().nonnegative(), seconds_limit: z.number().int().nonnegative() }).optional(),
   partial_available: z.boolean(),
   final_available: z.boolean(),
   outcome: z.union([outcomeSchema, z.literal("backend_error")]).nullable(),

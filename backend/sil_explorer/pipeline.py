@@ -40,7 +40,7 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
-NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has 240 seconds
+NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time limit
 MAX_BISECT = 9
 # Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
 # longer walk is kept for questions about status or about CISA itself.
@@ -89,6 +89,9 @@ class Hooks:
     def progress(self, pipeline):
         pass
 
+    def step(self, pipeline, host, path, params):
+        """A request to a source starts now."""
+
 
 def build_config(scope, budgets=None):
     cfg = P.load_config(SIL / "sil-config.json")
@@ -135,6 +138,12 @@ class QuestionPipeline(P.Pipeline):
                 return underlying(method, host, path, **kwargs)
         super().__init__(build_config(scope, budgets), run_dir, transport=request,
                          arm="ngbse", previous=None, **kw)
+        get = self.fetcher.get
+
+        def told(host, path, params=(), **kwargs):
+            self.hooks.step(self, host, path, params)
+            return get(host, path, params, **kwargs)
+        self.fetcher.get = told
 
     # ------------------------------------------------------------------ setup and control
     def _start(self, previous):
@@ -152,6 +161,10 @@ class QuestionPipeline(P.Pipeline):
             self.was_cancelled = True
             return False
         return super().can_act(searches)
+
+    def stopped_by(self):
+        """Which limit ended the reading of sources: a run can run out of time with requests left."""
+        return "request" if self.fetcher.requests >= self.fetcher.max_requests else "time" if self.runtime_left() <= 0 else "action"
 
     def _save(self):
         super()._save()
