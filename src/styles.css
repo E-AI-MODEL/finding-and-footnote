@@ -556,6 +556,11 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .sil-work-start .sil-front-search { margin-top: .75rem; }
 }
 
+.sil-case-figure { display: block; padding-block: .85rem .8rem; }
+.sil-case-figure-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .78rem; text-align: center; }
+.sil-case-figure-names > :last-child { color: var(--dossier-red); font-weight: 600; }
+@media (min-width: 53rem) { .sil-front .sil-case-figure { display: none; } }
+
 /* The home film uses the same white as the page underneath. */
 .sil-home-film {
   position: fixed;

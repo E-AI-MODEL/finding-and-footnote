@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { CaseReader } from "@/components/sil/CaseReader";
+import { CaseFigure, CaseReader } from "@/components/sil/CaseReader";
 import { HomeIntro } from "@/components/sil/HomeIntro";
 import { HomeTraceSearch } from "@/components/sil/HomeTraceSearch";
 
@@ -38,6 +38,7 @@ function HomePage() {
             <Link to="/agent-trace">Check agent rules <ArrowUpRight size={13} aria-hidden="true" /></Link>
           </nav>
         </section>
+        <CaseFigure />
         <div className="sil-front-case"><CaseReader /></div>
       </div>
     </div>
