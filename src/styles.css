@@ -532,3 +532,30 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .sil-front-case-link svg { flex: none; color: var(--dossier-red); }
   .sil-front-case-link:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 }
+
+.sil-work-start .sil-front-search { margin-top: 1.15rem; max-width: 34rem; }
+.sil-front-input {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch;
+  min-height: 3.15rem; border: 1px solid var(--input); border-radius: var(--radius);
+}
+.sil-front-input:focus-within { outline: 1px solid var(--dossier-red); outline-offset: 2px; }
+.sil-front-input input { min-width: 0; padding: .6rem .75rem; background: transparent; font-size: 1rem; outline: none; }
+.sil-front-input button { display: flex; align-items: center; gap: .45rem; padding-inline: .75rem; border-left: 1px solid var(--border); font-size: .88rem; font-weight: 600; cursor: pointer; }
+.sil-front-input button:enabled:hover { background: var(--secondary); }
+.sil-front-input button:disabled { color: var(--muted-foreground); cursor: default; }
+.sil-front-input button svg, .sil-front-tools svg { color: var(--dossier-red); }
+.sil-front-tools { display: flex; flex-wrap: wrap; column-gap: .9rem; row-gap: 0; margin-top: .2rem; }
+.sil-front-tools a { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .28rem; text-decoration: underline; text-underline-offset: .2em; font-size: .79rem; }
+.sil-front-case-values { display: block; margin-top: .32rem; font-size: .78rem; color: var(--muted-foreground); }
+.sil-front-case-values span { color: var(--dossier-red); }
+#sil-recent-suggestions { scroll-margin-top: 4.5rem; }
+@media (max-width: 52.99rem) {
+  .sil-home-compact .sil-work-start { gap: .9rem; }
+  .sil-work-start .sil-front-case { display: none; }
+  .sil-work-start .sil-front-case-sample {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: .65rem; border-block: 1px solid var(--border); padding-block: .72rem;
+  }
+  .sil-front-case-sample .sil-section-tag { display: block; margin-bottom: .12rem; }
+  .sil-front-case-sample > svg { flex: none; color: var(--dossier-red); }
+}
