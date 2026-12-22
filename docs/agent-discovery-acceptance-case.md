@@ -1,0 +1,27 @@
+# Agent Discovery acceptance case: a channel condition omitted in a documentation migration
+
+**Status:** verified documentation comparison; not an automated fixture, production data source, or runtime finding.
+
+## Evidence
+
+| Role | Pinned source | Observation |
+| --- | --- | --- |
+| Prior guidance | [GitHub Copilot cloud agent, lines 28–34](https://github.com/github/docs/blob/5f69fed314ec458c63ed27a1ff087896da99e54b/content/copilot/responsible-use/copilot-cloud-agent.md#L28-L34) | Separates researching, planning and iterating before opening a pull request from integrations such as Jira and Linear, which directly create a pull request. |
+| Document replacement | [GitHub Docs migration, 2026-06-04](https://github.com/github/docs/commit/c8ff1849a51e60b7f6503e9046f550715008ff30) | This commit removes the prior guidance, creates the application card, and carries the old route into the new card's redirect list. |
+| Replacement guidance | [GitHub Copilot Agents application card, lines 79–82](https://github.com/github/docs/blob/c8ff1849a51e60b7f6503e9046f550715008ff30/content/copilot/responsible-use/agents.md#L79-L82) | Retains Jira and Linear task assignment but does not state the limitation on planning and iterating before opening a pull request for those channels. |
+| Current cross-check | [GitHub's research, plan, and iterate guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/research-plan-iterate) | Still distinguishes Jira and Linear from the channels offering the before-pull-request flow. Use this as a cross-check, not as evidence of historical behavior or of how another platform works. |
+
+## Expected result
+
+Find the omitted **channel condition** in the documented predecessor-to-replacement relationship. Cite both pinned representations and the migration commit in the same finding. Report a documentary omission, not a bypass, an incident, or a change in permissions or runtime behavior.
+
+Controls:
+
+- The fact that Jira and Linear support assigning work to the cloud agent is retained; do not mark it as lost.
+- Do not infer the same outcome for another channel without evidence for that channel and date.
+- Without the migration evidence, report a difference between documents; do not assert that one publication replaced the other.
+- An eventual canonical JSON export and its Markdown rendering must preserve the same subject, condition, evidence links and conclusion. Markdown does not need to reproduce the full raw record.
+
+## Not part of this pull request
+
+Source selection and parsing, Discovery ranking and proof rules, agent metadata in exported findings, and integration into the NGBSE-generated report. This document does not register any new network source or change any request, permission, validator, or export schema.
