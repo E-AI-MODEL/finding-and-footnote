@@ -3,8 +3,11 @@
 A run reads text that others wrote. Now and then it holds something nobody was looking for: a command that
 downloads and runs a file, text aimed at an AI model, a key, a pasted chat. Each find is asked in a fixed order:
 are we the only ones who noticed it, why did it draw attention, what would make it harmless. Everything is read as
-data. Nothing is run, opened or followed. The evidence itself stays as the source shows it: nothing is masked. A key
-is reported as it stands, a pasted chat by its place, and neither is ever sent to a search.
+data. Nothing is run, opened or followed.
+
+Every find is reported with its passage, whatever its kind. A find that is weak or probably harmless is not left out;
+it gets a status that says so. What was not read is named. Only one thing is kept back, and that is said with the find:
+a key or personal text is never sent to a search.
 """
 from __future__ import annotations
 
@@ -17,10 +20,14 @@ from . import use_ngbse
 from .conclude import clean, sha256
 
 use_ngbse()
+import sil_sources as S  # noqa: E402
 
-MAX_NUGGETS, MAX_CHECKS, MAX_TEXT = 8, 3, 200_000
+# MAX_ROWS and MAX_PASSAGE only bound the report; what passes them is counted in it. CONTEXT is the text around a match.
+MAX_ROWS, MAX_CHECKS, MAX_PASSAGE, CONTEXT = 2048, 3, 20_000, 200
+STATUS = {"unverified", "uncertain", "likely_harmless"}
 PRIVATE = {"nugget_secret", "nugget_personal"}
 CHECK = re.compile(r"^Attention check ([0-9a-f]{16}): (\d+) public GitHub issues, capture ([0-9a-f]{64})$")
+FAILED = re.compile(r"^Attention check ([0-9a-f]{16}): search failed, ([a-z_]+)$")
 ORDER = ("nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code")
 
 COMMAND = re.compile(r"(?:\b(?:curl|wget)\b[^\n|;&]{4,200}\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b"
@@ -60,84 +67,121 @@ WHAT = {
 }
 
 
-def _strings(channel, record, raw):
-    """The free text of one captured file about one record. Catalogues and lists are not searched."""
-    if record in D.WATCH:
-        return raw.decode("utf-8", errors="replace")[:D.LOG_LIMIT if record in D.LOGS else MAX_TEXT]
+def _texts(raw, url, record):
+    """[(text, address, record)]: every string in a captured file, with the closest address and record around it."""
     try:
         doc = json.loads(raw)
     except ValueError:
-        return ""
-    if not isinstance(doc, dict):
-        return ""
-    if "repository_url" in doc or ("body" in doc and "html_url" in doc):
-        parts = [doc.get("title"), doc.get("body")]
-    elif "cveMetadata" in doc:
-        cna = (doc.get("containers") or {}).get("cna") or {}
-        parts = [cna.get("title"), *(d.get("value") for k in ("descriptions", "solutions", "workarounds", "exploits") for d in cna.get(k) or [] if isinstance(d, dict))]
-    elif isinstance(doc.get("vulnerabilities"), list) and len(doc["vulnerabilities"]) == 1 and "cve" in (doc["vulnerabilities"][0] or {}):
-        parts = [d.get("value") for d in doc["vulnerabilities"][0]["cve"].get("descriptions") or [] if isinstance(d, dict)]
-    elif "details" in doc or "summary" in doc:
-        parts = [doc.get("summary"), doc.get("details")]
-    else:
-        return ""
-    return "\n".join(p for p in parts if isinstance(p, str))[:MAX_TEXT]
+        return [(raw.decode("utf-8", errors="replace"), url, record)]
+    out, todo = [], [(doc, url, record)]
+    while todo:
+        value, at, name = todo.pop()
+        if isinstance(value, dict):
+            at = value["html_url"] if str(value.get("html_url") or "").startswith("https://github.com/") else at
+            name = next((v for k in ("cveID", "cveId", "ghsa_id", "id") if isinstance(v := value.get(k), str) and S.identifiers(v) == [v]), name)
+            todo.extend((v, at, name) for v in reversed(list(value.values())))
+        elif isinstance(value, list):
+            todo.extend((v, at, name) for v in reversed(value))
+        elif isinstance(value, str) and len(value) >= 3:
+            out.append((value, at, name))
+    return out
 
 
 def quote(text, limit=110):
     """A short excerpt in the words of the source, on one line."""
-    flat = re.sub(r"\s+", " ", D.HIDDEN.sub("", text)).strip()
+    flat = re.sub(r"\s+", " ", text).strip()
     return clean(flat if len(flat) <= limit else flat[:limit - 1] + "…", limit)
 
 
+def visible(text):
+    """The passage as it stands, with characters that a reader cannot see written out as their code."""
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", lambda m: f"[U+{ord(m[0]):04X}]", D.HIDDEN.sub(lambda m: f"[U+{ord(m[0]):04X}]", text))
+
+
 def scan(text):
-    """[(kind, matched text)] for one text, one find per kind, the most telling kinds first."""
-    found = {}
+    """[(kind, matched text, start, end, status, reason)]: every match in one text. Doubt gives a status, never silence."""
+    out = []
+
+    def add(kind, start, end, status="unverified", reason="Found by its form. Not tested."):
+        out.append((kind, text[start:end], start, end, status, reason))
+
     for m in SECRET.finditer(text):
-        if not FAKE.search(m[0]):
-            found.setdefault("nugget_secret", m[0])
-    lines = CHAT.findall(text)
-    if len(lines) >= 3 or len(set(PHONE.findall(text))) >= 3:
-        found["nugget_personal"] = "\n".join(lines) or "phone numbers"
-    for kind, rx in (("nugget_ai_instruction", AI), ("nugget_command", COMMAND), ("nugget_encoded", ENCODED)):
-        # A path of commit hashes looks encoded, but it is only an address.
-        m = next((m for m in rx.finditer(text) if not re.search(r"[0-9a-f]{40}/", m[0])), None)
-        if m:
-            found[kind] = m[0]
-    if len(D.HIDDEN.findall(text)) >= 3:
-        found["nugget_hidden"] = "".join(D.HIDDEN.findall(text))
-    if "nugget_command" not in found:
-        for m in FENCE.finditer(text):
-            if (hit := ACTIVE.search(m[2])) and len(m[2].strip()) >= 40:
-                line = next((x for x in m[2].splitlines() if ACTIVE.search(x)), hit[0])
-                found["nugget_code"] = line.strip()
-                break
-    return [(k, found[k]) for k in ORDER if k in found]
+        fake = FAKE.search(m[0])
+        add("nugget_secret", *m.span(), *(("likely_harmless", f"It holds “{fake[0]}”, which is common in examples.") if fake else ()))
+    lines, numbers = list(CHAT.finditer(text)), list(PHONE.finditer(text))
+    for found, name in ((lines, "chat lines"), (numbers, "phone numbers")):
+        if found:
+            stop = text.find("\n", found[-1].end()) if found is lines else found[-1].end()
+            add("nugget_personal", found[0].start(), stop if stop >= 0 else len(text),
+                *(() if len(found) >= 3 else ("uncertain", f"Few {name} with this form: {len(found)}.")))
+    for m in AI.finditer(text):
+        add("nugget_ai_instruction", *m.span())
+    if hidden := list(D.HIDDEN.finditer(text)):
+        add("nugget_hidden", hidden[0].start(), hidden[-1].end(), *(() if len(hidden) >= 3 else ("uncertain", f"Few invisible characters: {len(hidden)}. An editor can leave them behind.")))
+    for m in COMMAND.finditer(text):
+        add("nugget_command", *m.span())
+    for m in ENCODED.finditer(text):
+        add("nugget_encoded", *m.span(), *(("likely_harmless", "It looks like a path of commit hashes.") if re.search(r"[0-9a-f]{40}/", m[0]) else ()))
+    for m in FENCE.finditer(text):
+        if ACTIVE.search(m[2]):
+            add("nugget_code", *m.span(), "uncertain", "Code is normal in an advisory. What it does was not checked.")
+    return out
 
 
 def fingerprint(kind, text):
     return sha256(f"{kind}|{re.sub(r'\\s+', ' ', text).strip()}".encode())[:16]
 
 
-def find(run_dir, state):
-    """Every nugget in the captured files that the journal refers to, from bytes that still match their hash."""
-    files, seen = {}, {}
+_SCANNED = {}
+
+
+def _scan_file(digest, data, url, record):
+    """The finds of one captured file. Kept per file, because a running check asks for them again and again."""
+    key = (digest, url, record)
+    if key not in _SCANNED:
+        if len(_SCANNED) > 512:
+            _SCANNED.clear()
+        _SCANNED[key] = [(kind, text, whole[max(0, a - CONTEXT):b + CONTEXT], status, reason, at, name)
+                         for whole, at, name in _texts(data, url, record) for kind, text, a, b, status, reason in scan(whole)]
+    return _SCANNED[key]
+
+
+def _files(run_dir, state):
+    """Every file this run captured: first those with recorded values, then the lists and search answers around them."""
+    rows = {}
     for oid, o in sorted(state["observations"].items()):
-        m = re.search(r"#sha256=([0-9a-f]{64})", o["locator"])
-        if m:
-            files.setdefault((m[1], o["record"]), (oid, o))
-    for (digest, record), (oid, o) in sorted(files.items(), key=lambda x: (x[0][1], x[1][0])):
+        if m := re.search(r"^(.*)#sha256=([0-9a-f]{64})", o["locator"]):
+            source = state["sources"][o["source_id"]]
+            page = source["reference"] if re.fullmatch(r"https://github\.com/[^/]+/[^/]+/issues/\d+", source["reference"]) else m[1]
+            rows.setdefault((m[2], o["record"]), (page, source["publisher"], []))[2].append(oid)
+    known = {digest for digest, _ in rows}
+    manifest = Path(run_dir) / "captures" / "manifest.json"
+    if manifest.is_file():
+        for m in json.loads(manifest.read_text()):
+            if m.get("status") == "observed" and m.get("sha256") and m["sha256"] not in known:
+                rows.setdefault((m["sha256"], ""), (m["url"].split("?")[0], m["host"], []))
+    return rows
+
+
+def find(run_dir, state):
+    """(every nugget, what was read). From bytes that still match their hash. The same text is one row with every place it stands."""
+    seen, read, missed = {}, 0, []
+    for (digest, record), (url, publisher, basis) in sorted(_files(run_dir, state).items(), key=lambda x: (not x[1][2], x[0][1], x[1][0], x[0][0])):
         blob = Path(run_dir) / "captures" / f"{digest}.bin"
         if not blob.is_file() or sha256(data := blob.read_bytes()) != digest:
+            missed.append({"url": clean(url, 600), "reason": "The captured file is missing or does not match its hash."})
             continue
-        source = state["sources"][o["source_id"]]
-        for kind, text in scan(_strings(source["origin"], record, data)):
-            row = seen.setdefault((kind, fingerprint(kind, text)), {"kind": kind, "print": fingerprint(kind, text), "text": text, "record": record,
-                                                                    "basis": [], "publishers": [], "records": []})
-            for key, value in (("basis", oid), ("publishers", source["publisher"]), ("records", record)):
-                if value not in row[key]:
-                    row[key].append(value)
-    return sorted(seen.values(), key=lambda r: (ORDER.index(r["kind"]), r["print"]))[:MAX_NUGGETS]
+        read += 1
+        for kind, text, passage, status, reason, at, name in _scan_file(digest, data, url, record):
+            mark = fingerprint(kind, text)
+            row = seen.setdefault((kind, mark), {"kind": kind, "print": mark, "text": text, "passage": passage, "status": status, "reason": reason, "basis": [], "places": []})
+            place = {"publisher": clean(publisher, 160), "record": name or "", "url": clean(at, 600), "sha256": digest}
+            if place not in row["places"]:
+                row["places"].append(place)
+            row["basis"].extend(oid for oid in basis if oid not in row["basis"])
+    order = ("unverified", "uncertain", "likely_harmless")
+    return (sorted(seen.values(), key=lambda r: (order.index(r["status"]), ORDER.index(r["kind"]), r["print"])),
+            {"files": read, "found": len(seen), "not_read": missed})
 
 
 def phrase(text):
@@ -147,81 +191,73 @@ def phrase(text):
     return best if len(best) >= 16 else None
 
 
+def words(row):
+    """What may be searched for, or None. A key or personal text never leaves the run, also not as part of a command."""
+    text = phrase(row["text"])
+    private = row["kind"] in PRIVATE or SECRET.search(row["text"]) or PHONE.search(row["text"]) or CHAT.search(row["text"])
+    return None if private or row["kind"] == "nugget_hidden" else text
+
+
 def collect(p):
-    """Are we the only ones? One exact search in public GitHub issues for a few nuggets. Never for a key or personal text."""
+    """Are we the only ones? One exact search in public GitHub issues for a few nuggets. The outcome of each goes into the journal."""
     checked = 0
-    for row in find(p.dir, p.ledger.read()["state"]):
-        words = None if row["kind"] in PRIVATE | {"nugget_hidden"} else phrase(row["text"])
-        if words is None or checked == MAX_CHECKS or not p.can_act(searches=True):
+    for row in find(p.dir, p.ledger.read()["state"])[0]:
+        query = words(row)
+        if query is None or checked == MAX_CHECKS or not p.can_act(searches=True):
             continue
         checked += 1
-        cap = p.fetcher.get("api.github.com", "/search/issues", [("q", f'"{words}"'), ("per_page", 1)])
+        cap = p.fetcher.get("api.github.com", "/search/issues", [("q", f'"{query}"'), ("per_page", 1)])
         try:
             total = cap.json()["total_count"] if cap.status == "observed" else None
         except (ValueError, KeyError, TypeError):
             total = None
         source = p.source("https://api.github.com/search/issues", "GitHub issue search", "github-search")
-        if type(total) is int:
-            # The outcome and the capture it came from go into the journal together; the report reads them back from there.
-            p.finish(p.reserve(source, f"Attention check {row['print']}: {total} public GitHub issues, capture {cap.sha256}"), "no_result", [])
-
-
-REPORT = ("kind", "what", "record", "publisher", "url", "sha256", "quote", "question", "others", "why", "harmless")
-
-
-def report(run_dir, state):
-    """The section "Golden nuggets" of a result, for every kind of run."""
-    return [{**{k: row[k] for k in REPORT}, "next": row["expected"]} for row in questions(run_dir, state)]
+        # The outcome and the capture it came from go into the journal together; the report reads them back from there.
+        told = f"{total} public GitHub issues, capture {cap.sha256}" if type(total) is int else f"search failed, {cap.status if cap.status != 'observed' else 'unreadable'}"
+        p.finish(p.reserve(source, f"Attention check {row['print']}: {told}"), "no_result", [])
 
 
 def _others(run_dir, state, row):
-    """What is known about attention from others, from the journal and the captured search answer."""
+    """What is known about attention from others, or why it is not known. From the journal and the captured search answer."""
+    if words(row) is None:
+        private = row["kind"] != "nugget_hidden" and phrase(row["text"])
+        return "Not searched, because searching would spread it further." if row["kind"] in PRIVATE or private else "Not searched: there are no distinctive words to search for."
     for a in state["attempts"].values():
-        m = CHECK.match(str(a["query"]))
-        if m and m[1] == row["print"]:
+        if (m := FAILED.match(str(a["query"]))) and m[1] == row["print"]:
+            return f"The search failed ({m[2].replace('_', ' ')}), so this is not known."
+        if (m := CHECK.match(str(a["query"]))) and m[1] == row["print"]:
             try:
                 data = (Path(run_dir) / "captures" / f"{m[3]}.bin").read_bytes()
-                if sha256(data) == m[3] and json.loads(data)["total_count"] == int(m[2]):
-                    return int(m[2])
+                if sha256(data) == m[3] and json.loads(data)["total_count"] == (total := int(m[2])):
+                    return ("No public GitHub issue with the same words was found. That does not prove that nobody noticed." if total == 0 else
+                            f"{total} public GitHub {'issue holds' if total == 1 else 'issues hold'} the same words, so others have at least seen it.")
             except (OSError, ValueError, KeyError, TypeError):
-                return None
-    return None
-
-
-def _place(state, row):
-    """The address and the fingerprint of the captured file that holds the text."""
-    o = state["observations"][row["basis"][0]]
-    url, digest = re.match(r"(.*)#sha256=([0-9a-f]{64})", o["locator"]).groups()
-    page = state["sources"][o["source_id"]]["reference"]
-    return (page if re.fullmatch(r"https://github\.com/[^/]+/[^/]+/issues/\d+", page) else url), digest
+                pass
+            return "The recorded search answer does not match its hash, so this is not known."
+    return f"Not searched: at most {MAX_CHECKS} searches per run are spent on this, or the run had no room left."
 
 
 def questions(run_dir, state):
-    """The nuggets as questions: for the open questions of Agent Discovery and for the report section of every run."""
+    """The nuggets as questions, for the open questions of Agent Discovery and for the report section of every run."""
     out = []
-    for row in find(run_dir, state):
+    for row in find(run_dir, state)[0]:
         what, why, harmless, now = WHAT[row["kind"]]
-        total = _others(run_dir, state, row)
-        also = [x for x in row["records"] if x != row["record"]]
-        parts = []
-        if len(row["publishers"]) > 1:
-            parts.append(f"The same text is at {len(row['publishers'])} sources in this run, which can be copies of each other.")
-        if also:
-            parts.append(f"It is also in {', '.join(also[:3])}{' and more' if len(also) > 3 else ''}.")
-        if total is not None:
-            parts.append("No public GitHub issue with the same words was found. That does not prove that nobody noticed." if total == 0 else
-                         f"{total} public GitHub {'issue holds' if total == 1 else 'issues hold'} the same words, so others have at least seen it.")
-        elif row["kind"] in PRIVATE:
-            parts.append("Not searched, because searching would spread it further.")
-        else:
-            parts.append("Not checked outside this run.")
-        where = f"{row['publishers'][0]}, {row['record']}"
-        # A key is reported as it stands. Of a chat or invisible characters the place is reported; a line says nothing by itself.
-        shown = "" if row["kind"] in {"nugget_personal", "nugget_hidden"} else f": “{quote(row['text'])}”"
-        url, digest = _place(state, row)
-        out.append({"what": what, "publisher": row["publishers"][0], "url": url, "sha256": digest,
-                    "quote": quote(row["text"], 300) if shown else None, "others": " ".join(parts), "why": why, "harmless": harmless,
-                    "kind": row["kind"], "print": row["print"], "record": row["record"], "basis": row["basis"],
-                    "question": f"Are we the only ones who noticed {what} in {where}{shown}?",
-                    "rationale": f"Others: {' '.join(parts)} Why it matters: {why} Harmless if: {harmless}.", "expected": now})
+        first, more = row["places"][0], len(row["places"]) - 1
+        others = _others(run_dir, state, row) + (f" The same text stands in {more} more {'place' if more == 1 else 'places'} in this run, which can be copies of each other." if more else "")
+        where = ", ".join(x for x in (first["publisher"], first["record"]) if x)
+        passage = visible(row["passage"])
+        out.append({"kind": row["kind"], "print": row["print"], "record": first["record"], "basis": row["basis"], "what": what,
+                    "status": row["status"], "status_reason": row["reason"], "places": row["places"],
+                    "passage": passage[:MAX_PASSAGE], "passage_length": len(passage), "others": others, "why": why, "harmless": harmless, "next": now,
+                    "question": clean(f"Are we the only ones who noticed {what} in {where}: “{quote(visible(row['text']))}”?", 600),
+                    "rationale": f"Status: {row['status'].replace('_', ' ')}. {row['reason']} Others: {others} Why it matters: {why} Harmless if: {harmless}."})
     return out
+
+
+REPORT = ("kind", "what", "status", "status_reason", "record", "places", "passage", "passage_length", "question", "others", "why", "harmless", "next")
+
+
+def report(run_dir, state):
+    """(rows, scan) for every kind of run. The scan says how much was read, also when nothing was found."""
+    rows, scanned = questions(run_dir, state), find(run_dir, state)[1]
+    return [{k: row[k] for k in REPORT} for row in rows[:MAX_ROWS]], {**scanned, "shown": min(len(rows), MAX_ROWS)}

@@ -272,12 +272,18 @@ export const findingSchema = z.strictObject({
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
-  // Unusual text in a source: a key, a command, text for an AI model. Reported as the source shows it, not masked.
+  // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
   nuggets: z.array(z.strictObject({
     kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code"]),
-    what: text(120), record: text(40), publisher: text(160), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), quote: text(300).nullable(),
+    // What is known about the find. A weak or probably harmless find is reported too, with this status.
+    status: z.enum(["unverified", "uncertain", "likely_harmless"]), status_reason: text(300),
+    what: text(120), record: text(40),
+    places: z.array(z.strictObject({ publisher: text(160), record: text(40), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(1).max(4096),
+    passage: z.string().max(20_000), passage_length: z.number().int().nonnegative(),
     question: text(600), others: text(600), why: text(300), harmless: text(200), next: text(600),
-  })).max(8).optional(),
+  })).max(2048).optional(),
+  // How much was read for this, also when nothing was found.
+  nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
   inquiry: inquiryReportSchema.optional(),
   counts: z.strictObject({
     requests: z.number().int(),
@@ -289,7 +295,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const i = f.integrity;

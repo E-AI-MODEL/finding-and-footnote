@@ -10,7 +10,9 @@ import { copySummary, evidenceNumbers } from "@/lib/sil.report";
 import type { Comparison, Finding } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
+import { scanText } from "@/lib/sil.alert";
 import { HighAlert } from "./HighAlert";
+import { NuggetBody } from "./NuggetBody";
 import { Panel } from "./PageHero";
 import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
@@ -225,21 +227,22 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         )}
       </section>
 
+      {finding.nugget_scan && !finding.nuggets && <p className="mt-6 text-sm text-muted-foreground">{scanText(finding)}</p>}
       {finding.nuggets && finding.nuggets.length > 0 && (
         <div className="mt-6">
           <Panel id="nuggets" title="Golden nuggets" aside={`${finding.nuggets.length} found`}>
-            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source. A reason to look, not proof of an attack or a leak. Shown as the source shows it.</p>
+            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source. A reason to look, not proof of an attack or a leak. {scanText(finding)}</p>
             <ul className="space-y-4">
               {finding.nuggets.map((n) => (
                 <li key={n.question} className="rounded-lg border border-input/70 p-4">
                   <p className="text-base leading-snug font-medium break-words">{n.question}</p>
+                  <div className="mt-3"><NuggetBody nugget={n} /></div>
                   <dl className="mt-3 grid gap-2 text-sm leading-relaxed sm:grid-cols-3">
                     {[["Are we the only ones?", n.others], ["Why it matters", n.why], ["Harmless if", `${n.harmless}.`]].map(([label, value]) => (
                       <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{value}</dd></div>
                     ))}
                   </dl>
                   <p className="mt-3 text-sm leading-relaxed"><span className="font-semibold">Next step: </span>{n.next}</p>
-                  <a href={n.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-9 items-center rounded-lg border px-3 text-sm font-medium text-brand hover:bg-secondary">Open the source<span className="sr-only"> (opens in a new window)</span></a>
                 </li>
               ))}
             </ul>

@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowRight, LoaderCircle } from "lucide-react";
+import { NuggetBody } from "@/components/sil/NuggetBody";
+import type { Nugget } from "@/lib/sil.alert";
 import { HighAlert } from "@/components/sil/HighAlert";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { CredentialCheck } from "@/components/sil/CredentialCheck";
@@ -27,7 +29,7 @@ const statusTone: Record<InquiryStatus, string> = {
 const isNugget = (origin: string) => origin.startsWith("nugget_");
 /** The engine writes these three parts in this fixed order: attention from others first, then the reason, then the harmless explanation. */
 const nuggetParts = (text: string): [string, string][] | null => {
-  const m = /^Others: (.+) Why it matters: (.+) Harmless if: (.+)$/s.exec(text);
+  const m = /Others: (.+) Why it matters: (.+) Harmless if: (.+)$/s.exec(text);
   return m ? [["Are we the only ones?", m[1] ?? ""], ["Why it matters", m[2] ?? ""], ["Harmless if", m[3] ?? ""]] : null;
 };
 const labels = { temporal_loss: "Temporal loss", semantic_loss: "Semantic loss", instruction_loss: "Instruction loss", representation_divergence: "Representation divergence", delivery_gap: "Delivery gap" };
@@ -35,7 +37,7 @@ const labels = { temporal_loss: "Temporal loss", semantic_loss: "Semantic loss",
 /** The readable page of a pinned raw file on GitHub. */
 const pageUrl = (url: string) => url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([0-9a-f]{40})\//, "https://github.com/$1/blob/$2/");
 
-function InquiryCard({ entry, runs, evidence, sourceUrl, refresh }: { entry: InquiryEntry; sourceUrl: string | undefined; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
+function InquiryCard({ entry, runs, evidence, found, refresh }: { entry: InquiryEntry; found: Nugget | undefined; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
   const q = entry.item;
   const [status, setStatus] = useState<InquiryStatus>(inquiryStatus(entry));
   const [note, setNote] = useState("");
@@ -61,12 +63,12 @@ function InquiryCard({ entry, runs, evidence, sourceUrl, refresh }: { entry: Inq
     </div>
     <div className="space-y-4 p-4">
     <p className="break-words text-base font-medium leading-snug">{q.open_question}</p>
+    {found && <NuggetBody nugget={found} />}
     <dl className="space-y-3 break-words text-sm leading-relaxed">
       {nugget ? <div className="grid gap-2 sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</div> : <div><dt className="font-medium">Hypothesis</dt><dd className="mt-1 text-muted-foreground">{q.hypothesis}</dd></div>}
       <div className="rounded-lg border border-primary/25 bg-brand-soft px-3 py-3"><dt className="font-semibold">Next verification step</dt><dd className="mt-1">{q.next_step}</dd></div>
     </dl>
     <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && !agentPage && <Link to="/" search={{q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Trace this record <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
-      {sourceUrl && <a href={pageUrl(sourceUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">Open the source<span className="sr-only"> (opens in a new window)</span></a>}
       {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}
       <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">Open the run result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
     <Disclosure label="Evidence and review history" className="border-t pt-1 text-sm text-muted-foreground">
@@ -121,7 +123,7 @@ function InquiryBoard() {
   const interim = useQuery({queryKey: ["run", running?.id, "alert", running?.progress.requests], enabled: Boolean(running),
     queryFn: () => getRunResult({data: {id: running?.id ?? ""}}), placeholderData: previous => previous});
   const alerting = running ? (interim.data?.ok ? interim.data.data.finding : null) : recent;
-  const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} sourceUrl={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)?.url} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>;
+  const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} found={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>;
   async function start() {
     setStarting(true);
     try {const answer = await startRun({data: {question: "", inquiryDays: days}}); if (!answer.ok) toast.error(PROBLEM[answer.problem]); await client.invalidateQueries({queryKey: ["runs"]});}
@@ -194,7 +196,7 @@ function InquiryBoard() {
     </Disclosure>}
     {nuggets.length > 0 && <Panel id="nuggets-title" title="Golden nuggets" aside={`${nuggets.length} found`}>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source that nobody asked for, such as a command, a key or text aimed at an AI model. First: did others notice it? Then: why does it matter? A nugget is a reason to look, not proof of an attack or a leak.</p>
-      <div className="space-y-4">{(showAll ? nuggets : nuggets.slice(0, 5)).map(card)}</div>
+      <div className="space-y-4">{nuggets.map(card)}</div>
     </Panel>}
     <Panel id="inquiry-board-title" title="Open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
@@ -221,7 +223,7 @@ function InquiryBoard() {
         <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Try a different name or review status." : "Choose a research window and start. Questions and reviewed outcomes appear here."}</p>
       </div>}
       {(showAll ? questions : questions.slice(0, 10)).map(card)}
-      {!showAll && (questions.length > 10 || nuggets.length > 5) && <button className="rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {filtered.length} items</button>}
+      {!showAll && questions.length > 10 && <button className="rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
       </div>
     </Panel>
     <CredentialCheck />

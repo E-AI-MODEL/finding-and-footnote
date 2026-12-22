@@ -117,7 +117,7 @@ export function brief(finding: Finding): Brief {
 
   const nugget = nuggets[0];
   const found = [
-    ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.publisher}, ${nugget.record}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
+    ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.places[0]?.publisher ?? "a source"}${nugget.record ? `, ${nugget.record}` : ""}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
     ...values(top, title),
     ...(listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),

@@ -139,7 +139,7 @@ def candidates(snapshot, result, finding, run_dir):
                 "Check who made each assessment and when; look for a dated correction before calling either value outdated.", basis, c["record"],
                 rationale="Two sources state different values. Which one applies is not established.")
     for row in N.questions(run_dir, state):
-        add(row["kind"], row["print"], row["question"], row["expected"], row["basis"], row["record"], rationale=row["rationale"])
+        add(row["kind"], row["print"], row["question"], row["next"], row["basis"], row["record"], rationale=row["rationale"])
     gaps = detect(snapshot)
     for row in D.questions(gaps, obs, finding["evidence"]):
         add(row["kind"], digest([row["gap"].topic_key, row["kind"]]), row["question"], row["expected"], row["basis"], row["record"],

@@ -153,7 +153,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_hidden_characters(self):
         _, asked = discover(AgentWorld({PAGE: (BEFORE, BEFORE + "\nx\u2063y\n")}))
-        self.assertEqual(set(asked), {"agent_hidden_text"})
+        self.assertEqual(set(asked), {"agent_hidden_text", "nugget_hidden"})
         self.assertTrue(all(i["loss_form"] is None for i in asked.values()))
 
     def test_missing_page_is_reported_not_called_lost(self):

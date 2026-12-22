@@ -1,6 +1,6 @@
 // One checked finding, three ways to take it along: the summary to copy, the full report to read without the app
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
-import { ALERT_LIMIT, alertLines, highAlerts, nuggetName } from "./sil.alert";
+import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText } from "./sil.alert";
 import { z } from "zod";
 
 import { manifest } from "./engine/manifest";
@@ -90,7 +90,12 @@ export function copySummary(finding: Finding, imported = false): string {
   const c = finding.conclusion;
   if (!c) return imported ? finding.answer + "\nOpened from a report file; not rechecked." : finding.answer;
   const numbers = evidenceNumbers(finding);
-  const lines = [...highAlerts(finding).map((n) => `HIGH ALERT: ${nuggetName(n)}. ${n.quote ? `Text: ${n.quote}. ` : ""}${n.publisher}, ${n.record}: ${n.url}`), c.sentence];
+  const others = otherNuggets(finding).length;
+  const lines = [
+    ...highAlerts(finding).map((n) => `HIGH ALERT: ${nuggetName(n)}. ${nuggetStatus(n)}\n${n.passage}\n${n.places.map(placeText).join("\n")}`),
+    ...(others > 0 ? [`${others} other ${others === 1 ? "find" : "finds"} of unusual text; see "Golden nuggets" in the report.`] : []),
+    c.sentence,
+  ];
   if (c.limit) lines.push(`Note: ${c.limit}`);
   for (const claim of claimOrder(finding).trail.slice(0, 1)) {
     claim.panels.forEach((panel, i) => {
@@ -163,9 +168,11 @@ function summaryRow(c: Comparison, n: number, numbers: Map<string, string>): str
 /** Unusual text in a source is reported in full: that is what the check is for. Nothing is masked. */
 function nuggetLines(finding: Finding): string[] {
   const rows = finding.nuggets ?? [];
-  if (rows.length === 0) return [];
-  return ["### Golden nuggets", "", "Unusual text inside a source. This is a reason to look, not proof of an attack or a leak. The text is shown as the source shows it.", "",
-    ...rows.flatMap((n) => [`- **${n.question}**`, `  - Others: ${n.others}`, `  - Why it matters: ${n.why}`, `  - Harmless if: ${n.harmless}.`, `  - Next step: ${n.next}`, `  - Source: ${n.url} (SHA-256 of the captured file: ${n.sha256})`]), ""];
+  const scan = scanText(finding);
+  if (rows.length === 0) return scan ? ["### Golden nuggets", "", scan, ""] : [];
+  return ["### Golden nuggets", "", `Unusual text inside a source. A reason to look, not proof of an attack or a leak. ${scan ?? ""}`, "",
+    ...rows.flatMap((n) => [`#### ${nuggetName(n)}`, "", `Status: ${nuggetStatus(n)}`, "", ...passageBlock(n), "", ...n.places.map((p) => `- Source: ${placeText(p)} (SHA-256 of the captured file: ${p.sha256})`),
+      `- Others: ${n.others}`, `- Why it matters: ${n.why}`, `- Harmless if: ${n.harmless}.`, `- Next step: ${n.next}`, ""])];
 }
 
 export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null): string {
@@ -362,7 +369,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
   return {
     schema: REPORT_SCHEMA,
     // First in the file, so nobody has to scroll for it. Taken from "nuggets" below.
-    ...(highAlerts(finding).length > 0 ? { high_alert: highAlerts(finding).map((n) => ({ alert: nuggetName(n), text: n.quote, publisher: n.publisher, record: n.record, url: n.url, do_now: n.next, limit: ALERT_LIMIT })) } : {}),
+    ...(highAlerts(finding).length > 0 ? { high_alert: highAlerts(finding).map((n) => ({ alert: nuggetName(n), status: nuggetStatus(n), passage: n.passage, places: n.places, do_now: n.next })) } : {}),
     engine: engine === undefined ? { name: "NGBSE20.3", repository: manifest.repository, commit: manifest.commit, rules: finding.schema } : engine,
     status: finding.final ? "final" : "interim",
     outcome: finding.outcome,
@@ -379,6 +386,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     ...(finding.inquiry ? { inquiry: finding.inquiry } : {}),
     external_sources: finding.external_sources ?? [],
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
+    ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
     evidence: finding.evidence.map((e) => ({
       number: numbers.get(e.ref) ?? null,
       ref: e.ref,
@@ -448,13 +456,13 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     f.conclusion?.relation_url ?? null,
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
-  links.push(...(f.nuggets ?? []).map((n) => n.url));
+  links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));
   if (f.schema === "sil-explorer/finding/v3" && parsed.data.schema === REPORT_SCHEMA) {
     // The full audit projection cannot disagree with the authoritative embedded finding.
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "nuggets", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }

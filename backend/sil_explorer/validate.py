@@ -108,8 +108,11 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                           "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
-           "nuggets": optional(arr({"kind": text(40), "what": text(120), "record": text(40), "publisher": text(160), "url": text(600), "sha256": text(64),
-                                    "quote": opt(text(300)), "question": text(600), "others": text(600), "why": text(300), "harmless": text(200), "next": text(600)}, 8)),
+           "nuggets": optional(arr({"kind": text(40), "what": text(120), "status": text(20), "status_reason": text(300), "record": text(40),
+                                    "places": arr({"publisher": text(160), "record": text(40), "url": text(600), "sha256": text(64)}, 4096),
+                                    "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
+                                    "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
+           "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
                                "omitted_by_budget": N, "deferred": arr({"id": text(64), "origin_id": text(100), "subject": opt(text(40)), "question": text(600)}, 16384),
@@ -506,8 +509,11 @@ def validate(run_dir, finding, edges, *, final):
     # Read again from the captured files, never taken over from the builder. Also while the run
     # is still going: a high alert should not wait for the end.
     finding.pop("nuggets", None)
-    if (found := nuggets.report(run_dir, v.snapshot["state"])):
-        finding["nuggets"] = [row for row in found if url_ok(row["url"])]
+    finding.pop("nugget_scan", None)
+    rows, finding["nugget_scan"] = nuggets.report(run_dir, v.snapshot["state"])
+    if rows:
+        # An address outside the source list is no link, but the find stays.
+        finding["nuggets"] = [{**row, "places": [{**p, "url": p["url"] if url_ok(p["url"]) else ""} for p in row["places"]]} for row in rows]
     if final and finding["scope"]["mode"] == "inquiry":
         finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
     report["schema_problems"] = check_schema(finding, FINDING)
