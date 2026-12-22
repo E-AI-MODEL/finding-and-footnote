@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { webcrypto } from "node:crypto";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { dossierCode, scopeQuery } from "@/lib/sil.format";
 import { caseRecheck, caseText } from "@/lib/sil.history";
 import { sourceWarnings, statusPill } from "@/lib/sil.labels";
-import { claimOrder, copySummary, evidenceNumbers, findingToExport, findingToMarkdown, readReport, readReportBundle, REPORT_SCHEMA } from "@/lib/sil.report";
+import { claimOrder, copySummary, evidenceNumbers, findingToExport, findingToMarkdown, readReport, readReportBundle, REPORT_SCHEMA, verifyAuditDigest } from "@/lib/sil.report";
 import { findingSchema, type Comparison, type HistoryFinding, type Panel } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts } from "@/lib/sil.summary";
 
@@ -66,7 +67,7 @@ describe("finished with a source limit", () => {
     }
     expect(out.data.claims[0]?.values.map((v) => v.evidence)).toEqual(refs);
     expect(out.data.schema).toBe(REPORT_SCHEMA);
-    expect(out.data.engine?.rules).toBe("sil-explorer/finding/v2");
+    expect(out.data.engine?.rules).toBe("sil-explorer/finding/v3");
   });
 
   it("holds no prompt, raw question or internal state", () => {
@@ -123,7 +124,7 @@ describe("the complete export", () => {
     expect(out.data.evidence.every((e) => "sha256" in e && "fixed_commit" in e && "retrieved_at" in e && "locator" in e)).toBe(true);
     expect(out.data.finding).toEqual(full);
     const groups = groupComparisons(full.comparisons);
-    expect(groups.discrepancies.length + groups.changes.length + groups.terminology.length + groups.equal.length).toBe(full.comparisons.length);
+    expect(groups.discrepancies.length + groups.changes.length + groups.terminology.length + groups.equal.length + groups.other.length).toBe(full.comparisons.length);
   });
 
   it("shows cisa.gov as the primary source and its GitHub mirror as downstream", () => {
@@ -147,13 +148,13 @@ describe("opening a shared report", () => {
     expect(findingToExport(limited, bundle?.engine).engine).toEqual(engine);
     expect(findingToMarkdown(limited, engine)).toContain("not rechecked");
     expect(findingToExport(limited, null).engine).toBeNull();
-    expect(readReportBundle(JSON.stringify({ schema: REPORT_SCHEMA, finding: limited }))?.engine).toBeNull();
+    expect(readReportBundle(JSON.stringify({ schema: REPORT_SCHEMA, finding: limited }))).toBeNull();
   });
   it("refuses a file that is not a report or that links outside the sources", () => {
     expect(readReport("not json")).toBeNull();
     expect(readReport(JSON.stringify(limited))).toBeNull();
     expect(readReport(text.replaceAll("https://nvd.nist.gov/vuln/detail/", "https://evil.example/"))).toBeNull();
-    expect(readReport(text.replaceAll('"schema":"sil-explorer/finding/v2"', '"schema":"sil-explorer/finding/v2","prompt":"x"'))).toBeNull();
+    expect(readReport(text.replaceAll('"schema":"sil-explorer/finding/v3"', '"schema":"sil-explorer/finding/v3","prompt":"x"'))).toBeNull();
   });
 });
 
@@ -241,4 +242,37 @@ describe("the archive", () => {
     }
     expect(caseText(historic({}), dossier)).toContain("SIL-001 · Previously established");
   });
+});
+
+describe("v3 audit regression", () => {
+  it.each([14, 15, 40, 41, 54])("keeps all %i validated comparisons in export", n => {
+    const f = structuredClone(full);
+    const original = f.comparisons;
+    f.comparisons = Array.from({ length: n }, (_, i) => ({ ...original[i % original.length]!, id: "c:" + i.toString(16).padStart(12, "0") }));
+    f.conclusion = f.conclusion ? { ...f.conclusion, trails: [] } : null;
+    f.counts.comparisons = n;
+    if (!f.integrity) throw new Error("Missing audit fixture");
+    Object.assign(f.integrity, { generated: n, validated: n, retained: n, rejected: 0 });
+    const data = findingToExport(f);
+    expect(data.claims).toHaveLength(n);
+    expect(data.evidence).toHaveLength(f.evidence.length);
+    expect(data.integrity?.complete).toBe(true);
+    f.counts.comparisons = n - 1;
+    expect(() => findingToExport(f)).toThrow("Incomplete audit export");
+  });
+  it("rejects a truncated or altered report projection", () => {
+    const data = findingToExport(full);
+    data.claims.pop();
+    expect(readReport(JSON.stringify(data))).toBeNull();
+  });
+});
+
+it("recomputes the actual Python audit digest and every full-value digest", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  try {
+    expect(await verifyAuditDigest(full)).toBe(true);
+    const changed = structuredClone(full);
+    changed.evidence[0]!.value_full = "tampered";
+    expect(await verifyAuditDigest(changed)).toBe(false);
+  } finally { vi.unstubAllGlobals(); }
 });

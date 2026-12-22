@@ -19,6 +19,7 @@ from . import API_VERSION, PINNED_COMMIT, use_ngbse
 use_ngbse()
 from ngbse.public_transport import API_HEADERS, API_TYPES, MAX_BYTES, ApiReply, _api_spec_ok  # noqa: E402
 
+from . import external_sources as X
 from .interpret import interpret  # noqa: E402
 from .pipeline import ALLOWED_HOSTS, Hooks, QuestionPipeline  # noqa: E402
 from .public import build  # noqa: E402
@@ -53,7 +54,7 @@ def history_json():
 def browser_transport(fetch):
     """GET only, reviewed hosts only, no credentials. Classifies replies exactly like the upstream transport."""
     def call(method, host, path, *, params=(), accept=None, auth=None, body=None, extra_headers=()):
-        if method != "GET" or host not in ALLOWED_HOSTS or body is not None:
+        if method != "GET" or host not in ALLOWED_HOSTS or body is not None or (host in X.HOSTS and not X.allowed(host, path, params)):
             return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
         pairs = [[str(k), v if isinstance(v, int) else str(v)] for k, v in params]
         spec = {"method": method, "host": host, "path": path, "params": pairs, "accept": sorted(accept) if accept else None,
@@ -93,8 +94,8 @@ def browser_transport(fetch):
             data = reply.body.to_bytes()
         except Exception:  # noqa: BLE001
             return ApiReply("error", headers=kept, http_status=status)
-        if not data or len(data) > MAX_BYTES:
-            return ApiReply("error", headers=kept, http_status=status)
+        if not data or len(data) > (X.INDEX_LIMIT if (host, path) in X.INDEX_PATHS else MAX_BYTES):
+            return ApiReply("error", headers=kept, http_status=status, detail="capture_size_limit")
         return ApiReply("observed", data, mime, kept, status)
     return call
 
@@ -152,7 +153,7 @@ class BrowserHooks(Hooks):
                           "focus": [str(v)[:40] for v in sc.get("focus_labels", [])][:5],
                           "keywords": [str(v)[:40] for v in sc.get("keywords", [])][:3],
                           "fields": [str(v)[:20] for v in sc.get("focus", [])][:5],
-                          "publishers": [str(v)[:40] for v in sc.get("publisher_labels", [])][:7],
+                          "publishers": [str(v)[:40] for v in sc.get("publisher_labels", [])][:15],
                           "directed": bool(sc.get("directed")),
                           "window_days": sc.get("window_days") if isinstance(sc.get("window_days"), int) else None},
                 "phase": self.current, "phase_label": PHASE_LABEL.get(self.current, self.current), "cancel_requested": False,

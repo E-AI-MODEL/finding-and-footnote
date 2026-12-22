@@ -1,3 +1,4 @@
+import { FullValue } from "./AuditDetails";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -19,7 +20,8 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
     ["Version timestamp", e.version_at],
     ["Retrieved", e.retrieved_at],
     ["Fixed commit", e.commit ?? "Not available: the source may have changed since"],
-    ["Checksum (SHA-256)", e.sha256],
+    ["Capture SHA-256", e.sha256],
+    ["Full value SHA-256", e.value_sha256 ?? null],
     ["Recorded value", readableValue ? e.recorded_value : null],
     ["Locator", e.locator],
   ];
@@ -40,7 +42,8 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
       </button>
       {expanded && (
         <div className="animate-in px-3 pb-3 fade-in duration-300">
-          <p className="rounded-xl bg-secondary p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">{readableValue ?? e.recorded_value}</p>
+          <p className="rounded-xl bg-secondary p-2.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">{e.value_display ?? readableValue ?? e.recorded_value}</p>
+          <FullValue evidence={e} />
           {e.fragment && (
             <blockquote className="mt-2 rounded-xl border p-2.5 font-mono text-xs leading-relaxed break-words">
               <span className="mb-1 block font-sans text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Context in the source</span>…{e.fragment}…

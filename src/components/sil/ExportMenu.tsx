@@ -1,8 +1,9 @@
+import { exportAudit } from "./AuditDetails";
 import { Braces, Copy, Download, FileText, Link2, RotateCw } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
-import { copySummary, findingToExport, findingToMarkdown, reportName } from "@/lib/sil.report";
+import { copySummary, findingToMarkdown, reportName } from "@/lib/sil.report";
 import type { Finding, ReportEngine } from "@/lib/sil.schema";
 
 const item = "h-auto min-h-11 rounded-xl px-3 py-2";
@@ -17,7 +18,7 @@ export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding;
         Export
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-72 rounded-2xl p-1.5">
-        <DropdownMenuLabel className="px-3 text-xs font-medium text-muted-foreground">Complete result, all sections in one file</DropdownMenuLabel>
+        <DropdownMenuLabel className="px-3 text-xs font-medium text-muted-foreground">Result export (see audit completeness)</DropdownMenuLabel>
         <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingToMarkdown(finding, engine)], { type: "text/markdown;charset=utf-8" }), `${name}.md`)}>
           <FileText aria-hidden="true" />
           <span>
@@ -25,7 +26,7 @@ export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding;
             <span className="block text-xs text-muted-foreground">Readable report for Jira, GitHub or Notion</span>
           </span>
         </DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([JSON.stringify(findingToExport(finding, engine), null, 2)], { type: "application/json" }), `${name}.json`)}>
+        <DropdownMenuItem className={item} onSelect={() => void exportAudit(finding, id, engine)}>
           <Braces aria-hidden="true" />
           <span>
             JSON (.json)

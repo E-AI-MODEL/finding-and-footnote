@@ -1,3 +1,4 @@
+import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FileUp, Plus } from "lucide-react";
@@ -6,7 +7,7 @@ import { Notice } from "@/components/sil/controls";
 import { Magnetic, TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { importFinding, listRuns } from "@/lib/sil.engine";
-import { readReportBundle } from "@/lib/sil.report";
+import { readReportBundle, verifyAuditDigest } from "@/lib/sil.report";
 import { isActive } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/results")({
@@ -39,8 +40,8 @@ function RunsPage() {
   const client = useQueryClient();
   const open = useMutation({
     mutationFn: async (file: File) => {
-      const report = file.size <= 5_000_000 ? readReportBundle(await file.text()) : null;
-      return report ? importFinding({ data: report }) : null;
+      const report = file.size <= 64_000_000 ? readReportBundle(await file.text()) : null;
+      return report && await verifyAuditDigest(report.finding) ? importFinding({ data: report }) : null;
     },
     onSuccess: async (reply) => {
       if (!reply?.ok) return;
@@ -138,6 +139,7 @@ function RunsPage() {
           </TiltList>
         </section>
       )}
+      <ExportPage name="results" data={{ schema: "sil-explorer/page/v1", page: "results", runs: items, saved: [...saved] }} disabled={!runs.data?.ok} />
     </div>
   );
 }

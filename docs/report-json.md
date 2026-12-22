@@ -1,12 +1,12 @@
 # The audit bundle of a result (JSON)
 
-**Export → JSON (.json)** on a result gives one file with the complete, unredacted result: the same finding and the same evidence numbers as the screen and the Markdown report. The file opens read-only through **Recent investigations → Open a report (JSON)**; no source is requested again.
+**Export → JSON (.json)** on a result gives one file with the validated audit result (including explicit omissions, if any): the same finding and the same evidence numbers as the screen and the Markdown report. The file opens read-only through **Recent investigations → Open a report (JSON)**; no source is requested again.
 
 Invented examples (every value is made up): [`example-report.json`](./example-report.json) and the matching Markdown report [`example-report.md`](./example-report.md).
 
 | Key | Content |
 | --- | --- |
-| `schema` | Version of this file: `sil-explorer/report/v2`. Files with `v1` still open. |
+| `schema` | Version of this file: `sil-explorer/report/v3`. Files with `v1` and `v2` still open without invented audit completeness. |
 | `engine` | Research engine (`name`, `repository`, `commit`) and the rule version of the finding (`rules`). |
 | `status`, `outcome`, `checked_at` | `final` or `interim`, the run outcome (`completed`, `partial`, ...) and the moment of the check. |
 | `title`, `scope` | The vulnerability name or query, and the query as it was understood: `identifiers`, `keywords`, `fields`, `publishers` (in the order asked), `directed`, `window_days`, `records`, `examined_records`, `matched`. |
@@ -19,6 +19,27 @@ Invented examples (every value is made up): [`example-report.json`](./example-re
 | `coverage[]` | Per source: `examined`, `partly`, `not_examined` or `not_found`, with `detail`. |
 | `source_calls[]`, `counts` | Per host: responses retrieved and failures by status; totals of requests, recorded values and comparisons. |
 | `limitations[]`, `open_questions[]` | The limitation of the answer, what was not established and what the sources left open. |
-| `finding` | The checked finding itself (`sil-explorer/finding/v2`); every other key is derived from it. |
+| `integrity` | Completeness of validated comparisons; generated, validated, rejected, retained, evidence count, omitted IDs/reason, safety limit, unavailable full values, audit SHA-256 and verification states. |
+| `review` | Native Blindspot self-review, alternatives, counter-checks, limits, gatekeeper decision summaries and follow-up questions. |
+| `external_sources` | Additional publisher checks with exact record and source panels; no inferred hand-over. |
+| `finding` | The checked finding itself (`sil-explorer/finding/v3`); every other key is derived from it. |
 
 The file holds no query text, prompts, keys or logs. An arrow (`relation.directed: true`) appears only for a hand-over that passed validation.
+
+## Audit data and display data
+
+`evidence[].value_full` is the complete extracted, ledger-compatible value recovered from the identified capture. `value_display` is bounded to 4,000 characters; control characters are normalized for display. `value_sha256` hashes the UTF-8 bytes of the full value, not the capture bytes. `value_len` counts Unicode code points. `truncated_for_display` indicates display text differs from the full value. `recovery: "unavailable"` and null full-value fields mean the value could not be recovered; the ledger value/digest remains recorded. A claim's display value has an `evidence_ref` to its audit item, avoiding a separate full-value copy for each panel.
+
+`integrity.complete` reflects whether any validated comparison was omitted. It does not assert source coverage, independent authenticity, full-value recovery or a verified operational consequence. `generated = validated + rejected`; `validated = retained + omitted_by_safety_limit`. The default limit is 80; the hosted integration accepts `SIL_MAX_COMPARISONS` from 1 to 2048. The validator input bound is 2048 candidates; exceeding it fails validation explicitly. Evidence for omitted validated comparisons remains in the audit. Valid partial reports can be exported; inconsistent reports cannot.
+
+`sha256_audit` hashes UTF-8 Python canonical compact ASCII JSON of the retained comparisons and all validated evidence: keys sorted, separators comma and colon, ensure_ascii true. V3 browser exports and imports recompute this and every available full-value digest. This is a consistency check, not a digital signature. Final verification records actual native journal replay/head, capture hash, revision recomputation and report reproduction; interim results use null check values and pending status.
+
+Each comparison carries `sil_classification`: observation, suspected type, established flag, evidence strength and optional CVSS base comparison. An ordinary revision is not loss. A documented, persisted temporal difference can establish loss of currency at the representation level; it does not prove an operational consequence. CVSS 3.x compares version-matched base metrics only; v4 and different versions are not treated as equal base assessments.
+
+The Markdown report is a readable representation. It can contain shortened values; the JSON audit is authoritative. The raw page exports for Home, Results and Archive are page snapshots, not live research reports. Historical archive exports identify their origin.
+
+### Inquiry
+
+A final finding with `scope.mode: "inquiry"` contains `inquiry` (`sil-explorer/inquiry/v1`). Its SHA-256 covers the entire inquiry object excluding its own `sha256` member, with the same canonical JSON encoding used for audit data. The report lists drafted inquiries, deferred candidates, native deferred tasks, request budget and stop reason. Each inquiry refers to native gap/seed or review provenance and any matching exported evidence; an unresolved journal basis is not a loss claim. `loss_form` and `related_phenomenon` are separate from `evidence_status_now`, and `loss_claimed` is false. On the existing comparison classification the compatibility label `suspected_loss_type` is retained; new `loss_form` and `related_phenomenon` fields define the methodological distinction. Older v3 reports without these two fields remain readable without rewriting their audit digest.
+
+The Inquiry page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import type { Comparison } from "@/lib/sil.schema";
+import { FullValue } from "./AuditDetails";
+import type { Comparison, Evidence } from "@/lib/sil.schema";
 import { versionRows } from "@/lib/sil.summary";
 import { CopyButton } from "./controls";
 
@@ -8,7 +9,7 @@ const LIMIT = 8;
 const toggle = "cursor-pointer text-[13px] font-medium underline underline-offset-2";
 
 /** Affected versions of every source in one table, in readable ranges. The raw data of the whole block is one switch away. */
-export function VersionsTable({ comparison: c }: { comparison: Comparison }) {
+export function VersionsTable({ comparison: c, evidence }: { comparison: Comparison; evidence?: Map<string, Evidence> }) {
   const [all, setAll] = useState(false);
   const [raw, setRaw] = useState(false);
   const rows = versionRows(c);
@@ -23,6 +24,7 @@ export function VersionsTable({ comparison: c }: { comparison: Comparison }) {
             <li key={`${panel.role}-${panel.publisher}`} className="rounded-xl border bg-card p-3">
               <p className="text-[13px] font-medium">{panel.publisher}</p>
               <p className="mt-1 font-mono text-xs leading-relaxed break-all">{panel.value}</p>
+              <FullValue evidence={panel.evidence_ref ? evidence?.get(panel.evidence_ref) : undefined} />
             </li>
           ))}
         </ul>
@@ -68,7 +70,7 @@ export function VersionsTable({ comparison: c }: { comparison: Comparison }) {
           {raw ? "Readable table" : "Raw JSON"}
         </button>
       </div>
-      {cut && !raw && <p className="mt-2 text-[13px] text-muted-foreground">One or more sources list more than fits here. Open the source for the full list.</p>}
+      {cut && !raw && <p className="mt-2 text-[13px] text-muted-foreground">One or more sources list more than fits here. Open Raw JSON for the complete captured value where available.</p>}
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 text-sm">
         <p>
           <span className="font-medium">Version strings present in every source representation: </span>

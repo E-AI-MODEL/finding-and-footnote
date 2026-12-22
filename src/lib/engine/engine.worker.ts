@@ -3,10 +3,11 @@
 // the manifest. The integration layer (backend/sil_explorer) is bundled from this repository.
 import { manifest, type EngineFile } from "./manifest";
 import type { FromWorker, ToWorker } from "./protocol";
+import { proxiedHosts, metadataPath } from "../source-proxy";
 
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const KEPT_HEADERS = ["link", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-modified", "etag", "date", "content-type"];
-const PROXIED_HOST = "www.cisa.gov"; // the only source that does not allow browsers to read it directly
+
 const GITHUB_HOST = "api.github.com"; // read through the owner's GitHub connection, which has far more room than a visitor
 let githubDirect = false; // set when that connection is not available: the engine then reads GitHub itself
 
@@ -34,12 +35,12 @@ function syncFetch(url: string, headersJson: string) {
   try {
     const target = new URL(url);
     const viaGithub = target.hostname === GITHUB_HOST && !githubDirect;
-    const proxied = target.hostname === PROXIED_HOST || viaGithub;
+    const proxied = proxiedHosts.has(target.hostname) || viaGithub || (target.hostname === "raw.githubusercontent.com" && target.pathname === metadataPath);
     const xhr = new XMLHttpRequest();
     const address = viaGithub
       ? `/api/github?u=${encodeURIComponent(target.pathname + target.search)}`
       : proxied
-        ? `/api/source?path=${encodeURIComponent(target.pathname)}`
+        ? `/api/source?${new URLSearchParams({ host: target.hostname, path: target.pathname, query: target.search.slice(1) })}`
         : target.href;
     xhr.open("GET", address, false);
     xhr.responseType = "arraybuffer";

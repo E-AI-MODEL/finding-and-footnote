@@ -1,3 +1,4 @@
+import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, Search, X } from "lucide-react";
@@ -112,12 +113,13 @@ function Home() {
 
   return (
     <div className="mx-auto max-w-2xl pt-8 sm:pt-20">
+      <nav className="mb-6 flex gap-2 text-sm"><span className="rounded-full bg-primary px-4 py-2 text-primary-foreground">Investigate</span><Link to="/inquiry" className="rounded-full border px-4 py-2">Inquiry</Link></nav>
       <h1>
         <span className="block font-mono text-5xl font-medium leading-none tracking-tight sm:text-7xl">SIL</span>
         <span className="mt-3 block text-xl font-semibold leading-snug tracking-tight text-balance sm:text-2xl">Security Information Loss</span>
       </h1>
       <p className="mt-3 text-[17px] leading-relaxed text-pretty text-muted-foreground">
-        Vulnerability data that changes, diverges or falls behind between sources. Search a CVE or GHSA ID, a product or a package and see where the sources disagree.
+        Investigate how security facts and instructions change, diverge or fall behind across public sources. Start with a CVE, GHSA ID, product, package or research question.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-7" noValidate>
@@ -287,6 +289,7 @@ function Home() {
           Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
         </p>
       </details>
+      <ExportPage name="home" data={{ schema: "sil-explorer/page/v1", page: "home", recent_runs: runs }} disabled={!recent.data?.ok} />
     </div>
   );
 }

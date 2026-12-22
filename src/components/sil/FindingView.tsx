@@ -1,3 +1,4 @@
+import { AuditDetails } from "./AuditDetails";
 import { ArrowDown, ArrowRight, Minus } from "lucide-react";
 import { useState } from "react";
 
@@ -223,7 +224,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
           </SquashSwitch>
         </div>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {imported ? "Recorded (not rechecked)" : finding.final ? "Verified" : "Interim result"} on {formatMoment(finding.observed_at)}
+          {imported ? "Recorded (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Verified" : "Recorded") : "Interim result"} on {formatMoment(finding.observed_at)}
         </p>
         {finding.final && (
           <div className="mt-3">
@@ -257,7 +258,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
             </SquashSwitch>
           )}
         </div>
-        <Group title="Other comparisons" hint="Mentions or comparisons that do not establish equal values." items={groups.other} row={row} />
+        <Group title="Other comparisons" hint="Mentions or comparisons that do not establish equal values." items={groups.other.filter(c => c.kind !== "side_by_side")} row={row} />
         {withEqual && <Group title="Equal values" hint="The same value at both sources, in the versions checked." items={groups.equal} row={row} />}
       </section>
 
@@ -270,7 +271,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
           {versions.map((comparison) => (
             <div key={comparison.id} className="mb-3">
               {versions.length > 1 && <h3 className="mb-2 text-sm font-medium">{comparison.record}</h3>}
-              <VersionsTable comparison={comparison} />
+              <VersionsTable comparison={comparison} evidence={evidence} />
             </div>
           ))}
         </section>
@@ -298,6 +299,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         </div>
       </section>
 
+      <AuditDetails finding={finding} imported={Boolean(imported)} />
       <section id="evidence" aria-labelledby="evidence-title" className="scroll-mt-28 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="evidence-title" className={heading}>

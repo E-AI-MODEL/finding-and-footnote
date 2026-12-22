@@ -1,0 +1,148 @@
+"""Read-only projection of the native, verified discovery ledger into research inquiries."""
+from __future__ import annotations
+
+import json
+import re
+from collections import defaultdict
+from .conclude import clean, sha256
+from . import use_ngbse
+
+use_ngbse()
+from ngbse.gaps import detect
+
+LIMIT = 30
+BUDGET = {"max_requests": 180, "max_runtime_seconds": 240, "max_actions": 100, "max_searches": 16}
+IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
+LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
+RELATED = {"representation_divergence", "delivery_gap"}
+
+
+def digest(value):
+    return sha256(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())
+
+
+def candidates(snapshot, result, finding):
+    """Use actual native gap/seed IDs, not inferred CVE-specific templates.
+
+    Source access failures are open access questions, not evidence of absence.
+    A comparison/review may supply a hypothesis, never confirmation by itself.
+    """
+    state = snapshot["state"]
+    obs = state["observations"]
+    by_obs = {e["observation"]: e for e in finding["evidence"]}
+    comps = defaultdict(list)
+    for c in finding["comparisons"]:
+        for p in c["panels"]:
+            if p["evidence_ref"]:
+                comps[p["evidence_ref"]].append(c)
+    seeds = defaultdict(list)
+    for cid, s in state["seed_candidates"].items():
+        if s.get("origin") == "rule":
+            seeds[s["gap_id"]].append(cid)
+    reviews = defaultdict(list)
+    for row in (finding.get("review") or {}).get("blindspots", []):
+        reviews[row["record"]].append(row)
+    out = {}
+    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None):
+        relevant = [obs[b] for b in basis if b in obs]
+        records = sorted({o["record"] for o in relevant if IDENT.fullmatch(o["record"])})
+        subject = record if record and IDENT.fullmatch(record) else (records[0] if len(records) == 1 else None)
+        if subject is None:
+            found = sorted(set(IDENT.findall(question)))
+            subject = found[0] if len(found) == 1 else None
+        refs = sorted({by_obs[b]["ref"] for b in basis if b in by_obs})
+        linked = {c["id"]: c for ref in refs for c in comps[ref] if c["record"] == subject or subject is None}
+        classes = {c["sil_classification"]["suspected_loss_type"] for c in linked.values() if c.get("sil_classification")}
+        classes.discard(None)
+        fields = sorted({o["field"] for o in relevant})
+        # Do not assign a chain position without evidence from the native review.
+        rr = [review] if review else reviews.get(subject, [])
+        chain = sorted({f for r in rr for f in r.get("chain_functions", []) if re.fullmatch(r"N(?:0[1-9]|1[0-7])", f)})
+        signature = digest([origin, key, subject, fields, sorted({digest([state["sources"][o["source_id"]]["reference"], o["record"], o["field"], o["version_at"], o["value"]]) for o in relevant})])
+        loss = next(iter(classes & LOSS_FORMS)) if len(classes & LOSS_FORMS) == 1 else None
+        related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
+        if origin in {"source_access", "new_kev", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
+            loss = related = None
+        out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
+                          "hypothesis": clean(rationale or "The recorded observations leave this question unresolved; no loss is claimed.", 600),
+                          "open_question": clean(question, 600), "next_step": clean(expected, 600),
+                          "expected_evidence": "documents_compared" if subject else "recorded_source_access",
+                          "evidence_status_now": "documents_compared" if linked else "journal_basis_only",
+                          "loss_form": loss, "related_phenomenon": related, "loss_claimed": False,
+                          "chain_positions": chain, "fields": [clean(f, 160) for f in fields],
+                          "basis_ids": sorted(set(basis)), "seed_ids": sorted(seeds.get(origin_id or key, [])),
+                          "evidence_refs": refs, "comparison_ids": sorted(linked), "status": "open"}
+    for g in detect(snapshot):
+        add(g.type, g.topic_key, g.question, g.expected, g.basis, rationale=g.rationale, origin_id=g.id)
+    # Supplemental triggers are observations of captured publisher records, not evidence that a loss occurred.
+    start = result["window"]["window_start_utc"][:10]
+    end = result["window"]["reference_utc"][:10]
+    by_record = defaultdict(list)
+    for oid, o in obs.items():
+        if IDENT.fullmatch(o["record"]):
+            by_record[o["record"]].append((oid, o))
+    for record, observations in by_record.items():
+        for oid, o in observations:
+            if o["field"] == "date_added" and start <= str(o["value"])[:10] <= end:
+                add("new_kev", digest([record, o["value"]]), "Do downstream records reflect the newly listed KEV entry and its applicable instructions?",
+                    "Compare dated catalogue and downstream values; allow the documented refresh interval.", [oid], record,
+                    rationale="A dated KEV addition was observed. No downstream delay is inferred.")
+            if o["field"] == "vuln_status" and o["value"] == "Analyzed" and start <= o["version_at"][:10] <= end:
+                add("recent_nvd_analyzed", digest([record, o["version_at"]]), "Did a substantive scope, severity or instruction change accompany the NVD update?",
+                    "Compare dated revisions of the original CVE record and NVD; do not assume a propagation direction.", [oid], record,
+                    rationale="NVD reports Analyzed on a recently updated record; this alone does not establish a substantive change.")
+        scores = sorted([(oid, o) for oid, o in observations if o["field"] == "epss_percentage"], key=lambda x: x[1]["version_at"])
+        listed = sorted([(oid, o) for oid, o in observations if o["field"] == "listed"], key=lambda x: x[1]["version_at"])
+        if len(scores) >= 2 and listed and listed[-1][1]["value"] == "false" and start <= scores[-1][1]["version_at"][:10] <= end:
+            try:
+                before, after = float(scores[0][1]["value"]), float(scores[-1][1]["value"])
+                if after >= 0.5 and after - before >= 0.1:
+                    add("epss_spike_no_kev", digest([record, scores[-1][1]["version_at"]]), "What explains the changed exploitation probability, and what do the dated public records establish?",
+                        "Recheck dated probability estimates, advisory metadata and the KEV record; a probability is not observed exploitation.", [scores[0][0], scores[-1][0], listed[-1][0]], record,
+                        rationale="A dated EPSS increase and absence in a checked KEV mirror version were observed. Neither establishes exploitation or a missing listing.")
+            except (TypeError, ValueError):
+                pass
+        for ev in finding["evidence"]:
+            if ev["record"] != record or ev["field"] != "references" or not ev.get("value_full"):
+                continue
+            try:
+                refs = json.loads(ev["value_full"])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(refs, list) and any(isinstance(ref, str) and ref.split(" ", 1)[0].upper() == "EXPLOIT" for ref in refs):
+                add("public_reference", digest([record, ev["publisher"], ev["version_at"]]), "How do the dates of the tagged public reference relate to advisory and catalogue revisions?",
+                    "Check dated publication metadata only; a reference label does not demonstrate exploitation.", [ev["observation"]], record,
+                    rationale="An original record contains a reference explicitly tagged EXPLOIT; its content was not retrieved.")
+        for row in finding.get("external_sources", []):
+            if row["record"] == record and row["channel"] in {"exploitdb", "metasploit"} and row["status"] == "observed":
+                basis = [e["observation"] for e in finding["evidence"] if e["record"] == record and any(p["evidence_ref"] == e["ref"] for p in row["panels"])]
+                if basis:
+                    add("public_reference", digest([record, row["channel"]]), "How do the dates in the matching public metadata relate to advisory and catalogue revisions?",
+                        "Review only dated metadata and publisher records; do not infer real-world exploitation or download executable content.", basis, record,
+                        rationale="The exact CVE appears in a captured public metadata index. No exploitation or missing KEV entry is inferred.")
+    for review in (finding.get("review") or {}).get("blindspots", []):
+        record = review["record"]
+        basis = [e["observation"] for e in finding["evidence"] if e["record"] == record]
+        for alternative in review["alternative_explanations"]:
+            add("blindspot", digest([record, alternative]), "Could this explanation account for the observed difference? " + alternative,
+                "Check the alternative against dated publisher records and document the counter-observation.", basis, record, review, alternative)
+    return sorted(out.values(), key=lambda i: (not bool(i["subject"] and i["evidence_refs"]),
+                  not bool(set(i["chain_positions"]) & {"N12", "N13"}), i["origin"], i["id"]))
+
+
+def report(snapshot, result, finding):
+    items = candidates(snapshot, result, finding)
+    # Every candidate remains visible, including those not selected for drafting.
+    retained, deferred = items[:LIMIT], items[LIMIT:]
+    budgets = result["budgets"]
+    deferred_tasks = [{"reason": clean(t.get("status"), 80), "subject": clean(t.get("target") or t.get("query") or "", 300)}
+                      for a in result.get("agenda", []) for t in a.get("deferred", [])]
+    deferred_tasks.extend({"reason": clean(t.get("detail"), 300), "subject": clean(t.get("identifier") or "NVD listing", 300)}
+                          for t in result.get("categories", {}).get("negative_results", []) if t.get("kind") in {"discovery_budget_deferred", "discovery_sample_limit"})
+    payload = {"schema": "sil-explorer/inquiry/v1", "run_id": finding["run_id"],
+               "window_days": finding["scope"]["window_days"], "candidates": len(items), "evaluated": len(retained),
+               "omitted_by_budget": len(deferred), "deferred": [{"id": i["id"], "origin_id": i["origin_id"], "subject": i["subject"], "question": i["open_question"]} for i in deferred],
+               "deferred_tasks": deferred_tasks, "stop_reason": clean(result.get("stop_reason") or "finished", 80), "requests": budgets["requests_used"],
+               "request_limit": budgets["requests_max"], "runtime_limit_seconds": BUDGET["max_runtime_seconds"],
+               "inquiries": retained}
+    return {**payload, "sha256": digest(payload)}

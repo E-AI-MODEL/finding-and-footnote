@@ -28,6 +28,55 @@ export const panelSchema = z.strictObject({
   evidence_ref: opt(20),
 });
 
+export const silClassificationSchema = z.strictObject({
+  observed_difference: z.boolean(),
+  suspected_loss_type: z.enum(["temporal_loss", "semantic_loss", "instruction_loss", "representation_divergence", "delivery_gap"]).nullable(),
+  loss_established: z.boolean(),
+  loss_form: z.enum(["temporal_loss", "semantic_loss", "instruction_loss"]).nullable().optional(),
+  related_phenomenon: z.enum(["representation_divergence", "delivery_gap"]).nullable().optional(),
+  evidence_strength: z.literal("observed"),
+  cvss_base_comparison: z.enum(["same_base", "different_base", "not_directly_comparable"]).nullable(),
+}).superRefine((c, ctx) => {
+  if ((c.loss_form && c.loss_form !== c.suspected_loss_type) || (c.related_phenomenon && c.related_phenomenon !== c.suspected_loss_type) || (c.loss_form && c.related_phenomenon) || (c.loss_established && c.suspected_loss_type !== "temporal_loss"))
+    ctx.addIssue({code: "custom", message: "Loss form and related phenomenon must remain distinct"});
+});
+export const integritySchema = z.strictObject({
+  complete: z.boolean(),
+  generated: z.number().int().nonnegative(),
+  validated: z.number().int().nonnegative(),
+  rejected: z.number().int().nonnegative(),
+  retained: z.number().int().nonnegative(),
+  evidence_count: z.number().int().nonnegative(),
+  omitted_by_safety_limit: z.number().int().nonnegative(),
+  omitted_ids: z.array(text(20)).max(2048),
+  omitted_reason: z.literal("safety_limit").nullable(),
+  limit: z.number().int().min(1).max(2048),
+  full_values_unavailable: z.number().int().nonnegative(),
+  sha256_audit: z.string().regex(/^[0-9a-f]{64}$/),
+  verification: z.strictObject({
+    state: z.enum(["pending", "verified"]),
+    journal_ok: z.boolean().nullable(),
+    captures_ok: z.boolean().nullable(),
+    revisions_recomputed: z.boolean().nullable(),
+    report_reproduced: z.boolean().nullable(),
+  }),
+});
+const openQuestionSchema = z.strictObject({ text: text(300), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable() });
+export const reviewSchema = z.strictObject({
+  state: z.enum(["completed", "pending"]),
+  blindspots: z.array(z.strictObject({
+    id: text(80), record: text(40), level: text(100), self_review: z.literal(true), independent_validation: z.literal(false),
+    level_reasons: z.array(text(600)).max(20), alternative_explanations: z.array(text(600)).max(20),
+    counter_checks: z.array(text(600)).max(20), evidence_limits: z.array(text(600)).max(20), chain_functions: z.array(text(600)).max(20),
+  })).max(2048),
+  follow_up_tasks: z.array(openQuestionSchema).max(8),
+  gatekeeper: z.array(z.strictObject({ round: z.number().int(), gap_type: text(60), decision: text(200), gaps: z.number().int(), tasks: z.number().int() })).max(2048),
+});
+export const externalSourceSchema = z.strictObject({
+  channel: text(40), publisher: text(160), record: text(40), status: text(30), detail: text(200),
+  panels: z.array(panelSchema).max(12),
+});
+
 export const comparisonSchema = z.strictObject({
   id: text(20),
   kind: z.enum(["revision", "lineage", "plain", "mention", "side_by_side"]),
@@ -73,6 +122,7 @@ export const comparisonSchema = z.strictObject({
     .nullable(),
   // What this comparison shows, in one sentence. Results kept from before this field existed have none.
   statement: text(500).default(""),
+  sil_classification: silClassificationSchema.optional(),
 });
 
 export const conclusionSchema = z.strictObject({
@@ -101,7 +151,7 @@ export const evidenceSchema = z.strictObject({
   record: text(160),
   field: text(160),
   field_label: text(160),
-  recorded_value: text(420),
+  recorded_value: z.string().max(840),
   version_at: opt(40),
   source_url: text(600),
   locator: text(900),
@@ -109,6 +159,12 @@ export const evidenceSchema = z.strictObject({
   retrieved_at: opt(40),
   commit: opt(40),
   fragment: opt(420),
+  value_full: z.string().max(24_000_000).nullable().optional(),
+  value_display: text(4000).optional(),
+  value_sha256: z.string().regex(/^[0-9a-f]{64}$/).nullable().optional(),
+  value_len: z.number().int().nonnegative().nullable().optional(),
+  truncated_for_display: z.boolean().optional(),
+  recovery: z.enum(["complete", "unavailable"]).optional(),
 });
 
 export const outcomeSchema = z.enum([
@@ -124,8 +180,34 @@ export const outcomeSchema = z.enum([
   "cancelled",
 ]);
 
+const inquiryId = z.string().regex(/^[0-9a-f]{64}$/);
+export const inquiryItemSchema = z.strictObject({
+  id: inquiryId, subject: text(40).nullable(), origin: text(80), origin_id: text(100),
+  hypothesis: text(600), open_question: text(600), next_step: text(600), expected_evidence: text(80),
+  evidence_status_now: z.enum(["documents_compared", "journal_basis_only"]),
+  loss_form: z.enum(["temporal_loss", "semantic_loss", "instruction_loss"]).nullable(),
+  related_phenomenon: z.enum(["representation_divergence", "delivery_gap"]).nullable(), loss_claimed: z.literal(false),
+  chain_positions: z.array(z.string().regex(/^N(?:0[1-9]|1[0-7])$/)).max(17), fields: z.array(text(160)).max(2048),
+  basis_ids: z.array(text(200)).max(16384), seed_ids: z.array(text(80)).max(16384),
+  evidence_refs: z.array(text(20)).max(16384), comparison_ids: z.array(text(20)).max(2048), status: z.literal("open"),
+});
+export const inquiryReportSchema = z.strictObject({
+  schema: z.literal("sil-explorer/inquiry/v1"), run_id: text(40), window_days: z.number().int().min(1).max(30),
+  candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(30), omitted_by_budget: z.number().int().nonnegative(),
+  deferred: z.array(z.strictObject({ id: inquiryId, origin_id: text(100), subject: text(40).nullable(), question: text(600) })).max(16384),
+  deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
+  stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.literal(240),
+  inquiries: z.array(inquiryItemSchema).max(30), sha256: inquiryId,
+}).superRefine((r, ctx) => {
+  const ids = [...r.inquiries.map(i => i.id), ...r.deferred.map(i => i.id)];
+  if (r.candidates !== ids.length || new Set(ids).size !== ids.length || r.evaluated !== r.inquiries.length ||
+      r.omitted_by_budget !== r.deferred.length || r.requests > r.request_limit)
+    ctx.addIssue({ code: "custom", message: "Inquiry counts or budgets are inconsistent" });
+});
+export type InquiryItem = z.infer<typeof inquiryItemSchema>;
+
 export const findingSchema = z.strictObject({
-  schema: z.enum(["sil-explorer/finding/v1", "sil-explorer/finding/v2"]),
+  schema: z.enum(["sil-explorer/finding/v1", "sil-explorer/finding/v2", "sil-explorer/finding/v3"]),
   run_id: text(40),
   final: z.boolean(),
   origin: z.literal("live_research"),
@@ -147,7 +229,7 @@ export const findingSchema = z.strictObject({
     window_days: z.number().int(),
     // The question as it was understood: field keys, named publications in their order, the records it is about.
     fields: z.array(text(20)).max(5).default([]),
-    publishers: z.array(text(40)).max(7).default([]),
+    publishers: z.array(text(40)).max(15).default([]),
     directed: z.boolean().default(false),
     records: z.array(text(40)).max(8).default([]),
     // How many records a product or package search matched at the sources; more than were checked means a capped search.
@@ -156,14 +238,14 @@ export const findingSchema = z.strictObject({
   answer: text(1200),
   // Results kept from before the conclusion existed have none; they show their answer text instead.
   conclusion: conclusionSchema.nullable().default(null),
-  coverage: z.array(coverageSchema).max(12).default([]),
-  comparisons: z.array(comparisonSchema).max(40),
+  coverage: z.array(coverageSchema).max(24).default([]),
+  comparisons: z.array(comparisonSchema).max(2048),
   records: z
     .array(z.strictObject({ id: text(14), publisher: text(160), record: text(40), url: text(600) }))
-    .max(200),
+    .max(16384),
   links: z
-    .array(z.strictObject({ from: text(14), to: text(14), directed: z.boolean(), label: text(120), claims: z.array(text(20)).max(40).default([]) }))
-    .max(300),
+    .array(z.strictObject({ from: text(14), to: text(14), directed: z.boolean(), label: text(120), claims: z.array(text(20)).max(2048).default([]) }))
+    .max(16384),
   sources: z
     .array(
       z.strictObject({
@@ -173,7 +255,7 @@ export const findingSchema = z.strictObject({
         problems: z.array(z.strictObject({ status: text(30), count: z.number().int() })).max(8),
       }),
     )
-    .max(12),
+    .max(24),
   not_established: z.array(text(400)).max(16),
   // Results kept from before this field existed have none.
   open_questions: z
@@ -186,7 +268,11 @@ export const findingSchema = z.strictObject({
     )
     .max(8)
     .default([]),
-  evidence: z.array(evidenceSchema).max(320),
+  evidence: z.array(evidenceSchema).max(16384),
+  integrity: integritySchema.optional(),
+  review: reviewSchema.optional(),
+  external_sources: z.array(externalSourceSchema).max(24).optional(),
+  inquiry: inquiryReportSchema.optional(),
   counts: z.strictObject({
     requests: z.number().int(),
     observations: z.number().int(),
@@ -195,6 +281,34 @@ export const findingSchema = z.strictObject({
     equal: z.number().int(),
     rounds: z.number().int(),
   }),
+}).superRefine((f, ctx) => {
+  if (f.schema !== "sil-explorer/finding/v3") {
+    if (f.integrity || f.review || f.external_sources || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    return;
+  }
+  const i = f.integrity;
+  const ids = new Set(f.comparisons.map(c => c.id));
+  const refs = new Set(f.evidence.map(e => e.ref));
+  const panels = [...f.comparisons.flatMap(c => c.panels), ...(f.external_sources ?? []).flatMap(s => s.panels)];
+  const valid = i && f.review && f.external_sources && ids.size === f.comparisons.length && refs.size === f.evidence.length &&
+    i.retained === ids.size && i.evidence_count === refs.size && f.counts.comparisons === ids.size &&
+    i.generated === i.validated + i.rejected && i.validated === i.retained + i.omitted_by_safety_limit &&
+    i.omitted_ids.length === i.omitted_by_safety_limit && new Set(i.omitted_ids).size === i.omitted_ids.length &&
+    i.omitted_ids.every(id => !ids.has(id)) && i.complete === (i.omitted_by_safety_limit === 0) &&
+    i.omitted_reason === (i.complete ? null : "safety_limit") && i.retained <= i.limit &&
+    i.full_values_unavailable === f.evidence.filter(e => e.value_full === null).length &&
+    panels.every(p => p.evidence_ref === null || refs.has(p.evidence_ref)) &&
+    f.comparisons.every(c => c.sil_classification !== undefined) &&
+    f.evidence.every(e => e.value_full !== undefined && e.value_display !== undefined && e.value_sha256 !== undefined &&
+      e.value_len !== undefined && e.truncated_for_display !== undefined && e.recovery !== undefined &&
+      (e.value_full === null ? e.recovery === "unavailable" && e.value_len === null && e.value_sha256 === null :
+        e.recovery === "complete" && e.value_len === Array.from(e.value_full).length && e.value_sha256 !== null)) &&
+    (f.final ? i.verification.state === "verified" : i.verification.state === "pending") &&
+    (i.verification.state === "verified" ? [i.verification.journal_ok, i.verification.captures_ok, i.verification.revisions_recomputed, i.verification.report_reproduced].every(v => v === true) :
+      [i.verification.journal_ok, i.verification.captures_ok, i.verification.revisions_recomputed, i.verification.report_reproduced].every(v => v === null));
+  if (f.inquiry && (!f.final || f.scope.mode !== "inquiry" || f.inquiry.run_id !== f.run_id || f.inquiry.window_days !== f.scope.window_days || f.inquiry.requests !== f.counts.requests || !f.inquiry.inquiries.every(q => q.evidence_refs.every(ref => refs.has(ref)) && q.comparison_ids.every(id => ids.has(id))))) ctx.addIssue({ code: "custom", message: "Inquiry is not linked to the verified run" });
+  if (f.final && f.scope.mode === "inquiry" && !f.inquiry) ctx.addIssue({ code: "custom", message: "Missing final inquiry report" });
+  if (!valid) ctx.addIssue({ code: "custom", message: "Audit counts, evidence or verification are inconsistent" });
 });
 
 export const statusSchema = z.strictObject({
@@ -212,7 +326,7 @@ export const statusSchema = z.strictObject({
     focus: z.array(text(40)).max(5),
     keywords: z.array(text(40)).max(3),
     fields: z.array(text(20)).max(5).default([]),
-    publishers: z.array(text(40)).max(7).default([]),
+    publishers: z.array(text(40)).max(15).default([]),
     directed: z.boolean().default(false),
     window_days: z.number().int().nullable().default(null),
   }),

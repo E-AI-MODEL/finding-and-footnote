@@ -15,9 +15,12 @@ No dossier case, register row or fixture is read here.
 from __future__ import annotations
 
 import re
+import time
 from datetime import timedelta
 
 from . import use_ngbse
+from . import external_sources as X
+from .inquiry import BUDGET as INQUIRY_BUDGET
 
 ROOT, SIL = use_ngbse()
 
@@ -29,7 +32,7 @@ from ngbse.discovery_contract import source_candidate_id  # noqa: E402
 from ngbse.public_transport import ApiReply, api_request  # noqa: E402
 
 ALLOWED_HOSTS = frozenset({"api.github.com", "raw.githubusercontent.com", "api.osv.dev", "services.nvd.nist.gov",
-                           "cveawg.mitre.org", "api.first.org", "www.cisa.gov"})
+                           "cveawg.mitre.org", "api.first.org", "www.cisa.gov"}) | X.HOSTS
 BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests": 110, "max_model_calls": 0,
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
@@ -51,6 +54,8 @@ def wanted_groups(scope):
         groups = set().union(*(FOCUS_GROUPS[f] for f in focus)) | named
     else:
         groups = set(ALL_GROUPS) | named
+    if groups & set(X.PUBLISHERS):
+        groups.add("cve")  # obtain record date and advisory references for exact adapter routes
     if "issues" in groups:
         groups.add("cisa")            # a GitHub issue is compared with the catalogue entry it names
     return groups
@@ -60,8 +65,10 @@ KEYWORD_RECORDS = 3      # a product or package name is followed into at most th
 
 def guarded_transport(method, host, path, **kw):
     """Only GET, only reviewed hosts. Everything else is refused before DNS."""
-    if method != "GET" or host not in ALLOWED_HOSTS:
+    if method != "GET" or host not in ALLOWED_HOSTS or (host in X.HOSTS and not X.allowed(host, path, kw.get("params", ()))):
         return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
+    if (host, path) in X.INDEX_PATHS:
+        return X.index_transport(host, path, **kw)
     return api_request(method, host, path, **kw)
 
 
@@ -82,7 +89,11 @@ def build_config(scope, budgets=None):
     cfg["allowed_categories"] = sorted((set(cfg["allowed_categories"]) - {"exa", "firecrawl", "web-document"}) | {"nvd-keyword"})
     cfg["reproduction"] = []      # dossier re-checks never run for a user question
     cfg["cna_sources"] = []
-    cfg["initial_searches"] = 0
+    cfg["initial_searches"] = 4 if scope["mode"] == "inquiry" else 0
+    if scope["mode"] == "inquiry":
+        if scope.get("window_days") not in {3, 7, 30}:
+            raise ValueError("Inquiry window must be 3, 7 or 30 days")
+        cfg["budgets"].update(INQUIRY_BUDGET)
     days = scope.get("window_days")
     if isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 90:
         cfg["window"] = {"days": days, "priority_days": min(days, cfg["window"]["priority_days"])}
@@ -103,8 +114,18 @@ class QuestionPipeline(P.Pipeline):
         self.was_cancelled = False
         self.kev_brackets = {}
         self.keyword_fallback = False
+        self.external_checks = []
+        self.inquiry_subjects = set()
         self.matched = 0        # how many records a product or package search matched at the sources
-        super().__init__(build_config(scope, budgets), run_dir, transport=transport or guarded_transport,
+        request = transport or guarded_transport
+        if scope["mode"] == "inquiry":
+            deadline = time.monotonic() + INQUIRY_BUDGET["max_runtime_seconds"]
+            underlying = request
+            def request(method, host, path, **kwargs):
+                if time.monotonic() >= deadline:
+                    return ApiReply("budget_exhausted", detail="Inquiry runtime budget exhausted")
+                return underlying(method, host, path, **kwargs)
+        super().__init__(build_config(scope, budgets), run_dir, transport=request,
                          arm="ngbse", previous=None, **kw)
 
     # ------------------------------------------------------------------ setup and control
@@ -154,12 +175,17 @@ class QuestionPipeline(P.Pipeline):
             st = self.budget_state()
             self.stop_reason = ("runtime_budget" if self.runtime_left() <= 0 else
                                 "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
+        if not self.was_cancelled:
+            self.external_checks = X.collect(self)
         self.hooks.phase("checking")
         return super().finalize()
 
     # ------------------------------------------------------------------ round 1 from the question
     def initial_tasks(self):
         sc, tasks = self.scope, []
+        if sc["mode"] == "inquiry":
+            return [{"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
+                    {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
         focus = set(sc["focus"])
         for ident in sc["identifiers"]:
             self.track(ident, "named in the question")
@@ -218,6 +244,8 @@ class QuestionPipeline(P.Pipeline):
     def execute(self, task):
         kind = task["kind"]
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
+        if kind in {"inquiry-kev", "inquiry-nvd"}:
+            return self.inquiry_listing(kind)
         if kind == "kev-entry":
             return self.kev_entry(task["target"])
         if kind == "ghsa-for-cve":
@@ -227,9 +255,65 @@ class QuestionPipeline(P.Pipeline):
         if kind == "ghsa-for-package":
             return self.ghsa_for_package(task["target"], task.get("ecosystem"))
         result = super().execute(task)
+        if kind == "kev" and self.scope["mode"] == "inquiry":
+            added = sorted({c for pair in self.kev_pairs for c in pair.get("added", []) if S.CVE.fullmatch(c)})
+            for cve in added[:self.cfg["budgets"]["kev_followups"]]:
+                self.track(cve, "new KEV mirror entry")
+                self.pending.extend(self._cve_tasks(cve, {"severity"}, 1, {"cisa", "nvd", "cve", "epss", "issues"}))
+            for cve in added[self.cfg["budgets"]["kev_followups"]:]:
+                self.negatives.append({"kind": "discovery_budget_deferred", "identifier": cve, "detail": "New KEV mirror entry not followed within candidate budget"})
         if kind == "lookup" and task.get("route") == "advisory" and result:
             self._after_advisory(result[1])
         return result
+
+    def inquiry_listing(self, kind):
+        """Two bounded public lists before native gap and seed rounds. No catalogue-wide claim."""
+        key = (kind, kind)
+        if key in self.done or not self.can_act():
+            return None
+        self.done.add(key)
+        kev = kind == "inquiry-kev"
+        host, path = S.KEV_FEED if kev else ("services.nvd.nist.gov", "/rest/json/cves/2.0")
+        params = [] if kev else [("lastModStartDate", self.window.start.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")),
+                                  ("lastModEndDate", self.window.reference.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")), ("resultsPerPage", 10)]
+        source = self.source(f"https://{host}{path}", "CISA KEV feed (cisa.gov)" if kev else "NVD CVE API 2.0", "cisa-kev" if kev else "nvd")
+        aid = self.reserve(source, kind)
+        cap, reps = None, []
+        try:
+            cap = self.fetcher.get(host, path, params)
+            if cap.status == "observed":
+                doc = cap.json()
+                if kev:
+                    rows = [v for v in doc.get("vulnerabilities", []) if isinstance(v, dict) and S.CVE.fullmatch(str(v.get("cveID", ""))) and self.window.start.date().isoformat() <= str(v.get("dateAdded", "")) <= self.window.reference.date().isoformat()]
+                    rows.sort(key=lambda v: (v["dateAdded"], v["cveID"]), reverse=True)
+                    date = S.iso(doc.get("dateReleased"))
+                    for row in rows[:6]:
+                        if date:
+                            cve = row["cveID"]
+                            reps.append(S.Representation(cve, "cisa-kev", "kev-feed", f"https://{host}{path}", "CISA KEV feed (cisa.gov)", date, S.kev_fields(row), cap.sha256, cap.url, meta={"pointer": f"/vulnerabilities[cveID={cve}]"}))
+                    for row in rows[6:]:
+                        self.negatives.append({"kind": "discovery_budget_deferred", "identifier": row["cveID"], "detail": "Recent KEV entry outside the first six captured entries"})
+                else:
+                    rows = [(i, (v or {}).get("cve") or {}) for i, v in enumerate(doc.get("vulnerabilities", []))]
+                    for i, row in rows[:10]:
+                        cve = row.get("id", "")
+                        date = S.nvd_time(row.get("lastModified"))
+                        if S.CVE.fullmatch(cve) and date and row.get("vulnStatus") == "Analyzed":
+                            reps.append(S.Representation(cve, "nvd", "nvd-api", f"https://nvd.nist.gov/vuln/detail/{cve}", "NVD CVE API 2.0", date, S.nvd_fields(row), cap.sha256, cap.url, published_at=S.nvd_time(row.get("published")), meta={"timezone_basis": S.NVD_TZ_BASIS, "pointer": f"/vulnerabilities/{i}/cve"}))
+                    total = doc.get("totalResults")
+                    if type(total) is int and total > len(rows):
+                        self.negatives.append({"kind": "discovery_sample_limit", "detail": f"NVD returned {len(rows)} of {total} recently modified records; remaining records were not examined"})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            reps = []
+        status, ids = self.finish(aid, cap.status if cap else "error", reps)
+        self.trace.append({"round": self.round, "task": kind, "route": "kev-feed" if kev else "nvd", "target": kind, "attempt": aid, "status": status, "observations": len(ids), "reason": "Bounded public discovery listing"})
+        for rep in reps[:3]:
+            cve = rep.identifier
+            self.track(cve, kind)
+            self.pending.extend(self._cve_tasks(cve, {"severity"}, 1, {"cisa", "nvd", "cve", "epss", "issues"}))
+        for rep in reps[3:]:
+            self.negatives.append({"kind": "discovery_budget_deferred", "identifier": rep.identifier, "detail": "Follow-up outside the three-record listing allowance"})
+        return status
 
     def _after_advisory(self, reps):
         for rep in reps:
@@ -238,6 +322,10 @@ class QuestionPipeline(P.Pipeline):
             if cve:
                 self.link_alias(rep.identifier, cve)
                 self.track(cve, f"alias of {rep.identifier}")
+                if self.scope["mode"] == "inquiry" and cve not in self.inquiry_subjects and len(self.inquiry_subjects) < 3:
+                    self.inquiry_subjects.add(cve)
+                    self.pending.extend([{"kind": "lookup", "route": "epss", "target": cve, "priority": 2, "reason": "Dated probability estimate"},
+                                         {"kind": "kev-entry", "target": cve, "priority": 2, "reason": "Exact catalogue entry check"}])
                 for route in ("cve", "nvd"):
                     self.pending.append({"kind": "lookup", "route": route, "target": cve, "priority": 1,
                                          "reason": f"record of the CVE that {rep.identifier} names"})

@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { Archive, ListChecks, Menu, Search } from "lucide-react";
+import { Archive, ListChecks, Menu, Search, Compass } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const ITEMS = [
-  { to: "/", label: "New query", icon: Search },
+  { to: "/", label: "Investigate", icon: Search },
+  { to: "/inquiry", label: "Inquiry", icon: Compass },
   { to: "/results", label: "Recent investigations", icon: ListChecks },
   { to: "/archive", label: "Dossier archive", icon: Archive },
 ] as const;

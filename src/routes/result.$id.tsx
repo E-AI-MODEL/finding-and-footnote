@@ -1,3 +1,4 @@
+import { ExportPage, exportAudit } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
@@ -221,6 +222,7 @@ function RunPage() {
             onProof={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, proof: on ? true : undefined }), replace: true, resetScroll: false })}
             onEvidence={(ref) => void navigate({ to: ".", search: (prev) => ({ ...prev, ref }), hash: "evidence", replace: true, resetScroll: false })}
           />
+          <ExportPage name={id} disabled={!chain.data} onExport={() => void exportAudit(finding, id, chain.data?.report_engine)} />
           {!active && (
             <div className="mt-8 flex flex-wrap gap-2 border-t pt-5">
               <NextSteps />
