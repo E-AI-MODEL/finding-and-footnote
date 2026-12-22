@@ -9,7 +9,7 @@ import { PageHero, Panel } from "@/components/sil/PageHero";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
-import { compactLog, cveId, EXAMPLE, fromLog, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { compactLog, cveId, EXAMPLE, fromLog, ofRead, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
 import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
 
 const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) => id), ...PAGES.map(([id]) => id)]);
@@ -138,7 +138,7 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
                 {trace.sources.map((s) => (
                   <tr key={s.repo} className="border-t">
                     <td className="py-1 pr-3"><button type="button" aria-label={s.repo} className={`${link} min-h-9 text-left`} onClick={() => open(`repo:${s.repo}`)}><span className="max-sm:block max-sm:text-xs max-sm:font-normal">{s.repo.split("/")[0]}/</span>{s.repo.split("/")[1]}</button></td>
-                    {[`${s.named} of ${s.pulls}`, String(s.likely), `${s.commits_named} of ${s.commits}`].map((n, i) => <td key={["pulls", "likely", "commits"][i]} className="px-1.5 text-right font-mono text-[13px] whitespace-nowrap tabular-nums">{n}</td>)}
+                    {[ofRead(s.named, s.pulls), s.pulls === null ? "not read" : String(s.likely), ofRead(s.commits_named, s.commits)].map((n, i) => <td key={["pulls", "likely", "commits"][i]} className="px-1.5 text-right font-mono text-[13px] whitespace-nowrap tabular-nums">{n}</td>)}
                   </tr>
                 ))}
               </tbody>

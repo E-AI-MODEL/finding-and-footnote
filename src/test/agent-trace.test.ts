@@ -63,6 +63,8 @@ describe("Agent Trace", () => {
     expect(linked.sources[0]).toMatchObject({ repo: "github/docs", named: 1 });
     expect(text).toContain("| github/docs | 1 of 1 | 0 | 1 of 1 |");
     expect(text).toContain("## Agents in the linked sources");
+    const unread = { ...linked, sources: linked.sources.map((s) => ({ ...s, pulls: null, named: 0, likely: 0 })) };
+    expect(traceToMarkdown(unread)).toContain("| github/docs | not read | not read | 1 of 1 |");
     const source = readFileSync("backend/sil_explorer/agent_repo.py", "utf8");
     // Whatever Discovery reads through the GitHub connection is also looked at for work of agents.
     expect(source).toContain("for _, repo, _ in D.WATCH.values()");

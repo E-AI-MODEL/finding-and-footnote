@@ -399,7 +399,7 @@ class Linked:
     found, unread = True, []
 
     def __init__(self, trace, fetcher, now, note, unusable):
-        self.t, self.steps, self.limits, self.sources, self.blind = trace, [], [], [], []
+        self.t, self.steps, self.limits, self.sources, self.blind, self.partly = trace, [], [], [], [], []
         missed, since = [], (datetime.fromisoformat(_when(now)) - timedelta(days=DAYS)).isoformat()
         for i, repo in enumerate(LINKED, 1):
             note(f"Looking for work of agents in {repo}. Source {i} of {len(LINKED)}")
@@ -414,6 +414,8 @@ class Linked:
         self.steps.sort(key=lambda s: order[s["source"].split(",")[0]])
         if missed:
             self.limits.append(f"Not read: {', '.join(missed)}. Whether agents work there is not known.")
+        if self.partly:
+            self.limits.append(clean(f"Read in part: {'; '.join(self.partly)}. What is missing is not known, and it is not counted as nothing.", 1000))
         if self.blind:
             self.limits.append(clean(f"Pull requests whose app was not among the newest 100 records of GitHub: {', '.join(self.blind)}. Open the source to read them one by one.", 1000))
         self.limits.append(f"Read per source: at most {LISTED} pull requests and 100 commits on the main branch that changed in the last {DAYS} days. Open a source to follow its pull requests to review, checks and merge.")
@@ -426,8 +428,15 @@ class Linked:
         if pulls is None and rows is None:
             self.t.inputs.append({"kind": "repo", "name": r.source, "url": f"https://github.com/{r.repo}", "sha256": None, "version_at": None, "status": listed.status, "entries": 0, "chain": None})
             return False
+        unread = "pull requests" if pulls is None else "commits" if rows is None else None
+        if unread:
+            self.partly.append(f"{r.repo}, without its {unread}")
         recent = [p for p in pulls or [] if isinstance(p.get("number"), int) and (_when(p.get("updated_at")) or "") >= since and _when(p.get("created_at"))]
-        r.issues = r.records() if recent else {}
+        r.issues, r.recorded = {}, True
+        if recent:
+            r.issues = r.records()
+        if not r.recorded:
+            self.partly.append(f"{r.repo}, without GitHub's record of the app behind its pull requests")
         known, per, maybe, dark = habits(recent, r.issues), {}, [], []
         for p in recent:
             if found := r.named(p):
@@ -440,7 +449,7 @@ class Linked:
         count = sum(map(len, per.values()))
         base = listed if pulls is not None else held
         self.t.inputs.append({"kind": "repo", "name": r.source, "url": f"https://github.com/{r.repo}/pulls", "sha256": base.sha256, "version_at": r.now, "status": "observed", "entries": len(recent), "chain": None})
-        self.sources.append({"repo": r.repo, "pulls": len(recent), "named": count, "likely": len(maybe), "commits": len(rows or []), "commits_named": len(told)})
+        self.sources.append({"repo": r.repo, "pulls": None if pulls is None else len(recent), "named": count, "likely": len(maybe), "commits": None if rows is None else len(rows), "commits_named": len(told)})
         facts = [("agent", agent, f"{len(ps)} pull requests: {_many([str(p['number']) for p in ps], LISTED)}" if len(ps) > 1 else f"pull request {ps[0]['number']}", r.record_cap if r.issues else listed) for agent, ps in sorted(per.items(), key=lambda x: -len(x[1]))]
         if dark:
             facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], LISTED)}. Neither the account nor the text names the agent", r.record_cap))
@@ -448,12 +457,16 @@ class Linked:
         facts += [("basis", f"Pull request {p['number']}", f"{agent}: {words}", r.record_cap if where == "issue" else listed) for ps in per.values() for p in ps for agent, words, where, _ in r.named(p)]
         facts += [("commit", f"{agent}, commit", words, held) for _, (agent, words) in told]
         blind = [p for p in recent if p["number"] not in r.issues]
-        if blind:
+        if blind and r.recorded:
             self.blind.append(f"{r.repo} {len(blind)}")
         parts = [f"{count} of {len(recent)} pull requests" if count else "", f"{len(maybe)} more likely" if maybe else "", f"{len(told)} of {len(rows or [])} commits" if told else ""]
         state = "observed" if count or told else "inferred" if maybe else "not_established"
         times = [_when(p["created_at"]) for ps in per.values() for p in ps] + [_when(D._commit(row)[1]) for row, _ in told] + [_when(p["created_at"]) for p, _ in maybe]
-        text = f"{r.repo}: work of an agent in {', '.join(x for x in parts if x)}" if facts else f"{r.repo}: no trace of an agent in {len(recent)} pull requests and {len(rows or [])} commits"
+        text = f"{r.repo}: work of an agent in {', '.join(x for x in parts if x)}" if facts else f"{r.repo}: no trace of an agent in " + " and ".join(x for x in (f"{len(recent)} pull requests" if pulls is not None else "", f"{len(rows)} commits" if rows is not None else "") if x)
+        if unread:
+            text += f". Its {unread} could not be read"
+        if not r.recorded:
+            text += ". The record of the app could not be read, so there can be more"
         made = r.step(None, "start", max(times) if times else None, text, "Counted from accounts, the app that GitHub recorded, texts, branches, labels and commit lines." if facts else "That does not show that no agent was used.",
                       facts, base, f"https://github.com/{r.repo}/pulls", state, place="Recent work")
         if state == "not_established":

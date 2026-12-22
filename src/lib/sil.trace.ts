@@ -30,7 +30,7 @@ export const agentTraceSchema = z.strictObject({
   // Per publisher: how many sentences were recognised for each step. Zero means not recognised, not absent.
   coverage: z.array(z.strictObject({ id: text(60), name: text(160), pages: count, changed_at: text(40), policy: count, start: count, control: count, action: count })).max(15),
   // Per linked repository: how much of its recent work carries the trace of an agent.
-  sources: z.array(z.strictObject({ repo: text(140), pulls: count, named: count, likely: count, commits: count, commits_named: count })).max(16),
+  sources: z.array(z.strictObject({ repo: text(140), pulls: count.nullable(), named: count, likely: count, commits: count.nullable(), commits_named: count })).max(16),
   verdict: z.strictObject({ label: text(40), access: text(300), access_state: state, agent: text(300), agent_state: state, both: text(500), basis: z.array(text(40)).max(10) }).nullable(),
   steps: z.array(stepSchema).max(1100),
   questions: z.array(questionSchema).max(5000),
@@ -81,6 +81,9 @@ export const stepTime = (at: string | null): string => (at ? `${at.slice(0, 10)}
 
 const KIND: Record<AgentTrace["inputs"][number]["kind"], [string, string]> = { log: ["Supplied log", "entries"], page: ["Public page", "sentences"], repo: ["Public repository", "recent pull requests"], record: ["Public record", "entries"] };
 
+/** A count beside what was read of it. What could not be read is never shown as zero. */
+export const ofRead = (found: number, read: number | null): string => (read === null ? "not read" : `${found} of ${read}`);
+
 /** The number of a vulnerability from what was typed, or null. */
 export const cveId = (typed: string): string | null => /^CVE-\d{4}-\d{4,7}$/.exec(typed.trim().toUpperCase())?.[0] ?? null;
 
@@ -119,7 +122,7 @@ export function traceToMarkdown(trace: AgentTrace): string {
       `| Publisher | ${(["policy", "start", "control", "action"] as const).map((s) => STAGE[s]).join(" | ")} | Last change |`, "| --- | ---: | ---: | ---: | ---: | --- |",
       ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
     ...(trace.sources.length > 0 ? ["## Agents in the linked sources", "", "| Repository | Pull requests of an agent | More likely | Commits of an agent |", "| --- | ---: | ---: | ---: |",
-      ...trace.sources.map((s) => `| ${s.repo} | ${s.named} of ${s.pulls} | ${s.likely} | ${s.commits_named} of ${s.commits} |`), ""] : []),
+      ...trace.sources.map((s) => `| ${s.repo} | ${ofRead(s.named, s.pulls)} | ${s.pulls === null ? "not read" : s.likely} | ${ofRead(s.commits_named, s.commits)} |`), ""] : []),
     "## Timeline", "",
     ...trace.steps.flatMap((s) => [
       `### ${STAGE[s.stage]}: ${s.headline}`, "",

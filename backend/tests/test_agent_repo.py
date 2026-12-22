@@ -255,6 +255,19 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(t["sources"][0]["likely"], 15)
         self.assertEqual(sum(f["field"] == "likely" for f in t["steps"][0]["facts"]), 15)
 
+    def test_a_source_that_was_read_in_part_is_never_shown_as_empty(self):
+        class Half(Many):
+            def __call__(self, method, host, path, *, params=(), **kw):
+                return ApiReply("unreachable", http_status=502) if path in {"/repos/xai-org/grok-build/pulls", "/repos/github/docs/issues"} else super().__call__(method, host, path, params=params, **kw)
+        w = Half()
+        w.apps, w.pulls = {}, linked().pulls
+        t = w.trace("linked")
+        row = next(s for s in t["sources"] if s["repo"] == "xai-org/grok-build")
+        self.assertEqual((row["pulls"], row["commits"]), (None, 0))
+        self.assertIn("Read in part: xai-org/grok-build, without its pull requests;", " ".join(t["limits"]))
+        self.assertIn("xai-org/grok-build: no trace of an agent in 0 commits. Its pull requests could not be read", [s["headline"] for s in t["steps"]])
+        self.assertIn("The record of the app could not be read, so there can be more", next(s["headline"] for s in t["steps"] if s["headline"].startswith("github/docs")))
+
     def test_an_unread_record_is_told(self):
         class NoRecord(World):
             def __call__(self, method, host, path, *, params=(), **kw):
