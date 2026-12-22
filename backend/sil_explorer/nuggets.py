@@ -6,8 +6,8 @@ are we the only ones who noticed it, why did it draw attention, what would make 
 data. Nothing is run, opened or followed.
 
 Every find is reported with its passage, whatever its kind. A find that is weak or probably harmless is not left out;
-it gets a status that says so. What was not read is named. Only one thing is kept back, and that is said with the find:
-a key or personal text is never sent to a search.
+it gets a status that says so. What was not read is named. To see whether others
+noticed it, the text is searched on GitHub as it was found, also a key or a line of a chat.
 """
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ import sil_sources as S  # noqa: E402
 # MAX_ROWS and MAX_PASSAGE only bound the report; what passes them is counted in it. CONTEXT is the text around a match.
 MAX_ROWS, MAX_CHECKS, MAX_PASSAGE, CONTEXT = 2048, 3, 20_000, 200
 STATUS = {"unverified", "uncertain", "likely_harmless"}
-PRIVATE = {"nugget_secret", "nugget_personal"}
 CHECK = re.compile(r"^Attention check ([0-9a-f]{16}): (\d+) public GitHub issues, capture ([0-9a-f]{64})$")
 FAILED = re.compile(r"^Attention check ([0-9a-f]{16}): search failed, ([a-z_]+)$")
 ORDER = ("nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code")
@@ -184,18 +183,16 @@ def find(run_dir, state):
             {"files": read, "found": len(seen), "not_read": missed})
 
 
-def phrase(text):
+def phrase(text, least=16):
     """A distinctive piece for an exact search: the longest part without quotes or operators."""
     parts = re.split(r"[\"'\\<>|`\n]+", text)
-    best = max((re.sub(r"\s+", " ", p).strip() for p in parts), key=len, default="")[:90]
-    return best if len(best) >= 16 else None
+    best = max((re.sub(r"\s+", " ", p).strip() for p in parts), key=len, default="")[:120]
+    return best if len(best) >= least else None
 
 
 def words(row):
-    """What may be searched for, or None. A key or personal text never leaves the run, also not as part of a command."""
-    text = phrase(row["text"])
-    private = row["kind"] in PRIVATE or SECRET.search(row["text"]) or PHONE.search(row["text"]) or CHAT.search(row["text"])
-    return None if private or row["kind"] == "nugget_hidden" else text
+    """What is searched for, or None: the text as it was found, whatever its kind. It stood in a public source already."""
+    return phrase(row["text"], 8 if row["kind"] == "nugget_personal" else 16) if row["kind"] != "nugget_hidden" else None
 
 
 def collect(p):
@@ -220,8 +217,7 @@ def collect(p):
 def _others(run_dir, state, row):
     """What is known about attention from others, or why it is not known. From the journal and the captured search answer."""
     if words(row) is None:
-        private = row["kind"] != "nugget_hidden" and phrase(row["text"])
-        return "Not searched, because searching would spread it further." if row["kind"] in PRIVATE or private else "Not searched: there are no distinctive words to search for."
+        return "Not searched: there are no distinctive words to search for."
     for a in state["attempts"].values():
         if (m := FAILED.match(str(a["query"]))) and m[1] == row["print"]:
             return f"The search failed ({m[2].replace('_', ' ')}), so this is not known."
@@ -230,7 +226,8 @@ def _others(run_dir, state, row):
                 data = (Path(run_dir) / "captures" / f"{m[3]}.bin").read_bytes()
                 if sha256(data) == m[3] and json.loads(data)["total_count"] == (total := int(m[2])):
                     return ("No public GitHub issue with the same words was found. That does not prove that nobody noticed." if total == 0 else
-                            f"{total} public GitHub {'issue holds' if total == 1 else 'issues hold'} the same words, so others have at least seen it.")
+                            "One public GitHub issue holds the same words. That can be the one it was found in." if total == 1 else
+                            f"{total} public GitHub issues hold the same words, so others have at least seen it.")
             except (OSError, ValueError, KeyError, TypeError):
                 pass
             return "The recorded search answer does not match its hash, so this is not known."
