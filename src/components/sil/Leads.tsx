@@ -2,16 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { startRun } from "@/lib/sil.engine";
+import type { Repeat } from "@/lib/sil.format";
 import { PROBLEM } from "@/lib/sil.labels";
 
-type StartInput = { question: string; parentId?: string };
+type StartInput = Repeat & { parentId?: string };
 
 /** Starts a search from anywhere in a result and opens it. */
 export function useStartSearch() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const run = useMutation({
-    mutationFn: ({ question, parentId }: StartInput) => startRun({ data: parentId ? { question, parentId } : { question } }),
+    mutationFn: (data: StartInput) => startRun({ data }),
     onSuccess: async (reply) => {
       if (!reply.ok) return;
       void client.invalidateQueries({ queryKey: ["runs"] });
@@ -22,6 +23,10 @@ export function useStartSearch() {
   return {
     start: (question: string, parentId?: string) => {
       if (!busy) run.mutate(parentId ? { question, parentId } : { question });
+    },
+    /** Runs the same check once more, with the window of an Agent Discovery run kept. */
+    repeat: (same: Repeat) => {
+      if (!busy) run.mutate(same);
     },
     busy: busy ? (run.variables?.question ?? null) : null,
     problem: run.data && !run.data.ok ? PROBLEM[run.data.problem] : run.isError ? PROBLEM.backend_unavailable : null,

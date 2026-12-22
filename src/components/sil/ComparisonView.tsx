@@ -11,14 +11,14 @@ import { relationText, resultText } from "@/lib/sil.report";
 import type { Comparison, Evidence, Panel } from "@/lib/sil.schema";
 import { fieldLabel, isDigest, referenceChanges, referenceLinks } from "@/lib/sil.summary";
 
-const MARK = "rounded-sm bg-brand-soft px-0.5 font-semibold text-foreground underline decoration-brand decoration-2 underline-offset-2";
+const MARK = "rounded-sm bg-brand-soft px-0.5 font-semibold text-foreground underline decoration-signal decoration-2 underline-offset-2";
 const toggle = "cursor-pointer text-[13px] font-medium underline underline-offset-2";
 
 export function ResultBadge({ comparison }: { comparison: Comparison }) {
   const r = resultText(comparison);
   const strong = r.sign === "≠" || r.sign === "Δ";
   return (
-    <span className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold whitespace-nowrap ${strong ? "border-brand bg-brand-soft text-brand" : "border-input bg-secondary"}`}>
+    <span className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap ${strong ? "border-signal text-signal" : "border-input bg-secondary"}`}>
       <span aria-hidden="true" className="font-mono">
         {r.sign}
       </span>
@@ -32,7 +32,7 @@ export function RecordChip({ record }: { record: string }) {
   const researchable = findIdentifiers(record).used.length > 0;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="press inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-input bg-card pr-1.5 pl-2.5 font-mono text-xs font-medium hover:bg-accent">
+      <DropdownMenuTrigger className="press inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-input bg-card pr-1.5 pl-2.5 font-mono text-xs font-medium hover:bg-accent">
         {record}
         <ChevronDown className="size-3" aria-hidden="true" />
         <span className="sr-only">: actions</span>
@@ -295,7 +295,7 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
   const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
   const Icon = revision ? History : c.relation.directed ? ArrowRight : GitCompareArrows;
   return (
-    <article id={c.id} className="scroll-mt-28 rounded-2xl border bg-card p-3 sm:p-4" aria-labelledby={`${c.id}-title`}>
+    <article id={c.id} className="scroll-mt-36 rounded-2xl border bg-card p-3 sm:p-4" aria-labelledby={`${c.id}-title`}>
       <ClaimLoss comparison={c} />
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

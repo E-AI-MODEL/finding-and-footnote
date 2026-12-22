@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import use_ngbse
+from . import agent_docs as D
 from . import external_sources as X
 from .inquiry import report as inquiry_report
 from .conclude import derive
@@ -204,6 +205,13 @@ class Validator:
             return "evidence source differs from the journal"
         if not url_ok(ev["source_url"]):
             return "source URL outside the approved hosts"
+        if ev["record"] in D.WATCH:
+            try:
+                fields = D.extract(D.WATCH[ev["record"]][0], ev["record"], (self.captures / (digest + ".bin")).read_bytes())
+                if not fields or ev["field"] not in fields or NativeSources.compact(fields[ev["field"]]) != ev["recorded_value"]:
+                    return "agent page does not reproduce the observed value"
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                return "agent page could not be re-extracted"
         extra_channel = next((name for name, publisher in X.PUBLISHERS.items() if publisher == ev["publisher"]), None)
         if extra_channel:
             try:
@@ -214,6 +222,12 @@ class Validator:
             except (OSError, ValueError, TypeError, KeyError, AttributeError):
                 return "publisher capture could not be re-extracted"
         return None
+
+    def names_cve(self, ghsa, cve):
+        """Whether a recorded observation of the advisory itself names this CVE."""
+        return ghsa.startswith("GHSA-") and cve.startswith("CVE-") and any(
+            o["record"] == ghsa and o["field"] in {"cve_id", "aliases"} and cve in re.split(r"[,\s]+", o["value"])
+            for o in self.observations.values())
 
     def comparison_problem(self, c, evidence):
         if c["kind"] not in KINDS or c["result"] not in KINDS[c["kind"]]:
@@ -290,9 +304,7 @@ class Validator:
             a, b = (p["record"] for p in panels)
             if a != b:
                 alias, cve = (a, b) if a.startswith("GHSA-") else (b, a)
-                if not (alias.startswith("GHSA-") and cve.startswith("CVE-") and any(
-                        o["record"] == alias and o["field"] in {"cve_id", "aliases"}
-                        and cve in re.split(r"[,\s]+", o["value"]) for o in self.observations.values())):
+                if not self.names_cve(alias, cve):
                     return "a hand-over compares one record with itself"
         elif c["kind"] == "plain":
             fa, fb = (evidence[p["evidence_ref"]] for p in panels)
@@ -302,7 +314,11 @@ class Validator:
             external_cvss = (panels[0]["channel"] == "euvd" and panels[1]["channel"] == "nvd-api" and
                              fa["field"] == "cvss_v3_vector" and fb["field"].endswith("_vector") and "cvss31" in fb["field"] and
                              cvss_a is not None and cvss_b is not None and cvss_a[0] == cvss_b[0])
-            if panels[0]["record"] != panels[1]["record"] or (not external_cvss and FIELD.get(fa["field"], fa["field"]) != FIELD.get(fb["field"], fb["field"])):
+            alias_cvss = (panels[0]["channel"] in {"advisory-db-git", "github-api"} and panels[1]["channel"] == "cve-services" and
+                          fa["field"] == "cvss_v3_vector" and fb["field"] == "cna_cvssv3_1_vector" and c["record"] == panels[1]["record"] and
+                          cvss_a is not None and cvss_b is not None and cvss_a[0] == cvss_b[0] and
+                          self.names_cve(panels[0]["record"], panels[1]["record"]))
+            if (panels[0]["record"] != panels[1]["record"] and not alias_cvss) or (not external_cvss and not alias_cvss and FIELD.get(fa["field"], fa["field"]) != FIELD.get(fb["field"], fb["field"])):
                 return "a comparison needs the same record and the same field on both sides"
             if (values[0] == values[1]) != (c["result"] == "equal"):
                 return "equal/different does not match the recorded values"

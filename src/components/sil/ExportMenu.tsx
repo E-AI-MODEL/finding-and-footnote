@@ -1,19 +1,20 @@
 import { exportAudit } from "./AuditDetails";
-import { Braces, Copy, Download, FileText, Link2, RotateCw } from "lucide-react";
+import { Bot, Braces, Download, FileText, Link2, RotateCw } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
-import { copySummary, findingToMarkdown, reportName } from "@/lib/sil.report";
+import { findingForAssistant, handoffName } from "@/lib/sil.handoff";
+import { findingToMarkdown, reportName } from "@/lib/sil.report";
 import type { Finding, ReportEngine } from "@/lib/sil.schema";
 
 const item = "h-auto min-h-11 rounded-xl px-3 py-2";
 
-/** Everything that leaves a result, at the top of the page: the full report, the complete data, the summary and the link. */
+/** Everything that leaves a result, at the top of the page: the full report, the complete data and the link. */
 export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; onAgain: (() => void) | null }) {
   const name = reportName(finding, id);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+      <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
         <Download className="size-4" aria-hidden="true" />
         Export
       </DropdownMenuTrigger>
@@ -26,6 +27,13 @@ export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding;
             <span className="block text-xs text-muted-foreground">Readable report for Jira, GitHub or Notion</span>
           </span>
         </DropdownMenuItem>
+        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingForAssistant(finding, engine)], { type: "text/markdown;charset=utf-8" }), handoffName(finding, id))}>
+          <Bot aria-hidden="true" />
+          <span>
+            For your AI assistant (.md)
+            <span className="block text-xs text-muted-foreground">The report plus how to read it. The assistant first asks what you need</span>
+          </span>
+        </DropdownMenuItem>
         <DropdownMenuItem className={item} onSelect={() => void exportAudit(finding, id, engine)}>
           <Braces aria-hidden="true" />
           <span>
@@ -34,10 +42,6 @@ export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding;
           </span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className={item} onSelect={() => void copyText(copySummary(finding, engine !== undefined), "Summary copied")}>
-          <Copy aria-hidden="true" />
-          Copy summary
-        </DropdownMenuItem>
         <DropdownMenuItem className={item} onSelect={() => void copyText(`${window.location.origin}/result/${id}`, "Link copied. It only works in this browser.")}>
           <Link2 aria-hidden="true" />
           <span>

@@ -29,7 +29,7 @@ export function GlideBar({ activeKey, className, children }: { activeKey: string
     <div ref={ref} className={cn("relative isolate", className)}>
       <span
         aria-hidden="true"
-        className="absolute left-0 top-0 -z-10 rounded-full border bg-card shadow-xs transition-[transform,width,height,opacity] duration-300 ease-[cubic-bezier(0.3,1.25,0.5,1)]"
+        className="absolute left-0 top-0 -z-10 rounded-lg border bg-card transition-[transform,width,height,opacity] duration-300 ease-[cubic-bezier(0.3,1.25,0.5,1)]"
         style={box ? { width: box.width, height: box.height, transform: `translate(${box.left}px, ${box.top}px)` } : { opacity: 0, width: 0 }}
       />
       {children}
@@ -104,7 +104,7 @@ export function HoldButton({
           if (armed) onConfirm();
           else setArmed(true);
         }}
-        className="relative h-11 cursor-pointer touch-none overflow-hidden rounded-full border border-brand bg-card px-5 text-sm font-medium text-brand select-none disabled:cursor-not-allowed disabled:opacity-60"
+        className="relative h-11 cursor-pointer touch-none overflow-hidden rounded-lg border border-brand bg-card px-5 text-sm font-medium text-brand select-none disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span
           aria-hidden="true"
@@ -158,7 +158,7 @@ export function ExpandSearch({
   return (
     <div
       className={cn(
-        "flex h-11 w-full items-center overflow-hidden rounded-full border border-input bg-card transition-[max-width] duration-300 ease-[cubic-bezier(0.3,1.15,0.5,1)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
+        "flex h-11 w-full items-center overflow-hidden rounded-lg border border-input bg-card transition-[max-width] duration-300 ease-[cubic-bezier(0.3,1.15,0.5,1)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring",
         open ? "max-w-xl" : "max-w-11",
       )}
     >
@@ -168,7 +168,7 @@ export function ExpandSearch({
         aria-expanded={open}
         tabIndex={open ? -1 : 0}
         onClick={() => input.current?.focus()}
-        className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full outline-hidden"
+        className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg outline-hidden"
       >
         <Search className="size-4" aria-hidden="true" />
       </button>
@@ -194,7 +194,7 @@ export function ExpandSearch({
             onChange("");
             input.current?.blur();
           }}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full"
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
@@ -218,7 +218,7 @@ export function CopyButton({ text, label, done, children, className }: { text: s
       aria-label={children ? undefined : label}
       onClick={() => void copyText(text, done).then(setOk)}
       className={cn(
-        "press inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-input bg-card text-[13px] font-medium hover:bg-accent",
+        "press inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-input bg-card text-[13px] font-medium hover:bg-accent",
         children ? "px-3.5" : "w-9",
         className,
       )}
@@ -241,6 +241,6 @@ export function Notice({ title, children, action }: { title: string; children: R
 
 export function Chip({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-medium", className)}>{children}</span>
+    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs font-medium", className)}>{children}</span>
   );
 }

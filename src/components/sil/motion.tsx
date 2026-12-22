@@ -97,7 +97,7 @@ export function LiquidHeart({ on, busy, onChange }: { on: boolean; busy: boolean
       aria-pressed={on}
       disabled={busy}
       onClick={() => onChange(!on)}
-      className="press inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent disabled:cursor-not-allowed"
+      className="press inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent disabled:cursor-not-allowed"
     >
       <svg key={String(on)} viewBox="0 0 24 24" aria-hidden="true" className={cn("size-4 text-brand", on && "heart-pop")}>
         <clipPath id={clip}>

@@ -17,7 +17,7 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 CHANNEL_GROUP = {"kev-git": "cisa", "kev-csv": "cisa", "kev-feed": "cisa", "nvd-api": "nvd", "cve-services": "cve",
                  "cvelist-git": "cve", "github-api": "github", "advisory-db-git": "github", "osv-api": "osv",
                  "epss-api": "epss", "github-issue": "issues", **{k: k for k in EXTRA_PUBLISHERS}}
-GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()}
+GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()} | {"agent-docs": "AI agent documentation"}
 # Bookkeeping fields: a change here rarely answers a question, so it never leads.
 MINOR = {"references", "references_count", "details_sha", "aliases", "cve_id", "notes", "nvd_published_at"}
 FIELD_NAME = {"due_date": "the remediation due date", "cisa_action_due": "the remediation due date",
@@ -102,6 +102,8 @@ def statement(c):
     if kind == "revision":
         if c["field"] == "listed":
             text = f"{rec} is {'no longer' if b['value'] == 'false' else 'now'} listed in {a['publisher']}."
+        elif whitespace_only(c):
+            text = f"{a['publisher']} changed only the spacing in {name} of {rec}."
         elif short and a["value_present"] and b["value_present"]:
             text = f"{a['publisher']} changed {name} of {rec} from {va} to {vb}."
         else:
@@ -129,8 +131,18 @@ def statement(c):
     return clean(text, 500)
 
 
-def _rank(c, asked_specific):
+def whitespace_only(c):
+    """A revision in which only spaces or line breaks moved. It stays a recorded change, but it is never the news."""
+    if c["kind"] != "revision" or not all(p["value_present"] for p in c["panels"]):
+        return False
+    a, b = (" ".join(str(p["value"]).split()) for p in (c["panels"][0], c["panels"][-1]))
+    return a == b
+
+
+def _rank(c, asked_specific, open_search=False):
     kind, result = c["kind"], effective(c)
+    if kind == "revision" and c["field"] == "listed":
+        return (-1, 0, False, c["id"])          # an entry that joined or left the catalogue always leads
     two = kind in {"lineage", "plain"}
     if two and result == "different":
         n = 0
@@ -145,14 +157,18 @@ def _rank(c, asked_specific):
     else:
         n = 5
     same_house = two and group_of(c["panels"][0]) == group_of(c["panels"][-1])
-    return (c["field"] in MINOR, n, same_house, c["id"])
+    weight = 3 if whitespace_only(c) else 1 if c["field"] in MINOR else 0
+    if open_search and two and result == "equal":
+        weight = 2                              # "what changed recently" is not answered by two equal copies
+    return (weight, n, same_house, c["id"])
 
 
 def trails(comps, scope):
     """At most three comparisons that carry the answer, the one that answers the question first."""
     specific = bool(scope.get("fields") or scope.get("publishers"))
-    asked = sorted((c for c in comps if c["relevant"]), key=lambda c: _rank(c, specific))
     spread = scope.get("mode") != "identifier"      # an open search shows different records, not three facts of one
+    open_search = scope.get("mode") == "inquiry" or (scope.get("mode") == "topic" and not specific)
+    asked = sorted((c for c in comps if c["relevant"]), key=lambda c: _rank(c, specific, open_search))
     out, seen = [], set()
     for c in asked:
         key = c["record"] if spread else (c["record"], c["field"], c["kind"] == "revision")
@@ -249,6 +265,14 @@ def conclude(finding, comps, removed):
                         else NO_RESULT.get(outcome, "Nothing could be compared."))
             if not comps and outcome in {"no_sources", "insufficient_evidence", "no_difference"}:
                 limit.append("Finding nothing within the checked scope does not mean nothing is wrong elsewhere.")
+    pages = next((e["versions"] // 2 for e in coverage if e["publisher"] == GROUP_LABEL["agent-docs"]), 0)
+    if pages:
+        # Without this line a run that only found changed agent rules would read as "nothing found".
+        text = f"The text changed on {pages} public {'page' if pages == 1 else 'pages'} about AI agents; the open questions show which rules."
+        if comps:
+            limit.insert(0, text)
+        else:
+            sentence, limit = text, [x for x in limit if not x.startswith("Finding nothing")]
     gaps = [e for e in coverage if e["state"] in {"partly", "not_examined"}]
     if gaps:
         limit.append("Not everything was checked: " + "; ".join(f"{e['publisher']} ({low(e['detail'])})" for e in gaps[:3]) + ".")
@@ -264,7 +288,7 @@ def conclude(finding, comps, removed):
         reach = "Checked: " + ", ".join(ids) + "."
     else:
         n = len(scope.get("examined_records") or [])
-        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}, searching changes of the last {scope['window_days']} days."
+        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}{' or more' if n == 20 else ''}, searching changes of the last {scope['window_days']} days."
                  if n else f"Searched changes of the last {scope['window_days']} days.")
     return {"outcome": answer, "relation": relation, "loss": loss, "sentence": clean(sentence, 500),
             "limit": clean(" ".join(limit), 900), "relation_text": relation_text, "relation_url": relation_url,
@@ -293,6 +317,7 @@ def derive(finding, *, removed=0):
     comps = [{**c, "statement": statement(c)} for c in f["comparisons"]]
     used = {p["evidence_ref"] for c in comps for p in c["panels"] if p["evidence_ref"]}
     used |= {p["evidence_ref"] for c in f.get("external_sources", []) for p in c["panels"]}
+    used |= {c["ref"] for c in f.get("inquiry_channels", [])}      # evidence of open questions, checked like the rest
     records, links = {}, {}
     for c in comps:
         ids = []

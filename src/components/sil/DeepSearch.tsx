@@ -32,7 +32,7 @@ export function DeepSearch({ finding, id, search, explored }: Props) {
         type="button"
         disabled={busy}
         onClick={() => selection.mutate(input)}
-        className="press inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        className="press inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Search className="size-4" aria-hidden="true" />}
         <span aria-live="polite">{selection.isPending ? "Choosing a follow-up…" : starting ? "Starting the check…" : "Deep search"}</span>

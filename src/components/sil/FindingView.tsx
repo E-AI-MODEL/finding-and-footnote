@@ -1,16 +1,20 @@
 import { AuditDetails } from "./AuditDetails";
-import { ArrowDown, ArrowRight, Minus } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowRight, Minus, RotateCw } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
 
-import { answerSentences, formatMoment, scopeQuery } from "@/lib/sil.format";
-import { OUTCOME, runTitle, sourceWarnings } from "@/lib/sil.labels";
+import { brief } from "@/lib/sil.brief";
+import { formatMoment, repeatRun } from "@/lib/sil.format";
+import { runTitle, sourceWarnings } from "@/lib/sil.labels";
 import { copySummary, evidenceNumbers } from "@/lib/sil.report";
 import type { Comparison, Finding } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
-import { CoverageList, Timeline, Verdict, Warnings } from "./Conclusion";
+import { BriefView } from "./BriefView";
+import { CoverageList, Timeline } from "./Conclusion";
 import { CopyButton, SquashSwitch } from "./controls";
 import { DeepSearch } from "./DeepSearch";
+import { DisclosureSummary } from "./Disclosure";
 import { EvidenceList } from "./EvidenceList";
 import { useStartSearch } from "./Leads";
 import { KeyFacts } from "./Summary";
@@ -18,8 +22,7 @@ import { VersionsTable } from "./VersionsTable";
 
 const TOP = 5;
 const pair = (ref: string, value: string): [string, string] => [ref, value];
-const more = "press h-9 cursor-pointer rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
-const heading = "text-lg font-semibold tracking-tight";
+const more = "press h-9 cursor-pointer rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
 
 function Relations({ finding }: { finding: Finding }) {
   const [all, setAll] = useState(false);
@@ -125,6 +128,20 @@ function Group({ title, hint, items, row }: { title: string; hint: string; items
   );
 }
 
+type FoldProps = { id: string; title: string; count: number | null; opened: boolean; onToggle: (id: string, on: boolean) => void; children: ReactNode };
+
+/** One part of the evidence, closed until someone wants it. */
+function Fold({ id, title, count, opened, onToggle, children }: FoldProps) {
+  return (
+    <details id={id} open={opened} onToggle={(event) => { if (event.currentTarget.open !== opened) onToggle(id, event.currentTarget.open); }} className="scroll-mt-28 border-b min-w-0">
+      <DisclosureSummary className="min-h-13 !px-0">
+        {title} {count !== null && <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{count}</span>}
+      </DisclosureSummary>
+      <div className="min-w-0 pt-1 pb-6">{children}</div>
+    </details>
+  );
+}
+
 type ViewProps = {
   finding: Finding;
   id: string;
@@ -137,12 +154,15 @@ type ViewProps = {
   onEvidence: (ref: string) => void;
 };
 
-/** One result as one page: key facts, differences, affected versions, timeline and sources, evidence. No tabs. */
+/** One result as one page: the summary first, and the evidence below it in parts that stay closed until they are needed. */
 export function FindingView({ finding, id, evidenceRef, explored, active, imported, proof, onProof, onEvidence }: ViewProps) {
   const search = useStartSearch();
   const [showAll, setShowAll] = useState(false);
   const [withEqual, setWithEqual] = useState(false);
-  const [ledger, setLedger] = useState(false);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  // Asking for the proof, or for one piece of evidence, opens the parts that hold it.
+  const isOpen = (key: string) => open.has(key) || (key === "evidence" && Boolean(evidenceRef)) || (proof && (key === "evidence" || key === "differences"));
+  const toggle = (key: string, on: boolean) => setOpen((now) => new Set(on ? [...now, key] : [...now].filter((k) => k !== key)));
   const numbers = evidenceNumbers(finding);
   const evidence = new Map(finding.evidence.map((e) => [e.ref, e]));
   // The value as shown in a comparison, per piece of evidence: long values are recorded as a digest.
@@ -154,7 +174,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
   const times = timeline(finding);
   const conclusion = finding.conclusion;
   const title = vulnerabilityName(finding) ?? runTitle(finding.scope);
-  const again = scopeQuery(finding.scope);
+  const again = repeatRun(finding.scope);
   const warnings = finding.final ? sourceWarnings(finding) : [];
   const row: RowProps = { numbers, evidence, proof, onEvidence };
   // The first five differences in reading order; the rest behind one button.
@@ -164,84 +184,60 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
     changes: groups.changes.slice(0, Math.max(0, limit - groups.discrepancies.length)),
     terminology: groups.terminology.slice(0, Math.max(0, limit - groups.discrepancies.length - groups.changes.length)),
   };
-  const ledgerOpen = ledger || proof || Boolean(evidenceRef);
+  const summary = brief(finding);
+  const state = `${imported ? "Recorded, not rechecked," : finding.final ? (finding.integrity?.verification.state === "verified" ? "Checked and verified" : "Recorded") : "Interim result"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${conclusion?.reach ?? ""}`.trim();
   const checked = finding.scope.examined_records.filter((record) => record.startsWith("CVE-")).length || finding.scope.examined_records.length;
   const capped = finding.scope.mode === "keyword" && finding.scope.matched > checked && checked > 0;
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
-  const jumps: [string, string, number | null][] = [
-    ["key-facts", "Key facts", null],
-    ["differences", "Differences", differences],
-    ...(versions.length > 0 ? ([["versions", "Affected versions", null]] satisfies [string, string, number | null][]) : []),
-    ["sources", "Timeline & sources", finding.coverage.length || finding.sources.length],
-    ["evidence", "Evidence", finding.evidence.length],
-  ];
   return (
     <div className="animate-in fade-in duration-500">
-      <nav aria-label="Sections of this result" className="sticky top-[52px] z-30 -mx-4 border-b bg-background/90 px-4 py-1.5 backdrop-blur-md sm:-mx-5 sm:px-5">
-        <ul className="no-scrollbar flex gap-1 overflow-x-auto">
-          {jumps.map(([key, label, count]) => (
-            <li key={key} className="shrink-0">
-              <a href={`#${key}`} className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:bg-secondary hover:text-foreground">
-                {label}
-                {count !== null && <span className="font-mono text-[11px] tabular-nums">({count})</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      <section id="key-facts" aria-labelledby="key-facts-title" className="scroll-mt-28 pt-4">
-        {conclusion ? (
-          <Verdict conclusion={conclusion} title={title} interim={!finding.final} />
-        ) : (
-          <>
-            <p className="text-sm font-medium text-muted-foreground">{OUTCOME[finding.outcome].title}</p>
-            <h1 className="mt-1 text-xl leading-snug font-semibold tracking-tight sm:text-2xl">{title}</h1>
-            <div className="mt-2 space-y-1.5 text-sm leading-relaxed">
-              {answerSentences(finding.answer).map((sentence) => (
-                <p key={sentence}>{sentence}</p>
-              ))}
-            </div>
-          </>
+      <section aria-label="Summary" className="pt-7 sm:pt-10">
+        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} />
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
+            <Link to="/inquiry" className="press inline-flex min-h-10 items-center border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              Review {finding.inquiry.inquiries.length === 1 ? "the open question" : `${finding.inquiry.inquiries.length} open questions`}
+            </Link>
+          )}
+          {finding.final && <DeepSearch finding={finding} id={id} search={search} explored={explored} />}
+          {warnings.length > 0 && again && !active && (
+            <button type="button" disabled={search.busy !== null} onClick={() => search.repeat(again)} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">
+              <RotateCw className="size-4" strokeWidth={1.5} aria-hidden="true" />
+              Run again
+            </button>
+          )}
+          <CopyButton text={copySummary(finding, imported)} label="Copy the answer with its limitation and sources" done="Summary copied" className="h-10">
+            Copy summary
+          </CopyButton>
+        </div>
+        {search.problem && (
+          <p role="alert" className="mt-3 border border-foreground bg-card p-3 text-sm leading-relaxed">
+            {search.problem}
+          </p>
         )}
-        <Warnings items={warnings} busy={search.busy !== null} onRetry={again !== "" && !active ? () => search.start(again) : null} />
         {capped && (
           <p className="mt-3 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
             <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Checked {checked} within the search limits. Narrow your search with a specific version or CVE ID for
             deeper analysis.
           </p>
         )}
-        <h2 id="key-facts-title" className={`mt-5 ${heading}`}>
-          Key facts
-        </h2>
-        {facts.length > 0 ? <KeyFacts facts={facts} /> : <p className="mt-1.5 text-sm text-muted-foreground">No key facts were recorded for this query.</p>}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <CopyButton text={copySummary(finding, imported)} label="Copy the answer with its limitation and sources" done="Summary copied">
-            Copy summary
-          </CopyButton>
-          <SquashSwitch checked={proof} onChange={onProof}>
-            Show audit proof <span className="text-muted-foreground">(hashes, commits, raw timestamps)</span>
-          </SquashSwitch>
-        </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          {imported ? "Recorded (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Verified" : "Recorded") : "Interim result"} on {formatMoment(finding.observed_at)}
-        </p>
-        {finding.final && (
-          <div className="mt-3">
-            <DeepSearch finding={finding} id={id} search={search} explored={explored} />
-          </div>
-        )}
-        {search.problem && (
-          <p role="alert" className="mt-3 rounded-2xl border border-brand/40 bg-card p-3 text-sm leading-relaxed">
-            {search.problem}
-          </p>
-        )}
       </section>
 
-      <section id="differences" aria-labelledby="differences-title" className="scroll-mt-28 pt-8">
-        <h2 id="differences-title" className={heading}>
-          Differences <span className="font-mono text-sm font-normal text-muted-foreground">{differences}</span>
-        </h2>
+      <div className="mt-8 min-w-0 border-b">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-foreground pb-2">
+          <h2 className="text-lg font-medium tracking-tight">Evidence behind this</h2>
+          <SquashSwitch checked={proof} onChange={onProof}>
+            Show hashes and commits
+          </SquashSwitch>
+        </div>
+
+        {facts.length > 0 && (
+          <Fold id="key-facts" title="Key facts" count={facts.length} opened={isOpen("key-facts")} onToggle={toggle}>
+            <KeyFacts facts={facts} />
+          </Fold>
+        )}
+
+      <Fold id="differences" title="Differences and changes" count={differences} opened={isOpen("differences")} onToggle={toggle}>
         {differences === 0 && groups.other.length === 0 && <p className="mt-1.5 text-sm text-muted-foreground">{groups.equal.length > 0 ? "No differences or changes in what was checked." : "Nothing could be compared."}</p>}
         <Group title="Cross-source discrepancies" hint="Sources show different values in the versions checked; their dates may differ." items={shown.discrepancies} row={row} />
         <Group title="Version changes" hint="One source changed its own record between an earlier and a later version." items={shown.changes} row={row} />
@@ -260,13 +256,10 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         </div>
         <Group title="Other comparisons" hint="Mentions or comparisons that do not establish equal values." items={groups.other.filter(c => c.kind !== "side_by_side")} row={row} />
         {withEqual && <Group title="Equal values" hint="The same value at both sources, in the versions checked." items={groups.equal} row={row} />}
-      </section>
+      </Fold>
 
       {versions.length > 0 && (
-        <section id="versions" aria-labelledby="versions-title" className="scroll-mt-28 pt-8">
-          <h2 id="versions-title" className={heading}>
-            Affected versions
-          </h2>
+        <Fold id="versions" title="Affected versions" count={null} opened={isOpen("versions")} onToggle={toggle}>
           <p className="mt-0.5 mb-2 text-xs text-muted-foreground">Per source, in its own ranges. Shown side by side; not judged equal.</p>
           {versions.map((comparison) => (
             <div key={comparison.id} className="mb-3">
@@ -274,14 +267,11 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
               <VersionsTable comparison={comparison} evidence={evidence} />
             </div>
           ))}
-        </section>
+        </Fold>
       )}
 
-      <section id="sources" aria-labelledby="sources-title" className="scroll-mt-28 pt-8">
-        <h2 id="sources-title" className={heading}>
-          Timeline & sources
-        </h2>
-        <div className="mt-3 grid gap-5">
+      <Fold id="sources" title="Sources, timeline and limits" count={finding.coverage.length || finding.sources.length} opened={isOpen("sources")} onToggle={toggle}>
+        <div className="grid gap-5">
           <Timeline entries={times} />
           <CoverageList coverage={finding.coverage} reach={conclusion?.reach ?? ""} />
           <Calls finding={finding} />
@@ -297,28 +287,18 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
             </div>
           )}
         </div>
-      </section>
+      </Fold>
 
-      <AuditDetails finding={finding} imported={Boolean(imported)} />
-      <section id="evidence" aria-labelledby="evidence-title" className="scroll-mt-28 pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="evidence-title" className={heading}>
-            Evidence ledger <span className="font-mono text-sm font-normal text-muted-foreground">{finding.evidence.length}</span>
-          </h2>
-          {finding.evidence.length > 0 && !proof && !evidenceRef && (
-            <button type="button" onClick={() => setLedger(!ledger)} aria-expanded={ledgerOpen} className={more}>
-              {ledgerOpen ? "Hide ledger" : `Show all ${finding.evidence.length} items`}
-            </button>
-          )}
-        </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">Every value above carries an evidence number (E1, E2, …) with its source link, timestamps, fixed commit and SHA-256 checksum.</p>
-        {finding.evidence.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No evidence items.</p>}
-        {ledgerOpen && finding.evidence.length > 0 && (
+      <Fold id="evidence" title="Evidence ledger" count={finding.evidence.length} opened={isOpen("evidence")} onToggle={toggle}>
+        <p className="text-xs text-muted-foreground">Every value above carries an evidence number (E1, E2, …) with its source link, timestamps, fixed commit and SHA-256 checksum.</p>
+        {finding.evidence.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No evidence items.</p> : (
           <div className="mt-3">
             <EvidenceList evidence={finding.evidence} numbers={numbers} values={values} selected={evidenceRef} proof={proof} />
           </div>
         )}
-      </section>
+      </Fold>
+      <AuditDetails finding={finding} imported={Boolean(imported)} />
+      </div>
     </div>
   );
 }

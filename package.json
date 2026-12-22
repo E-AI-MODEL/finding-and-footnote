@@ -19,6 +19,7 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@contentauth/c2pa-web": "^0.17.5",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/ai-gateway": "^0.3.8",
     "@radix-ui/react-accordion": "^1.2.12",

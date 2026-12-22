@@ -56,8 +56,8 @@ export function terminologyOnly(c: Pick<Comparison, "field" | "kind" | "result" 
 }
 
 const DISCREPANCY = new Set(["different", "earlier_value_shown", "both_values_shown", "value_not_found"]);
-// Bookkeeping fields: a change here rarely matters to the reader, so it comes last.
-const MINOR = new Set(["references", "references_count", "aliases", "cve_id", "notes", "nvd_published_at"]);
+// Bookkeeping fields: a change here rarely matters to the reader, so it comes last. Mirrors MINOR in conclude.py.
+const MINOR = new Set(["references", "references_count", "details_sha", "aliases", "cve_id", "notes", "nvd_published_at"]);
 
 function empty(panel: Panel): boolean {
   return !panel.value_present || panel.value === "null" || panel.value === "" || panel.value === "empty";
@@ -75,8 +75,20 @@ export type Groups = {
   other: Comparison[];
 };
 
+const flat = (value: string) => value.split(/\s+/).join(" ").trim();
+
+/** A change in which only spaces or line breaks moved. Mirrors whitespace_only in conclude.py. */
+export function whitespaceOnly(c: Pick<Comparison, "kind" | "panels">): boolean {
+  const before = c.panels[0];
+  const after = c.panels.at(-1);
+  if (c.kind !== "revision" || !before?.value_present || !after?.value_present) return false;
+  return flat(before.value) === flat(after.value);
+}
+
 function rank(c: Comparison): number {
-  return (c.relevant ? 0 : 2) + (MINOR.has(c.field) ? 1 : 0);
+  // An entry that joined or left the CISA KEV catalog is the most consequential change there is.
+  if (c.kind === "revision" && c.field === "listed") return -1;
+  return (c.relevant ? 0 : 4) + (whitespaceOnly(c) ? 2 : MINOR.has(c.field) ? 1 : 0);
 }
 
 const byRank = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b) || silImpact(b) - silImpact(a));

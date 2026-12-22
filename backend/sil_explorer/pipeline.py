@@ -19,6 +19,7 @@ import time
 from datetime import timedelta
 
 from . import use_ngbse
+from . import agent_docs as D
 from . import external_sources as X
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
@@ -37,7 +38,12 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
+NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
+NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has 240 seconds
 MAX_BISECT = 9
+# Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
+# longer walk is kept for questions about status or about CISA itself.
+KEV_LOOKBACK, KEV_LOOKBACK_ASKED = 3, 8
 # A question about one field or about named publications starts only the routes that can answer it.
 FOCUS_GROUPS = {"deadline": {"cisa", "nvd", "issues"}, "instruction": {"cisa", "nvd"},
                 "versions": {"cve", "nvd", "github", "osv"}, "severity": {"cve", "nvd", "github", "osv", "epss"},
@@ -115,6 +121,7 @@ class QuestionPipeline(P.Pipeline):
         self.kev_brackets = {}
         self.keyword_fallback = False
         self.external_checks = []
+        self.agent_pages = {}
         self.inquiry_subjects = set()
         self.matched = 0        # how many records a product or package search matched at the sources
         request = transport or guarded_transport
@@ -184,7 +191,9 @@ class QuestionPipeline(P.Pipeline):
     def initial_tasks(self):
         sc, tasks = self.scope, []
         if sc["mode"] == "inquiry":
-            return [{"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
+            return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
+                    {"kind": "inquiry-cve", "target": "newest-identifiers", "priority": 0, "reason": "Identifiers the CVE Program published or changed last"},
+                    {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
                     {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
         focus = set(sc["focus"])
         for ident in sc["identifiers"]:
@@ -244,8 +253,12 @@ class QuestionPipeline(P.Pipeline):
     def execute(self, task):
         kind = task["kind"]
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
+        if kind == "inquiry-cve":
+            return self.newest_identifiers()
         if kind in {"inquiry-kev", "inquiry-nvd"}:
             return self.inquiry_listing(kind)
+        if kind == D.GROUP:
+            return D.collect(self) if not self.agent_pages else None
         if kind == "kev-entry":
             return self.kev_entry(task["target"])
         if kind == "ghsa-for-cve":
@@ -265,6 +278,38 @@ class QuestionPipeline(P.Pipeline):
         if kind == "lookup" and task.get("route") == "advisory" and result:
             self._after_advisory(result[1])
         return result
+
+    def newest_identifiers(self):
+        """The CVE Program's own list of its last update. Two identifiers are followed; the rest is named as not examined."""
+        key = ("inquiry-cve", "newest")
+        if key in self.done or not self.can_act():
+            return None
+        self.done.add(key)
+        host, path = NEWEST_CVES
+        source = self.source(f"https://{host}{path}", "CVE Program update list", "cve-program")
+        cap, new, changed = None, [], []
+        try:
+            cap = self.fetcher.get(host, path, accept={"text/plain"})
+            if cap.status == "observed":
+                doc = cap.json()
+                new, changed = ([r["cveId"] for r in doc.get(k) or [] if isinstance(r, dict) and S.CVE.fullmatch(str(r.get("cveId", "")))]
+                                for k in ("new", "updated"))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            cap, new, changed = None, [], []
+        listed = list(dict.fromkeys(new or changed))
+        chosen, rest = listed[:NEWEST_FOLLOWED], listed[NEWEST_FOLLOWED:]
+        # The query text is part of the journal, so the questions can name these identifiers from verified data.
+        aid = self.reserve(source, ("Newly published CVE identifiers: " if new else "Last changed CVE identifiers: ") + (", ".join(chosen) or "none listed"))
+        status, _ = self.finish(aid, ("no_result" if cap.status == "observed" else cap.status) if cap else "error", [])
+        self.trace.append({"round": self.round, "task": "lookup", "route": "cve", "target": "newest identifiers", "attempt": aid,
+                           "status": "observed" if chosen else status, "observations": 0, "reason": "The CVE Program's list of its last update"})
+        for cve in chosen:
+            self.track(cve, "newest CVE Program identifiers")
+            self.pending.extend([{"kind": "lookup", "route": r, "target": cve, "priority": 1, "reason": "Does this source carry the newest identifier yet?"} for r in ("cve", "nvd", "osv")]
+                                + [{"kind": "ghsa-for-cve", "target": cve, "priority": 1, "reason": "Does this source carry the newest identifier yet?"}])
+        if rest:
+            self.negatives.append({"kind": "discovery_sample_limit", "identifier": "CVE Program update list", "detail": f"The CVE Program listed {len(listed)} identifiers in its last update; {len(rest)} were not examined"})
+        return "observed" if chosen else status
 
     def inquiry_listing(self, kind):
         """Two bounded public lists before native gap and seed rounds. No catalogue-wide claim."""
@@ -554,8 +599,7 @@ class QuestionPipeline(P.Pipeline):
         if not ok:
             return [], raw.status, info
         if rec is None:
-            info["note"] = "not_listed"
-            return [self._kev_rep(cve, head, raw, None)], "observed", info
+            return self._kev_removal(cve, head, raw, info)
         info.update(listed=True, latest=head)
         head_rep = self._kev_rep(cve, head, raw, rec)
         added = F.parse(rec.get("dateAdded")) if rec.get("dateAdded") else None
@@ -603,6 +647,27 @@ class QuestionPipeline(P.Pipeline):
         info.update(note="changed", adjacent=t_hi - t_lo <= timedelta(hours=1), bisect_steps=steps,
                     last_old_version_at=lo["date"], first_new_version_at=hi["date"], latest=hi)
         return [self._kev_rep(cve, lo, lo_raw, lo_rec), self._kev_rep(cve, hi, hi_raw, hi_rec)], "observed", info
+
+    def _kev_removal(self, cve, head, raw, info):
+        """The entry is not in the current catalogue. Walk back through the mirror versions of the research window:
+        if an earlier version did list it, the pair around the removal is the finding."""
+        asked = "status" in self.scope["focus"] or "cisa" in (self.scope.get("publishers") or [])
+        depth = KEV_LOOKBACK_ASKED if asked else KEV_LOOKBACK
+        newer, newer_raw, looked = head, raw, 1
+        _, commits = self.routes._git_commits(S.KEV_REPO, S.KEV_JSON, self.window.start.isoformat())
+        for commit in [c for c in commits if c["sha"] != head["sha"]][:depth]:
+            if not self.can_act():
+                break
+            older_raw, older, ok = self._kev_at(commit, cve)
+            if not ok:
+                break
+            looked += 1
+            if older is not None:
+                info.update(note="changed", adjacent=True, last_old_version_at=commit["date"], first_new_version_at=newer["date"])
+                return [self._kev_rep(cve, commit, older_raw, older), self._kev_rep(cve, newer, newer_raw, None)], "observed", info
+            newer, newer_raw = commit, older_raw
+        info.update(note="not_listed", versions_checked=looked)
+        return [self._kev_rep(cve, head, raw, None)], "observed", info
 
     def _kev_copies(self, cve, commit):
         for label, ref, pub, call in (

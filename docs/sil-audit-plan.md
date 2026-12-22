@@ -44,9 +44,9 @@ The full adapter-enabled replay reused the original captured responses for the e
 
 No omitted or rejected comparisons, no unavailable full values. The lodash reference list still has all 93 entries. EUVD, MSRC, Ubuntu, SUSE and Metasploit returned matching live records across these runs; Red Hat returned HTTP 403, Exploit-DB returned no matching records and no referenced CISA ICS advisory was found for these queries. Those states are explicit, not evidence of absence or loss. All eight parsers are exercised by deterministic tests. Final local suite: 59 Python tests, 91 TypeScript tests, three additional real-finding round-trips, TypeScript checking, lint and production build. The native engine pin and all 56 manifest hashes remain unchanged. Live deployed Lovable/Pyodide verification remains a post-merge check; the recorded live runs use CPython and the browser transport.
 
-## Inquiry mode
+## Agent Discovery
 
-The existing question-driven workflow is labeled **Investigate**. **Inquiry** opens a 3-, 7- or 30-day native NGBSE research run, using the existing pipeline, native gap and seed planning, and the same journal/capture validator. An inquiry is not a finding. No archived dossier case, model call, popularity score or new upstream lineage claim is used.
+The existing question-driven workflow is labeled **Signal Trace**. **Agent Discovery** (route `/inquiry`, schema `sil-explorer/inquiry/v1`) opens a 3-, 7- or 30-day native NGBSE research run, using the existing pipeline, native gap and seed planning, and the same journal/capture validator. An inquiry is not a finding. No archived dossier case, model call, popularity score or new upstream lineage claim is used.
 
 - A single run shares 180 requests and a 240-second native runtime budget. No new transport request starts after the deadline; an in-flight browser request and final verification can finish before the 270-second browser watchdog. A cancellation or interruption never delivers a final verified report.
 - The first round includes native public discovery routes, the bounded recent KEV feed and an NVD modification sample. Exact dated EPSS and KEV checks are scheduled for selected observed CVEs, not a population-wide EPSS sweep. Newly listed KEV, NVD updates, EPSS increases with a recorded non-listing, and exact public metadata matches are leads, not evidence of exploitation or a missing listing. CISA ICS and all additional publisher adapters remain available within the native budget.
@@ -54,3 +54,26 @@ The existing question-driven workflow is labeled **Investigate**. **Inquiry** op
 - At most 30 candidates are drafted (10 shown initially); every remaining known candidate retains its ID, subject, question and origin in the deferred list. Native deferred tasks and listing sample limitations are also included. The scope is not exhaustive.
 - The inquiry digest covers its entire engine-generated report. Original comparison and evidence digests stay separate. The five existing SIL labels remain visible; only temporal, semantic and instruction loss are loss forms; representation divergence and delivery gap are related phenomena. A loss is not established by an inquiry.
 - IndexedDB records repeated hypotheses by stable topic and evidence identity, not merely CVE. A changed field/version/basis can open a separate inquiry. Review history retains open, unconfirmed, deferred, confirmed and refuted outcomes; a confirmed/refuted reviewer decision requires a separately verified same-subject research result and a note. These decisions are not native loss claims. No silent expiration of the inquiry log; raw JSON includes its research findings and review history. Storage is local to the device.
+
+### Rules for AI agents
+
+`backend/sil_explorer/agent_docs.py` reads fifteen fixed public pages of eight publishers: OpenAI (Agents SDK), Anthropic (Claude Code changelog), Google (Gemini CLI), xAI (Grok Build), Microsoft (Entra), GitHub (Copilot), Mistral (Vibe) and the MCP specification. At most two pages per publisher.
+
+- **Division of work.** NGBSE is unchanged. The adapter records the version before the window and the newest one as dated observations; NGBSE's own `temporal_change` rule opens the gap. The adapter only phrases the question.
+- **Grain.** One sentence is one statement, kept under one of five subjects: stopping or blocking, existing access, default setting, approval, scope or exception. Markup, line wrapping and code do not count as a change.
+- **Metadata.** A date and an AI-use mark that the page itself states are shown with the change. Invisible characters that appear in a later version give a separate question. Origin is never guessed from writing style.
+- **SIL.** A sentence that left the page is an instruction-loss candidate, unless the same sentence is on another page read in the run. Changed rule words are a semantic-loss candidate. A new sentence is not loss. No loss is ever established by this route.
+- **The publisher's own account.** The commit messages of the same period are recorded and shown with each question, because a new option can look like a changed rule ([reviewed example](findings/2026-12-22-openai-input-guardrails.md)).
+- **Not covered.** The help centers of OpenAI, Anthropic and Google (for example for ChatGPT dots, Claude in Chrome and Gemini in Chrome) and Microsoft's Power Platform pages have no public version history that this app can read. Changes there are not found, and that is not evidence that nothing changed.
+
+### Newest CVE identifiers
+
+The start page lists the identifiers from the CVE Program's own update list (`cves/delta.json`), through the fixed route `/api/newest`. They are suggestions, not findings. An Agent Discovery run reads the same list and follows two new identifiers to the CVE Program, NVD, GitHub and OSV.dev; the others are named as not examined. That another source does not have a new identifier yet is normal, and is not called a delay or a loss.
+
+### Origin of a file
+
+**Check where a file came from** on the Agent Discovery page reads Content Credentials (C2PA) with the reference SDK `@contentauth/c2pa-web`, in the browser; the file is not uploaded. It shows the software, model, time, signer and whether the maker recorded every step. The signer is not matched with a trust list. Author metadata is shown apart, because nobody signs it.
+
+### Report for an AI assistant
+
+**Export → For your AI assistant (.md)** puts a fixed guide (SIL, NGBSE evidence rules, Blindspot check, first questions to the person) before the unchanged Markdown report. The JSON audit export holds no instructions.

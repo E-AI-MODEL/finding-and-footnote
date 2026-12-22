@@ -1,36 +1,46 @@
-import { Link } from "@tanstack/react-router";
-import { Archive, ListChecks, Menu, Search, Compass } from "lucide-react";
+import { Link, useRouterState } from "@tanstack/react-router";
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-
-const ITEMS = [
-  { to: "/", label: "Investigate", icon: Search },
-  { to: "/inquiry", label: "Inquiry", icon: Compass },
-  { to: "/results", label: "Recent investigations", icon: ListChecks },
-  { to: "/archive", label: "Dossier archive", icon: Archive },
+/** The one menu of the app: three workspaces, the same on every page and screen size. */
+const PLACES = [
+  { to: "/", label: "Signal Trace", holds: [] },
+  { to: "/inquiry", label: "Agent Discovery", holds: [] },
+  { to: "/results", label: "Evidence Vault", holds: ["/result", "/archive"] },
 ] as const;
 
-/** The one menu of the app, in the top bar on every screen size. */
+function usePath(): string {
+  return useRouterState({ select: (state) => state.location.pathname });
+}
+
+const within = (path: string, place: string) => path === place || path.startsWith(`${place}/`);
+
 export function MainNav() {
+  const path = usePath();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="Menu"
-        className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-input bg-card px-2.5 text-[13px] font-medium hover:bg-accent sm:px-3"
-      >
-        <Menu className="size-4" aria-hidden="true" />
-        <span className="hidden sm:inline">Menu</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-60 rounded-2xl p-1.5">
-        {ITEMS.map(({ to, label, icon: Icon }) => (
-          <DropdownMenuItem key={to} asChild className="h-11 rounded-xl px-3">
-            <Link to={to}>
-              <Icon aria-hidden="true" />
+    <nav aria-label="Main" className="border-t border-border">
+      <div className="mx-auto flex max-w-5xl justify-between gap-4 px-4 sm:justify-start sm:gap-9 sm:px-5">
+        {PLACES.map(({ to, label, holds }) => {
+          const current = to === "/" ? path === "/" : [to, ...holds].some((place) => within(path, place));
+          return (
+            <Link key={to} to={to} aria-current={within(path, to) ? "page" : undefined} data-current={current} className="mode-tab">
               {label}
             </Link>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/** What the Evidence Vault holds: the visitor's own results and the historical dossier. */
+export function VaultNav() {
+  const path = usePath();
+  return (
+    <nav aria-label="Evidence Vault" className="mb-6 flex gap-5 border-b">
+      {([["/results", "Your results"], ["/archive", "Dossier archive"]] as const).map(([to, label]) => (
+        <Link key={to} to={to} aria-current={within(path, to) ? "page" : undefined} data-current={within(path, to)} className="vault-tab">
+          {label}
+        </Link>
+      ))}
+    </nav>
   );
 }

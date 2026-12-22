@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from .conclude import clean, sha256
+from datetime import datetime, timedelta
+from .conclude import MINOR, clean, effective, sha256
+from . import agent_docs as D
 from . import use_ngbse
 
 use_ngbse()
@@ -15,6 +17,49 @@ BUDGET = {"max_requests": 180, "max_runtime_seconds": 240, "max_actions": 100, "
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
 RELATED = {"representation_divergence", "delivery_gap"}
+
+
+# Reading order of the questions: what can change a security decision first, bookkeeping last.
+PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+            "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
+# Where a new identifier should appear next, by the origin the native source model gives.
+NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
+CLUSTER_MIN, CLUSTER_SPAN = 3, timedelta(minutes=15)
+
+
+def priority(item):
+    minor = bool(item["fields"]) and set(item["fields"]) <= MINOR and item["origin"] == "temporal_change"
+    return 7 if minor else PRIORITY.get(item["origin"], 7)
+
+
+def target_of(reference):
+    """Where an added reference points, coarse enough to recognise one batch: host and first two path parts."""
+    m = re.match(r"(?:[A-Z]+ )?https://([^/\s]+)((?:/[^/\s]+){0,2})", reference)
+    return m[1] + m[2] if m else None
+
+
+def shared_changes(finding):
+    """Groups of records that gained a reference to the same place within minutes of each other."""
+    full = {e["ref"]: e.get("value_full") for e in finding["evidence"]}
+    ids = {e["ref"]: e["observation"] for e in finding["evidence"]}
+    rows = defaultdict(list)
+    for c in finding["comparisons"]:
+        if c["kind"] != "revision" or c["field"] != "references" or not all(p["evidence_ref"] for p in c["panels"]):
+            continue
+        try:
+            old, new = (set(json.loads(full[p["evidence_ref"]])) for p in c["panels"])
+            when = datetime.fromisoformat(c["panels"][1]["effective_at"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        for where in {t for r in new - old if (t := target_of(r))}:
+            rows[where].append((when, c["record"], [ids[p["evidence_ref"]] for p in c["panels"]]))
+    out = []
+    for where, found in sorted(rows.items()):
+        found.sort(key=lambda r: (r[0], r[1]))
+        if len({r[1] for r in found}) >= CLUSTER_MIN and found[-1][0] - found[0][0] <= CLUSTER_SPAN:
+            out.append({"where": where, "records": sorted({r[1] for r in found}), "basis": sorted({o for r in found for o in r[2]}),
+                        "minutes": max(1, round((found[-1][0] - found[0][0]).total_seconds() / 60))})
+    return out
 
 
 def digest(value):
@@ -43,10 +88,10 @@ def candidates(snapshot, result, finding):
     for row in (finding.get("review") or {}).get("blindspots", []):
         reviews[row["record"]].append(row)
     out = {}
-    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None):
+    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None, suspected=None):
         relevant = [obs[b] for b in basis if b in obs]
         records = sorted({o["record"] for o in relevant if IDENT.fullmatch(o["record"])})
-        subject = record if record and IDENT.fullmatch(record) else (records[0] if len(records) == 1 else None)
+        subject = record if record and (IDENT.fullmatch(record) or record in D.WATCH) else (records[0] if len(records) == 1 else None)
         if subject is None:
             found = sorted(set(IDENT.findall(question)))
             subject = found[0] if len(found) == 1 else None
@@ -61,19 +106,57 @@ def candidates(snapshot, result, finding):
         signature = digest([origin, key, subject, fields, sorted({digest([state["sources"][o["source_id"]]["reference"], o["record"], o["field"], o["version_at"], o["value"]]) for o in relevant})])
         loss = next(iter(classes & LOSS_FORMS)) if len(classes & LOSS_FORMS) == 1 else None
         related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
-        if origin in {"source_access", "new_kev", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
+        if origin in {"source_access", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
             loss = related = None
+        loss = suspected or loss
         out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
                           "hypothesis": clean(rationale or "The recorded observations leave this question unresolved; no loss is claimed.", 600),
                           "open_question": clean(question, 600), "next_step": clean(expected, 600),
                           "expected_evidence": "documents_compared" if subject else "recorded_source_access",
-                          "evidence_status_now": "documents_compared" if linked else "journal_basis_only",
+                          "evidence_status_now": "documents_compared" if linked or record in D.WATCH else "journal_basis_only",
                           "loss_form": loss, "related_phenomenon": related, "loss_claimed": False,
                           "chain_positions": chain, "fields": [clean(f, 160) for f in fields],
                           "basis_ids": sorted(set(basis)), "seed_ids": sorted(seeds.get(origin_id or key, [])),
                           "evidence_refs": refs, "comparison_ids": sorted(linked), "status": "open"}
-    for g in detect(snapshot):
-        add(g.type, g.topic_key, g.question, g.expected, g.basis, rationale=g.rationale, origin_id=g.id)
+    groups = shared_changes(finding)
+    batched = {record for group in groups for record in group["records"]}
+    for group in groups:
+        names = group["records"]
+        add("shared_change", digest([group["where"], names]),
+            f"{len(names)} records gained a reference to {group['where']} within {group['minutes']} minutes. Was this one bulk update?",
+            "Compare the publisher's commits for these records and look for one shared change. Records: " + ", ".join(names[:12]) + ".",
+            group["basis"], rationale="The same kind of change was recorded on several records at nearly the same time. A shared cause is likely but not established.")
+    for c in finding["comparisons"]:
+        basis = [e["observation"] for p in c["panels"] for e in finding["evidence"] if e["ref"] == p["evidence_ref"]]
+        if c["kind"] == "revision" and c["field"] == "listed" and c["panels"][1]["value"] == "false":
+            add("kev_removal", c["id"], f"Why did {c['record']} leave the CISA KEV catalog, and do other sources still show it as listed?",
+                "Look for a dated CISA statement, then compare the KEV fields that NVD and public issues still show.", basis, c["record"],
+                rationale="A dated removal from the catalog was observed. The reason was not found in the checked sources.")
+        elif c["kind"] in {"plain", "lineage"} and effective(c) == "different":
+            a, b = c["panels"][0]["publisher"], c["panels"][1]["publisher"]
+            add("source_difference", c["id"], f"Why do {a} and {b} show a different {c['field_label']} for {c['record']}?",
+                "Check who made each assessment and when; look for a dated correction before calling either value outdated.", basis, c["record"],
+                rationale="Two sources state different values. Which one applies is not established.")
+    gaps = detect(snapshot)
+    for row in D.questions(gaps, obs, finding["evidence"]):
+        add(row["kind"], digest([row["gap"].topic_key, row["kind"]]), row["question"], row["expected"], row["basis"], row["record"],
+            rationale=row["rationale"], origin_id=row["gap"].id, suspected=row["loss"])
+    for g in gaps:
+        if any(b in obs and obs[b]["record"] in D.WATCH for b in g.basis):
+            continue                    # phrased above, with the sentences themselves
+        question, rationale = g.question, g.rationale
+        if g.type == "claim_evidence":
+            # The native question names an internal claim ID; a reader needs the statement itself.
+            told = next((state["claims"][b]["statement"] for b in g.basis if b in state["claims"]), None)
+            if told:
+                question = f"Is there evidence for or against this recorded statement: “{clean(told, 380)}”?"
+        fields = {obs[b]["field"] for b in g.basis if b in obs}
+        about = {obs[b]["record"] for b in g.basis if b in obs}
+        if g.type == "temporal_change" and about and about <= batched and fields <= {"references", "references_count"}:
+            continue                    # already asked once, for the whole batch
+        if g.type == "temporal_change" and fields == {"references_count"}:
+            continue                    # the count only repeats the change of the list itself
+        add(g.type, g.topic_key, question, g.expected, g.basis, rationale=rationale, origin_id=g.id)
     # Supplemental triggers are observations of captured publisher records, not evidence that a loss occurred.
     start = result["window"]["window_start_utc"][:10]
     end = result["window"]["reference_utc"][:10]
@@ -81,6 +164,16 @@ def candidates(snapshot, result, finding):
     for oid, o in obs.items():
         if IDENT.fullmatch(o["record"]):
             by_record[o["record"]].append((oid, o))
+    fresh = {i for a in state["attempts"].values() if str(a["query"]).startswith("Newly published CVE identifiers: ") for i in IDENT.findall(a["query"])}
+    for record in sorted(fresh & set(by_record)):
+        houses = {NEW_CVE_HOUSES[origin] for _, o in by_record[record] if (origin := str(state["sources"][o["source_id"]]["origin"]).split(":")[0]) in NEW_CVE_HOUSES}
+        waiting = [h for h in NEW_CVE_HOUSES.values() if h not in houses]
+        if "CVE Program" not in houses or not waiting:
+            continue
+        add("new_cve", digest([record, waiting]), f"When do {', '.join(waiting)} carry the newly published {record}, and do they then show the same severity, versions and instructions?",
+            "Trace this identifier again after a few days and compare each copy with the CVE record it came from.", [oid for oid, _ in by_record[record]], record,
+            rationale="The CVE Program published this identifier in its last update. No record of it was read at the other sources in this run. "
+                      "That is normal shortly after publication and is not a delay or a loss.")
     for record, observations in by_record.items():
         for oid, o in observations:
             if o["field"] == "date_added" and start <= str(o["value"])[:10] <= end:
@@ -122,12 +215,15 @@ def candidates(snapshot, result, finding):
                         rationale="The exact CVE appears in a captured public metadata index. No exploitation or missing KEV entry is inferred.")
     for review in (finding.get("review") or {}).get("blindspots", []):
         record = review["record"]
+        if record in batched or not review["alternative_explanations"]:
+            continue
         basis = [e["observation"] for e in finding["evidence"] if e["record"] == record]
-        for alternative in review["alternative_explanations"]:
-            add("blindspot", digest([record, alternative]), "Could this explanation account for the observed difference? " + alternative,
-                "Check the alternative against dated publisher records and document the counter-observation.", basis, record, review, alternative)
-    return sorted(out.values(), key=lambda i: (not bool(i["subject"] and i["evidence_refs"]),
-                  not bool(set(i["chain_positions"]) & {"N12", "N13"}), i["origin"], i["id"]))
+        # One question per record: the alternatives are answers to the same question, not separate questions.
+        add("blindspot", digest([record, review["alternative_explanations"]]), f"Which explanation fits the recorded change of {record}?",
+            "Check each alternative against dated publisher records and document the counter-observation.", basis, record, review,
+            "Alternatives: " + "; ".join(review["alternative_explanations"]) + ".")
+    return sorted(out.values(), key=lambda i: (priority(i), not bool(set(i["chain_positions"]) & {"N12", "N13"}),
+                  not bool(i["evidence_refs"]), i["origin"], i["id"]))
 
 
 def report(snapshot, result, finding):
@@ -138,7 +234,7 @@ def report(snapshot, result, finding):
     deferred_tasks = [{"reason": clean(t.get("status"), 80), "subject": clean(t.get("target") or t.get("query") or "", 300)}
                       for a in result.get("agenda", []) for t in a.get("deferred", [])]
     deferred_tasks.extend({"reason": clean(t.get("detail"), 300), "subject": clean(t.get("identifier") or "NVD listing", 300)}
-                          for t in result.get("categories", {}).get("negative_results", []) if t.get("kind") in {"discovery_budget_deferred", "discovery_sample_limit"})
+                          for t in result.get("categories", {}).get("negative_results", []) if t.get("kind") in {"discovery_budget_deferred", "discovery_sample_limit", "agent_page_missing"})
     payload = {"schema": "sil-explorer/inquiry/v1", "run_id": finding["run_id"],
                "window_days": finding["scope"]["window_days"], "candidates": len(items), "evaluated": len(retained),
                "omitted_by_budget": len(deferred), "deferred": [{"id": i["id"], "origin_id": i["origin_id"], "subject": i["subject"], "question": i["open_question"]} for i in deferred],

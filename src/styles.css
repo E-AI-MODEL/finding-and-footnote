@@ -32,16 +32,17 @@
  */
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
   --font-serif: "IBM Plex Mono", ui-monospace, monospace;
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-signal: var(--signal);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
@@ -83,38 +84,35 @@
 :root,
 .dark {
   color-scheme: light;
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.003 145);
-  --foreground: oklch(0.31 0.009 145);
-  --card: oklch(1 0 0 / 72%);
+  /* White paper, black hairlines, square corners. --signal is the only colour: it marks where sources differ. */
+  --radius: 0px;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.16 0 0);
+  --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.997 0.002 145 / 97%);
+  --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.915 0.07 145);
-  --primary-foreground: oklch(0.3 0.03 145);
-  --secondary: oklch(0.96 0.007 145);
+  --primary: oklch(0.16 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.975 0 0);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.955 0.004 145);
-  --muted-foreground: oklch(0.49 0.009 145);
-  --accent: oklch(0.955 0.025 145);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.965 0 0);
   --accent-foreground: var(--foreground);
-  --brand: oklch(0.425 0.06 145);
-  --brand-foreground: oklch(0.99 0.003 145);
-  --brand-soft: oklch(0.95 0.038 145);
-  --destructive: oklch(0.47 0.145 22);
+  --brand: oklch(0.16 0 0);
+  --brand-foreground: oklch(1 0 0);
+  --brand-soft: oklch(0.975 0 0);
+  --signal: oklch(0.48 0.2 262);
+  --destructive: oklch(0.5 0.18 25);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.87 0.009 145 / 65%);
-  --input: oklch(0.8 0.014 145 / 75%);
-  --ring: oklch(0.52 0.065 145);
-  --glass: oklch(1 0 0 / 64%);
-  --glass-edge: oklch(1 0 0 / 95%);
-  --glass-shadow: oklch(0.4 0.018 145 / 7%);
-  --ambient: oklch(0.935 0.045 145 / 55%);
-  --grid-line: oklch(0.6 0.015 145 / 5%);
-  --chart-1: var(--brand);
-  --chart-2: oklch(0.57 0.04 145);
-  --chart-3: oklch(0.7 0.04 145);
-  --chart-4: oklch(0.82 0.025 145);
+  --border: oklch(0.88 0 0);
+  --input: oklch(0.16 0 0);
+  --ring: var(--signal);
+  --chart-1: var(--signal);
+  --chart-2: oklch(0.4 0 0);
+  --chart-3: oklch(0.6 0 0);
+  --chart-4: oklch(0.8 0 0);
   --chart-5: var(--border);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
@@ -124,15 +122,6 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-}
-
-@utility glass-surface {
-  background-color: var(--glass);
-  backdrop-filter: blur(20px) saturate(115%);
-  box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    0 8px 32px var(--glass-shadow),
-    0 1px 3px var(--glass-shadow);
 }
 
 @keyframes sil-shimmer {
@@ -219,12 +208,6 @@
   body {
     min-height: 100dvh;
     background-color: var(--color-background);
-    background-image:
-      radial-gradient(ellipse at 80% 0%, var(--ambient), transparent 55%),
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
-    background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     overflow-wrap: anywhere;
@@ -246,23 +229,100 @@
   }
 }
 
-/* Research views share the same restrained visual language and evidence-first layout. */
-.research-panel {
-  background: linear-gradient(145deg, var(--brand-soft), var(--card) 80%);
+/* The page title: light, with the EAI dot. */
+.page-title {
+  font-size: 2rem;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
-.inquiry-launch {
-  background: linear-gradient(135deg, oklch(0.94 0.045 175), var(--card) 78%);
-  border-color: oklch(0.79 0.045 175 / 60%);
+.page-title::after,
+.wordmark::after {
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin-inline-start: 0.2em;
+  border-radius: 50%;
+  background: oklch(0.55 0 0);
+  vertical-align: 0.72em;
+  content: "";
 }
-.inquiry-card {
-  background: var(--card);
-  box-shadow: 0 2px 12px var(--glass-shadow);
+@media (min-width: 40rem) {
+  .page-title { font-size: 3rem; }
 }
-.inquiry-next {
-  background: oklch(0.96 0.028 175);
-  border-inline-start: 3px solid oklch(0.52 0.072 175);
+
+/* The fine lines behind a start screen. They drift slowly and stop for reduced motion. */
+@keyframes sil-drift {
+  from { transform: translateX(-3%); }
+  to { transform: translateX(3%); }
 }
-.research-verdict {
-  background: linear-gradient(145deg, var(--brand-soft), var(--card) 75%);
-  border-inline-start: 3px solid var(--brand);
+.signal-lines {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.signal-lines path {
+  fill: none;
+  stroke: oklch(0.16 0 0 / 8%);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.signal-lines g { animation: sil-drift 26s ease-in-out infinite alternate; }
+.signal-lines .astray { stroke: var(--signal); }
+
+.inquiry-card { background: var(--card); }
+.inquiry-next { border-inline-start: 1px solid var(--foreground); }
+.research-verdict { border: 0; border-block: 1px solid var(--foreground); }
+
+/* The three workspaces, one tap away on every page. */
+.mode-tab,
+.vault-tab {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.mode-tab:hover,
+.vault-tab:hover,
+.mode-tab[data-current="true"],
+.vault-tab[data-current="true"] { color: var(--foreground); }
+.mode-tab[data-current="true"],
+.vault-tab[data-current="true"] { font-weight: 500; }
+.mode-tab[data-current="true"]::after,
+.vault-tab[data-current="true"]::after {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--foreground);
+  content: "";
+}
+
+/* Native disclosures retain keyboard and screen-reader behavior. */
+.sil-disclosure-summary {
+  display: flex;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.sil-disclosure-summary::-webkit-details-marker { display: none; }
+.sil-disclosure-summary:hover { background-color: var(--secondary); }
+.sil-disclosure-icon {
+  color: var(--muted-foreground);
+  transition: transform 160ms ease;
+}
+details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
+  transform: rotate(180deg);
 }
