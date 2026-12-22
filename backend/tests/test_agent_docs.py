@@ -35,7 +35,8 @@ class AgentWorld(DiscoveryWorld):
             if record not in self.pages:
                 return self.ok([])
             later = "since" in q
-            return self.ok([{"sha": NEW if later else OLD, "commit": {"committer": {"date": "2030-01-24T08:00:00Z" if later else "2029-12-01T08:00:00Z"}}}])
+            return self.ok([{"sha": NEW if later else OLD, "commit": {"committer": {"date": "2030-01-24T08:00:00Z" if later else "2029-12-01T08:00:00Z"},
+                             "message": "docs: explain the new guardrail option (#12)\n\nBody"}}])
         if host == "raw.githubusercontent.com" and "/".join(path.split("/")[1:3]) in repos:
             self.calls.append((method, host, path))
             record = next(r for r, (_, _, where) in D.WATCH.items() if path.endswith(where))
@@ -54,6 +55,43 @@ def discover(world):
         finding, report = validate(p.dir, copy.deepcopy(raw), p.cfg["lineage_edges"], final=True)
         assert finding is not None, report
         return finding, {i["origin"]: i for i in finding["inquiry"]["inquiries"] if i["subject"] in D.WATCH}
+
+
+class NewestWorld(AgentWorld):
+    """The CVE Program lists three identifiers; its own record exists, the other sources do not have it yet."""
+
+    def __init__(self, delta, **kw):
+        super().__init__(**kw)
+        self.delta = delta
+
+    def __call__(self, method, host, path, *, params=(), **kw):
+        if path.endswith("/cves/delta.json"):
+            self.calls.append((method, host, path))
+            return self.ok(self.delta, "text/plain")
+        if host == "services.nvd.nist.gov" and "CVE-2030-2222" in str(params):
+            return self.ok({"vulnerabilities": []})
+        return super().__call__(method, host, path, params=params, **kw)
+
+
+class NewestIdentifierTests(unittest.TestCase):
+    def run_with(self, delta):
+        world = NewestWorld(delta)
+        finding, _ = discover(world)
+        return world, finding, [i for i in finding["inquiry"]["inquiries"] if i["origin"] == "new_cve"]
+
+    def test_new_identifiers_are_followed_and_the_rest_is_named(self):
+        ids = ["CVE-2030-22220", "CVE-2030-22221", "CVE-2030-22222"]
+        world, f, asked = self.run_with({"new": [{"cveId": i} for i in ids], "updated": []})
+        self.assertEqual({i["subject"] for i in asked}, set(ids[:2]))
+        self.assertTrue(all(i["loss_form"] is None and i["related_phenomenon"] is None and i["evidence_refs"] for i in asked))
+        self.assertTrue(all("not a delay or a loss" in i["hypothesis"] for i in asked))
+        self.assertTrue(any("listed 3 identifiers" in t["reason"] for t in f["inquiry"]["deferred_tasks"]))
+        self.assertFalse(any(ids[2] in path for _, _, path in world.calls))
+
+    def test_changed_or_broken_lists_claim_nothing_new(self):
+        for delta in ({"new": [], "updated": [{"cveId": "CVE-2030-22220"}]}, {"new": [{"cveId": "../../x"}]}, {"new": "x"}, []):
+            with self.subTest(delta):
+                self.assertEqual(self.run_with(delta)[2], [])
 
 
 class WatchListTests(unittest.TestCase):
@@ -92,6 +130,9 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual((lost["loss_form"], changed["loss_form"], asked["agent_rule_added"]["loss_form"]), ("instruction_loss", "semantic_loss", None))
         self.assertIn("stayed 01/02/2030", lost["hypothesis"])
         self.assertIn("AI assistance", lost["hypothesis"])
+        # the publisher's own account travels with the question, so a new option is not read as a vanished rule
+        self.assertIn("“docs: explain the new guardrail option (#12)”", changed["next_step"])
+        self.assertTrue(any(e["field"] == "agent_change_notes" for e in f["evidence"]))
         self.assertTrue(all(not i["loss_claimed"] and i["origin_id"].startswith("gap:") and len(i["evidence_refs"]) == 2 for i in asked.values()))
         urls = {e["ref"]: e["source_url"] for e in f["evidence"]}
         self.assertTrue(all(D.WATCH[PAGE][2] in urls[r] for r in lost["evidence_refs"]))

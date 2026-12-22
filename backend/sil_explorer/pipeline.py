@@ -38,6 +38,8 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
+NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
+NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has 240 seconds
 MAX_BISECT = 9
 # Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
 # longer walk is kept for questions about status or about CISA itself.
@@ -190,6 +192,7 @@ class QuestionPipeline(P.Pipeline):
         sc, tasks = self.scope, []
         if sc["mode"] == "inquiry":
             return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
+                    {"kind": "inquiry-cve", "target": "newest-identifiers", "priority": 0, "reason": "Identifiers the CVE Program published or changed last"},
                     {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
                     {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
         focus = set(sc["focus"])
@@ -250,6 +253,8 @@ class QuestionPipeline(P.Pipeline):
     def execute(self, task):
         kind = task["kind"]
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
+        if kind == "inquiry-cve":
+            return self.newest_identifiers()
         if kind in {"inquiry-kev", "inquiry-nvd"}:
             return self.inquiry_listing(kind)
         if kind == D.GROUP:
@@ -273,6 +278,38 @@ class QuestionPipeline(P.Pipeline):
         if kind == "lookup" and task.get("route") == "advisory" and result:
             self._after_advisory(result[1])
         return result
+
+    def newest_identifiers(self):
+        """The CVE Program's own list of its last update. Two identifiers are followed; the rest is named as not examined."""
+        key = ("inquiry-cve", "newest")
+        if key in self.done or not self.can_act():
+            return None
+        self.done.add(key)
+        host, path = NEWEST_CVES
+        source = self.source(f"https://{host}{path}", "CVE Program update list", "cve-program")
+        cap, new, changed = None, [], []
+        try:
+            cap = self.fetcher.get(host, path, accept={"text/plain"})
+            if cap.status == "observed":
+                doc = cap.json()
+                new, changed = ([r["cveId"] for r in doc.get(k) or [] if isinstance(r, dict) and S.CVE.fullmatch(str(r.get("cveId", "")))]
+                                for k in ("new", "updated"))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            cap, new, changed = None, [], []
+        listed = list(dict.fromkeys(new or changed))
+        chosen, rest = listed[:NEWEST_FOLLOWED], listed[NEWEST_FOLLOWED:]
+        # The query text is part of the journal, so the questions can name these identifiers from verified data.
+        aid = self.reserve(source, ("Newly published CVE identifiers: " if new else "Last changed CVE identifiers: ") + (", ".join(chosen) or "none listed"))
+        status, _ = self.finish(aid, ("no_result" if cap.status == "observed" else cap.status) if cap else "error", [])
+        self.trace.append({"round": self.round, "task": "lookup", "route": "cve", "target": "newest identifiers", "attempt": aid,
+                           "status": "observed" if chosen else status, "observations": 0, "reason": "The CVE Program's list of its last update"})
+        for cve in chosen:
+            self.track(cve, "newest CVE Program identifiers")
+            self.pending.extend([{"kind": "lookup", "route": r, "target": cve, "priority": 1, "reason": "Does this source carry the newest identifier yet?"} for r in ("cve", "nvd", "osv")]
+                                + [{"kind": "ghsa-for-cve", "target": cve, "priority": 1, "reason": "Does this source carry the newest identifier yet?"}])
+        if rest:
+            self.negatives.append({"kind": "discovery_sample_limit", "identifier": "CVE Program update list", "detail": f"The CVE Program listed {len(listed)} identifiers in its last update; {len(rest)} were not examined"})
+        return "observed" if chosen else status
 
     def inquiry_listing(self, kind):
         """Two bounded public lists before native gap and seed rounds. No catalogue-wide claim."""

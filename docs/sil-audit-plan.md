@@ -63,7 +63,12 @@ The existing question-driven workflow is labeled **Signal Trace**. **Agent Disco
 - **Grain.** One sentence is one statement, kept under one of five subjects: stopping or blocking, existing access, default setting, approval, scope or exception. Markup, line wrapping and code do not count as a change.
 - **Metadata.** A date and an AI-use mark that the page itself states are shown with the change. Invisible characters that appear in a later version give a separate question. Origin is never guessed from writing style.
 - **SIL.** A sentence that left the page is an instruction-loss candidate, unless the same sentence is on another page read in the run. Changed rule words are a semantic-loss candidate. A new sentence is not loss. No loss is ever established by this route.
+- **The publisher's own account.** The commit messages of the same period are recorded and shown with each question, because a new option can look like a changed rule ([reviewed example](findings/2026-12-22-openai-input-guardrails.md)).
 - **Not covered.** The help centers of OpenAI, Anthropic and Google (for example for ChatGPT dots, Claude in Chrome and Gemini in Chrome) and Microsoft's Power Platform pages have no public version history that this app can read. Changes there are not found, and that is not evidence that nothing changed.
+
+### Newest CVE identifiers
+
+The start page lists the identifiers from the CVE Program's own update list (`cves/delta.json`), through the fixed route `/api/newest`. They are suggestions, not findings. An Agent Discovery run reads the same list and follows two new identifiers to the CVE Program, NVD, GitHub and OSV.dev; the others are named as not examined. That another source does not have a new identifier yet is normal, and is not called a delay or a loss.
 
 ### Origin of a file
 

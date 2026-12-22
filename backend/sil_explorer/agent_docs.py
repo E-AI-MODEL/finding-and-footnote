@@ -44,6 +44,7 @@ GROUP = "agent-docs"
 # A changelog only grows; its older entries are cut off here and never read as removed.
 LOGS, LOG_LIMIT = {"claude-code:changelog"}, 60_000
 MAX_STATEMENT = 420
+NOTES = 20
 
 # Subject of a sentence, in this order. The first match decides, so one sentence has one place.
 SUBJECTS = {
@@ -55,7 +56,7 @@ SUBJECTS = {
 }
 LABEL = {k: v[1] for k, v in SUBJECTS.items()} | {
     "agent_page_date": "Date stated on the page", "agent_page_ai_usage": "AI use declared by the publisher",
-    "agent_hidden_characters": "Hidden characters"}
+    "agent_hidden_characters": "Hidden characters", "agent_change_notes": "What the publisher says it changed"}
 # Characters a reader does not see but a language model does. Joiners used by emoji and scripts are left out.
 HIDDEN = re.compile("[\u200b\u2060-\u2064\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")
 _COMPILED = {k: re.compile(v[0], re.I) for k, v in SUBJECTS.items()}
@@ -121,7 +122,14 @@ def extract(channel, record, raw):
     """Same contract as the other adapters: fields only; the version date is the publisher's commit date."""
     if record not in WATCH or WATCH[record][0] != channel:
         return None
+    if raw[:1] == b"[":
+        return {"agent_change_notes": change_notes(json.loads(raw))}
     return page_fields(record, raw)
+
+
+def change_notes(rows):
+    """First line of each commit message in the window, newest first: the publisher's own account of its changes."""
+    return [str((r.get("commit") or {}).get("message") or "").split("\n", 1)[0].strip()[:160] for r in rows if isinstance(r, dict)][:NOTES]
 
 
 def _commit(row):
@@ -130,12 +138,17 @@ def _commit(row):
 
 
 def _commits(p, record, *when):
-    _, repo, path = WATCH[record]
-    cap = p.fetcher.get("api.github.com", f"/repos/{repo}/commits", [("path", path), when, ("per_page", 1)])
+    channel, repo, path = WATCH[record]
+    cap = p.fetcher.get("api.github.com", f"/repos/{repo}/commits", [("path", path), when, ("per_page", NOTES if when[0] == "since" else 1)])
     rows = cap.json() if cap.status == "observed" else []
     if not isinstance(rows, list):
         raise ValueError("Unexpected commit list")
-    return cap.status, next((c for r in rows if isinstance(r, dict) and (c := _commit(r))), None)
+    found = next((c for r in rows if isinstance(r, dict) and (c := _commit(r))), None)
+    if found is None:
+        return cap.status, None, None
+    return cap.status, found, S.Representation(
+        record, channel, channel, cap.url, PUBLISHERS[channel], found[1], {"agent_change_notes": change_notes(rows)}, cap.sha256, cap.url,
+        meta={"commit": found[0], "commit_date": found[1], "path": path, "pointer": record, "html_url": f"https://github.com/{repo}/commits/{found[0]}/{path}"})
 
 
 def _version(p, record, commit):
@@ -160,10 +173,10 @@ def collect(p):
         aid = p.reserve(p.source(f"https://github.com/{repo}/blob/HEAD/{path}", PUBLISHERS[channel], channel), f"dated versions of {record}")
         reps, status, changed = [], "error", False
         try:
-            status, new = _commits(p, record, "since", p.window.start.isoformat())
+            status, new, notes = _commits(p, record, "since", p.window.start.isoformat())
             changed = status == "observed" and new is not None
             if changed:
-                status, old = _commits(p, record, "until", p.window.start.isoformat())
+                status, old, _ = _commits(p, record, "until", p.window.start.isoformat())
                 for commit in (old, new) if status == "observed" and old else ():
                     status, rep = _version(p, record, commit)
                     if rep is None:
@@ -175,6 +188,8 @@ def collect(p):
         except (ValueError, KeyError, TypeError, AttributeError):
             status, reps = "error", []
         complete = len(reps) == 2
+        if complete:
+            reps.append(notes)
         p.finish(aid, "observed" if status == "observed" else status, reps if complete else [])
         outcome = "changed" if complete else "unchanged" if status == "observed" and not changed else "new_page" if status == "observed" else status
         p.agent_pages[record] = outcome
@@ -240,6 +255,13 @@ def questions(gaps, observations, evidence):
     for e in evidence:
         if e["record"] in WATCH and e["field"] in LABEL and e["field"] not in SUBJECTS:
             meta.setdefault((e["record"], e["field"]), {})[e["version_at"]] = e["recorded_value"]
+    told = {}
+    for e in evidence:
+        if e["record"] in WATCH and e["field"] == "agent_change_notes":
+            try:
+                told[e["record"]] = [n for n in json.loads(e["value_full"]) if n]
+            except (TypeError, ValueError, KeyError):
+                continue
     for record, found in sorted(pages.items()):
         parts = {f: v for (r, f), v in read.items() if r == record}
         gone, pairs, new = pair_up([s for a, _ in parts.values() for s in a], [s for _, b in parts.values() for s in b])
@@ -252,6 +274,10 @@ def questions(gaps, observations, evidence):
         if any(v.startswith("ai") for v in meta.get((record, "agent_page_ai_usage"), {}).values()):
             about.append("The publisher marks this page as written with AI assistance.")
         about = (" " + " ".join(about)) if about else ""
+        # The publisher's own words come first: a new option reads very differently from a rule that vanished.
+        said = told.get(record, []) if record not in LOGS else []
+        said = (" First read what the publisher says it changed in this period: " + "; ".join(f"“{_short(n, 110)}”" for n in said[:3])
+                + (f" and {len(said) - 3} more" if len(said) > 3 else "") + ".") if said else ""
         for g, a, b in found:
             field = observations[a]["field"]
             if field == "agent_hidden_characters" and observations[b]["value"] != "none":
@@ -277,25 +303,25 @@ def questions(gaps, observations, evidence):
                             "question": f"Does this rule about {subject} still hold? It is no longer in {name}: “{_short(lost[0], 260)}”{more}",
                             "rationale": "The sentence was in the version before the window and not in the later one, nor on another page read in this run. "
                                          "Alternatives: it moved to a page that was not read, a broader rule replaced it, or the product changed." + about,
-                            "expected": "Look for the rule on the publisher's other pages and in its release notes, then test the setting with fictitious data."})
+                            "expected": "Look for the rule on the publisher's other pages and in its release notes, then test the setting with fictitious data." + said})
             if changed:
                 x, y = changed[0]
                 more = f" ({len(changed)} rules changed.)" if len(changed) > 1 else ""
                 out.append({**base, "kind": "agent_rule_changed", "loss": "semantic_loss",
                             "question": f"Did the rule about {subject} change in {name}? Before: “{_short(x)}” Now: “{_short(y)}”{more}",
                             "rationale": "Words that carry the rule differ between two dated versions. Alternatives: a clarification without a product change, "
-                                         "or a product change that needs action." + about,
-                            "expected": "Compare with the release notes of the same date and check whether existing settings, tasks and access follow the new text."})
+                                         "a new option next to the old behavior, or a product change that needs action." + about,
+                            "expected": "Compare with the release notes of the same date and check whether existing settings, tasks and access follow the new text." + said})
             if fresh:
                 more = f" ({len(fresh)} sentences are new{' in the part that was read' if record in LOGS else ''}.)" if len(fresh) > 1 else ""
                 out.append({**base, "kind": "agent_rule_added", "loss": None,
                             "question": f"Does your setup account for this new statement about {subject} in {name}: “{_short(fresh[0], 260)}”{more}",
                             "rationale": "The statement was not in the version before the window. It can be a new rule or older behavior that is only now documented." + about,
-                            "expected": "Check the setting, and whether agents, tasks or permissions from before this date are covered."})
+                            "expected": "Check the setting, and whether agents, tasks or permissions from before this date are covered." + said})
             if (styled or moved) and not (lost or changed or fresh):
                 target = next(iter(moved.values()), None)
                 out.append({**base, "kind": "agent_wording", "loss": None,
                             "question": f"Is this only a new wording about {subject} in {name}?" if not target else f"Is the rule about {subject} unchanged now that it stands on the page {target}?",
                             "rationale": "The words that carry the rule are the same in both versions." if not target else "The same sentence was found on another page read in this run.",
-                            "expected": "Read both versions side by side; no loss is suspected."})
+                            "expected": "Read both versions side by side; no loss is suspected." + said})
     return out

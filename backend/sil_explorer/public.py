@@ -526,7 +526,8 @@ class Builder:
             snapshot = p.ledger.read()
             bases = {oid for gap in gap_engine.detect(snapshot) for oid in gap.basis if oid in self.by_oid}
             bases.update(oid for oid, (_, _, _, field) in self.by_oid.items()
-                         if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage"})
+                         if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage", "agent_change_notes"})
+            bases.update(oid for oid, (_, channel, _, field) in self.by_oid.items() if channel == "cve-services" and field == "state")
             for oid in sorted(bases):
                 panel = self.panel("a", oid)
                 used.add(panel["evidence_ref"])

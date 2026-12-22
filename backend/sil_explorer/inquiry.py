@@ -21,7 +21,9 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
 PRIORITY = {"kev_removal": 0, "agent_rule_removed": 0, "agent_hidden_text": 0, "agent_rule_changed": 1, "agent_rule_added": 3, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
-            "new_kev": 5, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
+            "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
+# Where a new identifier should appear next, by the origin the native source model gives.
+NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
 CLUSTER_MIN, CLUSTER_SPAN = 3, timedelta(minutes=15)
 
 
@@ -104,7 +106,7 @@ def candidates(snapshot, result, finding):
         signature = digest([origin, key, subject, fields, sorted({digest([state["sources"][o["source_id"]]["reference"], o["record"], o["field"], o["version_at"], o["value"]]) for o in relevant})])
         loss = next(iter(classes & LOSS_FORMS)) if len(classes & LOSS_FORMS) == 1 else None
         related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
-        if origin in {"source_access", "new_kev", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
+        if origin in {"source_access", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
             loss = related = None
         loss = suspected or loss
         out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
@@ -162,6 +164,16 @@ def candidates(snapshot, result, finding):
     for oid, o in obs.items():
         if IDENT.fullmatch(o["record"]):
             by_record[o["record"]].append((oid, o))
+    fresh = {i for a in state["attempts"].values() if str(a["query"]).startswith("Newly published CVE identifiers: ") for i in IDENT.findall(a["query"])}
+    for record in sorted(fresh & set(by_record)):
+        houses = {NEW_CVE_HOUSES[origin] for _, o in by_record[record] if (origin := str(state["sources"][o["source_id"]]["origin"]).split(":")[0]) in NEW_CVE_HOUSES}
+        waiting = [h for h in NEW_CVE_HOUSES.values() if h not in houses]
+        if "CVE Program" not in houses or not waiting:
+            continue
+        add("new_cve", digest([record, waiting]), f"When do {', '.join(waiting)} carry the newly published {record}, and do they then show the same severity, versions and instructions?",
+            "Trace this identifier again after a few days and compare each copy with the CVE record it came from.", [oid for oid, _ in by_record[record]], record,
+            rationale="The CVE Program published this identifier in its last update. No record of it was read at the other sources in this run. "
+                      "That is normal shortly after publication and is not a delay or a loss.")
     for record, observations in by_record.items():
         for oid, o in observations:
             if o["field"] == "date_added" and start <= str(o["value"])[:10] <= end:
