@@ -124,10 +124,7 @@ function Home() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p className="font-medium">Find Security Information Loss</p>
-        <p className="mt-1">
-          A due date changes, a version range narrows, a condition disappears, and the copy people rely on does not show it. See what each public source said, when it changed, and what stays unknown.
-        </p>
+        <p>Security information gets lost when it is copied. See what each public source said, when it changed, and what stays unknown.</p>
       </PageHero>
 
       <div className="page-panels">

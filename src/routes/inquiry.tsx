@@ -149,7 +149,7 @@ function InquiryBoard() {
   }
   return <div>
     <PageHero title="Agent Discovery">
-      <p>The engine looks for recent changes on its own: in public vulnerability records, and in the documented rules for AI agents of eight publishers. It returns open questions, not findings, and does not test how an agent behaves.</p>
+      <p>Finds recent changes in vulnerability records and in the documented rules for AI agents. It returns open questions, not findings.</p>
     </PageHero>
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}

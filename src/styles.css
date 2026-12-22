@@ -40,7 +40,7 @@
   --radius-3xl: var(--radius);
   --radius-4xl: var(--radius);
   --font-serif: "IBM Plex Mono", ui-monospace, monospace;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-signal: var(--signal);
   --color-brand: var(--brand);
@@ -84,16 +84,16 @@
 :root,
 .dark {
   color-scheme: light;
-  /* Three layers: a cool grey page, white panels with a frame, tinted tiles inside them. Slate and petrol carry the
+  /* Two layers: a pale page and white sections with one frame. Inside a section only lines and space. Slate and petrol carry the
      text and the buttons; copper (--signal) only marks where sources differ. There is no pure black. */
-  --radius: 6px;
-  --background: oklch(0.958 0.008 230);
-  --foreground: oklch(0.32 0.03 240);
+  --radius: 3px;
+  --background: oklch(0.978 0.004 230);
+  --foreground: oklch(0.29 0.028 245);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.45 0.075 230);
+  --primary: oklch(0.4 0.07 235);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.972 0.007 230);
   --secondary-foreground: var(--foreground);
@@ -101,7 +101,7 @@
   --muted-foreground: oklch(0.49 0.025 238);
   --accent: oklch(0.948 0.017 228);
   --accent-foreground: var(--foreground);
-  --brand: oklch(0.45 0.075 230);
+  --brand: oklch(0.4 0.07 235);
   --brand-foreground: oklch(1 0 0);
   --brand-soft: oklch(0.948 0.02 228);
   --band: oklch(0.915 0.02 230);
@@ -208,85 +208,88 @@
 }
 
 .page-title {
-  font-size: 1.875rem;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
 }
 @media (min-width: 40rem) {
-  .page-title { font-size: 2.5rem; }
+  .page-title { font-size: 1.75rem; }
 }
 
-/* The band behind a page title runs the full width. Its lines stay inside it and stay pale. */
 .page-hero {
-  position: relative;
-  isolation: isolate;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding-block: 1.75rem 1.25rem;
 }
-/* Only the coloured layer is wider than the page column, so the title keeps the edges of the panels. */
-.page-hero::before {
-  position: absolute;
-  z-index: -2;
-  inset: 0 calc(50% - 50vw);
-  border-bottom: 1px solid var(--border);
-  background: var(--band);
-  content: "";
-}
-.page-hero-lines {
-  position: absolute;
-  z-index: -1;
-  inset: 0 auto 0 calc(50% - 50vw);
-  width: 100vw;
-  height: 100%;
-}
-.page-hero-lines path {
-  fill: none;
-  stroke: oklch(1 0 0 / 55%);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-}
-/* The first panel lies over the lower edge of the band. */
 .page-panels {
-  position: relative;
   display: grid;
   max-width: 56rem;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-  margin: -3rem auto 0;
+  margin-inline: auto;
 }
 
+.panel .plain > .sil-disclosure-summary { padding-inline: 0; }
+
+/* One frame per section. What stands inside it is separated by lines and space, never by a second box. */
 .panel {
   min-width: 0;
   overflow: clip;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
-  box-shadow: 0 1px 2px oklch(0.4 0.04 235 / 7%), 0 6px 16px -10px oklch(0.4 0.04 235 / 22%);
 }
 .panel-head {
   display: flex;
-  min-height: 2.75rem;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--secondary);
-  padding: 0.5rem 1rem;
+  padding: 0.875rem 1rem 0;
 }
-.panel-body { padding: 1rem; }
+.panel-body { padding: 0.875rem 1rem 1rem; }
 .tile {
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--secondary);
-  padding: 0.875rem;
+  border-top: 1px solid var(--border);
+  padding-block: 0.75rem;
 }
 @media (min-width: 40rem) {
   .panel-head { padding-inline: 1.25rem; }
-  .panel-body { padding: 1.25rem; }
+  .panel-body { padding: 1rem 1.25rem 1.25rem; }
 }
 
-/* The three workspaces, one tap away on every page. */
+/* A step in a record of events: the time first, then what happened. */
+.record { position: relative; }
+.record > li {
+  position: relative;
+  border-top: 1px solid var(--border);
+}
+.record > li:last-child { border-bottom: 1px solid var(--border); }
+.record .sil-disclosure-summary {
+  align-items: flex-start;
+  border-radius: 0;
+  padding: 0.75rem 0;
+  font-weight: 400;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.state::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--primary);
+  content: "";
+}
+.state[data-state="observed"]::before { background: var(--primary); }
+.state[data-state="not_established"]::before { border-style: dashed; border-color: var(--signal); }
+.state[data-state="not_established"] { color: var(--signal); }
+
+/* The four workspaces, one tap away on every page. */
 .mode-tab {
   position: relative;
   display: inline-flex;
@@ -302,29 +305,9 @@
 .mode-tab[data-current="true"]::after {
   position: absolute;
   inset: auto 0 -1px;
-  height: 3px;
+  height: 2px;
   background: var(--primary);
   content: "";
-}
-
-/* The parts of one workspace, in the quieter second row of the menu. */
-.part-tab {
-  display: inline-flex;
-  min-height: 2.25rem;
-  align-items: center;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  padding-inline: 0.75rem;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-.part-tab:hover { color: var(--foreground); }
-.part-tab[data-current="true"] {
-  border-color: var(--input);
-  background: var(--card);
-  color: var(--foreground);
-  font-weight: 500;
 }
 
 /* Native disclosures retain keyboard and screen-reader behavior. */

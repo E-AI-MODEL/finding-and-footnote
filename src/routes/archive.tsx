@@ -85,7 +85,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
     if (chosen) card.current?.scrollIntoView({ block: "start" });
   }, [chosen]);
   return (
-    <li ref={card} className="scroll-mt-52">
+    <li ref={card} className="scroll-mt-40">
       <article aria-labelledby={`${f.id}-titel`} className="rounded-3xl border bg-card">
         <h2 id={`${f.id}-titel`}>
           <button
@@ -235,7 +235,7 @@ function HistoryPage() {
   if (!reply) {
     return (
       <div role="status">
-        <PageHero title="Evidence Vault"><p>Historical cases, not re-checked</p></PageHero>
+        <PageHero title="Dossier archive"><p>Historical cases, not re-checked. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <p className="mt-3 text-muted-foreground">Loading and verifying the archive. The first time takes a moment.</p>
         <div className="skeleton mt-5 h-28 rounded-2xl" />
@@ -247,7 +247,7 @@ function HistoryPage() {
   if (!reply.ok) {
     return (
       <div>
-        <PageHero title="Evidence Vault"><p>Historical cases, not re-checked</p></PageHero>
+        <PageHero title="Dossier archive"><p>Historical cases, not re-checked. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
         <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
         <div className="mt-5">
           <Notice title="Not available right now">
@@ -280,7 +280,7 @@ function HistoryPage() {
 
   return (
     <div>
-      <PageHero title="Evidence Vault"><p>Historical cases, not re-checked</p></PageHero>
+      <PageHero title="Dossier archive"><p>Historical cases, not re-checked. <Link to="/results" className="font-medium text-foreground underline underline-offset-4">Back to your results</Link></p></PageHero>
       <div className="page-panels"><div className="panel !overflow-visible"><div className="panel-body">
       <p className="mt-3 leading-relaxed">
         {dossier.findings.length} cases from earlier research (dossier {dossier.dossier_version}, {dossier.edition_date}). Each case states whether it was established, is a hypothesis or
@@ -301,7 +301,7 @@ function HistoryPage() {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">These files were verified against their release manifest when the archive opened.</p>
 
-      <div className="sticky top-[146px] z-30 mt-6 bg-card py-2">
+      <div className="sticky top-[95px] z-30 mt-6 bg-card py-2">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Search the archive" placeholder="Search by ID or word" />
           <button
