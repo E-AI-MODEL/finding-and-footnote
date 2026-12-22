@@ -222,7 +222,7 @@ class ValidatorTests(Base):
         captures = Path(self.tmp.name)
         (captures / f"{digest}.bin").write_bytes(data)
         excerpt = fragment("Unknown", digest, captures, channel="kev-git", ident="CVE-2030-0002", field="ransomware_use")
-        self.assertEqual(excerpt, '{"knownRansomwareCampaignUse": "Unknown"}')
+        self.assertEqual(excerpt, '{"cveID": "CVE-2030-0002", "knownRansomwareCampaignUse": "Unknown"}')
         self.assertIsNone(fragment("Unknown", digest, captures, channel="kev-git", ident="CVE-2030-9999", field="ransomware_use"))
 
     def test_changed_value_is_caught(self):

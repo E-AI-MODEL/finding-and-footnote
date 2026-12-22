@@ -18,6 +18,7 @@ import re
 from datetime import timedelta
 
 from . import use_ngbse
+from . import external_sources as X
 
 ROOT, SIL = use_ngbse()
 
@@ -29,7 +30,7 @@ from ngbse.discovery_contract import source_candidate_id  # noqa: E402
 from ngbse.public_transport import ApiReply, api_request  # noqa: E402
 
 ALLOWED_HOSTS = frozenset({"api.github.com", "raw.githubusercontent.com", "api.osv.dev", "services.nvd.nist.gov",
-                           "cveawg.mitre.org", "api.first.org", "www.cisa.gov"})
+                           "cveawg.mitre.org", "api.first.org", "www.cisa.gov"}) | X.HOSTS
 BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests": 110, "max_model_calls": 0,
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
@@ -51,6 +52,8 @@ def wanted_groups(scope):
         groups = set().union(*(FOCUS_GROUPS[f] for f in focus)) | named
     else:
         groups = set(ALL_GROUPS) | named
+    if groups & set(X.PUBLISHERS):
+        groups.add("cve")  # obtain record date and advisory references for exact adapter routes
     if "issues" in groups:
         groups.add("cisa")            # a GitHub issue is compared with the catalogue entry it names
     return groups
@@ -60,8 +63,10 @@ KEYWORD_RECORDS = 3      # a product or package name is followed into at most th
 
 def guarded_transport(method, host, path, **kw):
     """Only GET, only reviewed hosts. Everything else is refused before DNS."""
-    if method != "GET" or host not in ALLOWED_HOSTS:
+    if method != "GET" or host not in ALLOWED_HOSTS or (host in X.HOSTS and not X.allowed(host, path, kw.get("params", ()))):
         return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
+    if (host, path) in X.INDEX_PATHS:
+        return X.index_transport(host, path, **kw)
     return api_request(method, host, path, **kw)
 
 
@@ -103,6 +108,7 @@ class QuestionPipeline(P.Pipeline):
         self.was_cancelled = False
         self.kev_brackets = {}
         self.keyword_fallback = False
+        self.external_checks = []
         self.matched = 0        # how many records a product or package search matched at the sources
         super().__init__(build_config(scope, budgets), run_dir, transport=transport or guarded_transport,
                          arm="ngbse", previous=None, **kw)
@@ -154,6 +160,8 @@ class QuestionPipeline(P.Pipeline):
             st = self.budget_state()
             self.stop_reason = ("runtime_budget" if self.runtime_left() <= 0 else
                                 "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
+        if not self.was_cancelled:
+            self.external_checks = X.collect(self)
         self.hooks.phase("checking")
         return super().finalize()
 

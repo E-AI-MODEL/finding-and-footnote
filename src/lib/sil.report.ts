@@ -8,7 +8,7 @@ import { RESULT, TERMINOLOGY } from "./sil.labels";
 import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
 import { fieldLabel, groupComparisons, keyFacts, terminologyOnly, timeline, versionRows, versionsComparisons, vulnerabilityName } from "./sil.summary";
 
-export const REPORT_SCHEMA = "sil-explorer/report/v2";
+export const REPORT_SCHEMA = "sil-explorer/report/v3";
 
 export const ANSWER: Record<Conclusion["outcome"], string> = {
   same_value: "Same value",
@@ -100,7 +100,7 @@ export function copySummary(finding: Finding, imported = false): string {
     lines.push(`Source relation: ${c.relation_text}${c.relation_url ? ` ${c.relation_url}` : ""}`);
   }
   if (finding.coverage.length > 0) lines.push(`Checked: ${coverageLine(finding.coverage)}.`);
-  lines.push(`${imported ? "As recorded in the imported file (not rechecked)" : finding.final ? "Verified" : "Interim result"} on ${formatMoment(finding.observed_at) ?? finding.observed_at} with SIL Explorer.`);
+  lines.push(`${imported ? "As recorded in the imported file (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Verified" : "Recorded (verification details unavailable)") : "Interim result"} on ${formatMoment(finding.observed_at) ?? finding.observed_at} with SIL Explorer.`);
   return lines.join("\n");
 }
 
@@ -158,7 +158,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   const lines = [
     `# SIL Explorer report: ${reportTitle(finding)}`,
     "",
-    `${engine !== undefined ? "Recorded in the imported file (not rechecked)" : finding.final ? "Verified against the sources" : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${engine === undefined ? "Engine NGBSE20.3 at commit " + manifest.commit : engine === null ? "Original engine not recorded." : "Reported engine " + engine.name + " at commit " + engine.commit + "."}`,
+    `${engine !== undefined ? "Recorded in the imported file (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Journal and captures verified" : "Recorded (verification details unavailable)") : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${engine === undefined ? "Engine NGBSE20.3 at commit " + manifest.commit : engine === null ? "Original engine not recorded." : "Reported engine " + engine.name + " at commit " + engine.commit + "."}`,
     "",
     "## 1. Executive summary",
     "",
@@ -204,7 +204,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   }
   if (ordered.length > 0 || versions.length > 0) {
     lines.push("", "### Details per comparison");
-    for (const item of [...ordered, ...versions]) lines.push(...detailLines(item, (n += 1), numbers));
+    for (const item of ordered) lines.push(...detailLines(item, (n += 1), numbers));
   }
 
   lines.push("", "## 3. Sources checked", "");
@@ -222,6 +222,23 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     for (const q of finding.open_questions) lines.push(`- ${q.text}`);
   }
 
+  if (finding.integrity) {
+    const i = finding.integrity;
+    lines.push("", "### Audit integrity", "", `- Validated: ${i.validated}; retained: ${i.retained}; rejected: ${i.rejected}; omitted: ${i.omitted_by_safety_limit}.`,
+      `- Comparison completeness: ${i.complete}; full values unavailable: ${i.full_values_unavailable}.`,
+      `- Verification: ${i.verification.state}; SHA-256: ${i.sha256_audit}.`,
+      "Full audit values are preserved in JSON; this Markdown file is a readable representation.");
+  }
+  if (finding.review) {
+    lines.push("", "### Blindspot review (engine self-review)", "");
+    for (const item of finding.review.blindspots) {
+      lines.push(`- ${item.record}: ${item.level}`, ...[...item.level_reasons, ...item.alternative_explanations, ...item.counter_checks, ...item.evidence_limits].map(line => `  - ${line}`));
+    }
+  }
+  if (finding.external_sources?.length) {
+    lines.push("", "### Additional publisher checks", "", ...table(["Source", "CVE", "State", "Detail"],
+      finding.external_sources.map(s => [cell(s.publisher), cell(s.record), cell(s.status), cell(s.detail)])));
+  }
   lines.push("", "## 4. Evidence", "");
   if (finding.evidence.length === 0) lines.push("None.");
   else
@@ -246,6 +263,11 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
 
 /** The complete audit bundle: stable English keys, the same evidence numbers, and the checked finding itself, unredacted. */
 export function findingToExport(finding: Finding, engine?: ReportEngine | null) {
+  if (!findingSchema.safeParse(finding).success || finding.counts.comparisons !== finding.comparisons.length ||
+      new Set(finding.comparisons.map(c => c.id)).size !== finding.comparisons.length ||
+      new Set(finding.evidence.map(e => e.ref)).size !== finding.evidence.length) {
+    throw new Error("Incomplete audit export: inconsistent finding");
+  }
   const numbers = evidenceNumbers(finding);
   const order = claimOrder(finding);
   const versions = versionsComparisons(finding);
@@ -258,6 +280,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     kind: c.kind,
     result: c.result,
     terminology_only: terminologyOnly(c),
+    sil_classification: c.sil_classification ?? null,
     field: c.field,
     field_label: fieldLabel(c.field, c.field_label),
     record: c.record,
@@ -269,6 +292,8 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
       channel: panel.channel,
       record: panel.record,
       value: panel.value,
+      value_display: panel.value,
+      evidence_ref: panel.evidence_ref,
       value_present: panel.value_present,
       published_at: panel.published_at,
       version_at: panel.effective_at,
@@ -292,6 +317,9 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     publication_timeline: timeline(finding).map((t) => ({ source: t.label, published_at: t.at, url: t.url })),
     affected_versions: versions.flatMap((comparison) => versionRows(comparison).map((r) => ({ record: comparison.record, source: r.source, product: r.product, affected_range: r.range, fixed_in: r.fixed, version_date: r.date, url: r.url }))),
     claims,
+    integrity: finding.integrity ?? null,
+    review: finding.review ?? null,
+    external_sources: finding.external_sources ?? [],
     evidence: finding.evidence.map((e) => ({
       number: numbers.get(e.ref) ?? null,
       ref: e.ref,
@@ -300,6 +328,12 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
       field: e.field,
       field_label: e.field_label,
       value: e.recorded_value,
+      value_full: e.value_full ?? null,
+      value_display: e.value_display ?? null,
+      value_sha256: e.value_sha256 ?? null,
+      value_len: e.value_len ?? null,
+      truncated_for_display: e.truncated_for_display ?? null,
+      recovery: e.recovery ?? "unknown",
       version_at: e.version_at,
       retrieved_at: e.retrieved_at,
       source_url: e.source_url,
@@ -320,21 +354,22 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
 // Mirror of PUBLIC_HOSTS in backend/sil_explorer/validate.py: a report file is untrusted, so its links are checked again.
 const PUBLIC_HOSTS = new Set([
   "github.com", "api.github.com", "raw.githubusercontent.com", "nvd.nist.gov", "services.nvd.nist.gov", "www.cve.org",
-  "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov", "google.github.io", "docs.github.com",
+  "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov", "google.github.io", "docs.github.com", "euvdservices.enisa.europa.eu", "api.msrc.microsoft.com",
+  "access.redhat.com", "ubuntu.com", "ftp.suse.com", "gitlab.com",
 ]);
 
 function safeUrl(value: string | null): boolean {
   if (value === null) return true;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && PUBLIC_HOSTS.has(url.hostname) && url.username === "";
+    return url.protocol === "https:" && PUBLIC_HOSTS.has(url.hostname) && url.username === "" && url.password === "" && (url.port === "" || url.port === "443");
   } catch {
     return false;
   }
 }
 
 // Reports saved before the bundle was extended (v1) hold the same finding and still open.
-const reportSchema = z.object({ schema: z.enum(["sil-explorer/report/v1", REPORT_SCHEMA]), finding: findingSchema, engine: reportEngineSchema.nullable().optional() });
+const reportSchema = z.object({ schema: z.enum(["sil-explorer/report/v1", "sil-explorer/report/v2", REPORT_SCHEMA]), finding: findingSchema, engine: reportEngineSchema.nullable().optional() });
 
 /** Reads a report file. Returns the finding it holds, or null when the file is not a report or links anywhere else. */
 export function readReportBundle(text: string): { finding: Finding; engine: ReportEngine | null } | null {
@@ -353,6 +388,16 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     ...f.records.map((r) => r.url),
     f.conclusion?.relation_url ?? null,
   ];
+  links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
+  if (f.schema === "sil-explorer/finding/v3" && parsed.data.schema === REPORT_SCHEMA) {
+    // The full audit projection cannot disagree with the authoritative embedded finding.
+    const expected = findingToExport(f, parsed.data.engine ?? null);
+    if (!isObject(raw)) return null;
+    const bundle = raw;
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources"] as const) {
+      if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
+    }
+  }
   const refs = new Set(f.evidence.map((e) => e.ref));
   const known = f.comparisons.every((c) => c.panels.every((p) => p.evidence_ref === null || refs.has(p.evidence_ref)));
   return links.every(safeUrl) && known ? { finding: f, engine: parsed.data.engine ?? null } : null;
@@ -360,4 +405,31 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
 
 export function readReport(text: string): Finding | null {
   return readReportBundle(text)?.finding ?? null;
+}
+
+/** Python canonical JSON: sorted keys, compact separators, ASCII escape sequences. */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function canonicalAudit(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(canonicalAudit).join(",") + "]";
+  if (isObject(value)) {
+    const object = value;
+    return "{" + Object.keys(object).toSorted().map(key => canonicalAudit(key) + ":" + canonicalAudit(object[key])).join(",") + "}";
+  }
+  return JSON.stringify(value).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+
+async function digest(text: string): Promise<string> {
+  const data = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(data), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Integrity is internal consistency, not a signature or independent source authentication. */
+export async function verifyAuditDigest(finding: Finding): Promise<boolean> {
+  if (!finding.integrity) return finding.schema !== "sil-explorer/finding/v3";
+  if (await digest(canonicalAudit({ comparisons: finding.comparisons, evidence: finding.evidence })) !== finding.integrity.sha256_audit) return false;
+  return (await Promise.all(finding.evidence.map(async e => e.value_full === null || e.value_full === undefined ?
+    e.value_sha256 === null : await digest(e.value_full) === e.value_sha256))).every(Boolean);
 }

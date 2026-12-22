@@ -1,5 +1,6 @@
 import { formatMoment, formatTime } from "./sil.format";
 import { listValue, readable } from "./sil.readable";
+import { silImpact } from "./sil.priority";
 import type { Comparison, Finding, Panel } from "./sil.schema";
 
 // The terms security advisories use, per field the research service reports.
@@ -78,13 +79,13 @@ function rank(c: Comparison): number {
   return (c.relevant ? 0 : 2) + (MINOR.has(c.field) ? 1 : 0);
 }
 
-const byRank = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b));
+const byRank = (list: Comparison[]) => list.toSorted((a, b) => rank(a) - rank(b) || silImpact(b) - silImpact(a));
 
-/** Every comparison except the version tables, sorted into what kind of difference it is. Nothing is dropped. */
+/** Every comparison including the non-comparable version tables, sorted into what kind of difference it is. Nothing is dropped. */
 export function groupComparisons(comparisons: readonly Comparison[]): Groups {
   const groups: Groups = { discrepancies: [], changes: [], terminology: [], equal: [], other: [] };
   for (const c of comparisons) {
-    if (c.kind === "side_by_side") continue;
+    if (c.kind === "side_by_side") { groups.other.push(c); continue; }
     if (terminologyOnly(c)) groups.terminology.push(c);
     else if (c.kind === "revision") groups.changes.push(c);
     else if (DISCREPANCY.has(c.result)) groups.discrepancies.push(c);
@@ -115,7 +116,7 @@ export function notable(comparisons: readonly Comparison[]): Comparison[] {
       seen.add(key);
       return true;
     })
-    .toSorted((a, b) => rank(a) - rank(b));
+    .toSorted((a, b) => rank(a) - rank(b) || silImpact(b) - silImpact(a));
 }
 
 export type Fact = { key: string; label: string; value: string; source: string; url: string; differs: boolean; badge?: boolean };

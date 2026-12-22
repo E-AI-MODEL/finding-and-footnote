@@ -1,3 +1,4 @@
+import { ExportPage } from "@/components/sil/AuditDetails";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
@@ -357,6 +358,7 @@ function HistoryPage() {
           </button>
         </div>
       )}
+      <ExportPage name="archive" data={{ schema: "sil-explorer/page/v1", page: "archive", origin: "historical_dossier", dossier: { ...dossier, findings: shown } }} />
     </div>
   );
 }

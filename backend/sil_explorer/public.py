@@ -11,21 +11,24 @@ import re
 from pathlib import Path
 
 from . import use_ngbse
+from . import external_sources as X
 from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256  # noqa: F401  (re-exported)
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
 from ngbse import gaps as gap_engine  # noqa: E402
 
-SCHEMA_ID = "sil-explorer/finding/v2"
+SCHEMA_ID = "sil-explorer/finding/v3"
 MAX_DISPLAY = 4000
-MAX_COMPARISONS = 40
+from .audit import MAX_CANDIDATES, cvss_base
+
+MAX_COMPARISONS = MAX_CANDIDATES  # validator input bound, not a display cap
 
 PUBLISHER = {"github-api": "GitHub Advisory (API)", "advisory-db-git": "GitHub Advisory (Archive)",
              "osv-api": "OSV.dev", "nvd-api": "NVD", "cve-services": "CVE Program",
              "cvelist-git": "CVE Program (Archive)", "kev-git": "CISA KEV (GitHub mirror)",
              "kev-csv": "CISA KEV (GitHub mirror, CSV)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
-             "github-issue": "GitHub issue"}
+             "github-issue": "GitHub issue", **X.PUBLISHERS}
 FIELD = {"due_date": "Remediation due date", "cisa_action_due": "Remediation due date", "date_added": "Added to CISA KEV",
          "cisa_exploit_add": "Added to CISA KEV", "required_action": "Required action", "cisa_required_action": "Required action",
          "ransomware_use": "Known ransomware use", "listed": "On CISA KEV catalog",
@@ -41,7 +44,11 @@ FIELD = {"due_date": "Remediation due date", "cisa_action_due": "Remediation due
          "details_sha": "Description", "aliases": "Aliases",
          "cna_cvssv3_1_vector": "CVSS v3.1 vector", "cna_cvssv3_0_vector": "CVSS v3.0 vector",
          "cna_cvssv4_0_vector": "CVSS v4.0 vector", "nvd_cvss31_secondary_vector": "CVSS v3.1 vector",
-         "vuln_status": "NVD status", "nvd_published_at": "Published in NVD"}
+         "vuln_status": "NVD status", "nvd_published_at": "Published in NVD",
+         "vendor_affected": "Vendor affected products", "vendor_status": "Vendor product status",
+         "severity_score": "Severity score", "scores": "Publisher scores", "publication_dates": "Publication dates",
+         "customer_action_required": "Customer action required", "vendor_articles": "Vendor advisory article references",
+         "matching_record_count": "Matching records", "disclosure_dates": "Disclosure dates (not exploit publication dates)"}
 # Values the engine derives instead of copying: an excerpt of the source text around them would show unrelated text.
 COMPUTED = {"references_count", "listed", "details_sha", "references", "aliases", "cwes"}
 # Edges the engine walks from the copy it can read history of. For the reader the publisher's own site comes first.
@@ -93,6 +100,9 @@ HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitH
 
 def parse_fields(channel, ident, doc):
     """Re-derive a representation's fields from its captured document, with upstream's own extractors."""
+    if channel in X.PUBLISHERS:
+        extracted = X.extract(channel, ident, json.dumps(doc).encode())
+        return extracted[0] if extracted else None
     if channel in {"cve-services", "cvelist-git"}:
         return S.cve5_fields(doc)
     if channel == "nvd-api":
@@ -122,7 +132,7 @@ def expand(recorded, capture_sha, channel, ident, field, captures_dir):
         data = blob.read_bytes()
         if sha256(data) != capture_sha:
             return recorded
-        fields = parse_fields(channel, ident, json.loads(data))
+        fields = (X.extract(channel, ident, data) or (None,))[0] if channel in X.PUBLISHERS else parse_fields(channel, ident, json.loads(data))
         value = (fields or {}).get(field)
         text = value if isinstance(value, str) else S.canonical(value)
         if "sha256:" + sha256(text.strip().encode("utf-8")) == recorded:
@@ -166,13 +176,15 @@ def fragment(value, capture_sha, captures_dir, *, channel=None, ident=None, fiel
             if len(records) != 1 or key is None or records[0].get(key) != value:
                 return None
             # Re-serialize only the matching record, retaining the field name.
-            return clean(json.dumps({key: value}, ensure_ascii=False), 420)
+            return clean(json.dumps({"cveID": ident, key: value}, ensure_ascii=False), 420)
         if channel == "github-issue":
             body = (doc.get("title") or "") + "\n" + (doc.get("body") or "")
             if ident not in S.identifiers(body) or value not in body:
                 return None
             at = body.index(value)
-            return clean(body[max(0, at - 100):at + len(value) + 100], 420)
+            excerpt = body[max(0, at - 100):at + len(value) + 100]
+            ids = S.identifiers(excerpt)
+            return clean(excerpt, 420) if ident in ids and not any(i != ident and i.startswith("CVE-") for i in ids) else None
     except (OSError, ValueError, TypeError, AttributeError):
         pass
     # Other channels have a precise locator and hash, not an unscoped excerpt.
@@ -263,6 +275,15 @@ class Builder:
                     t["none"] += 1
                 else:
                     t["bad"][status] = t["bad"].get(status, 0) + 1
+        for check in getattr(p, "external_checks", []):
+            t = tried.setdefault(check["channel"], {"ok": 0, "none": 0, "bad": {}})
+            status = check["status"]
+            if status == "observed":
+                t["ok"] += 1
+            elif status in {"no_match", "no_result"}:
+                t["none"] += 1
+            else:
+                t["bad"][status] = t["bad"].get(status, 0) + 1
         out = []
         for group in list(tried) + [g for g in self.named_groups if g not in tried]:
             t = tried.get(group)
@@ -287,7 +308,7 @@ class Builder:
                 else:
                     state, detail = "not_found", ("No issues found that name this" if group == "issues" else "Nothing found at this source")
             out.append({"publisher": GROUP_LABEL[group], "state": state, "versions": n, "detail": clean(detail, 200)})
-        return out[:12]
+        return out[:24]
 
     # ---------------------------------------------------------------- comparisons
     def revisions(self):
@@ -406,7 +427,7 @@ class Builder:
                         panels.append((self.panel("abcdefgh"[len(panels)], v["fields"][name][1]), name))
             if len(panels) < 2:
                 continue
-            tokens = [version_tokens(p["value"]) for p, _ in panels]
+            tokens = [version_tokens(expand(self.evidence[p["evidence_ref"]]["recorded_value"], self.evidence[p["evidence_ref"]]["sha256"], p["channel"], p["record"], field, self.captures)) for p, field in panels]
             shared = sorted(set(tokens[0]).intersection(*tokens[1:]))
             complete = all(not p["value"].endswith("…") and not p["value"].startswith("sha256:") for p, _ in panels)
             out.append({"id": "c:" + sha256(f"sbs|{root}".encode())[:12], "kind": "side_by_side", "result": "not_directly_comparable",
@@ -421,17 +442,48 @@ class Builder:
         return out
 
     # ---------------------------------------------------------------- whole finding
+    def supplemental_comparisons(self):
+        out = []
+        for (ident, channel), versions in self.p.obs.items():
+            if channel != "euvd":
+                continue
+            a = self.p.latest(ident, channel)
+            b = self.p.latest(ident, "nvd-api")
+            if not a or not b:
+                continue
+            # Only same CVSS-version vectors are numerical assessments on the same definition.
+            for field in ("cvss_v3_vector",):
+                names = [name for name in b["fields"] if "cvss31" in name and name.endswith("_vector")]
+                if field not in a["fields"] or not names:
+                    continue
+                other = sorted(names)[0]
+                av, bv = a["fields"][field][0], b["fields"][other][0]
+                aa, bb = cvss_base(av), cvss_base(bv)
+                if not aa or not bb or aa[0] != bb[0]:
+                    continue
+                panels = [self.panel("a", a["fields"][field][1]), self.panel("b", b["fields"][other][1])]
+                out.append({"id": "c:" + sha256(f"extra|{ident}|{field}".encode())[:12], "kind": "plain",
+                            "result": "equal" if av == bv else "different", "field": field, "field_label": FIELD[field],
+                            "record": ident, "relevant": False, "relation": {"type": "compared", "directed": False,
+                            "label": "Compared", "documentation": None, "edge": None}, "panels": panels, "timing": None,
+                            "freshness": None, "notes": ["The sources may make independent assessments. No lineage is inferred."], "analysis": None})
+        return out
+
     def build(self):
         p = self.p
-        comps = self.revisions() + self.mentions() + self.lineage() + self.side_by_side()
+        comps = self.revisions() + self.mentions() + self.lineage() + self.side_by_side() + self.supplemental_comparisons()
         for c in comps:
             c["relevant"] = self.answers_question(c)
             c["statement"] = ""                      # written by derive(), from the comparison itself
-        comps.sort(key=lambda c: (not c["relevant"], {"revision": 0, "mention": 1, "lineage": 2, "side_by_side": 3}[c["kind"]],
+        comps.sort(key=lambda c: (not c["relevant"], {"revision": 0, "mention": 1, "lineage": 2, "side_by_side": 3, "plain": 4}[c["kind"]],
                                   c["result"] == "equal", c["id"]))
-        dropped = max(0, len(comps) - MAX_COMPARISONS)
-        comps = comps[:MAX_COMPARISONS]
-        used = {pn["evidence_ref"] for c in comps for pn in c["panels"] if pn["evidence_ref"]}
+        # Validate every generated candidate before applying the public safety limit.
+        dropped = 0
+        external = []
+        for check in getattr(p, "external_checks", []):
+            panels = [self.panel("a", oid) for oid in check["observations"] if oid in self.by_oid]
+            external.append({**{k: v for k, v in check.items() if k != "observations"}, "panels": panels})
+        used = {pn["evidence_ref"] for c in comps for pn in c["panels"] if pn["evidence_ref"]} | {pn["evidence_ref"] for c in external for pn in c["panels"]}
         evidence = [self.evidence[r] for r in sorted(used)]
         hosts = {}
         for m in p.fetcher.manifest:
@@ -461,7 +513,7 @@ class Builder:
                        "answer": "", "conclusion": None, "comparisons": comps, "records": [], "links": [], "sources": sources,
                        "coverage": self.coverage(),
                        "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
-                       "evidence": evidence,
+                       "evidence": evidence, "integrity": None, "review": None, "external_sources": external,
                        "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
                                   "comparisons": 0, "different": 0, "equal": 0, "rounds": p.round}})
 

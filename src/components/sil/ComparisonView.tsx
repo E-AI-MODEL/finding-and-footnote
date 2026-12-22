@@ -1,3 +1,4 @@
+import { ClaimLoss, FullValue } from "./AuditDetails";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, ExternalLink, GitCompareArrows, History, Search } from "lucide-react";
 import { useState } from "react";
@@ -256,6 +257,7 @@ function Side({ panel, label, other, mark, field, number, proof, evidence, onEvi
       {!hideValue && (
         <div className="mt-2 flex-1">
           <Value panel={panel} other={other} mark={mark} field={field} />
+          <FullValue evidence={evidence} />
         </div>
       )}
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
@@ -272,6 +274,7 @@ function Side({ panel, label, other, mark, field, number, proof, evidence, onEvi
           <span className="sr-only"> {panel.publisher}, opens in a new window</span>
         </a>
       </p>
+      {hideValue && <FullValue evidence={evidence} />}
       {proof && <Proof panel={panel} evidence={evidence} />}
     </div>
   );
@@ -293,6 +296,7 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
   const Icon = revision ? History : c.relation.directed ? ArrowRight : GitCompareArrows;
   return (
     <article id={c.id} className="scroll-mt-28 rounded-2xl border bg-card p-3 sm:p-4" aria-labelledby={`${c.id}-title`}>
+      <ClaimLoss comparison={c} />
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h3 id={`${c.id}-title`} className="text-[15px] leading-snug font-semibold">

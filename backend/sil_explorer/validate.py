@@ -13,7 +13,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import use_ngbse
+from . import external_sources as X
 from .conclude import derive
+from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
 from .public import (FIELD, REVERSED, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, clean, expand, fragment, sha256, version_tokens)
 
 use_ngbse()
@@ -21,10 +23,11 @@ from ngbse.ledger import Ledger  # noqa: E402
 import sil_freshness as F  # noqa: E402
 import sil_readable  # noqa: E402
 import sil_verify  # noqa: E402
+import sil_sources as NativeSources  # noqa: E402
 
 PUBLIC_HOSTS = {"github.com", "api.github.com", "raw.githubusercontent.com", "nvd.nist.gov", "services.nvd.nist.gov",
                 "www.cve.org", "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov",
-                "google.github.io", "docs.github.com"}
+                "google.github.io", "docs.github.com"} | X.HOSTS
 OUTCOMES = {"in_progress", "completed", "partial", "no_sources", "no_difference", "insufficient_evidence",
             "source_unavailable", "rate_limited", "timeout", "cancelled"}
 STATUSES = {"difference_observed", "change_observed", "equal_in_examined_records", "not_directly_comparable", "none"}
@@ -39,6 +42,10 @@ S, N, B = "str", "int", "bool"
 
 def opt(spec):
     return ("opt", spec)
+
+
+def optional(spec):
+    return ("optional", spec)
 
 
 def text(limit):
@@ -56,29 +63,47 @@ COMPARISON = {"id": text(20), "kind": text(20), "result": text(30), "field": tex
               "relevant": B, "relation": {"type": text(30), "directed": B, "label": text(120), "documentation": opt(text(300)),
                                           "edge": opt(text(8))},
               "panels": arr(PANEL, 8), "timing": opt(text(300)), "freshness": opt(text(120)), "notes": arr(text(400), 6),
-              "analysis": opt(("any", 6000)), "statement": text(500)}
+              "analysis": opt(("any", 6000)), "statement": text(500),
+              "sil_classification": optional({"observed_difference": B, "suspected_loss_type": opt(text(40)),
+                                             "loss_established": B, "evidence_strength": text(20),
+                                             "cvss_base_comparison": opt(text(40))})}
 CONCLUSION = {"outcome": text(20), "relation": text(20), "loss": text(20), "sentence": text(500), "limit": text(900),
               "relation_text": text(300), "relation_url": opt(text(300)), "reach": text(300), "trails": arr(text(20), 3)}
 ANSWERS = {"same_value", "other_value", "changed", "value_not_found", "not_established"}
 RELATIONS = {"documented", "documented_reverse", "same_record", "observed_only", "not_established"}
 NO_TRANSFER = "A relation between these two sources is not proven here; the values were only compared."
 EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "record": text(160), "field": text(160),
-            "field_label": text(160), "recorded_value": text(420), "version_at": opt(text(40)), "source_url": text(600),
+            "field_label": text(160), "recorded_value": ("raw", 420), "version_at": opt(text(40)), "source_url": text(600),
             "locator": text(900), "sha256": opt(text(64)), "retrieved_at": opt(text(40)), "commit": opt(text(40)),
-            "fragment": opt(text(420))}
+            "fragment": opt(text(420)),
+            "value_full": optional(opt(("raw", MAX_VALUE))), "value_display": optional(text(MAX_DISPLAY)),
+            "value_sha256": optional(opt(text(64))), "value_len": optional(opt(N)),
+            "truncated_for_display": optional(B), "recovery": optional(text(20))}
 FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20), "outcome": text(30), "evidence_status": text(40),
            "observed_at": text(40),
            "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
                      "examined_records": arr(text(40), 20), "window_days": N, "fields": arr(text(20), 5),
-                     "publishers": arr(text(40), 7), "directed": B, "records": arr(text(40), 8), "matched": N},
+                     "publishers": arr(text(40), 15), "directed": B, "records": arr(text(40), 8), "matched": N},
            "answer": text(1200), "conclusion": opt(CONCLUSION), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
-           "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 12),
-           "records": arr({"id": text(14), "publisher": text(160), "record": text(40), "url": text(600)}, 200),
-           "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120), "claims": arr(text(20), MAX_COMPARISONS)}, 300),
+           "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 24),
+           "records": arr({"id": text(14), "publisher": text(160), "record": text(40), "url": text(600)}, 16384),
+           "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120), "claims": arr(text(20), MAX_COMPARISONS)}, 16384),
            "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
-                           "problems": arr({"status": text(30), "count": N}, 8)}, 12),
+                           "problems": arr({"status": text(30), "count": N}, 8)}, 24),
            "not_established": arr(text(400), 16),
            "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
+           "integrity": opt({"complete": B, "generated": N, "validated": N, "rejected": N, "retained": N,
+                             "evidence_count": N, "omitted_by_safety_limit": N, "omitted_ids": arr(text(20), MAX_COMPARISONS),
+                             "omitted_reason": opt(text(30)), "limit": N, "full_values_unavailable": N, "sha256_audit": text(64),
+                             "verification": {"state": text(20), "journal_ok": opt(B), "captures_ok": opt(B),
+                                              "revisions_recomputed": opt(B), "report_reproduced": opt(B)}}),
+           "review": opt({"state": text(20), "blindspots": arr({"id": text(80), "record": text(40), "level": text(100),
+                              "self_review": B, "independent_validation": B,
+                              **{k: arr(text(600), 20) for k in ("level_reasons", "alternative_explanations", "counter_checks", "evidence_limits", "chain_functions")}}, MAX_COMPARISONS),
+                          "follow_up_tasks": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8),
+                          "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
+           "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
+                                    "detail": text(200), "panels": arr(PANEL, 12)}, 24),
            "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
 
 
@@ -87,7 +112,7 @@ def check_schema(value, spec, path="$"):
     if isinstance(spec, dict):
         if not isinstance(value, dict):
             return [f"{path}: object expected"]
-        out = [f"{path}: unexpected key {k}" for k in value if k not in spec] + [f"{path}: missing key {k}" for k in spec if k not in value]
+        out = [f"{path}: unexpected key {k}" for k in value if k not in spec] + [f"{path}: missing key {k}" for k in spec if k not in value and not (isinstance(spec[k], tuple) and spec[k][0] == "optional")]
         for k, sub in spec.items():
             if k in value:
                 out += check_schema(value[k], sub, f"{path}.{k}")
@@ -97,6 +122,10 @@ def check_schema(value, spec, path="$"):
     if spec == N:
         return [] if type(value) is int and 0 <= value < 10**9 else [f"{path}: integer expected"]
     kind = spec[0]
+    if kind == "optional":
+        return check_schema(value, spec[1], path)
+    if kind == "raw":
+        return [] if isinstance(value, str) and len(value) <= spec[1] else [f"{path}: raw value too large or invalid"]
     if kind == "opt":
         return [] if value is None else check_schema(value, spec[1], path)
     if kind == "text":
@@ -117,7 +146,7 @@ def check_schema(value, spec, path="$"):
 def url_ok(url):
     try:
         parts = urlsplit(url)
-        return parts.scheme == "https" and parts.hostname in PUBLIC_HOSTS and not parts.username
+        return parts.scheme == "https" and parts.hostname in PUBLIC_HOSTS and not parts.username and not parts.password and parts.port in {None, 443}
     except ValueError:
         return False
 
@@ -163,6 +192,15 @@ class Validator:
             return "evidence source differs from the journal"
         if not url_ok(ev["source_url"]):
             return "source URL outside the approved hosts"
+        extra_channel = next((name for name, publisher in X.PUBLISHERS.items() if publisher == ev["publisher"]), None)
+        if extra_channel:
+            try:
+                extracted = X.extract(extra_channel, ev["record"], (self.captures / (digest + ".bin")).read_bytes())
+                if (not extracted or ev["field"] not in extracted[0] or
+                        NativeSources.compact(extracted[0][ev["field"]]) != ev["recorded_value"] or extracted[2] != ev["version_at"]):
+                    return "publisher record does not reproduce the observed value"
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                return "publisher capture could not be re-extracted"
         return None
 
     def comparison_problem(self, c, evidence):
@@ -248,7 +286,11 @@ class Validator:
             fa, fb = (evidence[p["evidence_ref"]] for p in panels)
             if rel["type"] != "compared" or c["timing"] is not None:
                 return "a plain comparison carries no relationship or timing claim"
-            if panels[0]["record"] != panels[1]["record"] or FIELD.get(fa["field"], fa["field"]) != FIELD.get(fb["field"], fb["field"]):
+            cvss_a, cvss_b = cvss_base(fa["recorded_value"]), cvss_base(fb["recorded_value"])
+            external_cvss = (panels[0]["channel"] == "euvd" and panels[1]["channel"] == "nvd-api" and
+                             fa["field"] == "cvss_v3_vector" and fb["field"].endswith("_vector") and "cvss31" in fb["field"] and
+                             cvss_a is not None and cvss_b is not None and cvss_a[0] == cvss_b[0])
+            if panels[0]["record"] != panels[1]["record"] or (not external_cvss and FIELD.get(fa["field"], fa["field"]) != FIELD.get(fb["field"], fb["field"])):
                 return "a comparison needs the same record and the same field on both sides"
             if (values[0] == values[1]) != (c["result"] == "equal"):
                 return "equal/different does not match the recorded values"
@@ -264,7 +306,10 @@ class Validator:
             body = (doc.get("title") or "") + "\n" + (doc.get("body") or "")
             if (issue["record"] != c["record"] or ev["record"] != c["record"] or issue["publisher"] != ev["publisher"]
                     or issue["url"] != ev["source_url"] or issue["effective_at"] != ev["version_at"]
-                    or c["record"] not in body):
+                    or c["record"] not in NativeSources.identifiers(body)):
+                return "issue evidence does not match the named record"
+            cves = {i for i in NativeSources.identifiers(body) if i.startswith("CVE-")}
+            if c["record"].startswith("CVE-") and cves != {c["record"]}:
                 return "issue evidence does not match the named record"
             old, new = c["analysis"].get("old_value"), c["analysis"].get("new_value")
             if not isinstance(old, str) or not isinstance(new, str) or new != values[0]:
@@ -277,7 +322,9 @@ class Validator:
         else:
             if rel["type"] != "compared" or not isinstance(c["analysis"], dict):
                 return "side-by-side comparison must be non-directional"
-            tokens = [set(version_tokens(p["value"])) for p in panels]
+            tokens = [set(version_tokens(expand(evidence[p["evidence_ref"]]["recorded_value"],
+                                                evidence[p["evidence_ref"]]["sha256"], p["channel"], p["record"],
+                                                evidence[p["evidence_ref"]]["field"], self.captures))) for p in panels]
             if sorted(set.intersection(*tokens))[:40] != c["analysis"].get("shared_versions"):
                 return "shared version numbers do not match the shown values"
         return None
@@ -323,6 +370,7 @@ def validate(run_dir, finding, edges, *, final):
         report["schema_problems"] = [f"journal does not replay: {type(exc).__name__}"]
         return None, report
     result = None
+    verification = {"state": "pending", "journal_ok": None, "captures_ok": None, "revisions_recomputed": None, "report_reproduced": None}
     if final:
         run = sil_verify.verify_run(run_dir)
         report["run_checks"] = {k: run.get(k) for k in ("ok", "journal_events", "head_matches_result", "captures", "report_reproduced")}
@@ -331,10 +379,17 @@ def validate(run_dir, finding, edges, *, final):
             report["schema_problems"] = ["run verification failed: " + "; ".join(run["problems"])[:300]]
             return None, report
         result = json.loads((Path(run_dir) / "result.json").read_text())
+        verification = {"state": "verified", "journal_ok": bool(run["head_matches_result"]),
+                        "captures_ok": not run["bad_captures"],
+                        "revisions_recomputed": all(r["status"] == "confirmed" for r in run["revision_findings"]),
+                        "report_reproduced": bool(run["report_reproduced"])}
     # An open question may only name a record the journal holds an observation of.
     known = {o["record"] for o in v.observations.values()}
     if any(q["record"] not in known or q["subject"] not in SUBJECTS for q in finding["open_questions"]):
         finding = {**finding, "open_questions": [q for q in finding["open_questions"] if q["record"] in known and q["subject"] in SUBJECTS]}
+    if len({c["id"] for c in finding["comparisons"]}) != len(finding["comparisons"]) or len({e["ref"] for e in finding["evidence"]}) != len(finding["evidence"]):
+        report["schema_problems"] = ["duplicate comparison or evidence ID"]
+        return None, report
     evidence, bad_refs = {}, {}
     for ev in finding["evidence"]:
         problem = v.evidence_problem(ev)
@@ -342,6 +397,25 @@ def validate(run_dir, finding, edges, *, final):
             bad_refs[ev["ref"]] = problem
         else:
             evidence[ev["ref"]] = ev
+    external = []
+    for row in finding["external_sources"]:
+        kept_panels = []
+        for pn in row["panels"]:
+            ev = evidence.get(pn["evidence_ref"])
+            try:
+                extracted = X.extract(row["channel"], row["record"], (v.captures / (ev["sha256"] + ".bin")).read_bytes())
+                field = extracted[0][ev["field"]]
+                if (pn["record"] == row["record"] == ev["record"] and pn["channel"] == row["channel"]
+                    and pn["publisher"] == row["publisher"] == X.PUBLISHERS[row["channel"]] == ev["publisher"]
+                    and ev["version_at"] == pn["effective_at"] == extracted[2]
+                    and NativeSources.compact(field) == ev["recorded_value"] and url_ok(pn["url"])):
+                    kept_panels.append(pn)
+            except (TypeError, KeyError, ValueError, OSError, AttributeError):
+                continue
+        if row["panels"] and len(kept_panels) != len(row["panels"]):
+            row = {**row, "status": "validation_failed", "detail": "Source record did not match captured evidence"}
+        external.append({**row, "panels": kept_panels})
+    finding = {**finding, "external_sources": external}
     kept = []
     for c in finding["comparisons"]:
         problem = next((bad_refs[p["evidence_ref"]] for p in c["panels"] if p["evidence_ref"] in bad_refs), None)
@@ -363,8 +437,32 @@ def validate(run_dir, finding, edges, *, final):
             ("One comparison is" if len(report["removed"]) == 1 else f"{len(report['removed'])} comparisons are")
             + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:16]}
     # Whatever the builder wrote is replaced: answer, arrows, counts and status are rebuilt from what passed.
+    limit = comparison_limit()
+    generated = len(finding["comparisons"])
+    # Preserve the evidence of every validated candidate, including candidates beyond the safety cap.
+    channels = {p["evidence_ref"]: p["channel"] for c in kept for p in c["panels"] if p["evidence_ref"]}
+    channels.update({p["evidence_ref"]: p["channel"] for row in external for p in row["panels"]})
+    all_evidence = [e for e in finding["evidence"] if e["ref"] in channels]
+    omitted = kept[limit:]
+    kept = kept[:limit]
+    if omitted:
+        finding = {**finding, "not_established": (finding["not_established"][:15] + [
+            f"{len(omitted)} validated comparisons omitted by the safety limit; their evidence is retained."])}
+        if finding["final"]:
+            finding["outcome"] = "partial"
     finding = derive({**finding, "comparisons": kept}, removed=len(report["removed"]))
     c = finding["conclusion"]
     if check_schema(finding, FINDING) or c["outcome"] not in ANSWERS or c["relation"] not in RELATIONS:
         return None, report
-    return finding, report
+    enriched = []
+    for e in all_evidence:
+        value = expand(e["recorded_value"], e["sha256"], channels[e["ref"]], e["record"], e["field"], v.captures)
+        enriched.append({**e, **audit_value(e["recorded_value"], value, e["field"], MAX_DISPLAY)})
+    audit_evidence = {e["ref"]: e for e in enriched}
+    comparisons = [{**c, "sil_classification": classification(c, audit_evidence, result)} for c in finding["comparisons"]]
+    finding["comparisons"], finding["evidence"] = comparisons, enriched
+    finding["integrity"] = integrity(comparisons, enriched, generated=generated, rejected=len(report["removed"]),
+                                     omitted=omitted, limit=limit, verification=verification)
+    finding["review"] = review_block(result, finding["open_questions"])
+    report["schema_problems"] = check_schema(finding, FINDING)
+    return (None if report["schema_problems"] else finding), report

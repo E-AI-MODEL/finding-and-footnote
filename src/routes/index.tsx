@@ -1,3 +1,4 @@
+import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown, Search, X } from "lucide-react";
@@ -287,6 +288,7 @@ function Home() {
           Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
         </p>
       </details>
+      <ExportPage name="home" data={{ schema: "sil-explorer/page/v1", page: "home", recent_runs: runs }} disabled={!recent.data?.ok} />
     </div>
   );
 }
