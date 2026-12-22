@@ -7,7 +7,7 @@ import { HomeTraceSearch } from "@/components/sil/HomeTraceSearch";
 import { TRACED } from "@/data/dossier";
 
 const TITLE = "Project SIL | The security information chain";
-const ABOUT = "Compare advisories, databases and alerts. See where versions, deadlines or fix instructions differ, then open the dated source records.";
+const ABOUT = "Follow a deadline, affected version or fix instruction from an advisory to later records. See what changed, where the old value still appears and which sources show it.";
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export const Route = createFileRoute("/")({
