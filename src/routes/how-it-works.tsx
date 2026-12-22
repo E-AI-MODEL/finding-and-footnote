@@ -106,7 +106,7 @@ function HowItWorks() {
             </div>
           </Disclosure>
         </Panel></div>
-        <div id="parts"><Panel id="which-title" title="Which part do I need?"><WhichOne /></Panel></div>
+        <div id="parts"><Panel id="which-title" title="Choose a check or open a report"><WhichOne /></Panel></div>
         <div id="check"><Panel id="steps-title" title="How a check runs">
           <List rows={STEPS} />
           <div className={`${text} border-t pt-3`}>

@@ -386,3 +386,49 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .handoff > li:not(:last-child)::after { left: 0; right: 0; top: 0.65rem; bottom: auto; border-left: 0; border-top: 1px solid var(--brand); }
   .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 1px dashed var(--dossier-red); }
 }
+
+/* Dossier 4.1, pp. 4–5: a ruled row, a relationship diagram and its explanation. */
+.sil-home-checks { border-top: 1px solid var(--border); padding-block: 1.65rem; }
+.sil-check-intro { max-width: 52ch; margin-block: .55rem 1.2rem; font-size: .98rem; line-height: 1.55; }
+.sil-check-row {
+  display: grid;
+  grid-template-areas: "name" "diagram" "description";
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--border);
+}
+.sil-check-name { grid-area: name; font-size: 1rem; font-weight: 600; }
+.sil-check-name a, .sil-saved-row a { display: inline-flex; gap: .4rem; min-height: 2.75rem; align-items: center; }
+.sil-check-name a:hover, .sil-saved-row a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.sil-check-name a span, .sil-saved-row a span { color: var(--dossier-red); }
+.sil-check-description, .sil-saved-row p { font-family: Georgia, ui-serif, serif; font-size: .96rem; line-height: 1.55; }
+.sil-check-description { grid-area: description; }
+.sil-check-diagram {
+  grid-area: diagram;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem minmax(0, 1fr);
+  align-items: center;
+  width: min(100%, 16rem);
+  gap: .25rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.sil-check-diagram > span {
+  display: grid;
+  min-height: 2.35rem;
+  align-items: center;
+  padding: .3rem .4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary);
+  text-align: center;
+}
+.sil-check-arrow { width: 100%; color: var(--muted-foreground); }
+.sil-saved-row { display: grid; gap: .2rem; border-block: 1px solid var(--border); padding-block: .45rem .8rem; }
+.sil-saved-row h3 { font-weight: 600; }
+@media (min-width: 46rem) {
+  .sil-check-row { grid-template-areas: "diagram name" "diagram description"; grid-template-columns: 15.5rem minmax(0, 1fr); align-items: center; gap: .15rem 1.5rem; }
+  .sil-saved-row { grid-template-columns: 15.5rem minmax(0, 1fr); align-items: center; gap: 1.5rem; padding-block: .45rem; }
+}

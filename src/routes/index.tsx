@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { HandoffTrace } from "@/components/sil/HandoffTrace";
 import { Disclosure } from "@/components/sil/Disclosure";
+import { WhichOne } from "@/components/sil/WhichOne";
 import { DOSSIER } from "@/data/dossier";
 import { manifest } from "@/lib/engine/manifest";
 
@@ -60,9 +61,18 @@ function HomePage() {
         <div className="mt-5 sm:mt-6"><HandoffTrace compact /></div>
       </section>
 
-      <section className="sil-home-more" aria-label="Research and evidence">
+      <section className="sil-home-more" aria-label="Research dossier">
         <Link to="/how-it-works" hash="dossier" className="sil-home-resource">Read the research dossier <span aria-hidden="true">→</span></Link>
-        <Link to="/trace" className="sil-home-resource border-t">Run your own check <span aria-hidden="true">→</span></Link>
+      </section>
+
+      <section className="sil-home-checks" aria-labelledby="check-options-title">
+        <p className="sil-section-tag">SIL Explorer</p>
+        <h2 id="check-options-title" className="mt-2 text-xl font-semibold sm:text-2xl">Run your own check</h2>
+        <p className="sil-check-intro">Before you act on a deadline, version or instruction, check which records reflect the update and which still show older information.</p>
+        <WhichOne />
+      </section>
+
+      <section className="sil-home-more" aria-label="Verification and research limits">
         <Disclosure label="Sources and verification" className="sil-home-disclosure">
           <ul>
             {CLAIMS.map((row) => (
