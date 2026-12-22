@@ -5,7 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from unittest.mock import patch
+
 from sil_explorer import agent_record as V
+from sil_explorer import agent_trace as T
 from sil_explorer.agent_trace import Unusable, trace
 from sil_explorer.validate import trace_problems
 from ngbse.public_transport import ApiReply
@@ -65,6 +68,10 @@ def heads(t, state=None):
     return [s["headline"] for s in t["steps"] if state in {None, s["state"]}]
 
 
+def lead(t, label):
+    return [f["value"] for f in t["steps"][0]["facts"] if f["label"] == label]
+
+
 def asked(t):
     return [q["question"] for q in t["questions"]]
 
@@ -73,12 +80,11 @@ class RecordTests(unittest.TestCase):
     def test_every_party_program_and_moment_is_told(self):
         w = World()
         t = w.trace()
-        lead = {f["label"]: f["value"] for f in t["steps"][0]["facts"]}
-        for party in ("Meta", "CISA-ADP", "CVE", "NVD", "CISA KEV", "GitHub", "Red Hat", "Ubuntu", "SUSE"):
-            self.assertIn(party, lead["Parties"])
-        self.assertIn("ADPogram 0.0.1 (part of CVE)", lead["Programs that give their name"])
-        self.assertIn("generate-csaf-vex.pl", lead["Programs that give their name"])
-        self.assertEqual(lead["Agents that are named"], "none")
+        self.assertEqual(set(lead(t, "Party")), {"Meta", "CISA-ADP", "CVE", "NVD", "CISA KEV", "GitHub", "Red Hat", "Ubuntu", "SUSE"})
+        self.assertIn("ADPogram 0.0.1, part of CVE", lead(t, "Program"))
+        self.assertIn("generate-csaf-vex.pl", " ".join(lead(t, "Program")))
+        self.assertEqual(lead(t, "Agent"), [])
+        self.assertIn("No agent is named", t["steps"][0]["note"])
         self.assertEqual(t["steps"][0]["headline"], "9 parties, 2 programs and 2 likely automatic runs left a trace in CVE-2025-55182")
         self.assertIn("Meta reserved the number CVE-2025-55182", heads(t))
         self.assertIn("Meta: New CVE Received, 1 added", heads(t))
@@ -86,16 +92,29 @@ class RecordTests(unittest.TestCase):
         times = [s["at"] for s in t["steps"][1:]]
         self.assertEqual(times, sorted(times))
 
+    def test_every_summary_line_points_at_the_reply_that_holds_it(self):
+        records = []
+        with patch.object(T.Trace, "record", autospec=True, side_effect=lambda s, sid, source, query, rows, real=T.Trace.record: (records.extend(rows), real(s, sid, source, query, rows))):
+            t = World().trace()
+        where = {r[0]: r[5] for r in records}
+        hosts = {f["value"]: where[f["observation"]].split("/")[2] for f in t["steps"][0]["facts"]}
+        self.assertEqual((hosts["Meta"], hosts["NVD"], hosts["Red Hat"], hosts["analyse: 2"]), ("cveawg.mitre.org", "services.nvd.nist.gov", "access.redhat.com", "services.nvd.nist.gov"))
+        self.assertEqual(next(h for v, h in hosts.items() if "csaf" in v), "ftp.suse.com")
+
     def test_a_changed_deadline_is_followed_to_its_copies(self):
         self.assertIn("Did everyone who copied due date “2025-12-26” get “2025-12-12”?", asked(World().trace()))
 
     def test_a_label_that_fell_out_is_found_and_a_link_that_came_back_is_not(self):
         t = World().trace()
         q = next(q for q in t["questions"] if q["question"].startswith("What happened"))
-        self.assertEqual(q["question"], "What happened to 1 reference label that left NVD on 2026-10-07?")
-        self.assertIn("Patch, Vendor Advisory", q["why"])
+        self.assertEqual(q["question"], "What happened to 2 reference labels that left NVD on 2026-10-07?")
+        self.assertIn(f"Patch, at {PATCH}", q["why"])
         w = World()
         w.history.append(change("2026-10-09T10:00:00.000", "Reanalysis", "nvd@nist.gov", ("Added", "Reference Type", None, f"Meta: {PATCH} Types: Patch")))
+        q = next(q for q in w.trace()["questions"] if q["question"].startswith("What happened"))
+        self.assertEqual(q["question"], "What happened to 1 reference label that left NVD on 2026-10-07?")
+        self.assertIn("Vendor Advisory, at", q["why"])
+        w.history[-1]["change"]["details"][0]["newValue"] += ", Vendor Advisory"
         self.assertFalse([q for q in asked(w.trace()) if q.startswith("What happened")])
 
     def test_the_order_of_entries_at_one_moment_does_not_matter(self):
@@ -128,7 +147,7 @@ class RecordTests(unittest.TestCase):
         self.assertIn(f"Which part of {CVE} did an agent write or change?", asked(w.trace()))
         w.record["containers"]["cna"]["credits"] = [{"lang": "en", "value": "Google Big Sleep", "type": "finder"}, {"lang": "en", "value": "Claude Dupont", "type": "reporter"}]
         t = w.trace()
-        told = {f["label"]: f["value"] for f in t["steps"][0]["facts"]}["Agents that are named"]
+        told = " ".join(lead(t, "Agent"))
         self.assertIn("Big Sleep", told)
         self.assertNotIn("Dupont", told)
         for text, found in (("Found with Claude, by Kim", True), ("Claude", True), ("Claude Code", True), ("Jean-Claude", False), ("Devin Smith of Acme", False), ("Kim (using ChatGPT)", True)):
@@ -139,8 +158,8 @@ class RecordTests(unittest.TestCase):
         w = World()
         w.history.append(change("2026-10-18T17:10:00.110", "CVE Translated", "nvd@nist.gov", ("Added", "Translation", None, "Existe una vulnerabilidad")))
         t = w.trace()
-        told = {f["label"]: f["value"] for f in t["steps"][0]["facts"]}["Kinds of work in NVD"]
-        for kind in ("take over 1", "analyse 2", "add from another source 2", "write again without a new value 2", "translate 1"):
+        told = lead(t, "Kind of work in NVD")
+        for kind in ("take over: 1", "analyse: 2", "add from another source: 2", "write again with less: 1", "write again without a change: 1", "translate: 1"):
             self.assertIn(kind, told)
         self.assertIn("Did a person check the translation of 2026-10-18?", asked(t))
 

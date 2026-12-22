@@ -84,31 +84,103 @@
    "state": "observed",
    "at": "2025-08-08T18:21:47.119000+00:00",
    "headline": "9 parties, 2 programs and 2 likely automatic runs left a trace in CVE-2025-55182",
-   "note": "Read together from all sources of this trace. The steps below hold the entries. 2 patterns in the times point to an automatic run.",
+   "note": "Read together from all sources of this trace; each line comes from the source that holds it. No agent is named.",
    "facts": [
     {
-     "field": "parties",
-     "label": "Parties",
-     "value": "Meta, CISA-ADP, CVE, NVD, CISA KEV, GitHub, Red Hat, Ubuntu, SUSE",
-     "observation": "obs:8cb01a6b73fccea7623a5d105e1eccab"
+     "field": "program",
+     "label": "Program",
+     "value": "ADPogram 0.0.1, part of CVE",
+     "observation": "obs:1ce45deeaff9b4a31475866ec90eeee2"
     },
     {
-     "field": "programs",
-     "label": "Programs that give their name",
-     "value": "ADPogram 0.0.1 (part of CVE), cve-database.git:bin/generate-csaf-vex.pl 1 (record of SUSE)",
-     "observation": "obs:ceb51b53bb201be08d8aa18c856e1291"
+     "field": "program",
+     "label": "Program",
+     "value": "cve-database.git:bin/generate-csaf-vex.pl 1, record of SUSE",
+     "observation": "obs:3924f563f1274cbb681ba4453e03f820"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "Meta",
+     "observation": "obs:fcf4c9dd800f15505f5be9c15aaab9d3"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "CISA-ADP",
+     "observation": "obs:7ca3dcc72699432212af62237506c733"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "CVE",
+     "observation": "obs:bf71a59e915ab270fdb57afb2c5d76a8"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "NVD",
+     "observation": "obs:21f4f49dd61da58acce9431dd035f010"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "CISA KEV",
+     "observation": "obs:4c6ea81e46b051b0d9d5ac8ceb859da3"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "GitHub",
+     "observation": "obs:f97951ad3cc08901410a366ca680e88b"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "Red Hat",
+     "observation": "obs:f591420f5c3fb792ebf633fe689b12d4"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "Ubuntu",
+     "observation": "obs:4780377fc326946da9c1145938ac06c4"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "SUSE",
+     "observation": "obs:9d263a40e818e53b5104e64a9bdf7229"
     },
     {
      "field": "work",
-     "label": "Kinds of work in NVD",
-     "value": "analyse 2, add from another source 2, write again without a new value 2, take over 1",
-     "observation": "obs:15c23cc16f0b258d50653985fb14dd0e"
+     "label": "Kind of work in NVD",
+     "value": "analyse: 2",
+     "observation": "obs:ac6aa733e014d0aaed65f28040b5950b"
     },
     {
-     "field": "agents",
-     "label": "Agents that are named",
-     "value": "none",
-     "observation": "obs:bdd878430da1e565281c315de6bb6f11"
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "add from another source: 2",
+     "observation": "obs:1ffd2755549463a6042935a102d9b1a0"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "take over: 1",
+     "observation": "obs:457e103674102af31de6f6a72e48ffbf"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "write again with less: 1",
+     "observation": "obs:028f810c7f1b7c67118b4ec2a525ac77"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "write again without a change: 1",
+     "observation": "obs:f0a66d7bb54075aad8e57faac1b3b19e"
     }
    ],
    "source": "CVE Program record",
@@ -628,8 +700,8 @@
     {
      "field": "work",
      "label": "Kind of work",
-     "value": "write again without a new value",
-     "observation": "obs:702c50050908b6d66448748d7f69cfc6"
+     "value": "write again with less",
+     "observation": "obs:80582087ab667333e1d3dfd0b27b426d"
     },
     {
      "field": "change",
@@ -656,7 +728,7 @@
    "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
    "raw": null,
    "questions": [
-    "q:6512707bb8ef"
+    "q:8dae95eb350c"
    ],
    "kind": "action",
    "reason": null
@@ -678,8 +750,8 @@
     {
      "field": "work",
      "label": "Kind of work",
-     "value": "write again without a new value",
-     "observation": "obs:a848f76e77c385923a5ac7e322c69b24"
+     "value": "write again without a change",
+     "observation": "obs:4bc4e98554e14e073d68c2a53b809711"
     },
     {
      "field": "change",
@@ -781,15 +853,15 @@
    "gap": null
   },
   {
-   "id": "q:6512707bb8ef",
+   "id": "q:8dae95eb350c",
    "missing": "scope",
-   "question": "What happened to 1 reference label that left NVD on 2026-10-07?",
-   "why": "Removed, and not added again in the history that was read. Such as: “https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components Types: Patch, Vendor Advisory”. It can have been withdrawn on purpose, or fallen out when the record was processed again.",
+   "question": "What happened to 2 reference labels that left NVD on 2026-10-07?",
+   "why": "Removed, and not added again in the history that was read. Such as: “Patch, at https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components”. It can have been withdrawn on purpose, or fallen out when the record was processed again.",
    "next": "Compare the NVD page with a copy from before that day, and ask NVD when a label or link that readers use is missing.",
    "basis": [
     "obs:22b2b557a7fa153956ceaeb052b42282",
     "obs:693592f229348325de039ba2ecfa65cc",
-    "obs:702c50050908b6d66448748d7f69cfc6",
+    "obs:80582087ab667333e1d3dfd0b27b426d",
     "obs:91d959043c8ba4d26cc26180ecf72649",
     "obs:b1f1836e19769f92105c370a4af004a9"
    ],
@@ -814,8 +886,17 @@
    "why": "No agent is named in the 7 sources read. 2 programs give its name, so for the rest the origin stays open.",
    "next": "Ask the party that made the change, and let a record name the program or agent that wrote it.",
    "basis": [
-    "obs:bdd878430da1e565281c315de6bb6f11",
-    "obs:ceb51b53bb201be08d8aa18c856e1291"
+    "obs:1ce45deeaff9b4a31475866ec90eeee2",
+    "obs:21f4f49dd61da58acce9431dd035f010",
+    "obs:3924f563f1274cbb681ba4453e03f820",
+    "obs:4780377fc326946da9c1145938ac06c4",
+    "obs:4c6ea81e46b051b0d9d5ac8ceb859da3",
+    "obs:7ca3dcc72699432212af62237506c733",
+    "obs:9d263a40e818e53b5104e64a9bdf7229",
+    "obs:bf71a59e915ab270fdb57afb2c5d76a8",
+    "obs:f591420f5c3fb792ebf633fe689b12d4",
+    "obs:f97951ad3cc08901410a366ca680e88b",
+    "obs:fcf4c9dd800f15505f5be9c15aaab9d3"
    ],
    "gap": null
   },
@@ -826,7 +907,15 @@
    "why": "Their last change is older: GitHub advisory 2025-12-09; Ubuntu 2025-12-05. The change can be small or already known there.",
    "next": "Compare the records field by field with a search for this CVE.",
    "basis": [
-    "obs:8cb01a6b73fccea7623a5d105e1eccab"
+    "obs:21f4f49dd61da58acce9431dd035f010",
+    "obs:4780377fc326946da9c1145938ac06c4",
+    "obs:4c6ea81e46b051b0d9d5ac8ceb859da3",
+    "obs:7ca3dcc72699432212af62237506c733",
+    "obs:9d263a40e818e53b5104e64a9bdf7229",
+    "obs:bf71a59e915ab270fdb57afb2c5d76a8",
+    "obs:f591420f5c3fb792ebf633fe689b12d4",
+    "obs:f97951ad3cc08901410a366ca680e88b",
+    "obs:fcf4c9dd800f15505f5be9c15aaab9d3"
    ],
    "gap": null
   }
@@ -838,9 +927,9 @@
   "“Likely” rests on the pattern of the times alone. The entries that show it are listed with the step."
  ],
  "journal": {
-  "events": 103,
-  "head": "e87ef4774a16265c16176d3370bfea5e4e48e8a6168212d41e82b5696d6319e6",
-  "observations": 56
+  "events": 114,
+  "head": "b8b52c7c5fc4e39f68cf76110937c809b44430c2df8ac7bb5372c5846f771824",
+  "observations": 68
  },
- "sha256": "cca4a3ed15cf0e6a881eeab65ae47948be6a89f21fa95c1eb6dc6e5e0ffe41f2"
+ "sha256": "505ac26a4204722058ba4d4128916d4942c07a2ef8e0b3b669c40dfd3d2fd032"
 }

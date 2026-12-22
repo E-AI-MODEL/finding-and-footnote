@@ -32,21 +32,6 @@ AGENTS = re.compile(r"\b(Big Sleep|CodeMender|XBOW|AISLE|ZeroPath|Aardvark|Codex
 SHOWN = 40
 # What NVD's history calls a step, and where it stands in the trace.
 EVENTS = (("New CVE Received", "start"), ("Initial Analysis", "control"), ("Reanalysis", "control"), ("Modified Analysis", "control"))
-# The kind of work behind an entry of NVD, from its name and from what it changed.
-def kind_of_work(change):
-    event, details = change["event"], change["details"]
-    if "KEV" in event:
-        return "add from another source"
-    if "Translated" in event:
-        return "translate"
-    if "Analysis" in event or event == "Reanalysis":
-        return "analyse"
-    if event == "New CVE Received":
-        return "take over"
-    added, removed = ({(d.get("type"), _key(d.get(k) or "")) for d in details if d.get("action") == word} for word, k in (("Added", "newValue"), ("Removed", "oldValue")))
-    return "write again without a new value" if added and added <= removed else "remove" if removed and not added else "change"
-
-
 WEIGHTY = {"Due Date", "Description", "CVSS V3.1", "CVSS V3.0", "CVSS V4.0", "CVSS V2", "CWE", "Required Action"}
 
 
@@ -94,23 +79,46 @@ def _count(n, word):
     return f"{n} {word}" if n == 1 else f"{n} {word[:-1] + 'ies' if word.endswith('y') else word + 's'}"
 
 
-def _key(value):
-    """What an entry is about: its address, or the whole value. Never a shortened one: a difference can stand at the end."""
+def _parts(kind, value):
+    """What an entry holds, piece by piece. A reference label holds one piece per label, so a part that is lost is seen.
+    Never a shortened text: a difference can stand at the end."""
     whole = _whole(value)
-    m = re.match(r"(?:[^:]{1,80}: )?(https?://\S+)(?: Types: .*)?$", whole)
-    return m[1] if m else whole
+    m = re.match(r"(?:[^:]{1,80}: )?(https?://\S+) Types: (.*)$", whole)
+    if not m:
+        return {(str(kind), whole, "")}
+    return {(str(kind), m[1], label.strip()) for label in m[2].split(",") if label.strip()}
+
+
+def _side(change, *words):
+    """Every piece that a change took away ("Removed") or put in ("Added", and the new side of "Changed")."""
+    key = "oldValue" if "Removed" in words else "newValue"
+    return {part for d in change["details"] if d.get("action") in words and d.get(key) is not None for part in _parts(d.get("type"), d[key])}
+
+
+# The kind of work behind an entry of NVD, from its name and from what it changed.
+def kind_of_work(change):
+    event, details = change["event"], change["details"]
+    if "KEV" in event:
+        return "add from another source"
+    if "Translated" in event:
+        return "translate"
+    if "Analysis" in event or event == "Reanalysis":
+        return "analyse"
+    if event == "New CVE Received":
+        return "take over"
+    added, removed = _side(change, "Added", "Changed"), _side(change, "Removed")
+    if added and removed and added <= removed:
+        return "write again without a change" if added == removed else "write again with less"
+    return "remove" if removed and not added else "change"
 
 
 def gone(changes):
-    """type -> [(entry, moment, party)] for every value that was removed and not added again, then or later."""
+    """kind -> [(piece in words, change)] for every piece that was removed and not put back, at that moment or later."""
     out = {}
     for c in changes:
-        for d in c["details"]:
-            if d.get("action") != "Removed" or d.get("oldValue") is None or not d.get("type"):
-                continue
-            kind, what = str(d["type"]), _key(d["oldValue"])
-            if not any(x.get("type") == kind and x.get("action") in {"Added", "Changed"} and _key(x.get("newValue") or "") == what for other in changes if other["at"] >= c["at"] for x in other["details"]):
-                out.setdefault(kind, []).append((_say(d["oldValue"]), c))
+        back = {part for other in changes if other["at"] >= c["at"] for part in _side(other, "Added", "Changed")}
+        for kind, what, label in sorted(_side(c, "Removed") - back):
+            out.setdefault(kind, []).append((f"{label}, at {what}" if label else what, c))
     return out
 
 
@@ -119,7 +127,7 @@ class Record:
 
     def __init__(self, trace, cve, fetcher, now, note, unusable):
         self.t, self.cve, self.fetcher, self.now, self.note = trace, cve, fetcher, now, note
-        self.steps, self.limits, self.n, self.missed = [], [], 0, []
+        self.steps, self.limits, self.n, self.missed, self.origin = [], [], 0, [], {}
         self.work, self.names, self.programs, self.parties, self.agents, self.latest = Counter(), {}, [], [], [], {}
         self.official()
         self.history()
@@ -154,26 +162,28 @@ class Record:
     def step(self, src, stage, at, headline, note, facts, state="observed", place=None):
         self.n += 1
         shown, rows, place = [], [], place or f"Record {self.cve}"
-        for k, (field, label, value) in enumerate([f for f in facts if f[2]][:SHOWN]):
+        for k, (field, label, value, *held) in enumerate([f for f in facts if f[2]][:SHOWN]):
+            own = held[0] if held else src.cap
             value = str(value)[:2000]
             oid = "obs:" + sha256(f"{self.cve}|{src.name}|{self.n}|{k}|{value}".encode())[:32]
-            rows.append((oid, self.cve, f"{src.name} {self.n} {field} {k}"[:100], value, at, f"{src.cap.url}#sha256={src.cap.sha256}"))
+            rows.append((oid, self.cve, f"{src.name} {self.n} {field} {k}"[:100], value, at, f"{own.url}#sha256={own.sha256}"))
             shown.append({"field": field, "label": label[:40], "value": value, "observation": oid})
         self.t.record("src:record:" + sha256(src.cap.url.encode())[:16], {"publisher": src.name, "reference": src.cap.url, "origin": src.name, "kind": "external"}, f"{self.cve} {self.n}", rows)
         made = {"id": f"record-{self.n}", "stage": stage, "state": state, "at": at, "headline": clean(headline, 400), "note": clean(note, 300), "facts": shown, "source": src.name, "url": src.url,
                 "place": place, "sha256": src.cap.sha256, "raw": None, "questions": [], "kind": stage, "reason": None}
         self.steps.append(made)
+        self.origin[made["id"]] = src
         return made
 
     def ask(self, step, missing, question, why, following, fields=None):
         self.t.paired.append((step["id"], missing, question, why, following, [f["observation"] for f in step["facts"] if fields is None or f["field"] in fields][:100]))
 
-    def program(self, name, where):
+    def program(self, name, where, cap):
         """Keeps the name of a program, and of an agent when it is one."""
         if name:
-            self.programs.append(f"{name} ({where})")
+            self.programs.append((f"{name}, {where}", cap))
             if m := AGENTS.search(name):
-                self.agents.append((m[1], f"{where} names {name}"))
+                self.agents.append((m[1], f"{where} names {name}", cap))
 
     # ------------------------------------------------------------ the CVE record
     def official(self):
@@ -196,11 +206,11 @@ class Record:
                 self.names[who["orgId"]] = party
             if at is None:
                 continue
-            self.parties.append(party)
+            self.parties.append((party, cap))
             if own:
                 self.latest["cna"] = at
             engine = str((part.get("x_generator") or {}).get("engine") or "")
-            self.program(engine, f"part of {party}")
+            self.program(engine, f"part of {party}", cap)
             facts = [("party", "Written by", party), ("program", "Program", engine or "not named")]
             for c in part.get("credits") or []:
                 if not isinstance(c, dict) or not c.get("value"):
@@ -208,9 +218,9 @@ class Record:
                 told, kind = clean(str(c["value"]), 200), str(c.get("type") or "")
                 facts.append(("credit", f"Credit, {kind}" if kind else "Credit", told))
                 if kind == "tool":
-                    self.program(told, "credit in the CVE record")
+                    self.program(told, "credit in the CVE record", cap)
                 elif m := AGENTS.search(told):
-                    self.agents.append((m[1], f"the credits say “{told}”"))
+                    self.agents.append((m[1], f"the credits say “{told}”", cap))
             facts.append(("content", "Holds", _many([k for k, v in part.items() if v and k in {"affected", "descriptions", "metrics", "problemTypes", "references", "solutions", "workarounds", "timeline"}], 9)))
             title = clean(str(part.get("title") or ""), 80)
             self.step(src, "action", at, f"{party} last changed {'the main part' if own else f'its own part, “{title}”,' if title else 'its own part'} of the CVE record" + (f", with {engine}" if engine else ""),
@@ -233,7 +243,7 @@ class Record:
                            "details": [d for d in r.get("details") or [] if isinstance(d, dict)]} for r in rows if (at := _at(r.get("created")))), key=lambda c: c["at"])
         src = self.source("NVD change history", cap, f"https://nvd.nist.gov/vuln/detail/{self.cve}", changes[-1]["at"], len(changes))
         for c in changes:
-            self.parties.append(c["party"])
+            self.parties.append((c["party"], cap))
             count = Counter(str(d.get("action") or "Changed").lower() for d in c["details"])
             what = ", ".join(f"{n} {word}" for word, n in count.items()) or "no change listed"
             facts = [("party", "Recorded for", c["party"]), ("work", "Kind of work", kind_of_work(c))]
@@ -241,7 +251,8 @@ class Record:
                 old, new = d.get("oldValue"), d.get("newValue")
                 facts.append(("change", f"{d.get('action')} {d.get('type')}", " → ".join(_apart(old, new, 300)) if old is not None and new is not None else _say(new if new is not None else old if old is not None else "")))
             c["step"] = self.step(src, next((stage for name, stage in EVENTS if name == c["event"]), "action"), c["at"], f"{c['party']}: {c['event']}, {what}",
-                                  "NVD records the party behind each change, not the person or the program." + (f" The first {SHOWN - 1} of {len(c['details'])} values are shown." if len(facts) > SHOWN else ""), facts, place="NVD change history")
+                                  "NVD records the party behind each change, not the person or the program." + (f" The first {SHOWN - 2} of {len(c['details'])} values are shown." if len(facts) > SHOWN else ""), facts, place="NVD change history")
+        self.nvd = cap
         self.work = Counter(kind_of_work(c) for c in changes)
         for c in [c for c in changes if kind_of_work(c) == "translate"][:1]:
             self.ask(c["step"], "control", f"Did a person check the translation of {c['at'][:10]}?", "NVD records that the record was translated, not by which program or whether someone read the result.",
@@ -267,7 +278,7 @@ class Record:
             for at, rows in by.items():
                 step = rows[0][1]["step"]
                 self.ask(step, "scope", f"What happened to {_count(len(rows), 'reference label' if kind == 'Reference Type' else kind if kind.isupper() else kind.lower())} that left NVD on {at[:10]}?",
-                         f"Removed, and not added again in the history that was read. Such as: “{rows[0][0][:200]}”. It can have been withdrawn on purpose, or fallen out when the record was processed again.",
+                         f"Removed, and not added again in the history that was read. Such as: “{rows[0][0][:220]}”. It can have been withdrawn on purpose, or fallen out when the record was processed again.",
                          "Compare the NVD page with a copy from before that day, and ask NVD when a label or link that readers use is missing.")
 
     def runs(self, src, changes):
@@ -300,14 +311,14 @@ class Record:
         row = next((r for r in rows or [] if isinstance(r, dict) and r.get("cve_id") == self.cve), None) if isinstance(rows, list) else None
         if row and _at(row.get("published_at")):
             src = self.source("GitHub advisory", cap, f"https://github.com/advisories/{row['ghsa_id']}", _at(row.get("updated_at")), 1)
-            self.parties.append("GitHub")
+            self.parties.append(("GitHub", cap))
             self.latest["GitHub advisory"] = _at(row.get("updated_at"))
             facts = [("party", "Published by", "GitHub"), ("reviewed", "Reviewed by GitHub", str(row.get("github_reviewed_at") or "not recorded")), ("updated", "Last changed", str(row.get("updated_at") or ""))]
             for c in row.get("credits") or []:
                 name, kind = str((c.get("user") or {}).get("login") or ""), str(c.get("type") or "")
                 facts.append(("credit", f"Credit, {kind}" if kind else "Credit", name))
                 if kind == "tool":
-                    self.program(name, "credit in the GitHub advisory")
+                    self.program(name, "credit in the GitHub advisory", cap)
             self.step(src, "start", _at(row["published_at"]), f"GitHub published {row['ghsa_id']}" + ("" if row.get("github_reviewed_at") else ", without a review of its own"),
                       "GitHub keeps its own copy, with its own dates and credits.", facts)
         year, number = self.cve.split("-")[1:]
@@ -319,7 +330,7 @@ class Record:
             by = Counter(str(((r.get("commit") or {}).get("author") or {}).get("name") or "unknown") for r in rows)
             for r in rows:
                 if found := in_commit(r):
-                    self.agents.append(found)
+                    self.agents.append((*found, cap))
             first, last = _at(D._commit(rows[-1])[1]), _at(D._commit(rows[0])[1])
             self.step(src, "action", last, f"The CVE list on GitHub holds {'at least ' if len(rows) == 30 else ''}{_count(len(rows), 'version')} of this record", f"The oldest one read is of {first[:10]}. Each version can be compared with the next.",
                       [("writer", "Written by the account", f"{name}: {n}") for name, n in by.most_common(5)] + [("version", D._commit(r)[1][:10], str((r.get("commit") or {}).get("message") or "").split("\n", 1)[0][:160]) for r in rows[:10]], place="Version history")
@@ -342,7 +353,7 @@ class Record:
                 self.missed.append(name)
                 continue
             src = self.source(f"{name} record", cap, PAGES[channel].format(self.cve) if channel in PAGES else cap.url, changed or published, 1)
-            self.parties.append(name)
+            self.parties.append((name, cap))
             facts = [("party", "Published by", name), ("published", "Published", (published or "not stated")[:10]), ("changed", "Last changed", changed[:10] if changed and changed != published else "not stated")]
             if changed and changed != published:
                 self.latest[name] = changed
@@ -350,7 +361,7 @@ class Record:
             engine = (tracking.get("generator") or {}).get("engine") or {}
             engine = " ".join(str(engine.get(k)) for k in ("name", "version") if engine.get(k)) if isinstance(engine, dict) else str(engine)
             if engine:
-                self.program(engine, f"record of {name}")
+                self.program(engine, f"record of {name}", cap)
                 facts.append(("program", "Program", engine))
             if isinstance(doc, dict) and doc.get("assigner"):
                 facts.append(("assigner", "Assigner", str(doc["assigner"])[:200]))
@@ -360,19 +371,19 @@ class Record:
 
     # ------------------------------------------------------------ together
     def overview(self):
-        parties = list(dict.fromkeys(self.parties))
-        first = self.steps[0]
-        src = types.SimpleNamespace(**{k: next(i for i in self.t.inputs if i["name"] == first["source"])[k] for k in ("name", "url")}, cap=types.SimpleNamespace(url=first["url"], sha256=first["sha256"]))
-        programs, agents = list(dict.fromkeys(self.programs)), list(dict.fromkeys(self.agents))
-        hidden = sum(1 for s in self.steps if s["state"] == "inferred")
-        self.lead = self.step(src, "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f", and {_many([a for a, _ in agents], 3)} is named" if agents else ""),
-                              "Read together from all sources of this trace. The steps below hold the entries." + (f" {hidden} {'pattern' if hidden == 1 else 'patterns'} in the times point to an automatic run." if hidden else ""),
-                              [("parties", "Parties", _many(parties, 20)), ("programs", "Programs that give their name", _many(programs, 12) or "none"),
-                               ("work", "Kinds of work in NVD", ", ".join(f"{k} {n}" for k, n in self.work.most_common())), ("agents", "Agents that are named", "; ".join(f"{name}: {why}" for name, why in agents[:8]) or "none")], place="All sources together")
+        # Each summary fact points at the reply that holds it; the first reply that names a party counts.
+        parties = {name: cap for name, cap in reversed(self.parties)}
+        parties = {name: parties[name] for name in dict.fromkeys(n for n, _ in self.parties)}
+        programs, agents = dict(self.programs), {(name, why): cap for name, why, cap in self.agents}
+        first, hidden = self.steps[0], sum(1 for s in self.steps if s["state"] == "inferred")
+        self.lead = self.step(self.origin[first["id"]], "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f", and {_many([a for a, _ in agents], 3)} is named" if agents else ""),
+                              "Read together from all sources of this trace; each line comes from the source that holds it." + ("" if programs else " No program gives its name.") + ("" if agents else " No agent is named."),
+                              [*(("agent", "Agent", f"{name}: {why}", cap) for (name, why), cap in agents.items()), *(("program", "Program", name, cap) for name, cap in programs.items()),
+                               *(("party", "Party", name, cap) for name, cap in parties.items()), *(("work", "Kind of work in NVD", f"{kind}: {n}", self.nvd) for kind, n in self.work.most_common())], place="All sources together")
         self.steps.insert(0, self.steps.pop())
         if not agents:
             self.ask(self.lead, "origin", f"Which part of {self.cve} did an agent write or change?", f"No agent is named in the {len(self.t.inputs)} sources read. {len(programs) or 'No'} {'program gives' if len(programs) == 1 else 'programs give'} its name, so for the rest the origin stays open.",
-                     "Ask the party that made the change, and let a record name the program or agent that wrote it.", {"programs", "agents"})
+                     "Ask the party that made the change, and let a record name the program or agent that wrote it.", {"program", "party"})
 
     def behind(self):
         """Copies whose last change is older than the last change of the source they copy from."""
@@ -381,4 +392,4 @@ class Record:
         if late:
             self.ask(self.lead, "scope", f"Did {_and([n if n != 'GitHub advisory' else 'the GitHub advisory' for n, _ in late])} take in the change that {self.assigner} made on {newest[:10]}?",
                      f"{'Its' if len(late) == 1 else 'Their'} last change is older: {'; '.join(f'{n} {at[:10]}' for n, at in late)}. The change can be small or already known there.",
-                     "Compare the records field by field with a search for this CVE.", {"parties"})
+                     "Compare the records field by field with a search for this CVE.", {"party"})
