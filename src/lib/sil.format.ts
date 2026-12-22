@@ -188,6 +188,14 @@ const PUBLISHER_WORD: Record<string, string> = {
   "GitHub-meldingen": "github issues",
   "OSV.dev": "osv",
   "FIRST EPSS": "first epss",
+  "CISA ICS": "cisa ics",
+  EUVD: "euvd",
+  "Microsoft MSRC": "msrc",
+  "Red Hat": "red hat",
+  Ubuntu: "ubuntu",
+  SUSE: "suse",
+  "Exploit-DB": "exploit-db",
+  Metasploit: "metasploit",
 };
 
 type AskedScope = Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> & { fields?: readonly string[]; publishers?: readonly string[]; directed?: boolean; window_days?: number | null };
@@ -207,6 +215,21 @@ export function scopeQuery(scope: AskedScope): string {
   const publishers = named.join(scope.directed ? " -> " : " ");
   const period = scope.window_days && scope.window_days !== 30 ? `last ${scope.window_days} days` : "";
   return [...scope.identifiers, ...scope.keywords, ...words, publishers, period].filter((part) => part !== "").join(" ");
+}
+
+export type Repeat = { question: string; inquiryDays?: 3 | 7 | 30 };
+
+/**
+ * What starts the same check again. An Agent Discovery run has no query text, only its window: rebuilding a text
+ * from it would start an ordinary topic search instead. Null when nothing can be repeated.
+ */
+export function repeatRun(scope: AskedScope & { mode?: string }): Repeat | null {
+  if (scope.mode === "inquiry") {
+    const days = ([3, 7, 30] as const).find((n) => n === scope.window_days);
+    return days ? { question: "", inquiryDays: days } : null;
+  }
+  const question = scopeQuery(scope);
+  return question === "" ? null : { question };
 }
 
 const CASE_CODE = /^(SIL|TRACE|STUDY)[\s\u2010-\u2015-]*(\d{1,3})$/i;

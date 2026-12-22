@@ -39,7 +39,7 @@ function publicScope(scope: Scope) {
     focus: scope.focus_labels.slice(0, 5).map((v) => v.slice(0, 40)),
     keywords: scope.keywords.slice(0, 3).map((v) => v.slice(0, 40)),
     fields: scope.focus.slice(0, 5).map((v) => v.slice(0, 20)),
-    publishers: scope.publisher_labels.slice(0, 7).map((v) => v.slice(0, 40)),
+    publishers: scope.publisher_labels.slice(0, 15).map((v) => v.slice(0, 40)),
     directed: scope.directed,
     window_days: scope.window_days,
   };

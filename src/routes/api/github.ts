@@ -39,7 +39,8 @@ export const Route = createFileRoute("/api/github")({
           if (plan.mustBePublic && knownPublic.get(plan.mustBePublic) !== true) {
             const repo = await ask(`/repos/${plan.mustBePublic}`, "application/vnd.github+json", lovableKey, githubKey);
             if (repo.status === 404) return new Response(null, { status: 404 });
-            if (repo.status !== 200) return off();
+            // One refused repository is not a broken connection: only report that when GitHub itself did not answer.
+            if (repo.status !== 200) return repo.headers.get("x-github-request-id") ? new Response(null, { status: repo.status }) : off();
             const body: unknown = await repo.json();
             const isPublic = isRecord(body) && body["private"] === false;
             if (knownPublic.size > 500) knownPublic.clear();

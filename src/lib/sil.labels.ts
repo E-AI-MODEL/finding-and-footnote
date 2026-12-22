@@ -34,7 +34,7 @@ export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
   insufficient_evidence: { title: "Not enough found", text: "There was too little to compare the sources fairly." },
   source_unavailable: { title: "Sources unreachable", text: "The sources did not respond. Try again later." },
   rate_limited: { title: "Rate limited", text: "The sources are rate limiting requests. Try again in an hour." },
-  timeout: { title: "Completed with warnings", text: "The five-minute limit was reached. You see what was found until then." },
+  timeout: { title: "Completed with warnings", text: "The time limit was reached. You see what was found until then." },
   cancelled: { title: "Stopped", text: "You stopped the check. You see what was found until then." },
   backend_error: { title: "Failed", text: "Something went wrong on our side. Run the query again." },
 };
@@ -97,5 +97,5 @@ export function runStateText(run: RunStatus): string {
 export function runTitle(scope: Pick<RunStatus["scope"], "identifiers" | "keywords"> & {mode?: string}): string {
   if (scope.identifiers.length > 0) return scope.identifiers.join(", ");
   if (scope.keywords.length > 0) return scope.keywords.join(" ");
-  return scope.mode === "inquiry" ? "Inquiry" : "Recent changes";
+  return scope.mode === "inquiry" ? "Agent Discovery" : "Recent changes";
 }

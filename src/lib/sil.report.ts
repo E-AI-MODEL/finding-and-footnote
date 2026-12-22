@@ -252,7 +252,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   }
   if (finding.inquiry) {
     const r = finding.inquiry;
-    lines.push("", "### Inquiry report", "", `${r.evaluated} drafted, ${r.omitted_by_budget} deferred; ${r.requests}/${r.request_limit} requests. Stop reason: ${r.stop_reason}. Inquiry SHA-256: ${r.sha256}.`, "No loss is established by an inquiry.");
+    lines.push("", "### Agent Discovery report", "", `${r.evaluated} drafted, ${r.omitted_by_budget} deferred; ${r.requests}/${r.request_limit} requests. Stop reason: ${r.stop_reason}. Report SHA-256: ${r.sha256}.`, "No loss is established by an inquiry.");
     for (const q of r.inquiries) lines.push(`- ${q.subject ?? "Source question"}: ${q.open_question}`, `  - Hypothesis: ${q.hypothesis}`, `  - Next step: ${q.next_step}`, `  - Evidence status: ${q.evidence_status_now}; chain functions: ${q.chain_positions.join(", ") || "not established"}.`);
     for (const q of r.deferred) lines.push(`- Deferred: ${q.subject ?? "Source question"}: ${q.question}`);
     for (const t of r.deferred_tasks) lines.push(`- Deferred task: ${t.subject}: ${t.reason}`);

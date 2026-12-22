@@ -2,7 +2,7 @@ import { AuditDetails } from "./AuditDetails";
 import { ArrowDown, ArrowRight, Minus } from "lucide-react";
 import { useState } from "react";
 
-import { answerSentences, formatMoment, scopeQuery } from "@/lib/sil.format";
+import { answerSentences, formatMoment, repeatRun } from "@/lib/sil.format";
 import { OUTCOME, runTitle, sourceWarnings } from "@/lib/sil.labels";
 import { copySummary, evidenceNumbers } from "@/lib/sil.report";
 import type { Comparison, Finding } from "@/lib/sil.schema";
@@ -154,7 +154,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
   const times = timeline(finding);
   const conclusion = finding.conclusion;
   const title = vulnerabilityName(finding) ?? runTitle(finding.scope);
-  const again = scopeQuery(finding.scope);
+  const again = repeatRun(finding.scope);
   const warnings = finding.final ? sourceWarnings(finding) : [];
   const row: RowProps = { numbers, evidence, proof, onEvidence };
   // The first five differences in reading order; the rest behind one button.
@@ -204,7 +204,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
             </div>
           </>
         )}
-        <Warnings items={warnings} busy={search.busy !== null} onRetry={again !== "" && !active ? () => search.start(again) : null} />
+        <Warnings items={warnings} busy={search.busy !== null} onRetry={again && !active ? () => search.repeat(again) : null} />
         {capped && (
           <p className="mt-3 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
             <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Checked {checked} within the search limits. Narrow your search with a specific version or CVE ID for

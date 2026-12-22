@@ -13,7 +13,7 @@ import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
 import { TOPBAR_ACTIONS, TOPBAR_CONTEXT, TopBarSlot } from "@/components/sil/TopBar";
 import { deeperGain } from "@/lib/deep-search";
 import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
-import { scopeQuery } from "@/lib/sil.format";
+import { repeatRun } from "@/lib/sil.format";
 import { isActive, OUTCOME, runStateText, runTitle, statusPill, type Pill } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/result/$id")({
@@ -158,7 +158,7 @@ function RunPage() {
   const ended = OUTCOME[run.outcome ?? "cancelled"];
   // One status at a time: a running check is in progress, whatever interim result it already shows.
   const pill = statusPill(active ? null : (run.outcome ?? "cancelled"), active);
-  const rerun = finding ? scopeQuery(finding.scope) : scopeQuery(run.scope);
+  const rerun = repeatRun(finding ? finding.scope : run.scope);
 
   return (
     <div>
@@ -167,7 +167,7 @@ function RunPage() {
       </TopBarSlot>
       <TopBarSlot slot={TOPBAR_ACTIONS}>
         {!active && finding && saved.data !== undefined && <LiquidHeart on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
-        {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun !== "" && again.busy === null ? () => again.start(rerun) : null} />}
+        {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
       </TopBarSlot>
       <div aria-live="polite" className="sr-only">
         {active ? runStateText(run) : `Done: ${pill.text}`}
