@@ -127,6 +127,13 @@ def working(commits):
     return out
 
 
+def hours(commits, who, day):
+    """The hours of one day in which an account wrote these commits."""
+    found = {datetime.fromtimestamp(at, timezone.utc) for c in commits or [] if login(c, "author") == who
+             and (at := _seconds(((c.get("commit") or {}).get("author") or {}).get("date"))) is not None}
+    return sorted({at.hour for at in found if at.date().isoformat() == day})
+
+
 def long_days(commits):
     """account -> words, for an account that wrote in so many hours of one day that a person would not have slept."""
     hours = {}
@@ -140,6 +147,9 @@ def long_days(commits):
         if len(found) >= DAY_HOURS:
             out[who] = f"The account {who} wrote commits in {len(found)} different hours of {day}"
     return out
+
+
+OF_COMMITS = ("pace", "messages", "signed", "commits")      # the other traits are read from the pull request itself
 
 
 def traits(pull, commits):

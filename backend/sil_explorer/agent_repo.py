@@ -12,7 +12,7 @@ import types
 from datetime import datetime, timedelta, timezone
 
 from . import agent_docs as D
-from .agent_signals import by_account, habits, hidden, in_commit, lasted, likely, login, long_days, named, tasks, traits
+from .agent_signals import OF_COMMITS, by_account, habits, hidden, hours, in_commit, lasted, likely, login, long_days, named, tasks, traits
 from .conclude import clean, sha256
 
 # owner/name, also from a pasted address. Everything after the name is ignored.
@@ -197,6 +197,7 @@ class Repository:
         rest = [a for a in agents if a[0]["number"] not in first]
         agents = [a for a in agents if a[0]["number"] in first]
         self.overview(recent, listed)
+        self.compared([words for _, f, _ in [*agents, *rest] if not f["sure"] for words, _ in f["traces"]], read, listed)
         self.others(rest, listed)
         for p, found, commits in agents:
             self.follow(p, found, commits, listed)
@@ -235,6 +236,23 @@ class Repository:
         if found:
             return {"agent": found[0][0], "sure": True, "traces": [(words, where) for _, words, where in found], "hidden": hidden(whole) and own is None}
         return None
+
+    def compared(self, used, read, listed):
+        """The work of other pull requests that a likely one was compared with, each line with its own source."""
+        self.support = []
+        when = {p["number"]: _when(p["created_at"]) for p, _, _ in read}
+        if any(words.startswith("It was made like") for words in used):
+            facts = []
+            for agent, rows in self.known.items():
+                for n, own in rows:
+                    facts.append(("known", f"{agent}, pull request {n}", ", ".join(v for k, v in own.items() if k in OF_COMMITS), self.held.get(n, listed)))
+                    facts.append(("known", f"{agent}, pull request {n}", ", ".join(v for k, v in own.items() if k not in OF_COMMITS), listed))
+            self.support.append(self.step(None, "start", max(when[n] for rows in self.known.values() for n, _ in rows), f"How {' and '.join(self.known)} work here, from the pull requests that name them",
+                                          "The likely ones are compared with these. A trait counts when most work of one agent has it and little work of the other.", facts, listed, f"https://github.com/{self.repo}/pulls", place="Compared work"))
+        for words in dict.fromkeys(w for w in used if w.startswith("The account ") and " wrote commits in " in w):
+            who, day = words.split(" ")[2], words[-10:]
+            facts = [("hours", f"Pull request {p['number']}", f"Commits in the hours {', '.join(map(str, found))} (UTC)", cap) for p, cap, commits in read if (found := hours(commits, who, day))]
+            self.support.append(self.step(None, "start", f"{day}T00:00:00+00:00", words, "Counted over the pull requests that were read. A program can write on this account at any hour.", facts, listed, f"https://github.com/{self.repo}/pulls", place=f"Hours of {who}"[:60]))
 
     def others(self, rest, listed):
         """Every pull request that was counted but not followed, with its traces."""
@@ -375,7 +393,7 @@ class Repository:
         for x in self.t.followed:
             if not x["sure"]:
                 self.t.paired.append((x["start"]["id"], "origin", f"Did {x['agent']} make pull request {x['n']}?", f"Nothing says so, but the traces point there: {'; '.join(words[:1].lower() + words[1:] for words, _ in x['traces'])}.",
-                                      "Ask the account that opened it, and let work of an agent name itself.", obs(x["start"], "basis")))
+                                      "Ask the account that opened it, and let work of an agent name itself.", [*obs(x["start"], "basis"), *(f["observation"] for s in self.support for f in s["facts"])]))
         for x in merged:
             if x["failed"]:
                 self.t.paired.append((x["control"]["id"], "control", f"Was it known that {_many(x['failed'], 3)} had not passed when pull request {x['n']} was merged?",

@@ -424,6 +424,31 @@ class RepoTests(unittest.TestCase):
         for field, part in holds.items():
             self.assertIn(part, found[field], field)
 
+    def test_what_a_likely_one_is_compared_with_is_shown_with_its_own_source(self):
+        w = World()
+        fast = lambda n: [commit(f"{n * 100 + i:040x}", f"2030-03-09T08:0{i}:00Z", f"Add part {i}") for i in range(6)]  # noqa: E731
+        slow = lambda n: [commit(f"{n * 100:040x}", "2030-03-09T08:00:00Z", "Add a page\n\nIt was missing.")]  # noqa: E731
+        w.pulls = [pull(n, "2030-03-09T09:00:00Z", branch=f"fix/{n}" if n < 5 else f"page-{n}", body="Short." if n < 5 else "**Long** " * 60) for n in range(1, 8)]
+        w.commits = {n: fast(n) if n < 5 else slow(n) for n in range(1, 8)}
+        w.apps = {n: "chatgpt-codex-connector" if n < 4 else "claude" for n in (1, 2, 3, 5, 6, 7)}
+        records = []
+        with patch.object(T.Trace, "record", autospec=True, side_effect=lambda s, sid, source, query, rows, real=T.Trace.record: (records.extend(rows), real(s, sid, source, query, rows))):
+            t = w.trace()
+        self.assertIn("Likely Codex: opened pull request 4, “Change 4”", [s["headline"] for s in t["steps"]])
+        self.assertIn("How Codex and Claude work here, from the pull requests that name them", [s["headline"] for s in t["steps"]])
+        cited = [r[5].split("?")[0].split("acme/tool")[1] for r in records if r[1] == "compared work"]
+        self.assertEqual(sorted(set(cited)), sorted(["/pulls", *(f"/pulls/{n}/commits" for n in (1, 2, 3, 5, 6, 7))]))
+
+    def test_a_long_day_over_several_pull_requests_cites_each_of_them(self):
+        w = World()
+        w.pulls = [pull(n, "2030-03-09T09:00:00Z", body="## Summary\nA\n\n## Test plan\nB" if n == 1 else "") for n in range(1, 16)]
+        w.commits = {n: [commit(f"{n:040x}", f"2030-03-09T{n:02d}:00:00Z")] for n in range(1, 16)}
+        t = w.trace()
+        day = next(s for s in t["steps"] if s["place"] == "Hours of kim")
+        self.assertEqual(day["headline"], "The account kim wrote commits in 15 different hours of 2030-03-09")
+        self.assertEqual(len(day["facts"]), 15)
+        self.assertEqual(step(t, "start", 1)["state"], "inferred")
+
     def test_only_an_owner_and_a_name_are_taken(self):
         for typed in ("acme/tool", "https://github.com/acme/tool.git", "github.com/acme/tool/pull/7?x=1"):
             self.assertEqual(R.repo_name(typed), "acme/tool")
