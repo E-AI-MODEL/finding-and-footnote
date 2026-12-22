@@ -4,6 +4,7 @@ import { ArrowRight, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
+import { Disclosure } from "@/components/sil/Disclosure";
 import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
 import { NewestCves } from "@/components/sil/NewestCves";
 import { PageHero, Panel } from "@/components/sil/PageHero";
@@ -115,11 +116,11 @@ function SignalTrace() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p>For a vulnerability or product you already know. It compares what each public source says about it, when that changed, and what stays unknown.</p>
+        <p>Enter a product or vulnerability ID to compare what public sources report.</p>
       </PageHero>
 
       <div className="page-panels">
-      <Panel id="trace-title" title="Trace a record">
+      <section aria-label="Trace a record">
       <form onSubmit={submit} role="search" noValidate>
         <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 overflow-hidden rounded-lg border border-input bg-card pl-2 focus-within:outline-2 focus-within:outline-ring">
           <input
@@ -135,10 +136,10 @@ function SignalTrace() {
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="search"
-            aria-label="Search"
+            aria-label="Product or vulnerability ID"
             suppressHydrationWarning
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="CVE, GHSA, product or package"
+            placeholder="Product name or CVE ID"
             className="h-full w-full bg-transparent px-2 text-[17px] outline-hidden placeholder:text-muted-foreground"
           />
           {question !== "" && !starting ? (
@@ -210,7 +211,7 @@ function SignalTrace() {
             ))}
           </ul>
         )}
-        <p className="mb-2 text-xs font-medium text-muted-foreground">Try a research query</p>
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Examples</p>
         <ul aria-label="Examples" className="flex flex-wrap gap-2">
           {QUICK.map((item) => (
             <li key={item.query}>
@@ -234,7 +235,7 @@ function SignalTrace() {
           )}
         </div>
       </form>
-      </Panel>
+      </section>
 
       <NewestCves disabled={starting || Boolean(busyRun)} onPick={search} />
 
@@ -253,7 +254,7 @@ function SignalTrace() {
           )}
         </Panel>
       )}
-      <Panel id="compares-title" title="What it compares" aside={<Link to="/how-it-works" className="underline underline-offset-4">How it works</Link>}>
+      <Disclosure label="What sources and fields are compared?" className="sil-home-disclosure border-t">
         <dl className="grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
             ["Version changes", "What a source changed in its own advisory, with the old and the new value."],
@@ -275,7 +276,7 @@ function SignalTrace() {
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           Sources: CVE Program, NVD, GitHub Advisory Database, OSV.dev, CISA KEV, FIRST EPSS and public GitHub issues.
         </p>
-      </Panel>
+      </Disclosure>
       </div>
     </div>
   );

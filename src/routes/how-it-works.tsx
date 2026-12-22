@@ -78,13 +78,15 @@ function HowItWorks() {
   return (
     <div>
       <PageHero title="How it works">
-        <p>SIL stands for Security Information Loss: something important was known, but it did not survive the next step.</p>
+        <p>Security Information Loss occurs when information changes, arrives late or is missing at the next step in the security chain.</p>
       </PageHero>
-      <nav aria-label="On this page" className="mx-auto mb-4 max-w-[56rem]">
+      <Disclosure label="On this page" className="sil-home-disclosure mx-auto mb-4 max-w-[56rem] border-y">
+      <nav aria-label="On this page">
         <ul className="flex flex-wrap gap-x-5 text-sm">
           {SECTIONS.map(([id, name]) => <li key={id}><a href={`#${id}`} className="inline-flex min-h-9 items-center underline underline-offset-4 hover:text-brand">{name}</a></li>)}
         </ul>
       </nav>
+      </Disclosure>
       <div className="page-panels [&>div]:scroll-mt-32">
         <div id="lost"><Panel id="what-title" title="What gets lost">
           <p className={`${text} mb-5`}>Security information travels. From a supplier to a database, from there to a scanner, a ticket or an agent. Each step can be correct and still drop something the next one needs. This is one documented case.</p>
