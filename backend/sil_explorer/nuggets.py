@@ -125,10 +125,10 @@ def scan(text):
                                           ("uncertain", "It stands after the word password or in a web address. It can be an invented value.")))
     for m in EMAIL.finditer(text):
         line = text[text.rfind("\n", 0, m.start()) + 1:m.end()]
-        # A field that holds only an address, and the credit line of a commit, are data about the source, not text in it.
-        if m[0] != text.strip() and not CREDIT.match(line):
-            add("nugget_email", *m.span(), *(("likely_harmless", "It looks like a contact point or an invented example.") if ROLE.search(m[0]) else
-                                             ("uncertain", "An address is common as a contact or a credit.")))
+        add("nugget_email", *m.span(), *(("likely_harmless", "It looks like a contact point or an invented example.") if ROLE.search(m[0]) else
+                                         ("likely_harmless", "It fills a data field, such as the author of a commit or the source of a record.") if m[0] == text.strip() else
+                                         ("likely_harmless", "It stands in the credit line of a commit.") if CREDIT.match(line) else
+                                         ("uncertain", "An address is common as a contact or a credit.")))
     lines, numbers = list(CHAT.finditer(text)), list(PHONE.finditer(text))
     for found, name in ((lines, "chat lines"), (numbers, "phone numbers")):
         if found:

@@ -29,7 +29,7 @@ export const placeText = (p: Nugget["places"][number]): string => [p.publisher, 
 export function scanText(finding: Pick<Finding, "nugget_scan">): string | null {
   const s = finding.nugget_scan;
   if (!s) return null;
-  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} files could not be read` : ""}. Attachments and comments under an issue are not retrieved. E-mail addresses in data fields and in credit lines of commits are not listed.`;
+  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} files could not be read` : ""}. Attachments and comments under an issue are not retrieved.`;
 }
 
 export const nuggetName = (n: Nugget): string => NAME[n.kind];
@@ -66,3 +66,6 @@ export function alertLines(finding: Finding): string[] {
     "",
   ];
 }
+
+/** An address that is a whole data field: one line says it all, so these stand together in one list. */
+export const isBareAddress = (n: Nugget): boolean => n.kind === "nugget_email" && !/\s/.test(n.passage.trim());

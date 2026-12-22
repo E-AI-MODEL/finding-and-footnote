@@ -143,7 +143,9 @@ export function brief(finding: Finding): Brief {
   const groups = groupComparisons(finding.comparisons);
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
-  const nuggets = finding.nuggets ?? [];
+  // Addresses are counted apart, so an ordinary contact address never leads the summary.
+  const addresses = (finding.nuggets ?? []).filter((n) => n.kind === "nugget_email");
+  const nuggets = (finding.nuggets ?? []).filter((n) => n.kind !== "nugget_email");
   // A list of possible explanations is no starting point for someone who opens the result.
   const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
   const loss = finding.conclusion?.loss;
@@ -155,6 +157,7 @@ export function brief(finding: Finding): Brief {
     ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
     ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.places[0]?.publisher ?? "a source"}${nugget.record ? `, ${nugget.record}` : ""}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
     ...values(top, title),
+    ...(addresses.length > 0 ? [`${plural(addresses.length, "e-mail address", "e-mail addresses")} found in the sources, listed under Golden nuggets.`] : []),
     ...(urgent.length === 0 && listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
     ...counted(finding),

@@ -1,7 +1,7 @@
 // One checked finding, three ways to take it along: the summary to copy, the full report to read without the app
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
 import { deferredTasks, sameKind } from "./sil.groups";
-import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText } from "./sil.alert";
+import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
 import { z } from "zod";
 
 import { manifest } from "./engine/manifest";
@@ -172,8 +172,10 @@ function nuggetLines(finding: Finding): string[] {
   const scan = scanText(finding);
   if (rows.length === 0) return scan ? ["### Golden nuggets", "", scan, ""] : [];
   return ["### Golden nuggets", "", `Unusual text inside a source. A reason to look, not proof of an attack or a leak. ${scan ?? ""}`, "",
-    ...rows.flatMap((n) => [`#### ${nuggetName(n)}`, "", `Status: ${nuggetStatus(n)}`, "", ...passageBlock(n), "", ...n.places.map((p) => `- Source: ${placeText(p)} (SHA-256 of the captured file: ${p.sha256})`),
-      `- Others: ${n.others}`, `- Why it matters: ${n.why}`, `- Harmless if: ${n.harmless}.`, `- Next step: ${n.next}`, ""])];
+    ...rows.filter((n) => !isBareAddress(n)).flatMap((n) => [`#### ${nuggetName(n)}`, "", `Status: ${nuggetStatus(n)}`, "", ...passageBlock(n), "", ...n.places.map((p) => `- Source: ${placeText(p)} (SHA-256 of the captured file: ${p.sha256})`),
+      `- Others: ${n.others}`, `- Why it matters: ${n.why}`, `- Harmless if: ${n.harmless}.`, `- Next step: ${n.next}`, ""]),
+    ...(rows.some(isBareAddress) ? ["#### E-mail addresses in data fields", "", "Such as the author of a commit or the source of a record. Not searched for elsewhere.", "",
+      ...rows.filter(isBareAddress).flatMap((n) => [`- ${n.passage.trim()}`, ...n.places.map((p) => `  - Source: ${placeText(p)} (SHA-256 of the captured file: ${p.sha256})`)]), ""] : [])];
 }
 
 export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null): string {

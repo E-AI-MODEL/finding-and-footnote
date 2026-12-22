@@ -54,7 +54,7 @@ The **Agent or platform** field filters text in saved inquiry cards on the curre
 - Two CVSS vectors of different versions are a `plain` comparison with result `not_directly_comparable`. They never count as a difference.
 - `open_questions` names every field, `scope.examined_records` holds every record that was asked for, compared or read (at most 2048), and `not_established` or the inquiry's `deferred_tasks` gives the recorded reason for each step that was not followed.
 - A new sentence on an agent page that does not name a form of control is an inquiry with origin `agent_statement_added`, read last.
-- `nugget_secret` also covers passwords and JWTs, `nugget_personal` also Dutch mobile numbers and Telegram exports. `nugget_email` is an e-mail address inside a text. It gives no high alert and is not searched for. Addresses that fill a whole data field, and the credit lines of commits, are not listed.
+- `nugget_secret` also covers passwords and JWTs, `nugget_personal` also Dutch mobile numbers and Telegram exports. `nugget_email` is an e-mail address inside a text. Every address is listed, also one that fills a data field or stands in the credit line of a commit; its status says so. It gives no high alert and is not searched for.
 
 Older reports stay readable.
 

@@ -26,6 +26,14 @@ describe("longer reports", () => {
     expect([highAlerts(changed).length, otherNuggets(changed).length]).toEqual([0, 1]);
     expect(findingToMarkdown(changed)).toContain("jane.doe@corp.net");
   });
+  it("lists an address that fills a data field, with its source", () => {
+    const finding = findingSchema.parse(raw("nugget"));
+    const first = finding.nuggets?.[0];
+    if (!first) throw new Error("Missing nugget");
+    const text = findingToMarkdown(findingSchema.parse({ ...finding, nuggets: [{ ...first, kind: "nugget_email", passage: "jane.doe@corp.net" }] }));
+    expect(text).toContain("E-mail addresses in data fields");
+    expect(text).toContain("- jane.doe@corp.net\n  - Source: ");
+  });
   it("keeps scores of different CVSS versions out of the differences", () => {
     const finding = findingSchema.parse(raw("full-check"));
     const plain = finding.comparisons.find((c) => c.kind === "plain" || c.kind === "lineage");

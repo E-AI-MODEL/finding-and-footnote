@@ -94,9 +94,13 @@ class FindTests(unittest.TestCase):
         self.assertEqual(self.kinds("\n".join(f"Person {i}, [12.03.2030 14:0{i}]\nhello" for i in range(3))), [("nugget_personal", "unverified")])
         self.assertEqual(self.kinds("Write to jane.doe@corp.net or security@corp.net"), [("nugget_email", "uncertain"), ("nugget_email", "likely_harmless")])
 
+    def test_an_address_in_a_data_field_or_credit_line_is_reported_too(self):
+        for text in ("jane.doe@corp.net", "Fix it\n\nCo-authored-by: Jane <jane.doe@corp.net>"):
+            self.assertEqual(self.kinds(text), [("nugget_email", "likely_harmless")], text)
+
     def test_ordinary_text_stays_quiet(self):
-        for text in ("password: string", "password = os.environ['X']", "The password: must be long", "2030-06-12 10:00", "id 10612345678", "jane.doe@corp.net",
-                     "Fix it\n\nCo-authored-by: Jane <jane.doe@corp.net>", "pip install pkg@1.2.3", "http://127.0.0.1:8080%5C@host.invalid/"):
+        for text in ("password: string", "password = os.environ['X']", "The password: must be long", "2030-06-12 10:00", "id 10612345678",
+                     "pip install pkg@1.2.3", "http://127.0.0.1:8080%5C@host.invalid/"):
             self.assertEqual(self.kinds(text), [], text)
 
     def test_an_address_is_reported_but_not_looked_up(self):
