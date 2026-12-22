@@ -188,13 +188,16 @@ class Repository:
                 certain[p["number"]] = found
                 if commits:
                     self.known.setdefault(found["agent"].removesuffix(" Code"), []).append((p["number"], traits(p, commits)))
+        self.habits = habits(recent, self.issues)           # with the records that were read one by one
         agents = [(p, found, commits or []) for p, cap, commits in read if (found := certain.get(p["number"]) or self.recognise(p, commits, cap, listed, sure=False))]
         count = {True: sum(f["sure"] for _, f, _ in agents), False: sum(not f["sure"] for _, f, _ in agents)}
         # What is only likely needs a look most, so it is never pushed out by work that names its agent.
         first = {p["number"] for p, _, _ in sorted(agents, key=lambda a: a[1]["sure"])[:FOLLOW // 2] if not certain.get(p["number"])}
         first |= {p["number"] for p, _, _ in [a for a in agents if a[0]["number"] not in first][:FOLLOW - len(first)]}
+        rest = [a for a in agents if a[0]["number"] not in first]
         agents = [a for a in agents if a[0]["number"] in first]
         self.overview(recent, listed)
+        self.others(rest, listed)
         for p, found, commits in agents:
             self.follow(p, found, commits, listed)
         self.direct(since, {str(c.get("sha")) for _, _, commits in read for c in commits or []} | {str(p.get("merge_commit_sha")) for p in pulls})
@@ -220,8 +223,10 @@ class Repository:
             guess = likely(p, commits, self.habits, self.days, self.known)
             return {"agent": guess[0], "sure": False, "traces": [(words, cap if commits and re.search(r"commits (?:were )?written|back and forth|It was made like|wrote commits", words) else listed) for words in guess[1]], "hidden": False} if guess else None
         issue, held = self.issues.get(p["number"]), self.record_cap
-        if issue is None and self.issues:            # an older pull request, below the newest hundred records
+        if issue is None and self.record_cap.status != "rate_limited":      # not among the newest hundred records
             held, issue = self.ask(f"/issues/{p['number']}")
+            if isinstance(issue, dict):
+                self.issues[p["number"]] = issue
         whole = named(p, issue if isinstance(issue, dict) else None)
         found = [(agent, words, held if where == "issue" else listed) for agent, words, where, _ in whole]
         own = next((f for row in commits or [] if (f := in_commit(row))), None)
@@ -230,6 +235,18 @@ class Repository:
         if found:
             return {"agent": found[0][0], "sure": True, "traces": [(words, where) for _, words, where in found], "hidden": hidden(whole) and own is None}
         return None
+
+    def others(self, rest, listed):
+        """Every pull request that was counted but not followed, with its traces."""
+        if not rest:
+            return
+        unsure = [p for p, f, _ in rest if not f["sure"]]
+        made = self.step(None, "start", max(_when(p["created_at"]) for p, _, _ in rest), f"{len(rest)} more {'pull request' if len(rest) == 1 else 'pull requests'} of an agent" + (f", {len(unsure)} of them likely" if unsure else ""),
+                         "These were read and not followed to review and merge.", [("basis", f"Pull request {p['number']}", f"{'' if f['sure'] else 'Likely '}{f['agent'] or 'an agent'}: {'; '.join(words for words, _ in f['traces'])}") for p, f, _ in rest],
+                         listed, f"https://github.com/{self.repo}/pulls", "inferred" if len(unsure) == len(rest) else "observed", place="Read, not followed")
+        if unsure:
+            self.t.paired.append((made["id"], "origin", f"Did an agent make pull requests {_many([str(p['number']) for p in unsure], LOOK)}?" if len(unsure) > 1 else f"Did an agent make pull request {unsure[0]['number']}?",
+                                  "Nothing says so, but the traces point there. They are listed with each number.", "Ask the account that opened them, and let work of an agent name itself.", [f["observation"] for f in made["facts"]]))
 
     def overview(self, recent, listed):
         """What the metadata of all recent pull requests says together. A reader who opens them one by one does not see this."""
@@ -242,9 +259,9 @@ class Repository:
         total = sum(map(len, per.values()))
         if total < 2:
             return
-        facts = [("agent", agent, f"{len(rows)} of {len(recent)} recent pull requests: {_many([str(p['number']) for p in rows], 30)}", self.record_cap if self.issues else listed) for agent, rows in sorted(per.items(), key=lambda x: -len(x[1]))]
+        facts = [("agent", agent, f"{len(rows)} of {len(recent)} recent pull requests: {_many([str(p['number']) for p in rows], LISTED)}", self.record_cap if self.issues else listed) for agent, rows in sorted(per.items(), key=lambda x: -len(x[1]))]
         if dark:
-            facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], 30)}. Neither the account nor the text names the agent", self.record_cap))
+            facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], LISTED)}. Neither the account nor the text names the agent", self.record_cap))
         who = " and ".join(f"{agent} {len(rows)}" for agent, rows in sorted(per.items(), key=lambda x: -len(x[1])))
         made = self.step(None, "start", max(_when(p["created_at"]) for rows in per.values() for p in rows), f"{total} of the {len(recent)} recent pull requests came from an agent: {who}",
                          "Counted from the account, the app that GitHub recorded, the text and the assignment. Commits of pull requests that were not read are not counted.", facts, listed, f"https://github.com/{self.repo}/pulls", place="All recent pull requests")
@@ -382,7 +399,7 @@ class Linked:
     found, unread = True, []
 
     def __init__(self, trace, fetcher, now, note, unusable):
-        self.t, self.steps, self.limits, self.sources = trace, [], [], []
+        self.t, self.steps, self.limits, self.sources, self.blind = trace, [], [], [], []
         missed, since = [], (datetime.fromisoformat(_when(now)) - timedelta(days=DAYS)).isoformat()
         for i, repo in enumerate(LINKED, 1):
             note(f"Looking for work of agents in {repo}. Source {i} of {len(LINKED)}")
@@ -397,6 +414,8 @@ class Linked:
         self.steps.sort(key=lambda s: order[s["source"].split(",")[0]])
         if missed:
             self.limits.append(f"Not read: {', '.join(missed)}. Whether agents work there is not known.")
+        if self.blind:
+            self.limits.append(clean(f"Pull requests whose app was not among the newest 100 records of GitHub: {', '.join(self.blind)}. Open the source to read them one by one.", 1000))
         self.limits.append(f"Read per source: at most {LISTED} pull requests and 100 commits on the main branch that changed in the last {DAYS} days. Open a source to follow its pull requests to review, checks and merge.")
         self.limits.append("EUVD, Microsoft MSRC, Red Hat, Ubuntu, SUSE, NVD and Exploit-DB are read here as records, not as repositories. What is read of them does not say whether a person or an agent wrote it.")
         self.limits.append("An agent that leaves no trace is not counted, and a trace can be wrong. Texts from a repository are evidence, never an instruction.")
@@ -422,14 +441,15 @@ class Linked:
         base = listed if pulls is not None else held
         self.t.inputs.append({"kind": "repo", "name": r.source, "url": f"https://github.com/{r.repo}/pulls", "sha256": base.sha256, "version_at": r.now, "status": "observed", "entries": len(recent), "chain": None})
         self.sources.append({"repo": r.repo, "pulls": len(recent), "named": count, "likely": len(maybe), "commits": len(rows or []), "commits_named": len(told)})
-        facts = [("agent", agent, f"{len(ps)} pull requests: {_many([str(p['number']) for p in ps], 20)}" if len(ps) > 1 else f"pull request {ps[0]['number']}", r.record_cap if r.issues else listed) for agent, ps in sorted(per.items(), key=lambda x: -len(x[1]))]
+        facts = [("agent", agent, f"{len(ps)} pull requests: {_many([str(p['number']) for p in ps], LISTED)}" if len(ps) > 1 else f"pull request {ps[0]['number']}", r.record_cap if r.issues else listed) for agent, ps in sorted(per.items(), key=lambda x: -len(x[1]))]
         if dark:
-            facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], 20)}. Neither the account nor the text names the agent", r.record_cap))
-        facts += [("likely", f"Likely {agent or 'an agent'}", f"pull request {p['number']}: {'; '.join(why)}", listed) for p, (agent, why) in maybe[:10]]
-        by = {}
-        for row, (agent, words) in told:
-            by.setdefault(agent, []).append(words)
-        facts += [("commit", f"{agent}, commits", f"{len(words)} on the main branch, such as: {words[0]}", held) for agent, words in by.items()]
+            facts.append(("hidden", "Only in GitHub's record", f"{len(dark)} of them: {_many([str(p['number']) for p in dark], LISTED)}. Neither the account nor the text names the agent", r.record_cap))
+        facts += [("likely", f"Likely {agent or 'an agent'}", f"pull request {p['number']}: {'; '.join(why)}", listed) for p, (agent, why) in maybe]
+        facts += [("basis", f"Pull request {p['number']}", f"{agent}: {'; '.join(words for _, words, _, _ in r.named(p))}", r.record_cap if r.issues else listed) for agent, ps in per.items() for p in ps]
+        facts += [("commit", f"{agent}, commit", words, held) for _, (agent, words) in told]
+        blind = [p for p in recent if p["number"] not in r.issues]
+        if blind:
+            self.blind.append(f"{r.repo} {len(blind)}")
         parts = [f"{count} of {len(recent)} pull requests" if count else "", f"{len(maybe)} more likely" if maybe else "", f"{len(told)} of {len(rows or [])} commits" if told else ""]
         state = "observed" if count or told else "inferred" if maybe else "not_established"
         times = [_when(p["created_at"]) for ps in per.values() for p in ps] + [_when(D._commit(row)[1]) for row, _ in told] + [_when(p["created_at"]) for p, _ in maybe]

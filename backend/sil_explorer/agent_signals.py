@@ -2,7 +2,7 @@
 
 Two levels, never mixed. "Named": GitHub's own record, an account, a session address or a line names the agent.
 "Likely": nothing names one, but the traces point to an agent. One trace that carries a product's name is enough, such
-as the branch claude/fix. Of the other traces two different kinds have to agree, and at least one has to be of this very
+as the branch claude/fix, and so is a label that says that AI made the work. "AI-assisted" says that a person had help. Of the other traces two different kinds have to agree, and at least one has to be of this very
 work: its pace, the order of its tasks, its text, or its likeness to work of a known agent. Every trace is shown.
 How often these rules are right was measured, see docs/agent-signals.md. Style of writing is not a trace.
 """
@@ -187,7 +187,7 @@ def likely(pull, commits, habits, days=None, known=None):
         name = str(label.get("name") or "") if isinstance(label, dict) else ""
         if m := LABELLED.search(name):
             agent = agent or PRODUCT.get(m[1].lower())
-            direct.append(f"It carries the label {name}")
+            (own if "assisted" in m[1].lower() else direct).append(f"It carries the label {name}")
     own += working(commits).values()
     body = str(pull.get("body") or "")
     if SUMMARY.search(body) and TESTS.search(body):

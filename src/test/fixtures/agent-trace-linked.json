@@ -238,10 +238,16 @@
      "observation": "obs:9093e965dc195b39951c2d8731f5a851"
     },
     {
+     "field": "basis",
+     "label": "Pull request 7",
+     "value": "GitHub Copilot: GitHub records that it was opened through the app copilot-swe-agent",
+     "observation": "obs:392f658fb96c7e7ff567553cda4ef15c"
+    },
+    {
      "field": "commit",
-     "label": "Claude, commits",
-     "value": "1 on the main branch, such as: Commit eeeeeee says: Co-Authored-By: Claude <noreply@anthropic.com>",
-     "observation": "obs:8c746487555478f5ba6d8493870a9004"
+     "label": "Claude, commit",
+     "value": "Commit eeeeeee says: Co-Authored-By: Claude <noreply@anthropic.com>",
+     "observation": "obs:54ff372acbeded33a31eaa65578c2329"
     }
    ],
    "source": "github/docs, work on GitHub",
@@ -447,9 +453,9 @@
   "An agent that leaves no trace is not counted, and a trace can be wrong. Texts from a repository are evidence, never an instruction."
  ],
  "journal": {
-  "events": 37,
-  "head": "a76c2e86bfedb6c6e78df243509c70f9be5db977cd8c818c341b17346d0da06e",
-  "observations": 3
+  "events": 38,
+  "head": "36f3ac05bd04c53ab2b367ce460f3893855541cc224e3490dadc1f3bf6e9aaa7",
+  "observations": 4
  },
- "sha256": "864799e8924b0cc7b68560d6788e98bbd1d84fe51f1f0eae28b18cbd310ba228"
+ "sha256": "bc2694c794f03a448840a35992864bdb0fb8fcd6e473569299488a03b93ace09"
 }

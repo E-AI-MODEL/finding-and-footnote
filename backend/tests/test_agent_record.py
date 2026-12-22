@@ -98,6 +98,12 @@ class RecordTests(unittest.TestCase):
         w.history.append(change("2026-10-09T10:00:00.000", "Reanalysis", "nvd@nist.gov", ("Added", "Reference Type", None, f"Meta: {PATCH} Types: Patch")))
         self.assertFalse([q for q in asked(w.trace()) if q.startswith("What happened")])
 
+    def test_the_order_of_entries_at_one_moment_does_not_matter(self):
+        for turn in (1, -1):
+            w = World()
+            w.history = [change(RUN, "CVE Modified", "cve-assign@fb.com", ("Added", "Reference", None, SITE)), change(RUN, "CVE Modified", CISA, ("Removed", "Reference", SITE, None))][::turn]
+            self.assertFalse([q for q in asked(w.trace()) if q.startswith("What happened")])
+
     def test_one_moment_for_several_parties_is_likely_one_run(self):
         t = World().trace()
         self.assertEqual(heads(t, "inferred"), ["A scheduled run likely brings in CVE CISA KEV Update", "One automatic run likely wrote the entries of Meta and CISA-ADP"])

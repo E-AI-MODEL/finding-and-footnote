@@ -180,6 +180,14 @@ class RepoTests(unittest.TestCase):
         for text, kind in (("Add a page", "make"), ("test(app): cover login", "check"), ("Controleer de links", "check"), ("Voeg pagina toe", "make"), ("WP6d: verify totals", "check"), ("Document the API", "combine"), ("Measure the delay", "analyse")):
             self.assertEqual(S.task(text), kind, text)
 
+    def test_a_label_counts_for_what_it_says(self):
+        told = lambda *names, **kw: S.likely({**pull(7, "2030-03-09T09:00:00Z", **kw), "labels": [{"name": n} for n in names]}, [], {})  # noqa: E731
+        self.assertIsNone(told("ai-assisted"))
+        self.assertIsNone(told("bug", "email"))
+        self.assertEqual(told("ai-generated"), (None, ["It carries the label ai-generated"]))
+        self.assertEqual(told("codex")[0], "Codex")
+        self.assertIsNotNone(told("ai-assisted", body="## Summary\nA\n\n## Test plan\nB"))
+
     def test_a_long_day_counts_only_beside_a_trace_of_the_work_itself(self):
         day = [commit(f"{n:040x}", f"2030-03-09T{n:02d}:00:00Z") for n in range(15)]
         days = S.long_days(day)
@@ -217,6 +225,34 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(S.named({"body": "See https://chatgpt.com/codex/tasks/task_e_1"})[0][0], "Codex")
         self.assertEqual(S.named({"assignees": [{"login": "Copilot"}]})[0][0], "GitHub Copilot")
         self.assertEqual(S.named({"body": "Read https://claude.ai/code for more"}), [])
+
+    def test_a_record_that_is_not_in_the_list_is_read_by_itself(self):
+        class Busy(World):
+            def __call__(self, method, host, path, *, params=(), **kw):
+                if path.endswith("/issues"):
+                    return ApiReply("observed", json.dumps([{"number": 900}]).encode(), "application/json", (), 200)
+                if path.endswith("/issues/7"):
+                    return ApiReply("observed", json.dumps({"number": 7, "pull_request": {}, "performed_via_github_app": {"slug": "chatgpt-codex-connector"}}).encode(), "application/json", (), 200)
+                return super().__call__(method, host, path, params=params, **kw)
+        w = Busy()
+        w.commits = {}
+        start = step(w.trace(), "start")
+        self.assertEqual((start["state"], start["headline"][:5]), ("observed", "Codex"))
+
+    def test_every_counted_pull_request_shows_its_traces(self):
+        w = World()
+        w.pulls = [pull(n, "2030-03-09T09:00:00Z", branch=f"codex/page-{n}") for n in range(1, 16)]
+        w.commits = {}
+        t = w.trace()
+        self.assertIn("15 are likely the work of one", " ".join(t["limits"]))
+        shown = json.dumps(t["steps"])
+        for n in range(1, 16):
+            self.assertRegex(shown, rf"The branch is called codex/page-{n}\b")
+        big = linked()
+        big.apps, big.pulls = {}, w.pulls
+        t = big.trace("linked")
+        self.assertEqual(t["sources"][0]["likely"], 15)
+        self.assertEqual(sum(f["field"] == "likely" for f in t["steps"][0]["facts"]), 15)
 
     def test_an_unread_record_is_told(self):
         class NoRecord(World):
@@ -309,7 +345,8 @@ class RepoTests(unittest.TestCase):
         w.pulls = [pull(n, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z", merge=f"{n:040x}") for n in range(1, 51)]
         w.commits = {n: [commit(f"{n + 100:040x}", "2030-03-09T08:00:00Z", CLAUDE)] for n in range(1, 51)}
         t = w.trace()
-        self.assertEqual(sum(s["stage"] == "start" for s in t["steps"]), R.FOLLOW)
+        self.assertEqual(sum(s["stage"] == "start" and s["place"].startswith("Pull request") for s in t["steps"]), R.FOLLOW)
+        self.assertEqual(len(next(s for s in t["steps"] if s["place"] == "Read, not followed")["facts"]), R.LOOK - R.FOLLOW)
         self.assertLessEqual(len(w.calls), R.REQUESTS)
         self.assertIn(f"Of the 50 newest pull requests that changed in the last 30 days, {R.LOOK} were read: {R.LOOK} name an agent", " ".join(t["limits"]))
 

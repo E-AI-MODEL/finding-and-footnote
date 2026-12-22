@@ -91,12 +91,12 @@ def _key(value):
 def gone(changes):
     """type -> [(entry, moment, party)] for every value that was removed and not added again, then or later."""
     out = {}
-    for i, c in enumerate(changes):
+    for c in changes:
         for d in c["details"]:
             if d.get("action") != "Removed" or d.get("oldValue") is None or not d.get("type"):
                 continue
             kind, what = str(d["type"]), _key(d["oldValue"])
-            if not any(x.get("type") == kind and x.get("action") in {"Added", "Changed"} and _key(x.get("newValue") or "") == what for later in changes[i:] for x in later["details"] if later["at"] >= c["at"]):
+            if not any(x.get("type") == kind and x.get("action") in {"Added", "Changed"} and _key(x.get("newValue") or "") == what for other in changes if other["at"] >= c["at"] for x in other["details"]):
                 out.setdefault(kind, []).append((_say(d["oldValue"]), c))
     return out
 
