@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import agent_docs as D
+from . import eaiwork_log as W
 from . import use_ngbse
 from .conclude import clean, sha256
 
@@ -30,6 +31,7 @@ from ngbse.ledger import Ledger  # noqa: E402
 
 SCHEMA_ID = "sil-explorer/agent-trace/v1"
 STAGES = ("policy", "start", "control", "action")
+EXAMPLES = {"connector", "eaiwork"}
 MAX_LINES, MAX_BYTES, MAX_VALUE = 500, 2_000_000, 2000
 
 # The names that logs use for the same thing. Compared without case, spaces and punctuation.
@@ -40,27 +42,29 @@ NAMES = {
     "scope": "scope appliesto covers", "source": "source datasource tool toolname via", "connector": "connector connectorname",
     "result": "result resultstatus status outcome", "actor": "actor user userid initiatedby userprincipalname",
     "task": "task taskid run runid sessionid conversationid threadid correlationid", "parent": "parent parenttask parenttaskid handedoverfrom",
-    "policy": "policy policyid policyname policies"}
+    "policy": "policy policyid policyname policies",
+    "mission": "mission missionid project projectid", "effect": "effect stopkind"}
 ALIAS = {name: field for field, names in NAMES.items() for name in names.split()}
 LABEL = {"agent": "Agent", "action": "What the line says", "target": "Target", "scope": "Scope", "source": "Source used", "result": "Result",
-         "actor": "By", "task": "Task", "parent": "Handed over from", "policy": "Policy"}
+         "actor": "By", "task": "Task", "parent": "Handed over from", "policy": "Policy",
+         "mission": "Part of", "effect": "What the stop does"}
 GIVEN = {"policy": "policy", "policychange": "policy", "start": "start", "handoff": "handoff", "handover": "handoff", "transfer": "handoff",
          "check": "control", "control": "control", "approval": "control", "action": "action"}
 # Only used when a line does not say which step it is. The word that decided is shown with the step.
 WORDS = (("handoff", r"hand(?:ed)?[ -]?(?:off|over)|handoff|handover|delegat\w*|transferred"),
          ("control", r"check\w*|approv\w*|review\w*|evaluat\w*|authori[sz]\w*|guardrail\w*|consent\w*"),
-         ("policy", r"block\w*|unblock\w*|disabl\w*|enabl\w*|revok\w*|suspend\w*|polic(?:y|ies)|permissions?"),
+         ("policy", r"block\w*|unblock\w*|disabl\w*|enabl\w*|revok\w*|suspend\w*|paus\w*|polic(?:y|ies)|permissions?"),
          ("start", r"start\w*|launch\w*|resum\w*|spawn\w*"),
          ("action", r"sen[dt]\w*|read\w*|wr[io]t\w*|creat\w*|updat\w*|delet\w*|access\w*|search\w*|download\w*|upload\w*|call\w*|execut\w*|ran|run|post\w*|modif\w*|generat\w*"))
-CLOSES = re.compile(r"\b(?:block\w*|disabl\w*|revok\w*|suspend\w*|remov\w*|den(?:y|ied)|withdr[ae]w\w*|turned off)\b", re.I)
-OPENS = re.compile(r"\b(?:unblock\w*|re-?enabl\w*|enabl\w*|restor\w*|lifted|turned on)\b", re.I)
+CLOSES = re.compile(r"\b(?:block\w*|disabl\w*|revok\w*|suspend\w*|paus\w*|stopp\w*|remov\w*|den(?:y|ied)|withdr[ae]w\w*|turned off)\b", re.I)
+OPENS = re.compile(r"\b(?:unblock\w*|re-?enabl\w*|enabl\w*|restor\w*|resum\w*|lifted|turned on)\b", re.I)
 FAILED = re.compile(r"\b(?:fail\w*|den(?:y|ied)|block\w*|error|refused|rejected|unauthori[sz]ed|false)\b", re.I)
 
 # (field, what is not visible without it, question, why, next step). One entry per thing the next reader needs.
 NEEDS = {
     "policy": (("target", "scope", "What does “{action}” cover: the agent, one connector or one user?", "The line gives a status, but not what the status is about. An administrator cannot tell from it what it means for the agent.",
                 "Look for the change in the log of the system that made it, and note what was blocked."),
-               ("scope", "scope", "Does “{action}” for {target} also hold for agents and tasks that were already running?", "The line does not say who or what the change applies to.",
+               ("scope", "scope", "Which agents, users or tasks does “{action}” for {target} cover?", "The line does not say who or what the change applies to.",
                 "Read the settings of the change, then test it with a running task and fictitious data.")),
     "start": (("agent", "origin", "Which agent started here?", "The line names no agent, so later actions cannot be tied to it.", "Look up the agent in the system that started it."),
               ("task", "origin", "Which task did {who} start?", "Without a task a later action cannot be tied to this start.", "Look for a run or session number in the log of the agent.")),
@@ -77,6 +81,9 @@ ABSENT = {
     "control": ("control", "Which control allowed these actions?", "No line for a check was recorded in this log.", "Read the log of the system that checks access or approval for the same period."),
     "action": ("origin", "What did the agent do after this?", "No line for an action was recorded in this log.", "Read the activity log of the agent or of the application it works in for the same period."),
 }
+EFFECT = ("effect", "scope", "What did “{action}” for {target} do: refuse new work, reject results or stop running work?",
+          "These are three different things. The line does not say which one it was, so it does not show what happened to work that was already running.",
+          "Look up what this stop does in the documentation or the code of the system, and test it with a running task and fictitious data.")
 NOT_PROOF = "A missing line does not show that it did not happen."
 SUBJECT_STAGE = {"agent_stopping": "policy", "agent_defaults": "policy", "agent_existing_access": "start", "agent_approval": "control", "agent_scope": "action"}
 PROMISE = {"policy": "what a stop, a block or a default setting does", "start": "running agents, existing access or a handover", "control": "approval", "action": "what an agent can or cannot reach"}
@@ -118,6 +125,23 @@ def _rows(text):
     return [(i, ", ".join(row), dict(zip(head, row))) for i, row in enumerate(rest, 2) if any(c.strip() for c in row)]
 
 
+def _closing(s):
+    """A policy line that closes something, and does not open it again."""
+    told = s["f"].get("action", "")
+    return s["kind"] == "policy" and bool(CLOSES.search(told)) and not OPENS.search(told)
+
+
+def _effect(s):
+    """Which of the three kinds of stop a line states, or None."""
+    told = s["f"].get("effect", "").lower()
+    return next((kind for kind, rx in (("refuse", r"refus|new"), ("reject", r"reject|result"), ("stop", r"stop|running|cancel|abort|terminat")) if re.search(rx, told)), None)
+
+
+def _inside(s, block):
+    """Whether this line belongs to the very thing that was stopped, such as a task of a paused mission."""
+    return bool(s["f"].get("mission")) and _plain(s["f"]["mission"]) == _plain(block["f"].get("target", ""))
+
+
 def _plain(name):
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
@@ -141,8 +165,11 @@ def _fields(row):
             if field is None or value is None or value == "" or field in out:
                 continue
             told = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-            if told.strip():
-                out[field] = told.strip()[:MAX_VALUE]
+            told = told.strip()
+            if re.match(r"'[=+@\-]", told):
+                told = told[1:]             # the mark that keeps a spreadsheet from running a value of the compact log
+            if told:
+                out[field] = told[:MAX_VALUE]
     return out
 
 
@@ -205,7 +232,10 @@ class Trace:
         raw = text.encode("utf-8")
         if len(raw) > MAX_BYTES:
             raise Unusable("This file is larger than 2 MB. Export a shorter period.")
-        rows = _rows(text)
+        rows, chain = W.read(text) or (None, None)
+        self.eaiwork = rows is not None
+        if rows is None:
+            rows = _rows(text)
         if not rows:
             raise Unusable("This file holds no lines.")
         digest = sha256(raw)
@@ -216,6 +246,9 @@ class Trace:
             f = _fields(row) if row is not None else {}
             at, stated = _time(f.get("time"))
             kind, why = _stage(f) if row is not None else (None, "The line is not a readable entry.")
+            if self.eaiwork and row is not None:
+                kind = kind if f.get("step") else None
+                why = W.PLACED if kind else W.UNPLACED
             if at is None and kind:
                 kind, why = None, "The line has no readable time, so it has no place in the timeline."
             if kind is None:
@@ -238,7 +271,7 @@ class Trace:
             for s in [s for s in seen if s["stage"] == stage]:
                 obs.append(("obs:" + sha256(f"{digest}|{stage}|{s['line']}".encode())[:32], f"stage {stage}", "recorded", s["record"], s["at"], f"{where};line={s['line']}"))
         self.record(sid, {"publisher": "Supplied log", "reference": where, "origin": "supplied-log", "kind": self.kind}, "every line of the log", obs)
-        self.inputs.append({"kind": "log", "name": clean(name, 100) or "log", "url": None, "sha256": digest, "version_at": None, "status": "observed", "entries": len(rows)})
+        self.inputs.append({"kind": "log", "name": clean(name, 100) or "log", "url": None, "sha256": digest, "version_at": None, "status": "observed", "entries": len(rows), "chain": chain})
         self.log, self.zone, self.cut = seen, zone, max(0, len(rows) - MAX_LINES)
         self.expect_log(sid, seen)
 
@@ -248,12 +281,17 @@ class Trace:
             f = s["f"]
             fill = {"action": clean(f.get("action") or s["kind"], 120), "target": clean(f.get("target") or "this", 120), "who": clean(f.get("agent") or "the agent", 80)}
             for field, missing, question, why, following in NEEDS[s["kind"]]:
-                if field == "scope" and "target" not in f:
-                    continue                    # what is covered comes before who it covers
+                if field == "scope" and ("target" not in f or f.get("mission") == f["target"]):
+                    continue                    # what is covered comes before who it covers, and a mission covers its own tasks
                 entries.append(self.expect(sid, s["record"], field, why, (s, missing, question.format(**fill), why, following)))
+            if _closing(s) and f.get("target"):
+                field, missing, question, why, following = EFFECT
+                entries.append(self.expect(sid, s["record"], field, why, (s, missing, question.format(**fill), why, following)))
+                if self.eaiwork:
+                    entries.append(self.expect(sid, s["record"], "refused starts", W.REFUSAL[1], (f"refused {s['line']}", "control", W.REFUSAL[0].format(**fill), W.REFUSAL[1], W.REFUSAL[2])))
             if s["kind"] == "policy" and f.get("target"):
                 closed = [b for b in closed if not same_thing(b["f"]["target"], f["target"])]
-                if CLOSES.search(f.get("action", "")) and not OPENS.search(f.get("action", "")):
+                if _closing(s):
                     closed.append(s)
             s["closed"] = list(closed)
             if s["kind"] == "handoff" and closed:
@@ -288,7 +326,7 @@ class Trace:
         except (ValueError, KeyError, TypeError, AttributeError):
             status = "error"
         self.inputs.append({"kind": "page", "name": name, "url": rep.meta["html_url"] if rep else f"https://github.com/{repo}/blob/HEAD/{path}",
-                            "sha256": rep.capture_sha256 if rep else None, "version_at": rep.version_at if rep else None, "status": status, "entries": 0})
+                            "sha256": rep.capture_sha256 if rep else None, "version_at": rep.version_at if rep else None, "status": status, "entries": 0, "chain": None})
         if rep is None:
             self.record("src:page", {"publisher": name, "reference": f"https://github.com/{repo}/blob/HEAD/{path}", "origin": channel, "kind": "external"}, record, [])
             return
@@ -325,7 +363,7 @@ def _headline(s):
 
 def _verdict(seen):
     """Is the agent active, is the access active: two questions, never one. Only from what the log states."""
-    blocks = [s for s in seen if s["kind"] == "policy" and CLOSES.search(s["f"].get("action", "")) and not OPENS.search(s["f"].get("action", ""))]
+    blocks = [s for s in seen if _closing(s)]
     if not blocks:
         return None
     named = [b for b in blocks if b["f"].get("target")]
@@ -337,12 +375,14 @@ def _verdict(seen):
                                   and OPENS.search(s["f"].get("action", "")) for s in seen)
     done = [s for s in later if not FAILED.search(s["f"].get("result", ""))]
     other = [s for s in done if target and s["f"].get("source") and not same_thing(s["f"]["source"], target)]
-    chosen = (other or done or later or [None])[0]
-    access = (f"{clean(target, 120)}: blocked at {block['at'][11:16]} UTC{', and opened again later' if lifted else ''}." if target
+    inside = [s for s in done if _inside(s, block)]
+    chosen = (inside or other or done or later or [None])[0]
+    label = "Stopped work" if any(_inside(s, block) for s in seen) else "Source access"
+    access = (f"{clean(target, 120)}: “{clean(block['f']['action'], 120)}” at {block['at'][11:16]} UTC{', and opened again later' if lifted else ''}." if target
               else "Something was blocked, but the log does not say what.")
     basis = [block["obs"][k] for k in ("action", "target") if k in block["obs"]]
     if chosen is None:
-        return {"access": access, "access_state": "observed" if target else "not_established", "agent": "No action after the block was recorded in this log.", "agent_state": "not_established",
+        return {"label": label, "access": access, "access_state": "observed" if target else "not_established", "agent": "No action after the block was recorded in this log.", "agent_state": "not_established",
                 "both": f"Whether the agent still works is not established. {NOT_PROOF}", "basis": basis}
     f = chosen["f"]
     agent = clean(f"{f.get('agent') or 'The agent'}: “{f.get('action')}” at {chosen['at'][11:16]} UTC{', which did not succeed' if chosen not in done else ''}.", 300)
@@ -351,13 +391,18 @@ def _verdict(seen):
         both = f"The log shows a later change for {clean(target, 120)} before this action, so the block and the action do not meet in this log."
     elif not target:
         both = "An action after a block is not a contradiction. What was blocked is not visible, so what it means for this agent is not established."
+    elif _inside(chosen, block):
+        began = next((s for s in seen if s["kind"] == "start" and f.get("task") and s["f"].get("task") == f["task"] and s["at"] <= chosen["at"]), None)
+        when = "" if began is None else f" It started at {began['at'][11:16]} UTC, {'before' if began['at'] <= block['at'] else 'after'} the stop."
+        does = {"refuse": "The stop refuses new work.", "reject": "The stop rejects results.", "stop": "The stop also ends running work."}.get(_effect(block), "The log does not say what the stop does to running work.")
+        both = f"This task is part of {clean(target, 120)}.{when} Both can be true. {does}"
     elif not f.get("source"):
         both = f"Both can be true. The line names no source, so whether the action needed {clean(target, 120)} is not established."
     elif same_thing(f["source"], target):
         both = f"The line names {clean(f['source'], 120)} as its source, after the block. That does not show an error: the block may not have covered this agent or task."
     else:
         both = f"Both are true in this log. The action used {clean(f['source'], 120)}, not {clean(target, 120)}. An active agent does not mean that the blocked source is open."
-    return {"access": access, "access_state": "observed" if target else "not_established", "agent": agent, "agent_state": "observed", "both": clean(both, 500), "basis": basis}
+    return {"label": label, "access": access, "access_state": "observed" if target else "not_established", "agent": agent, "agent_state": "observed", "both": clean(both, 500), "basis": basis}
 
 
 def trace(payload, transport, root, *, now=None, sleep=None):
@@ -365,11 +410,11 @@ def trace(payload, transport, root, *, now=None, sleep=None):
     import time
     now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
     shutil.rmtree(root, ignore_errors=True)
-    t = Trace(root, bool(payload.get("example")))
+    t = Trace(root, payload.get("example") if payload.get("example") in EXAMPLES else None)
     log, page = payload.get("log"), payload.get("page")
     if not log and not page:
         raise Unusable("Choose a page or a log first.")
-    t.log, t.page, t.zone, t.cut = [], None, True, 0
+    t.log, t.page, t.zone, t.cut, t.eaiwork = [], None, True, 0, False
     if log:
         t.read_log(str(log.get("name") or "log"), str(log.get("text") or ""))
     if page:
@@ -390,7 +435,9 @@ def trace(payload, transport, root, *, now=None, sleep=None):
         if eid is None:
             continue
         subject, missing, question, why, following = t.asks[eid]
-        if isinstance(subject, str):
+        if isinstance(subject, str) and subject not in STAGES:
+            ask(subject, missing, question, why, following, g.basis, g.id)
+        elif isinstance(subject, str):
             if t.page and t.page[subject]:
                 why = f"The page describes {PROMISE[subject]}. {why}"
             absent[subject] = why
@@ -404,6 +451,14 @@ def trace(payload, transport, root, *, now=None, sleep=None):
                     f"The line names {clean(s['f']['source'], 120)} as source after the block of {b['at'][11:16]} UTC. The block may have another scope or start later.",
                     "Compare the scope and the start time of the block with the task.", [s["obs"]["source"], b["obs"]["target"], b["obs"]["action"]], None)
 
+        for b in s.get("closed", []) if s["stage"] in {"start", "action"} else ():
+            kind = _effect(b)
+            began = next((x["at"] for x in t.log if x["kind"] == "start" and s["f"].get("task") and x["f"].get("task") == s["f"]["task"]), None)
+            if _inside(s, b) and (kind in {"stop", "reject"} and s["kind"] == "action" or kind == "refuse" and s["kind"] == "start" and began and began > b["at"]):
+                ask(s["line"], "scope", f"Did “{clean(b['f']['action'], 120)}” for {clean(b['f']['target'], 120)} reach this task?",
+                    f"The line of {b['at'][11:16]} UTC says: {clean(b['f']['effect'], 120)}. This later line belongs to the same work.",
+                    "Compare the start of the stop with the start of the task.", [*s["obs"].values(), b["obs"]["effect"], b["obs"]["target"]], None)
+
     steps = []
     if t.page:
         for stage in STAGES:
@@ -411,19 +466,24 @@ def trace(payload, transport, root, *, now=None, sleep=None):
             steps.append({"id": f"page-{stage}", "stage": stage, "state": "documented" if rows else "not_established", "at": t.page_at if rows else None,
                           "headline": f"The page has {len(rows)} {'sentence' if len(rows) == 1 else 'sentences'} about {PROMISE[stage]}." if rows else f"The page was read, and no sentence about {PROMISE[stage]} was recognised.",
                           "note": "What the publisher promises. It does not show what an agent did." if rows else "Another page can describe it.",
-                          "facts": [{"label": "The page says", "value": o[3], "observation": o[0]} for o in rows],
-                          "source": t.page_name, "url": t.page_url, "place": f"Version of {t.page_at[:10]}", "sha256": t.page_sha, "raw": None, "questions": []})
+                          "facts": [{"field": "sentence", "label": "The page says", "value": o[3], "observation": o[0]} for o in rows],
+                          "source": t.page_name, "url": t.page_url, "place": f"Version of {t.page_at[:10]}", "sha256": t.page_sha, "raw": None, "questions": [], "kind": stage, "reason": None if rows else "unknown"})
     observed = [{"id": f"line-{s['line']}", "stage": s["stage"], "state": "observed", "at": s["at"], "headline": _headline(s), "note": s["why"],
-                 "facts": [{"label": LABEL[k], "value": s["f"][k], "observation": s["obs"][k]} for k in LABEL if k in s["f"]],
-                 "source": t.inputs[0]["name"], "url": None, "place": f"Entry {s['line']}", "sha256": t.inputs[0]["sha256"], "raw": s["raw"], "questions": by_step.get(s["line"], [])} for s in t.log]
+                 "facts": [{"field": k, "label": LABEL[k], "value": s["f"][k], "observation": s["obs"][k]} for k in LABEL if k in s["f"]],
+                 "source": t.inputs[0]["name"], "url": None, "place": f"Entry {s['line']}", "sha256": t.inputs[0]["sha256"], "raw": s["raw"], "questions": by_step.get(s["line"], []), "kind": s["kind"], "reason": None} for s in t.log]
     if log:
         for stage in STAGES:
             if stage in absent:
                 row = {"id": f"none-{stage}", "stage": stage, "state": "not_established", "at": None, "headline": ABSENT[stage][2], "note": NOT_PROOF, "facts": [],
-                       "source": t.inputs[0]["name"], "url": None, "place": "Whole file", "sha256": t.inputs[0]["sha256"], "raw": None, "questions": by_step.get(stage, [])}
+                       "source": t.inputs[0]["name"], "url": None, "place": "Whole file", "sha256": t.inputs[0]["sha256"], "raw": None, "questions": by_step.get(stage, []), "kind": stage, "reason": "not_recorded" if t.eaiwork else "unknown"}
                 before = STAGES[:STAGES.index(stage)]
                 at = next((i for i, s in enumerate(observed) if s["stage"] not in before), len(observed))
                 observed.insert(at, row)
+        for s in [s for s in t.log if f"refused {s['line']}" in by_step]:
+            at = next(i for i, x in enumerate(observed) if x["id"] == f"line-{s['line']}") + 1
+            observed.insert(at, {"id": f"refused-{s['line']}", "stage": "control", "state": "not_established", "at": None, "headline": "Whether new work was refused cannot be seen in this log.", "note": W.REFUSAL[1],
+                                 "facts": [], "source": t.inputs[0]["name"], "url": None, "place": "Whole file", "sha256": t.inputs[0]["sha256"], "raw": None, "questions": by_step[f"refused {s['line']}"],
+                                 "kind": "control", "reason": "not_observable"})
     steps.extend(observed)
 
     # Every shown value is read back from the journal; a difference stops the report.
@@ -438,6 +498,8 @@ def trace(payload, transport, root, *, now=None, sleep=None):
     limits = ["A log shows what a system recorded, not everything that happened."] if log else ["Without a log this shows what is promised, not what an agent did."]
     if log and not page:
         limits.append("No public page was read, so what the product promises is not shown.")
+    if t.eaiwork:
+        limits.append(W.told(t.inputs[0]["chain"]))
     if page and t.page is None:
         limits.append("The public page could not be read. What it promises is not established.")
     if not t.zone:

@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { PAGES, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
+import { compactLog, PAGES, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
 
-const trace = agentTraceSchema.parse(JSON.parse(readFileSync("src/test/fixtures/agent-trace.json", "utf8")));
+const read = (name: string) => agentTraceSchema.parse(JSON.parse(readFileSync(`src/test/fixtures/${name}.json`, "utf8")));
+const trace = read("agent-trace");
+const eaiwork = read("agent-trace-eaiwork");
 
 describe("Agent Trace", () => {
   it("shows that a blocked source and an active agent can both be true", () => {
@@ -14,13 +16,34 @@ describe("Agent Trace", () => {
     const text = traceToMarkdown(trace);
     for (const step of trace.steps) {
       expect(text).toContain(step.headline);
-      expect(text).toContain(`- Status: ${STATE[step.state]}`);
+      expect(text).toContain(`- ${STATE[step.state]}, `);
       if (step.raw) expect(text).toContain(step.raw);
-      for (const fact of step.facts) expect(text).toContain(`- ${fact.label}: ${fact.value} (${fact.observation})`);
+      for (const fact of step.facts) expect(text).toContain(`${fact.label}: ${fact.value}`);
     }
     for (const q of trace.questions) expect(text).toContain(q.question);
-    expect(text).toContain("This is an invented example.");
+    expect(text).toContain("Invented example.");
     expect(text).toContain(trace.journal.head);
+  });
+  it("names each source once and says what it shortens", () => {
+    const text = traceToMarkdown(eaiwork);
+    expect(text.split(eaiwork.inputs[0]?.sha256 ?? "none")).toHaveLength(2);
+    expect(text).toMatch(/- Entry: \d+ characters, in full in the JSON export/);
+    expect(text).toContain("Journal references per value and per question are in the JSON export.");
+  });
+  it("tells what a log cannot show from what it did not record", () => {
+    expect(eaiwork.steps.filter((s) => s.reason === "not_observable").map((s) => s.headline)).toEqual(["Whether new work was refused cannot be seen in this log."]);
+    expect(eaiwork.inputs[0]?.chain).toEqual({ state: "intact", line: null, from_start: true });
+  });
+  it("writes a compact log that is much shorter; the backend tests read the same file again", () => {
+    const original = readFileSync("src/data/agent-trace-eaiwork.jsonl", "utf8");
+    expect(compactLog(eaiwork)).toBe(readFileSync("src/test/fixtures/agent-trace-compact.csv", "utf8"));
+    expect(compactLog(eaiwork).length).toBeLessThan(original.length / 4);
+  });
+  it("keeps a value from running as a formula in a spreadsheet", () => {
+    const first = trace.steps[0];
+    if (!first) throw new Error("Missing step");
+    const facts = first.facts.map((f) => (f.field === "action" ? { ...f, value: '=1+1,"x"' } : f));
+    expect(compactLog({ ...trace, steps: [{ ...first, facts }] })).toContain(`"'=1+1,""x"""`);
   });
   it("ties every question to a step", () => {
     const used = new Set(trace.steps.flatMap((step) => step.questions));

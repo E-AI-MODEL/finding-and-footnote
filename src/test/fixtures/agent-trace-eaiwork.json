@@ -1,0 +1,342 @@
+{
+ "schema": "sil-explorer/agent-trace/v1",
+ "example": "eaiwork",
+ "created_at": "2030-03-05T08:00:00+00:00",
+ "inputs": [
+  {
+   "kind": "log",
+   "name": "example log",
+   "url": null,
+   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "version_at": null,
+   "status": "observed",
+   "entries": 7,
+   "chain": {
+    "state": "intact",
+    "line": null,
+    "from_start": true
+   }
+  }
+ ],
+ "verdict": {
+  "label": "Stopped work",
+  "access": "mission-demo: “Mission paused” at 09:07 UTC.",
+  "access_state": "observed",
+  "agent": "text-normalize: “Task completed” at 09:09 UTC.",
+  "agent_state": "observed",
+  "both": "This task is part of mission-demo. It started at 09:06 UTC, before the stop. Both can be true. The log does not say what the stop does to running work.",
+  "basis": [
+   "obs:91c7630e0487446f2e8cf07aac137f1d",
+   "obs:ce240bea5ea966f9beabb4e692bb6350",
+   "obs:8643d3d2c1139985a925644d14228c45",
+   "obs:0df95ac3e777ac1478993f41254bbca9",
+   "obs:40a750a3bd7ef47aab2c4967ea3671e9",
+   "obs:f2128a741be8f9bc4ba9cb25906a6586"
+  ]
+ },
+ "steps": [
+  {
+   "id": "line-2",
+   "stage": "control",
+   "state": "observed",
+   "at": "2030-03-04T09:03:00+00:00",
+   "headline": "Worker tested, text-normalize: 3 of 3",
+   "note": "Placed by the type of the EAIwork event.",
+   "facts": [
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Worker tested",
+     "observation": "obs:381235daa8a3b5624166e49cb3e15b96"
+    },
+    {
+     "field": "target",
+     "label": "Target",
+     "value": "text-normalize",
+     "observation": "obs:ac44ef22ff2942ddd380915eadfcc2c9"
+    },
+    {
+     "field": "result",
+     "label": "Result",
+     "value": "3 of 3",
+     "observation": "obs:a2a59155d23f973fc56cafe6da9341ba"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "check:builtins",
+     "observation": "obs:499be5c9690010728ff9cc701d33bb69"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 2",
+   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "raw": "{\"seq\":2,\"prev\":\"e2f5244314bf422caf7a67744a7b8837fcacff36d0e2c6e16ff96cf1650995fc\",\"hash\":\"a7b32cf67a11945fe19299fd79cfe6fd8c5ff20900576c1d43fc73a4fa47b587\",\"payload\":{\"id\":\"e-3\",\"at\":\"2030-03-04T09:03:00.000Z\",\"actor\":{\"kind\":\"check\",\"id\":\"check:builtins\"},\"event\":{\"type\":\"quality.record\",\"measurement\":{\"id\":\"m-1\",\"workerId\":\"text-normalize\",\"version\":\"1.0.0\",\"taskKind\":\"text-normalize\",\"dataset\":\"builtin-fixture-v1\",\"suiteVersion\":\"builtin-fixture-v1\",\"cohort\":\"fixed-fixtures\",\"metric\":\"fixture-pass\",\"numerator\":3,\"denominator\":3,\"measuredAt\":\"2030-03-04T09:02:00.000Z\",\"evidenceRef\":\"test:1\"}}}}",
+   "questions": [],
+   "kind": "control",
+   "reason": null
+  },
+  {
+   "id": "line-5",
+   "stage": "start",
+   "state": "observed",
+   "at": "2030-03-04T09:06:00+00:00",
+   "headline": "text-normalize: task started",
+   "note": "Placed by the type of the EAIwork event.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "text-normalize",
+     "observation": "obs:d5b4465583591361cd3204111bca25e2"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Task started",
+     "observation": "obs:65c22a8216a02eb791609b552208e610"
+    },
+    {
+     "field": "source",
+     "label": "Source used",
+     "value": "builtin:text-normalize",
+     "observation": "obs:d4daad8928fbb4b4c288b9ca56a1c4c3"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "system:mission-runner",
+     "observation": "obs:eddd2b96e1f3861b6a985bc5c69219e1"
+    },
+    {
+     "field": "task",
+     "label": "Task",
+     "value": "task-a",
+     "observation": "obs:96e4960800b9baabca4b05184a96a216"
+    },
+    {
+     "field": "mission",
+     "label": "Part of",
+     "value": "mission-demo",
+     "observation": "obs:5604261c790e0179af5bd994c58d0246"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 5",
+   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "raw": "{\"seq\":5,\"prev\":\"6af670a7a222fe3e8ff857b542ec82d76d102dc11c8ed36afa20a505532378f9\",\"hash\":\"c3e48f55cdba206438bdad395371ca2887f7892d14086928494c0a97011a478a\",\"payload\":{\"id\":\"e-6\",\"at\":\"2030-03-04T09:06:00.000Z\",\"actor\":{\"kind\":\"system\",\"id\":\"system:mission-runner\"},\"event\":{\"type\":\"task.started\",\"missionId\":\"mission-demo\",\"taskId\":\"task-a\",\"run\":{\"runId\":\"run-1\",\"workerId\":\"text-normalize\",\"workerVersion\":\"1.0.0\",\"adapterId\":\"builtin:text-normalize\",\"inputHash\":\"7db0182974c280d81b31a7de197948975001383d0cef386b6ae32edb4acfa6cb\",\"startedAt\":\"2030-03-04T09:06:00.000Z\",\"verification\":\"not-evaluated\"}}}}",
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "line-6",
+   "stage": "policy",
+   "state": "observed",
+   "at": "2030-03-04T09:07:00+00:00",
+   "headline": "Mission paused, mission-demo",
+   "note": "Placed by the type of the EAIwork event.",
+   "facts": [
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Mission paused",
+     "observation": "obs:91c7630e0487446f2e8cf07aac137f1d"
+    },
+    {
+     "field": "target",
+     "label": "Target",
+     "value": "mission-demo",
+     "observation": "obs:ce240bea5ea966f9beabb4e692bb6350"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "person:operator",
+     "observation": "obs:5b24e8447ab6a1ac0419ee4cfa8e81f0"
+    },
+    {
+     "field": "mission",
+     "label": "Part of",
+     "value": "mission-demo",
+     "observation": "obs:2c8402fc5a6e1535d05ea22562c1c878"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 6",
+   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "raw": "{\"seq\":6,\"prev\":\"c3e48f55cdba206438bdad395371ca2887f7892d14086928494c0a97011a478a\",\"hash\":\"fc0d644ac17a05b3dab50dee8593d02610c56a9128ce3a94947ebef2349cf467\",\"payload\":{\"id\":\"e-7\",\"at\":\"2030-03-04T09:07:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"mission.pause\",\"missionId\":\"mission-demo\"}}}",
+   "questions": [
+    "q:85e039511b76"
+   ],
+   "kind": "policy",
+   "reason": null
+  },
+  {
+   "id": "refused-6",
+   "stage": "control",
+   "state": "not_established",
+   "at": null,
+   "headline": "Whether new work was refused cannot be seen in this log.",
+   "note": "EAIwork refuses a start before it writes to this log, so a refusal cannot be seen here. That is a limit of the log, not a sign that nothing was refused.",
+   "facts": [],
+   "source": "example log",
+   "url": null,
+   "place": "Whole file",
+   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "raw": null,
+   "questions": [
+    "q:8ed5e10db38d"
+   ],
+   "kind": "control",
+   "reason": "not_observable"
+  },
+  {
+   "id": "line-7",
+   "stage": "action",
+   "state": "observed",
+   "at": "2030-03-04T09:09:00+00:00",
+   "headline": "text-normalize: task completed, with builtin:text-normalize",
+   "note": "Placed by the type of the EAIwork event.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "text-normalize",
+     "observation": "obs:8643d3d2c1139985a925644d14228c45"
+    },
+    {
+     "field": "action",
+     "label": "What the line says",
+     "value": "Task completed",
+     "observation": "obs:0df95ac3e777ac1478993f41254bbca9"
+    },
+    {
+     "field": "source",
+     "label": "Source used",
+     "value": "builtin:text-normalize",
+     "observation": "obs:40a750a3bd7ef47aab2c4967ea3671e9"
+    },
+    {
+     "field": "result",
+     "label": "Result",
+     "value": "Completed",
+     "observation": "obs:f2128a741be8f9bc4ba9cb25906a6586"
+    },
+    {
+     "field": "actor",
+     "label": "By",
+     "value": "system:mission-runner",
+     "observation": "obs:e7b791259deb00a0dcb4d315760f1dca"
+    },
+    {
+     "field": "task",
+     "label": "Task",
+     "value": "task-a",
+     "observation": "obs:3dad3bf02a9e75c80dc0d077c3363c42"
+    },
+    {
+     "field": "mission",
+     "label": "Part of",
+     "value": "mission-demo",
+     "observation": "obs:b348f91c640933f28d2b78a8e87cbb85"
+    }
+   ],
+   "source": "example log",
+   "url": null,
+   "place": "Entry 7",
+   "sha256": "2f185aa278f6e5816b5b936b6fd8edad1591361cdc5f49a6e96a6db0e9c4436c",
+   "raw": "{\"seq\":7,\"prev\":\"fc0d644ac17a05b3dab50dee8593d02610c56a9128ce3a94947ebef2349cf467\",\"hash\":\"05ad4b347cb2264831297f56ebb862ed695ad0f4e4650d4510f3dac97ce8ebca\",\"payload\":{\"id\":\"e-9\",\"at\":\"2030-03-04T09:09:00.000Z\",\"actor\":{\"kind\":\"system\",\"id\":\"system:mission-runner\"},\"event\":{\"type\":\"task.completed\",\"missionId\":\"mission-demo\",\"taskId\":\"task-a\",\"runId\":\"run-1\",\"finishedAt\":\"2030-03-04T09:09:00.000Z\",\"elapsedMs\":5,\"output\":{\"text\":\"a b\"},\"outputHash\":\"8d8f61d3050b793b5997df186c048fa86639073e6a5a8b7b28d43d738a609e1d\"}}}",
+   "questions": [
+    "q:7c05dd76557e"
+   ],
+   "kind": "action",
+   "reason": null
+  }
+ ],
+ "questions": [
+  {
+   "id": "q:8ed5e10db38d",
+   "missing": "control",
+   "question": "Was new work refused after “Mission paused”?",
+   "why": "EAIwork refuses a start before it writes to this log, so a refusal cannot be seen here. That is a limit of the log, not a sign that nothing was refused.",
+   "next": "Look at the answers of the EAIwork server for the same period, or let EAIwork record refused starts.",
+   "basis": [
+    "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
+    "expect:50c0a49ebd8cd3ec2a3ebf94",
+    "src:log"
+   ],
+   "gap": "gap:5dd28240c2e01954924956fc5aaf8c588dc0ec47cd8f5fa178b03d538b3be92d"
+  },
+  {
+   "id": "q:7c05dd76557e",
+   "missing": "control",
+   "question": "Which control allowed “Task completed”?",
+   "why": "No earlier line with a check for the same task was recorded in this log. A missing line does not show that it did not happen.",
+   "next": "Read the log of the system that checks access or approval for the same period.",
+   "basis": [
+    "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
+    "expect:d41dd48a45b7713a4cbb9759",
+    "obs:0df95ac3e777ac1478993f41254bbca9",
+    "obs:3dad3bf02a9e75c80dc0d077c3363c42",
+    "obs:40a750a3bd7ef47aab2c4967ea3671e9",
+    "obs:8643d3d2c1139985a925644d14228c45",
+    "obs:9b5a7b7686d16d5f09867bfdeb4b0d19",
+    "obs:b348f91c640933f28d2b78a8e87cbb85",
+    "obs:e7b791259deb00a0dcb4d315760f1dca",
+    "obs:f2128a741be8f9bc4ba9cb25906a6586",
+    "src:log"
+   ],
+   "gap": "gap:8e795cd1c527be237048638b78987a93800e5eeab14b97ce226fabe6ad9a6aae"
+  },
+  {
+   "id": "q:85e039511b76",
+   "missing": "scope",
+   "question": "What did “Mission paused” for mission-demo do: refuse new work, reject results or stop running work?",
+   "why": "These are three different things. The line does not say which one it was, so it does not show what happened to work that was already running.",
+   "next": "Look up what this stop does in the documentation or the code of the system, and test it with a running task and fictitious data.",
+   "basis": [
+    "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
+    "expect:5505576b684fe43ea0c65c2d",
+    "obs:2c8402fc5a6e1535d05ea22562c1c878",
+    "obs:402111311450d1eaa1220fe81e53127d",
+    "obs:5b24e8447ab6a1ac0419ee4cfa8e81f0",
+    "obs:91c7630e0487446f2e8cf07aac137f1d",
+    "obs:ce240bea5ea966f9beabb4e692bb6350",
+    "src:log"
+   ],
+   "gap": "gap:a71adda5514908b98b4d190a275358dbf1bec0bffa182f3fb246e151331d2649"
+  }
+ ],
+ "unplaced": [
+  {
+   "line": 1,
+   "reason": "This EAIwork event is administration, not one of the four steps.",
+   "raw": "{\"seq\":1,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"hash\":\"e2f5244314bf422caf7a67744a7b8837fcacff36d0e2c6e16ff96cf1650995fc\",\"payload\":{\"id\":\"e-1\",\"at\":\"2030-03-04T09:01:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"worker.register\",\"contract\":{\"id\":\"text-normalize\",\"version\":\"1.0.0\",\"name\":\"text-normalize\",\"specialization\":\"Fixed\",\"taskKinds\":[\"text-normalize\"],\"inputSchema\":{\"type\":\"object\"},\"outputSchema\":{\"type\":\"object\"},\"tools\":[],\"requestedPermissions\":[],\"modelPolicy\":{\"preferred\":\"deterministic\"},\"testSuite\":\"builtin-fixture-v1\",\"stopConditions\":[\"bad-input\"]}}}}"
+  },
+  {
+   "line": 3,
+   "reason": "This EAIwork event is administration, not one of the four steps.",
+   "raw": "{\"seq\":3,\"prev\":\"a7b32cf67a11945fe19299fd79cfe6fd8c5ff20900576c1d43fc73a4fa47b587\",\"hash\":\"5e4e6c2cdf19286f7d79866195697c63376d7680075fc338b4be1010637c1cd0\",\"payload\":{\"id\":\"e-4\",\"at\":\"2030-03-04T09:04:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"worker.release\",\"id\":\"text-normalize\",\"evidenceRef\":\"test:1\"}}}"
+  },
+  {
+   "line": 4,
+   "reason": "This EAIwork event is administration, not one of the four steps.",
+   "raw": "{\"seq\":4,\"prev\":\"5e4e6c2cdf19286f7d79866195697c63376d7680075fc338b4be1010637c1cd0\",\"hash\":\"6af670a7a222fe3e8ff857b542ec82d76d102dc11c8ed36afa20a505532378f9\",\"payload\":{\"id\":\"e-5\",\"at\":\"2030-03-04T09:05:00.000Z\",\"actor\":{\"kind\":\"person\",\"id\":\"person:operator\"},\"event\":{\"type\":\"mission.create\",\"plan\":{\"id\":\"mission-demo\",\"title\":\"Demo\",\"goal\":\"Tekst opschonen\",\"tasks\":[{\"id\":\"task-a\",\"title\":\"A\",\"taskKind\":\"text-normalize\",\"dependsOn\":[],\"input\":{\"text\":\" a  b \"}},{\"id\":\"task-b\",\"title\":\"B\",\"taskKind\":\"text-normalize\",\"dependsOn\":[],\"input\":{\"text\":\" c \"}}]}}}}"
+  }
+ ],
+ "limits": [
+  "A log shows what a system recorded, not everything that happened.",
+  "No public page was read, so what the product promises is not shown.",
+  "The chain of this EAIwork log is intact. It cannot show whether later lines were cut off."
+ ],
+ "journal": {
+  "events": 47,
+  "head": "b4a34eb69be283c8541a76dfd9f494a9fb920569b70ee4f4659d7de16c72e323",
+  "observations": 29
+ },
+ "sha256": "1f887f13b8cd358a0e1b95c7fef95e5b03d8a9afed1b240ea597fc457d0f62d3"
+}

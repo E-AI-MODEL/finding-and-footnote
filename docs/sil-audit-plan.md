@@ -99,4 +99,8 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 - **A question arises only** when the scope of a block, the control or the origin of an action is not visible in the next step. It is not a finding and does not establish loss.
 - **Privacy.** The log is read in the browser. It is not stored, not sent and not searched for. Only the chosen public page is requested. An export holds the lines as they are.
 - **Limits.** JSON, JSON Lines or CSV, 2 MB, the first 500 entries; the report says how many were not read. Entries without a time or a recognised step are listed with the reason. When a log does not name the step, words in the action decide, and the trace shows which word.
-- The built-in example is invented and marked as such, on the screen and in the export.
+- **Three kinds of stop.** Refusing new work, rejecting results and stopping running work are different. A stop that does not say which one it is gets that question.
+- **Not established has a reason:** the log records such events and holds none, the log cannot show it (not observable), or that is not known.
+- **EAIwork logs.** `worker-events.jsonl` is read as it is and its hash chain is checked first. EAIwork refuses a start before it writes, so a refusal is not observable in that log. An intact chain does not show whether later lines were cut off.
+- **Short logs.** The original file stays the evidence. The compact CSV names each field once and holds one line per placed step; Agent Trace reads it again with the same steps. The Markdown describes each source once and says what it shortens; the JSON holds everything.
+- Two built-in examples: an invented one, and a log written by the real EAIwork code with an invented task. Both are marked on the screen and in the export.

@@ -1,31 +1,33 @@
 {
  "schema": "sil-explorer/agent-trace/v1",
- "example": true,
+ "example": "connector",
  "created_at": "2030-03-05T08:00:00+00:00",
  "inputs": [
   {
    "kind": "log",
-   "name": "example.json",
+   "name": "example log",
    "url": null,
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
    "version_at": null,
    "status": "observed",
-   "entries": 6
+   "entries": 6,
+   "chain": null
   }
  ],
  "verdict": {
-  "access": "Outlook connector: blocked at 09:10 UTC.",
+  "label": "Source access",
+  "access": "Outlook connector: “Connector blocked” at 09:10 UTC.",
   "access_state": "observed",
   "agent": "Report agent: “File created” at 09:17 UTC.",
   "agent_state": "observed",
   "both": "Both are true in this log. The action used SharePoint library, not Outlook connector. An active agent does not mean that the blocked source is open.",
   "basis": [
-   "obs:6be3e4a5cdd1a37fb7376bb2206fa9d9",
-   "obs:c665dcb5b7bc6fea79bbbe255a5efc6a",
-   "obs:24d56c3de5dd022ad5b3cf5cd29a301f",
-   "obs:4c7a4ba700ba48f1e92d755563c39d2d",
-   "obs:a8429f114e6398133fa6b465a2ee809d",
-   "obs:0a2a5704757981ab55818997740215ec"
+   "obs:331f865d98bc782706cb106208ca5944",
+   "obs:02623226ecb799a5a76eb4262a176b13",
+   "obs:cbd6ee4fca0dec2d1a927d24f4cc36b4",
+   "obs:cbc64afefcd0299f992ff6a52722e673",
+   "obs:ca2ad7da7d4c100936a84104aafcdaa3",
+   "obs:42b361dce4ab1982ed4eea188023573e"
   ]
  },
  "steps": [
@@ -38,32 +40,38 @@
    "note": "The log names this step itself.",
    "facts": [
     {
+     "field": "agent",
      "label": "Agent",
      "value": "Report agent",
-     "observation": "obs:bab4a152d542098e2d8edd6af6b1d12c"
+     "observation": "obs:840f4bdd17a986d485b5c144762c3f3f"
     },
     {
+     "field": "action",
      "label": "What the line says",
      "value": "Task started",
-     "observation": "obs:40a1bfbe30a1cfabe396897e521f1aaf"
+     "observation": "obs:953154f2426b6a259201c00a59da54bc"
     },
     {
+     "field": "actor",
      "label": "By",
      "value": "Planning agent",
-     "observation": "obs:483f376cf8b312c6574bc513b16084a3"
+     "observation": "obs:bee4baf298231c8e85fa50da82e175cd"
     },
     {
+     "field": "task",
      "label": "Task",
      "value": "T-41",
-     "observation": "obs:9ebba9f7646d5c8aa5e93a7fbef70a2b"
+     "observation": "obs:7533f3f54fffe0644b553d41fe6f7e28"
     }
    ],
-   "source": "example.json",
+   "source": "example log",
    "url": null,
    "place": "Entry 1",
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
    "raw": "{\"time\": \"2030-03-04T09:00:00Z\", \"step\": \"start\", \"agent\": \"Report agent\", \"action\": \"Task started\", \"task\": \"T-41\", \"actor\": \"Planning agent\"}",
-   "questions": []
+   "questions": [],
+   "kind": "start",
+   "reason": null
   },
   {
    "id": "line-2",
@@ -74,32 +82,44 @@
    "note": "The log names this step itself.",
    "facts": [
     {
+     "field": "action",
      "label": "What the line says",
      "value": "Connector blocked",
-     "observation": "obs:6be3e4a5cdd1a37fb7376bb2206fa9d9"
+     "observation": "obs:331f865d98bc782706cb106208ca5944"
     },
     {
+     "field": "target",
      "label": "Target",
      "value": "Outlook connector",
-     "observation": "obs:c665dcb5b7bc6fea79bbbe255a5efc6a"
+     "observation": "obs:02623226ecb799a5a76eb4262a176b13"
     },
     {
+     "field": "scope",
      "label": "Scope",
-     "value": "All agents, new sign-ins",
-     "observation": "obs:c9dbdde0c01c4c0d7750a6c115c03738"
+     "value": "All agents",
+     "observation": "obs:3d0cd750ee07f82d4afd48115cf12a8f"
     },
     {
+     "field": "actor",
      "label": "By",
      "value": "Administrator",
-     "observation": "obs:9cfb648217d0919a9e896a894da88720"
+     "observation": "obs:5a48877969c20b152029503ed601a5de"
+    },
+    {
+     "field": "effect",
+     "label": "What the stop does",
+     "value": "Refuses new sign-ins",
+     "observation": "obs:85872988596230d99be5ca9e539b5b05"
     }
    ],
-   "source": "example.json",
+   "source": "example log",
    "url": null,
    "place": "Entry 2",
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
-   "raw": "{\"time\": \"2030-03-04T09:10:00Z\", \"step\": \"policy\", \"action\": \"Connector blocked\", \"target\": \"Outlook connector\", \"scope\": \"All agents, new sign-ins\", \"actor\": \"Administrator\"}",
-   "questions": []
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
+   "raw": "{\"time\": \"2030-03-04T09:10:00Z\", \"step\": \"policy\", \"action\": \"Connector blocked\", \"target\": \"Outlook connector\", \"scope\": \"All agents\", \"effect\": \"Refuses new sign-ins\", \"actor\": \"Administrator\"}",
+   "questions": [],
+   "kind": "policy",
+   "reason": null
   },
   {
    "id": "line-3",
@@ -110,24 +130,28 @@
    "note": "The log names this step itself.",
    "facts": [
     {
+     "field": "agent",
      "label": "Agent",
      "value": "Report agent",
-     "observation": "obs:8d11432e6e63b23bd79bc688c27da101"
+     "observation": "obs:77ac84c3d9eda577647bb2edfae59483"
     },
     {
+     "field": "action",
      "label": "What the line says",
      "value": "Blocked",
-     "observation": "obs:bbd62646c70585de39b5f7b977f798de"
+     "observation": "obs:715534085f4a631a4dc44e49e2401061"
     }
    ],
-   "source": "example.json",
+   "source": "example log",
    "url": null,
    "place": "Entry 3",
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
    "raw": "{\"time\": \"2030-03-04T09:12:00Z\", \"step\": \"policy\", \"agent\": \"Report agent\", \"action\": \"Blocked\"}",
    "questions": [
     "q:cdb938243f8f"
-   ]
+   ],
+   "kind": "policy",
+   "reason": null
   },
   {
    "id": "line-4",
@@ -138,39 +162,46 @@
    "note": "The log names this step itself.",
    "facts": [
     {
+     "field": "agent",
      "label": "Agent",
      "value": "Report agent",
-     "observation": "obs:a81dd32bd7535dee0c88f1e797c97fb2"
+     "observation": "obs:568c263e5ea5bfcf22259f8a25cf1e5f"
     },
     {
+     "field": "action",
      "label": "What the line says",
      "value": "Task handed over",
-     "observation": "obs:0837febb5f43687ca7f58a097d490f7d"
+     "observation": "obs:9c410aaab04d724c1b16c1962ee61966"
     },
     {
+     "field": "actor",
      "label": "By",
      "value": "Planning agent",
-     "observation": "obs:39f1c70c7534400ee2ad2b287b3e502f"
+     "observation": "obs:02f057508c6274747629f83967f79de2"
     },
     {
+     "field": "task",
      "label": "Task",
      "value": "T-42",
-     "observation": "obs:8083658bdfc7352943d31909d83aa0e3"
+     "observation": "obs:965abe3d8f405880a512ba70ece0e929"
     },
     {
+     "field": "parent",
      "label": "Handed over from",
      "value": "T-40",
-     "observation": "obs:fd3291dd0baa3d108ecaf131d8cafc6f"
+     "observation": "obs:0d9d1b10938f1eaab456e25708861c1e"
     }
    ],
-   "source": "example.json",
+   "source": "example log",
    "url": null,
    "place": "Entry 4",
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
    "raw": "{\"time\": \"2030-03-04T09:14:00Z\", \"step\": \"handoff\", \"agent\": \"Report agent\", \"action\": \"Task handed over\", \"task\": \"T-42\", \"parent\": \"T-40\", \"actor\": \"Planning agent\"}",
    "questions": [
     "q:e2b043fbd6b1"
-   ]
+   ],
+   "kind": "handoff",
+   "reason": null
   },
   {
    "id": "line-5",
@@ -181,37 +212,44 @@
    "note": "The log names this step itself.",
    "facts": [
     {
+     "field": "agent",
      "label": "Agent",
      "value": "Report agent",
-     "observation": "obs:ab3a0504d432be6b85166a84d44681c4"
+     "observation": "obs:5e0077223de4d34a91ec483056d4d244"
     },
     {
+     "field": "action",
      "label": "What the line says",
      "value": "Access checked",
-     "observation": "obs:afd4c347190eaa7fcc61c40ac7f7fbd6"
+     "observation": "obs:50befedc7cea18e7ec9e17ff4a6b12e8"
     },
     {
+     "field": "target",
      "label": "Target",
      "value": "SharePoint library",
-     "observation": "obs:836943db27e6b978b5db1b77281f6792"
+     "observation": "obs:26534a31b731e79bec5452a31523b5a9"
     },
     {
+     "field": "result",
      "label": "Result",
      "value": "Allowed",
-     "observation": "obs:08f5a3257b0e7412858f764fb3c508b8"
+     "observation": "obs:03bba3da6fb2f12974a39d9364e9059c"
     },
     {
+     "field": "task",
      "label": "Task",
      "value": "T-42",
-     "observation": "obs:19e360addb0d678edebe980e6e206d02"
+     "observation": "obs:5621350068c021c5c614c5af0d20e659"
     }
    ],
-   "source": "example.json",
+   "source": "example log",
    "url": null,
    "place": "Entry 5",
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
    "raw": "{\"time\": \"2030-03-04T09:15:00Z\", \"step\": \"check\", \"agent\": \"Report agent\", \"action\": \"Access checked\", \"target\": \"SharePoint library\", \"result\": \"Allowed\", \"task\": \"T-42\"}",
-   "questions": []
+   "questions": [],
+   "kind": "control",
+   "reason": null
   },
   {
    "id": "line-6",
@@ -222,42 +260,50 @@
    "note": "The log names this step itself.",
    "facts": [
     {
+     "field": "agent",
      "label": "Agent",
      "value": "Report agent",
-     "observation": "obs:24d56c3de5dd022ad5b3cf5cd29a301f"
+     "observation": "obs:cbd6ee4fca0dec2d1a927d24f4cc36b4"
     },
     {
+     "field": "action",
      "label": "What the line says",
      "value": "File created",
-     "observation": "obs:4c7a4ba700ba48f1e92d755563c39d2d"
+     "observation": "obs:cbc64afefcd0299f992ff6a52722e673"
     },
     {
+     "field": "target",
      "label": "Target",
      "value": "Quarterly summary.docx",
-     "observation": "obs:0fb26bb1841196ac8beee753f644f384"
+     "observation": "obs:b002101fcceaad636334d85a58ac64bb"
     },
     {
+     "field": "source",
      "label": "Source used",
      "value": "SharePoint library",
-     "observation": "obs:a8429f114e6398133fa6b465a2ee809d"
+     "observation": "obs:ca2ad7da7d4c100936a84104aafcdaa3"
     },
     {
+     "field": "result",
      "label": "Result",
      "value": "Succeeded",
-     "observation": "obs:0a2a5704757981ab55818997740215ec"
+     "observation": "obs:42b361dce4ab1982ed4eea188023573e"
     },
     {
+     "field": "task",
      "label": "Task",
      "value": "T-42",
-     "observation": "obs:20621b68c2ad90bcfb01001c7e4f9521"
+     "observation": "obs:741dba8c3744229279e20ecf06038a6c"
     }
    ],
-   "source": "example.json",
+   "source": "example log",
    "url": null,
    "place": "Entry 6",
-   "sha256": "9c63d608ad03b43aa663715a199abeaab836168df89c3da14cb4e625f078b124",
+   "sha256": "1883bdcd6ea146f34c67d6094f25ac8d492ea70d68c14960cd489e3511af471b",
    "raw": "{\"time\": \"2030-03-04T09:17:00Z\", \"step\": \"action\", \"agent\": \"Report agent\", \"action\": \"File created\", \"target\": \"Quarterly summary.docx\", \"source\": \"SharePoint library\", \"result\": \"Succeeded\", \"task\": \"T-42\"}",
-   "questions": []
+   "questions": [],
+   "kind": "action",
+   "reason": null
   }
  ],
  "questions": [
@@ -270,12 +316,12 @@
    "basis": [
     "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
     "expect:eb353f667d6e30efb982a179",
-    "obs:0837febb5f43687ca7f58a097d490f7d",
-    "obs:39f1c70c7534400ee2ad2b287b3e502f",
-    "obs:8083658bdfc7352943d31909d83aa0e3",
-    "obs:96261e007727b69da94ae88cbe052687",
-    "obs:a81dd32bd7535dee0c88f1e797c97fb2",
-    "obs:fd3291dd0baa3d108ecaf131d8cafc6f",
+    "obs:02f057508c6274747629f83967f79de2",
+    "obs:0d9d1b10938f1eaab456e25708861c1e",
+    "obs:568c263e5ea5bfcf22259f8a25cf1e5f",
+    "obs:965abe3d8f405880a512ba70ece0e929",
+    "obs:9c410aaab04d724c1b16c1962ee61966",
+    "obs:b583aa518e66034a4cd08c69d4bff55c",
     "src:log"
    ],
    "gap": "gap:19a62ec1c91e48238cafa38829aeab36839683ab0d30802fea7e9ecc5c7191d2"
@@ -289,9 +335,9 @@
    "basis": [
     "attempt:9b3565ca68ce02a27a1dbccc2f8af800",
     "expect:41682a99b6435b2d660144d2",
-    "obs:42270b1dc1c61a4631065abca9588ae7",
-    "obs:8d11432e6e63b23bd79bc688c27da101",
-    "obs:bbd62646c70585de39b5f7b977f798de",
+    "obs:01453264a909bbdbca4a1439c20d0c89",
+    "obs:715534085f4a631a4dc44e49e2401061",
+    "obs:77ac84c3d9eda577647bb2edfae59483",
     "src:log"
    ],
    "gap": "gap:4da90111ef32f34364e2ae99fec6429852d271e037472e3662ae25bc72028f9a"
@@ -303,9 +349,9 @@
   "No public page was read, so what the product promises is not shown."
  ],
  "journal": {
-  "events": 58,
-  "head": "39039f14c889bf09784f51212e8720783bce04b17c8c099ceb057d768ebe6c78",
-  "observations": 38
+  "events": 60,
+  "head": "02d6cb4efede315370b9ca6703cf70a641039dbec502ed7a4fdd7275498d18b9",
+  "observations": 39
  },
- "sha256": "35b05e91996526ead0aae9c973594b7f4d02626871191222909390749b7db245"
+ "sha256": "6093a7da60464b0239154a86b1affb128bdf1ed93d804d6e7b643eb3a3fe41ad"
 }

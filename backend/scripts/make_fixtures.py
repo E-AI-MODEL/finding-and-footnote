@@ -57,6 +57,7 @@ if __name__ == "__main__":
     from sil_explorer.agent_trace import trace
     example = (ROOT / "src/data/agent-trace-example.json").read_text()
     with tempfile.TemporaryDirectory() as tmp:
-        made = trace({"example": True, "log": {"name": "example.json", "text": example}}, None, Path(tmp) / "trace", now="2030-03-05T08:00:00+00:00")
-    (OUT / "agent-trace.json").write_text(json.dumps(made, indent=1, ensure_ascii=False) + "\n")
+        for name, log, text in (("agent-trace", "connector", example), ("agent-trace-eaiwork", "eaiwork", (ROOT / "src/data/agent-trace-eaiwork.jsonl").read_text())):
+            made = trace({"example": log, "log": {"name": "example log", "text": text}}, None, Path(tmp) / "trace", now="2030-03-05T08:00:00+00:00")
+            (OUT / f"{name}.json").write_text(json.dumps(made, indent=1, ensure_ascii=False) + "\n")
     print("fixtures written to", OUT)
