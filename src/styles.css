@@ -287,8 +287,7 @@
 }
 
 /* The three workspaces, one tap away on every page. */
-.mode-tab,
-.vault-tab {
+.mode-tab {
   position: relative;
   display: inline-flex;
   min-height: 2.75rem;
@@ -298,18 +297,34 @@
   white-space: nowrap;
 }
 .mode-tab:hover,
-.vault-tab:hover,
-.mode-tab[data-current="true"],
-.vault-tab[data-current="true"] { color: var(--foreground); }
-.mode-tab[data-current="true"],
-.vault-tab[data-current="true"] { font-weight: 500; }
-.mode-tab[data-current="true"]::after,
-.vault-tab[data-current="true"]::after {
+.mode-tab[data-current="true"] { color: var(--foreground); }
+.mode-tab[data-current="true"] { font-weight: 500; }
+.mode-tab[data-current="true"]::after {
   position: absolute;
   inset: auto 0 -1px;
   height: 3px;
   background: var(--primary);
   content: "";
+}
+
+/* The parts of one workspace, in the quieter second row of the menu. */
+.part-tab {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding-inline: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.part-tab:hover { color: var(--foreground); }
+.part-tab[data-current="true"] {
+  border-color: var(--input);
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 500;
 }
 
 /* Native disclosures retain keyboard and screen-reader behavior. */

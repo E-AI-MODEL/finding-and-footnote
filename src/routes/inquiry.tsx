@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { NuggetBody } from "@/components/sil/NuggetBody";
 import type { Nugget } from "@/lib/sil.alert";
-import { AgentNav } from "@/components/sil/MainNav";
 import { LiveRun } from "@/components/sil/LiveRun";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { HighAlert } from "@/components/sil/HighAlert";
@@ -155,7 +154,6 @@ function InquiryBoard() {
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}
     <Panel id="start-title" title="Start a discovery">
-      <AgentNav />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <fieldset className="w-full min-w-0 sm:w-auto">
           <legend className="mb-2 text-xs font-medium text-muted-foreground">Research window</legend>

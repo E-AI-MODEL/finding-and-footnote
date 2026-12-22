@@ -5,7 +5,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Disclosure } from "@/components/sil/Disclosure";
-import { AgentNav } from "@/components/sil/MainNav";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
@@ -155,7 +154,6 @@ function AgentTracePage() {
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Start a trace">
-          <AgentNav />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="tile">
               <label htmlFor="trace-page" className="text-sm font-semibold">Public documentation</label>
