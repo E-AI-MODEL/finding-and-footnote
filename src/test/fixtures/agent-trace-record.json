@@ -928,8 +928,8 @@
  ],
  "journal": {
   "events": 114,
-  "head": "c88fdfc4e68dac8af0802f3c43295d5dadd5745e03adbccca85b3288f6cf3432",
+  "head": "5c8d1e87a5e43ad48ad1fcb7b2224f9027a88b923008c8e3ebb627e3355e042a",
   "observations": 68
  },
- "sha256": "c3a57ce0883eb1b80908f8d0d65da69e4515f8a38430a88dbd2659d1d2369909"
+ "sha256": "2e3cf1319ccf71d192cda188f65082b0147190f3e84ebccf465e2179b11507e3"
 }

@@ -410,6 +410,20 @@ class RepoTests(unittest.TestCase):
         t = w.trace()
         self.assertLessEqual(max(len(q["basis"]) for q in t["questions"]), 100)
 
+    def test_every_kind_of_fact_cites_the_kind_of_reply_that_holds_it(self):
+        w = World()
+        w.apps = {7: "claude"}
+        w.reviews[7] = [{"user": {"login": "lee", "type": "User"}, "state": "APPROVED", "submitted_at": "2030-03-10T08:00:00Z"}]
+        w.checks = [{"name": "tests", "status": "completed", "conclusion": "success", "completed_at": "2030-03-10T08:00:00Z"}]
+        records = []
+        with patch.object(T.Trace, "record", autospec=True, side_effect=lambda s, sid, source, query, rows, real=T.Trace.record: (records.extend(rows), real(s, sid, source, query, rows))):
+            w.trace()
+        holds = {"start agent": "/pulls?", "start actor": "/pulls?", "start task": "/pulls?", "start result": "/pulls?", "start commits": "/pulls/7/commits?", "start work": "/pulls/7/commits?",
+                 "control review": "/pulls/7/reviews?", "control checks": "/check-runs?", "action actor": "/pulls/7#", "action open": "/pulls?", "action size": "/pulls/7#"}
+        found = {" ".join(r[2].split()[:2]): r[5] for r in records if r[1] == "pull request 7"}
+        for field, part in holds.items():
+            self.assertIn(part, found[field], field)
+
     def test_only_an_owner_and_a_name_are_taken(self):
         for typed in ("acme/tool", "https://github.com/acme/tool.git", "github.com/acme/tool/pull/7?x=1"):
             self.assertEqual(R.repo_name(typed), "acme/tool")

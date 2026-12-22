@@ -182,7 +182,7 @@ class Repository:
             read.append((p, *self.rows(f"/pulls/{p['number']}/commits")))
         # First what is named; that shows how each agent works here, and what is not named is compared with it.
         self.days, self.known, looked = long_days([c for _, _, commits in read for c in commits or []]), {}, len(read)
-        certain = {}
+        certain, self.held = {}, {p["number"]: cap for p, cap, commits in read if commits is not None}      # held: number -> the reply with its commits
         for p, cap, commits in read:
             if found := self.recognise(p, commits, cap, listed, sure=True):
                 certain[p["number"]] = found
@@ -291,7 +291,7 @@ class Repository:
         title = clean(str(p.get("title") or ""), 250)
         start = self.step(n, "start", made, f"{'' if sure else 'Likely '}{agent}: opened pull request {n}, “{title}”", ("" if sure else "Nothing names an agent here. The traces below point to one. ") + "This is when the work was handed in. When the agent started is not visible here.",
                           [("agent", "Agent" if sure else "Likely agent", agent if found["agent"] else "not known which one"), *(("basis", "Recognised by" if sure else "Points to an agent", *trace) for trace in found["traces"]), ("actor", "Account", login(p)), ("task", "Branch", (p.get("head") or {}).get("ref") or "not stated"),
-                           ("result", "State when read", state), ("commits", "Commits", len(commits)), *([("work", "Kind of work, by commit", tasks(commits))] if commits else [])], listed, url, "observed" if sure else "inferred")
+                           ("result", "State when read", state), ("commits", "Commits", len(commits), self.held.get(n, listed)), *([("work", "Kind of work, by commit", tasks(commits), self.held.get(n, listed))] if commits else [])], listed, url, "observed" if sure else "inferred")
         # ---- control
         facts, people, times = [], [], []
         for r in sorted(reviews or [], key=lambda r: str(r.get("submitted_at"))):
