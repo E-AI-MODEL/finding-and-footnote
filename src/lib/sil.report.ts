@@ -232,7 +232,18 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   if (finding.review) {
     lines.push("", "### Blindspot review (engine self-review)", "");
     for (const item of finding.review.blindspots) {
-      lines.push(`- ${item.record}: ${item.level}`, ...[...item.level_reasons, ...item.alternative_explanations, ...item.counter_checks, ...item.evidence_limits].map(line => `  - ${line}`));
+      lines.push(`- ${item.record}: ${item.level} (review ID: ${item.id})`, ...[...item.level_reasons, ...item.alternative_explanations, ...item.counter_checks, ...item.evidence_limits].map(line => `  - ${line}`));
+      if (item.chain_functions.length) lines.push(`  - Chain functions: ${item.chain_functions.join(", ")}`);
+    }
+    if (finding.review.gatekeeper.length) {
+      lines.push("", "#### Gatekeeper decisions", "");
+      for (const d of finding.review.gatekeeper) {
+        lines.push(`- Round ${d.round}: ${d.gap_type} · ${d.decision} (${d.gaps} gaps, ${d.tasks} tasks)`);
+      }
+    }
+    if (finding.review.follow_up_tasks.length) {
+      lines.push("", "#### Review follow-up questions", "");
+      for (const task of finding.review.follow_up_tasks) lines.push(`- ${task.record}: ${task.text}`);
     }
   }
   if (finding.external_sources?.length) {

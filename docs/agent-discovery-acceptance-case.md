@@ -1,6 +1,6 @@
 # Agent Discovery acceptance case: a channel condition omitted in a documentation migration
 
-**Status:** verified documentation comparison; not an automated fixture, production data source, or runtime finding.
+**Status:** verified documentation comparison and runnable local replay. Not a production data source or runtime finding.
 
 ## Evidence
 
@@ -22,6 +22,33 @@ Controls:
 - Without the migration evidence, report a difference between documents; do not assert that one publication replaced the other.
 - An eventual canonical JSON export and its Markdown rendering must preserve the same subject, condition, evidence links and conclusion. Markdown does not need to reproduce the full raw record.
 
-## Not part of this pull request
+## Run the case
 
-Source selection and parsing, Discovery ranking and proof rules, agent metadata in exported findings, and integration into the NGBSE-generated report. This document does not register any new network source or change any request, permission, validator, or export schema.
+Save the raw Markdown from the two pinned source links as `before.md` and `after.md`.
+Do not use the rendered page or edit the files: the command checks both Git blob IDs.
+From the repository root, with the pinned checkout installed:
+
+```sh
+PYTHONPATH=backend python3 -m sil_explorer.agent_replay \
+  --before before.md --after after.md --output agent-replay-output
+```
+
+The command creates a new local directory, records two bounded source captures in the
+native NGBSE document ledger, performs a broad lexical pass followed by a focused
+passage search, and records the review question and its seed. A case-specific rule
+tests the documented scope; it is not NGBSE's general SIL classifier. The same
+canonical result produces `agent-discovery.json` and `agent-discovery.md`.
+The SQLite journal stays local and contains the captured document text. The
+exports carry evidence locators and IDs, not complete source snapshots.
+
+Run the fixture controls with `python3 -m unittest discover -s backend/tests`.
+Controls cover retained scope, a difference without handoff, missing evidence,
+and modified input bytes. A lexical miss alone never establishes an omission.
+
+## Boundaries
+
+This replay does not add open-web discovery to the Inquiry screen. It does not
+register network sources, widen access, execute source instructions, or change
+the live finding schema. The live Markdown exporter separately renders the
+Blindspot review IDs, chain functions, Gatekeeper decisions and follow-up
+questions already present in its JSON.

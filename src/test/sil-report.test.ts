@@ -127,6 +127,25 @@ describe("the complete export", () => {
     expect(groups.discrepancies.length + groups.changes.length + groups.terminology.length + groups.equal.length + groups.other.length).toBe(full.comparisons.length);
   });
 
+  it("preserves NGBSE review references and decisions in the reading export", () => {
+    const { review } = out.data;
+    expect(review?.blindspots.length).toBeGreaterThan(0);
+    expect(review?.gatekeeper.length).toBeGreaterThan(0);
+    expect(review?.follow_up_tasks.length).toBeGreaterThan(0);
+    for (const item of review?.blindspots ?? []) {
+      expect(out.markdown).toContain(`review ID: ${item.id}`);
+      if (item.chain_functions.length) {
+        expect(out.markdown).toContain(`Chain functions: ${item.chain_functions.join(", ")}`);
+      }
+    }
+    for (const d of review?.gatekeeper ?? []) {
+      expect(out.markdown).toContain(`Round ${d.round}: ${d.gap_type} · ${d.decision}`);
+    }
+    for (const task of review?.follow_up_tasks ?? []) {
+      expect(out.markdown).toContain(`${task.record}: ${task.text}`);
+    }
+  });
+
   it("shows cisa.gov as the primary source and its GitHub mirror as downstream", () => {
     const feed = out.data.claims.find((c) => c.relation.label === "The GitHub mirror follows the catalog on cisa.gov");
     expect(feed?.values.map((v) => [v.role_label, v.publisher])).toEqual([["Primary source", "CISA KEV (cisa.gov)"], ["Downstream", "CISA KEV (GitHub mirror)"]]);
