@@ -6,9 +6,11 @@ const count = z.number().int().nonnegative();
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const stage = z.enum(["policy", "start", "control", "action"]);
 const state = z.enum(["documented", "observed", "not_established"]);
+// Nothing names an agent, but the traces in the metadata point to one. They are shown with the step.
+const stepState = z.enum([...state.options, "inferred"]);
 
 const stepSchema = z.strictObject({
-  id: text(40), stage, state, at: text(40).nullable(), headline: text(400), note: text(300), kind: z.enum(["policy", "start", "handoff", "control", "action"]),
+  id: text(40), stage, state: stepState, at: text(40).nullable(), headline: text(400), note: text(300), kind: z.enum(["policy", "start", "handoff", "control", "action"]),
   // Why a step is not established: the log holds such events but none here, the log cannot show it, or that is not known.
   reason: z.enum(["not_recorded", "not_observable", "unknown"]).nullable(),
   facts: z.array(z.strictObject({ field: text(20), label: text(40), value: text(2000), observation: text(40) })).max(2000),
@@ -27,6 +29,8 @@ export const agentTraceSchema = z.strictObject({
     chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(16),
   // Per publisher: how many sentences were recognised for each step. Zero means not recognised, not absent.
   coverage: z.array(z.strictObject({ id: text(60), name: text(160), pages: count, changed_at: text(40), policy: count, start: count, control: count, action: count })).max(15),
+  // Per linked repository: how much of its recent work carries the trace of an agent.
+  sources: z.array(z.strictObject({ repo: text(140), pulls: count, named: count, likely: count, commits: count, commits_named: count })).max(16),
   verdict: z.strictObject({ label: text(40), access: text(300), access_state: state, agent: text(300), agent_state: state, both: text(500), basis: z.array(text(40)).max(10) }).nullable(),
   steps: z.array(stepSchema).max(1100),
   questions: z.array(questionSchema).max(5000),
@@ -45,7 +49,7 @@ export const traceReplySchema = z.discriminatedUnion("ok", [
 ]);
 
 export const STAGE: Record<TraceStep["stage"], string> = { policy: "Policy change", start: "Start or handover", control: "Control", action: "Action" };
-export const STATE: Record<TraceStep["state"], string> = { documented: "Documented", observed: "Observed", not_established: "Not established" };
+export const STATE: Record<TraceStep["state"], string> = { documented: "Documented", observed: "Observed", not_established: "Not established", inferred: "Likely" };
 export const MISSING: Record<TraceQuestion["missing"], string> = { scope: "Scope not visible", control: "Control not visible", origin: "Origin not visible" };
 
 export const REASON: Record<NonNullable<TraceStep["reason"]>, string> = {
@@ -111,6 +115,8 @@ export function traceToMarkdown(trace: AgentTrace): string {
     ...(trace.coverage.length > 0 ? [trace.coverage[0]?.id === "repo" ? "## What the rules cover" : "## What the documentation covers", "", "Number of sentences recognised by fixed words. Zero means not recognised, not absent.", "",
       `| Publisher | ${(["policy", "start", "control", "action"] as const).map((s) => STAGE[s]).join(" | ")} | Last change |`, "| --- | ---: | ---: | ---: | ---: | --- |",
       ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
+    ...(trace.sources.length > 0 ? ["## Agents in the linked sources", "", "| Repository | Pull requests of an agent | More likely | Commits of an agent |", "| --- | ---: | ---: | ---: |",
+      ...trace.sources.map((s) => `| ${s.repo} | ${s.named} of ${s.pulls} | ${s.likely} | ${s.commits_named} of ${s.commits} |`), ""] : []),
     "## Timeline", "",
     ...trace.steps.flatMap((s) => [
       `### ${STAGE[s.stage]}: ${s.headline}`, "",

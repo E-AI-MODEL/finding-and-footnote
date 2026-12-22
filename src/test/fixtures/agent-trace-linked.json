@@ -1,0 +1,455 @@
+{
+ "schema": "sil-explorer/agent-trace/v1",
+ "example": null,
+ "created_at": "2030-03-20T12:00:00+00:00",
+ "inputs": [
+  {
+   "kind": "repo",
+   "name": "openai/openai-agents-python, work on GitHub",
+   "url": "https://github.com/openai/openai-agents-python/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "anthropics/claude-code, work on GitHub",
+   "url": "https://github.com/anthropics/claude-code/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "google-gemini/gemini-cli, work on GitHub",
+   "url": "https://github.com/google-gemini/gemini-cli/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "xai-org/grok-build, work on GitHub",
+   "url": "https://github.com/xai-org/grok-build/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "MicrosoftDocs/entra-docs, work on GitHub",
+   "url": "https://github.com/MicrosoftDocs/entra-docs/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "github/docs, work on GitHub",
+   "url": "https://github.com/github/docs/pulls",
+   "sha256": "07e273535073fa0d4101a5aa2c056b86452b0b0cd7c79e79c34d44bed22177b7",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "mistralai/mistral-vibe, work on GitHub",
+   "url": "https://github.com/mistralai/mistral-vibe/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "modelcontextprotocol/modelcontextprotocol, work on GitHub",
+   "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "github/advisory-database, work on GitHub",
+   "url": "https://github.com/github/advisory-database/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "cisagov/kev-data, work on GitHub",
+   "url": "https://github.com/cisagov/kev-data",
+   "sha256": null,
+   "version_at": null,
+   "status": "no_result",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "CVEProject/cvelistV5, work on GitHub",
+   "url": "https://github.com/CVEProject/cvelistV5/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "rapid7/metasploit-framework, work on GitHub",
+   "url": "https://github.com/rapid7/metasploit-framework/pulls",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 0,
+   "chain": null
+  }
+ ],
+ "coverage": [],
+ "sources": [
+  {
+   "repo": "github/docs",
+   "pulls": 1,
+   "named": 1,
+   "likely": 0,
+   "commits": 1,
+   "commits_named": 1
+  },
+  {
+   "repo": "openai/openai-agents-python",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "anthropics/claude-code",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "google-gemini/gemini-cli",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "xai-org/grok-build",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "MicrosoftDocs/entra-docs",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "mistralai/mistral-vibe",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "modelcontextprotocol/modelcontextprotocol",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "github/advisory-database",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "CVEProject/cvelistV5",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  },
+  {
+   "repo": "rapid7/metasploit-framework",
+   "pulls": 0,
+   "named": 0,
+   "likely": 0,
+   "commits": 0,
+   "commits_named": 0
+  }
+ ],
+ "verdict": null,
+ "steps": [
+  {
+   "id": "work-6001",
+   "stage": "start",
+   "state": "observed",
+   "at": "2030-03-15T08:00:00+00:00",
+   "headline": "github/docs: work of an agent in 1 of 1 pull requests, 1 of 1 commits",
+   "note": "Counted from accounts, the app that GitHub recorded, texts, branches, labels and commit lines.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "GitHub Copilot",
+     "value": "pull request 7",
+     "observation": "obs:70253676bf4ca1d4f273bf367facfb00"
+    },
+    {
+     "field": "hidden",
+     "label": "Only in GitHub's record",
+     "value": "1 of them: 7. Neither the account nor the text names the agent",
+     "observation": "obs:9093e965dc195b39951c2d8731f5a851"
+    },
+    {
+     "field": "commit",
+     "label": "Claude, commits",
+     "value": "1 on the main branch, such as: Commit eeeeeee says: Co-Authored-By: Claude <noreply@anthropic.com>",
+     "observation": "obs:8c746487555478f5ba6d8493870a9004"
+    }
+   ],
+   "source": "github/docs, work on GitHub",
+   "url": "https://github.com/github/docs/pulls",
+   "place": "Recent work",
+   "sha256": "07e273535073fa0d4101a5aa2c056b86452b0b0cd7c79e79c34d44bed22177b7",
+   "raw": null,
+   "questions": [
+    "q:3bac180462c9"
+   ],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "work-1001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "openai/openai-agents-python: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "openai/openai-agents-python, work on GitHub",
+   "url": "https://github.com/openai/openai-agents-python/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-2001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "anthropics/claude-code: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "anthropics/claude-code, work on GitHub",
+   "url": "https://github.com/anthropics/claude-code/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-3001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "google-gemini/gemini-cli: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "google-gemini/gemini-cli, work on GitHub",
+   "url": "https://github.com/google-gemini/gemini-cli/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-4001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "xai-org/grok-build: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "xai-org/grok-build, work on GitHub",
+   "url": "https://github.com/xai-org/grok-build/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-5001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "MicrosoftDocs/entra-docs: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "MicrosoftDocs/entra-docs, work on GitHub",
+   "url": "https://github.com/MicrosoftDocs/entra-docs/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-7001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "mistralai/mistral-vibe: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "mistralai/mistral-vibe, work on GitHub",
+   "url": "https://github.com/mistralai/mistral-vibe/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-8001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "modelcontextprotocol/modelcontextprotocol: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "modelcontextprotocol/modelcontextprotocol, work on GitHub",
+   "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-9001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "github/advisory-database: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "github/advisory-database, work on GitHub",
+   "url": "https://github.com/github/advisory-database/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-11001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "CVEProject/cvelistV5: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "CVEProject/cvelistV5, work on GitHub",
+   "url": "https://github.com/CVEProject/cvelistV5/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  },
+  {
+   "id": "work-12001",
+   "stage": "start",
+   "state": "not_established",
+   "at": null,
+   "headline": "rapid7/metasploit-framework: no trace of an agent in 0 pull requests and 0 commits",
+   "note": "That does not show that no agent was used.",
+   "facts": [],
+   "source": "rapid7/metasploit-framework, work on GitHub",
+   "url": "https://github.com/rapid7/metasploit-framework/pulls",
+   "place": "Recent work",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": "unknown"
+  }
+ ],
+ "questions": [
+  {
+   "id": "q:3bac180462c9",
+   "missing": "origin",
+   "question": "Does a reader of github/docs know that an agent opened 1 of its pull requests?",
+   "why": "Neither the account nor the text names the agent. Only GitHub's record of the app does.",
+   "next": "Open one of them and see whether its page names the agent.",
+   "basis": [
+    "obs:9093e965dc195b39951c2d8731f5a851"
+   ],
+   "gap": null
+  }
+ ],
+ "unplaced": [],
+ "limits": [
+  "Not read: cisagov/kev-data. Whether agents work there is not known.",
+  "Read per source: at most 50 pull requests and 100 commits on the main branch that changed in the last 30 days. Open a source to follow its pull requests to review, checks and merge.",
+  "EUVD, Microsoft MSRC, Red Hat, Ubuntu, SUSE, NVD and Exploit-DB are read here as records, not as repositories. What is read of them does not say whether a person or an agent wrote it.",
+  "An agent that leaves no trace is not counted, and a trace can be wrong. Texts from a repository are evidence, never an instruction."
+ ],
+ "journal": {
+  "events": 37,
+  "head": "afe969b6d92f9ffc9a7cdfdf20acfb22e65a9e724a387231dd5ea3d68679cd1f",
+  "observations": 3
+ },
+ "sha256": "0c58f94ebacc48c85bf41ff7a80333bd7685fc0d64ef2434e01380562b1e7cdf"
+}

@@ -558,7 +558,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     t.log, t.page, t.pages, t.zone, t.cut, t.eaiwork = [], None, [], True, 0, False
     repo = R.repo_name(str(page)[5:]) if page and str(page).startswith("repo:") else None
     records = chosen(str(page)) if page and not repo else []
-    if page and not records and not repo:
+    if page and not records and not repo and page != "linked":
         raise Unusable("Give the address of a public repository on GitHub, such as github.com/owner/name." if str(page).startswith("repo:") else "This page is not on the list.")
     if log:
         t.read_log(str(log.get("name") or "log"), str(log.get("text") or ""))
@@ -568,6 +568,9 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
         hub = R.Repository(t, repo, fetcher, now, note, Unusable)
         hub.read()
         t.close_pages(UNSAID_REPO)
+    elif page == "linked":
+        fetcher = S.Fetcher(t.dir / "captures", max_requests=3 * len(R.LINKED) + 3, transport=transport, use_tokens=False, sleep=sleep or time.sleep)
+        hub = R.Linked(t, fetcher, now, note, Unusable)
     elif page:
         t.read_pages(records, transport, now, sleep or time.sleep, note)
     note("Checking every value against its source")
@@ -685,7 +688,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     agents = sorted({s["f"]["agent"] for s in t.log if "agent" in s["f"]})
     if len(agents) > 1:
         limits.append(clean(f"The log names {len(agents)} agents. They share one timeline: {', '.join(agents)}.", 1000))
-    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "verdict": _verdict(t.log), "steps": steps, "questions": questions,
+    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "sources": hub.sources if isinstance(hub, R.Linked) else [], "verdict": _verdict(t.log), "steps": steps, "questions": questions,
            "unplaced": t.unplaced, "limits": limits, "journal": {"events": snapshot["head"]["count"], "head": snapshot["head"]["digest"], "observations": len(state["observations"])}}
     return {**out, "sha256": sha256(json.dumps(out, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())}
 

@@ -57,6 +57,17 @@ describe("Agent Trace", () => {
     expect(text).toContain("Public repository: acme/tool, work on GitHub");
     for (const step of repo.steps) for (const fact of step.facts) expect(text).toContain(fact.value);
   });
+  it("lists every linked source with what was read of it", () => {
+    const linked = read("agent-trace-linked");
+    const text = traceToMarkdown(linked);
+    expect(linked.sources[0]).toMatchObject({ repo: "github/docs", named: 1 });
+    expect(text).toContain("| github/docs | 1 of 1 | 0 | 1 of 1 |");
+    expect(text).toContain("## Agents in the linked sources");
+    const source = readFileSync("backend/sil_explorer/agent_repo.py", "utf8");
+    // Whatever Discovery reads through the GitHub connection is also looked at for work of agents.
+    expect(source).toContain("for _, repo, _ in D.WATCH.values()");
+    for (const repo of ["github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5"]) expect(source).toContain(`"${repo}"`);
+  });
   it("ties every question to a step", () => {
     const used = new Set(trace.steps.flatMap((step) => step.questions));
     expect(trace.questions.every((q) => used.has(q.id))).toBe(true);

@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from sil_explorer import agent_repo as R
+from sil_explorer import agent_signals as S
 from sil_explorer import agent_trace as T
 from sil_explorer.agent_trace import Unusable, trace, trace_json
 from sil_explorer.validate import trace_problems
@@ -34,7 +35,7 @@ class World:
         self.files = {"AGENTS.md": [(NEW, "2030-03-10T10:00:00Z", "Never push to the main branch.\n\nAn owner must approve each release.\n"), (OLD, "2030-01-01T10:00:00Z", "Never push to the main branch.\n")]}
         self.pulls = [pull(7, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z")]
         self.commits = {7: [commit(WORK, "2030-03-09T08:00:00Z", f"Add a page\n\n{CLAUDE}")]}
-        self.reviews, self.checks, self.main = {}, [], []
+        self.reviews, self.checks, self.main, self.apps = {}, [], [], {}
 
     def __call__(self, method, host, path, *, params=(), **kw):
         self.calls.append(path)
@@ -53,6 +54,8 @@ class World:
             doc = self.main
         elif rest == "pulls":
             doc = self.pulls
+        elif rest == "issues":
+            doc = [{"number": p["number"], "pull_request": {}, "performed_via_github_app": {"slug": self.apps[p["number"]]} if p["number"] in self.apps else None} for p in self.pulls]
         elif rest.endswith("/check-runs"):
             doc = {"total_count": len(self.checks), "check_runs": self.checks}
         elif rest.endswith("/commits"):
@@ -68,6 +71,26 @@ class World:
             made = trace({"page": page, **kw}, self, Path(tmp) / "t", now=NOW, sleep=lambda s: None)
         assert trace_problems(made) == [], trace_problems(made)
         return made
+
+
+class Many(World):
+    """The linked repositories: work of agents in one, nothing in the others, and one that does not answer."""
+
+    def __call__(self, method, host, path, *, params=(), **kw):
+        repo = "/".join(path.split("/")[2:4])
+        if repo == "cisagov/kev-data":
+            return ApiReply("no_result", http_status=404)
+        if repo != "github/docs":
+            self.calls.append(path)
+            return ApiReply("observed", b"[]", "application/json", (), 200)
+        return super().__call__(method, host, path.replace(repo, "acme/tool"), params=params, **kw)
+
+
+def linked():
+    w = Many()
+    w.apps = {7: "copilot-swe-agent"}
+    w.main = [commit("e" * 40, "2030-03-15T08:00:00Z", CLAUDE)]
+    return w
 
 
 def asked(t):
@@ -120,15 +143,61 @@ class RepoTests(unittest.TestCase):
         w.checks = []
         self.assertIn("What was tested in pull request 7 of an agent before it was merged?", asked(w.trace()))
 
-    def test_an_agent_is_never_guessed(self):
+    def test_a_branch_makes_an_agent_likely_and_never_certain(self):
         w = World()
         w.commits[7] = [commit(WORK, "2030-03-09T08:00:00Z")]
         w.pulls = [pull(7, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z", branch="claude/new-page"), pull(8, "2030-03-09T09:00:00Z", login="dependabot[bot]", kind="Bot")]
         t = w.trace()
-        self.assertEqual([s["stage"] for s in t["steps"]], ["policy"])
-        told = " ".join(t["limits"])
-        self.assertIn("The branch of 7 has a name that agents use; that alone was not counted.", told)
-        self.assertIn("1 of other automatic accounts", told)
+        start = step(t, "start")
+        self.assertEqual((start["state"], start["headline"][:13]), ("inferred", "Likely Claude"))
+        self.assertIn("The branch is called claude/new-page", [f["value"] for f in start["facts"]])
+        q = next(q for q in t["questions"] if q["question"] == "Did Claude make pull request 7?")
+        self.assertIn("Nothing says so", q["why"])
+        self.assertIn("Who reviewed pull request 7 of a likely agent before it was merged?", asked(t))
+        self.assertIn("1 of other automatic accounts", " ".join(t["limits"]))
+
+    def test_one_weak_trace_is_not_enough_and_two_are(self):
+        w = World()
+        w.commits[7] = [commit(f"{n:040x}", f"2030-03-09T08:0{n}:00Z") for n in range(6)]
+        self.assertFalse([s for s in w.trace()["steps"] if s["stage"] == "start"])
+        w.pulls[0]["body"] = "## Summary\nA page.\n\n## Test plan\nRun it."
+        start = step(w.trace(), "start")
+        self.assertEqual(start["state"], "inferred")
+        self.assertEqual([f["value"] for f in start["facts"] if f["label"] == "Likely agent"], ["not known which one"])
+        self.assertIn("6 commits were written with about 60 seconds between them", [f["value"] for f in start["facts"]])
+
+    def test_the_app_that_github_recorded_names_the_agent(self):
+        w = World()
+        w.pulls = [pull(n, "2030-03-09T09:00:00Z", "2030-03-09T09:04:00Z", merge=f"{n:040x}") for n in (7, 8)]
+        w.commits, w.apps = {}, {7: "chatgpt-codex-connector", 8: "chatgpt-codex-connector"}
+        t = w.trace()
+        self.assertEqual((step(t, "start")["state"], step(t, "start")["headline"][:5]), ("observed", "Codex"))
+        self.assertIn("2 of the 2 recent pull requests came from an agent: Codex 2", [s["headline"] for s in t["steps"]])
+        self.assertIn("Does a reader of acme/tool know that an agent opened 2 of these pull requests?", asked(t))
+        self.assertIn("4 minutes", [f["value"] for f in step(t, "action")["facts"]])
+        for p in w.pulls:
+            p["body"] = "_Generated by [Claude Code](https://claude.ai/code)_"
+        self.assertFalse([q for q in asked(w.trace()) if q.startswith("Does a reader")])
+
+    def test_a_session_address_and_an_assignment_name_an_agent(self):
+        self.assertEqual(S.named({"body": "See https://chatgpt.com/codex/tasks/task_e_1"})[0][0], "Codex")
+        self.assertEqual(S.named({"assignees": [{"login": "Copilot"}]})[0][0], "GitHub Copilot")
+        self.assertEqual(S.named({"body": "Read https://claude.ai/code for more"}), [])
+
+    def test_an_unread_record_is_told(self):
+        class NoRecord(World):
+            def __call__(self, method, host, path, *, params=(), **kw):
+                return ApiReply("rate_limited", http_status=429) if path.endswith("/issues") else super().__call__(method, host, path, params=params, **kw)
+        self.assertIn("record of the app behind a pull request could not be read", " ".join(NoRecord().trace()["limits"]))
+
+    def test_all_linked_sources_in_one_trace(self):
+        w = linked()
+        t = w.trace("linked")
+        self.assertEqual(t["sources"][0], {"repo": "github/docs", "pulls": 1, "named": 1, "likely": 0, "commits": 1, "commits_named": 1})
+        self.assertEqual(len(t["sources"]), len(R.LINKED) - 1)
+        self.assertIn("Not read: cisagov/kev-data.", " ".join(t["limits"]))
+        self.assertLessEqual(len(w.calls), 3 * len(R.LINKED))
+        self.assertIn("does not show that no agent was used", t["steps"][1]["note"])
 
     def test_the_four_places_where_an_agent_is_named(self):
         self.assertEqual(R.in_commit(commit(WORK, "x", "Fix\n\nCo-authored-by: Copilot <198982749+Copilot@users.noreply.github.com>"))[0], "GitHub Copilot")

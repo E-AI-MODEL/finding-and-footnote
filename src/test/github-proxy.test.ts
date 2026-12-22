@@ -23,10 +23,10 @@ describe("planGithubRequest", () => {
 
   it("confirms every repository that a visitor names before anything of it is read", () => {
     const sha = "a".repeat(40);
-    for (const path of ["pulls?state=all&sort=updated&direction=desc&per_page=50", "pulls/7", "pulls/7/commits?per_page=100", "pulls/7/reviews?per_page=100", `commits/${sha}/check-runs?per_page=100`, "commits?path=AGENTS.md&per_page=30"]) {
+    for (const path of ["pulls?state=all&sort=updated&direction=desc&per_page=50", "issues?state=all&sort=updated&direction=desc&per_page=100", "pulls/7", "pulls/7/commits?per_page=100", "pulls/7/reviews?per_page=100", `commits/${sha}/check-runs?per_page=100`, "commits?path=AGENTS.md&per_page=30"]) {
       expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toEqual({ target: `/repos/acme/tool/${path}`, mustBePublic: "acme/tool" });
     }
-    for (const path of ["pulls/7/files", "pulls/7/comments", "actions/secrets", "collaborators", "pulls?head=x", `commits/${sha}/status`]) expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toBeNull();
+    for (const path of ["pulls/7/files", "pulls/7/comments", "actions/secrets", "collaborators", "pulls?head=x", "issues?creator=x", "issues/7/events", `commits/${sha}/status`]) expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toBeNull();
   });
 
   it("limits every search to public repositories", () => {

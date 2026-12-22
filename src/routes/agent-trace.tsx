@@ -83,7 +83,7 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
   const [all, setAll] = useState(false);
   const asked = new Map(trace.questions.map((q) => [q.id, q]));
   // With many pages the ones whose last change touched no rule stand apart, so the changes are not buried.
-  const quiet = trace.coverage.length > 1 ? trace.steps.filter((s) => s.id.startsWith("change-") && s.facts.length === 0 && s.questions.length === 0) : [];
+  const quiet = trace.sources.length > 0 ? trace.steps.filter((s) => s.state === "not_established" && s.place === "Recent work") : trace.coverage.length > 1 ? trace.steps.filter((s) => s.id.startsWith("change-") && s.facts.length === 0 && s.questions.length === 0) : [];
   const told = trace.steps.filter((s) => !quiet.includes(s));
   const steps = all ? told : told.slice(0, FIRST);
   const row = (step: TraceStep) => <Step key={step.id} step={step} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />;
@@ -128,13 +128,31 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
           </div>
         </Panel>
       )}
+      {trace.sources.length > 0 && (
+        <Panel id="linked-title" title="Agents in our own sources">
+          <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Recent work that carries the trace of an agent. Open a repository to follow it to review, checks and merge.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-normal">Repository</th>{(["Pull requests", "Likely", "Commits"] as const).map((h) => <th key={h} className="px-1.5 py-2 text-right font-normal break-normal">{h}</th>)}</tr></thead>
+              <tbody>
+                {trace.sources.map((s) => (
+                  <tr key={s.repo} className="border-t">
+                    <td className="py-1 pr-3"><button type="button" aria-label={s.repo} className={`${link} min-h-9 text-left`} onClick={() => open(`repo:${s.repo}`)}><span className="max-sm:block max-sm:text-xs max-sm:font-normal">{s.repo.split("/")[0]}/</span>{s.repo.split("/")[1]}</button></td>
+                    {[`${s.named} of ${s.pulls}`, String(s.likely), `${s.commits_named} of ${s.commits}`].map((n, i) => <td key={["pulls", "likely", "commits"][i]} className="px-1.5 text-right font-mono text-[13px] whitespace-nowrap tabular-nums">{n}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
       <Panel id="timeline-title" title="Timeline" aside={`${trace.questions.length} open ${trace.questions.length === 1 ? "question" : "questions"}`}>
         {!v && trace.example && <p className="mb-3 text-sm text-muted-foreground">{EXAMPLE[trace.example]}</p>}
         <ol className="record">
           {steps.map(row)}
         </ol>
         {!all && told.length > FIRST && <button type="button" className="mt-3 min-h-11 rounded-lg border px-4 text-sm font-medium" onClick={() => setAll(true)}>Show all {told.length} steps</button>}
-        {quiet.length > 0 && <Disclosure label={`Pages whose last change touched no recognised rule (${quiet.length})`} className="plain mt-2"><ol className="record">{quiet.map(row)}</ol></Disclosure>}
+        {quiet.length > 0 && <Disclosure label={`${trace.sources.length > 0 ? "Sources without a trace of an agent" : "Pages whose last change touched no recognised rule"} (${quiet.length})`} className="plain mt-2"><ol className="record">{quiet.map(row)}</ol></Disclosure>}
         {trace.unplaced.length > 0 && (
           <Disclosure label={`Lines without a place (${trace.unplaced.length})`} className="plain mt-2">
             <ul className="space-y-3 py-3 text-sm">
@@ -190,7 +208,7 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. If nobody logged a step, we don’t make one up.</p>
+        <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. No log? The metadata still talks. We show you what points to an agent, and how sure that is.</p>
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">
@@ -207,7 +225,7 @@ function AgentTracePage() {
             </div>
             <div className="max-sm:mt-4">
               <label htmlFor="trace-page" className="block text-sm leading-6 font-medium">Published documentation</label>
-              <select id="trace-page" value={repo ? "" : page} disabled={busy} onChange={(event) => { setTyped(""); trace(log, event.target.value); }} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm">
+              <select id="trace-page" value={repo || page === "linked" ? "" : page} disabled={busy} onChange={(event) => { setTyped(""); trace(log, event.target.value); }} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="">None</option>
                 <option value="all">All sources (8 publishers, 15 pages)</option>
                 <optgroup label="One publisher">{PUBLISHERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>
@@ -222,6 +240,10 @@ function AgentTracePage() {
               <button type="submit" disabled={busy || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-60">Review</button>
             </div>
           </form>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            The metadata often gives an agent away when the text doesn’t: the app GitHub recorded, a session link, the branch, the pace of the commits.{" "}
+            <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button>
+          </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             Compare a log with the published rules. Use a log you’re allowed to read; it stays on this device. Or open an example:{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
@@ -242,7 +264,7 @@ function AgentTracePage() {
             </div>
           </Disclosure>
         </Panel>
-        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(""); trace(log, next); }} />}
+        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} />}
       </div>
     </div>
   );
