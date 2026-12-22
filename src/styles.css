@@ -572,3 +572,52 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .sil-work-start .sil-front-search { margin-top: .75rem; }
   .sil-work-start .sil-front-case-sample { padding-block: .54rem; }
 }
+
+/* The home film uses the same white as the page underneath. */
+.sil-home-film {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  background: var(--background);
+  opacity: 1;
+  transition: opacity .34s ease;
+}
+.sil-home-film::backdrop { background: transparent; }
+.sil-home-film[data-leaving="true"] { opacity: 0; pointer-events: none; }
+html:has(.sil-home-film[open]) { overflow: hidden; }
+.sil-home-film video { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.sil-home-film-skip {
+  position: absolute;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  min-height: 2.75rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.sil-home-film-skip:focus-visible { outline: 2px solid var(--dossier-red); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .sil-home-film { transition: none; } }
+.sil-home-film-follow {
+  position: absolute;
+  top: calc(50% + .4rem);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(11rem, 26vw, 21rem);
+  height: clamp(2.75rem, 7vw, 5rem);
+  border-radius: var(--radius);
+  background: transparent;
+  cursor: pointer;
+}
+.sil-home-film-follow:focus-visible { outline: 2px solid var(--dossier-red); }

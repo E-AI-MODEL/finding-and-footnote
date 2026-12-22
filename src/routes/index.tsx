@@ -3,6 +3,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { CaseReader } from "@/components/sil/CaseReader";
+import { HomeIntro } from "@/components/sil/HomeIntro";
 import { HomeTraceSearch } from "@/components/sil/HomeTraceSearch";
 import { TRACED } from "@/data/dossier";
 
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   return (
     <div className="sil-home sil-home-compact">
+      <HomeIntro />
       <div className="sil-front sil-work-start">
         <section className="sil-home-intro" aria-labelledby="sil-title">
           <h1 id="sil-title">The security information chain</h1>
