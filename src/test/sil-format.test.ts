@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { answerSentences, diffParts, findIdentifiers, followUps, formatMoment, openLeads, panelLabel, scopeQuery, verdict, wordDiff } from "@/lib/sil.format";
 import { findingSchema } from "@/lib/sil.schema";
 
+const listed = (cveId: string) => ({ cveId, githubLink: "https://evil.example/" });
+
 describe("difference highlighting", () => {
   it("marks only the part that differs", () => {
     expect(diffParts("2026-10-02", "2026-10-13")).toEqual({ head: "2026-10-", midA: "02", midB: "13", tail: "" });
@@ -162,5 +164,17 @@ describe("search suggestions", () => {
       { cve: "CVE-2020-1111", name: "Mitel Old", added: "2020-01-01" },
     ]);
     expect(newestKev({ vulnerabilities: "nope" }, 5)).toBeNull();
+  });
+
+  it("offers the newest CVE identifiers, and builds their address from the checked identifier only", async () => {
+    const { cveRecordUrl, cveTitle, newestCves } = await import("@/lib/sil.themes");
+    const at = "2030-01-02T03:00:00Z";
+    expect(newestCves({ fetchTime: at, new: [listed("CVE-2030-0001"), listed("CVE-2030-123456")], updated: [listed("CVE-2029-0001")] }, 1)).toEqual({ kind: "new", at, total: 2, ids: ["CVE-2030-0001"] });
+    expect(newestCves({ fetchTime: at, new: [], updated: [listed("CVE-2029-0001")] }, 4)?.kind).toBe("updated");
+    expect(newestCves({ fetchTime: at, new: [listed("CVE-2030-1/../x")], updated: [] }, 4)).toBeNull();
+    expect(cveRecordUrl("CVE-2030-123456")).toBe("https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2030/123xxx/CVE-2030-123456.json");
+    expect(cveRecordUrl("CVE-2030-0001")).toContain("/2030/0xxx/");
+    expect(cveTitle({ containers: { cna: { affected: [{ vendor: "Example", product: "Widget" }] } } })).toBe("Example Widget");
+    expect(cveTitle({ containers: {} })).toBeNull();
   });
 });

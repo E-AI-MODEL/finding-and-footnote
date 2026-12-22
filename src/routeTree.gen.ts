@@ -16,6 +16,7 @@ import { Route as InquiryRouteImport } from './routes/inquiry'
 import { Route as OnderzoekenRouteImport } from './routes/onderzoeken'
 import { Route as ResultsRouteImport } from './routes/results'
 import { Route as ApiGithubRouteImport } from './routes/api/github'
+import { Route as ApiNewestRouteImport } from './routes/api/newest'
 import { Route as ApiSourceRouteImport } from './routes/api/source'
 import { Route as ApiTrendingRouteImport } from './routes/api/trending'
 import { Route as OnderzoekIdRouteImport } from './routes/onderzoek.$id'
@@ -56,6 +57,11 @@ const ApiGithubRoute = ApiGithubRouteImport.update({
   path: '/api/github',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNewestRoute = ApiNewestRouteImport.update({
+  id: '/api/newest',
+  path: '/api/newest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSourceRoute = ApiSourceRouteImport.update({
   id: '/api/source',
   path: '/api/source',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/newest': typeof ApiNewestRoute
   '/api/source': typeof ApiSourceRoute
   '/api/trending': typeof ApiTrendingRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/newest': typeof ApiNewestRoute
   '/api/source': typeof ApiSourceRoute
   '/api/trending': typeof ApiTrendingRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/newest': typeof ApiNewestRoute
   '/api/source': typeof ApiSourceRoute
   '/api/trending': typeof ApiTrendingRoute
   '/onderzoek/$id': typeof OnderzoekIdRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/onderzoeken'
     | '/results'
     | '/api/github'
+    | '/api/newest'
     | '/api/source'
     | '/api/trending'
     | '/onderzoek/$id'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/onderzoeken'
     | '/results'
     | '/api/github'
+    | '/api/newest'
     | '/api/source'
     | '/api/trending'
     | '/onderzoek/$id'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/onderzoeken'
     | '/results'
     | '/api/github'
+    | '/api/newest'
     | '/api/source'
     | '/api/trending'
     | '/onderzoek/$id'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   OnderzoekenRoute: typeof OnderzoekenRoute
   ResultsRoute: typeof ResultsRoute
   ApiGithubRoute: typeof ApiGithubRoute
+  ApiNewestRoute: typeof ApiNewestRoute
   ApiSourceRoute: typeof ApiSourceRoute
   ApiTrendingRoute: typeof ApiTrendingRoute
   OnderzoekIdRoute: typeof OnderzoekIdRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGithubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/newest': {
+      id: '/api/newest'
+      path: '/api/newest'
+      fullPath: '/api/newest'
+      preLoaderRoute: typeof ApiNewestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/source': {
       id: '/api/source'
       path: '/api/source'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnderzoekenRoute: OnderzoekenRoute,
   ResultsRoute: ResultsRoute,
   ApiGithubRoute: ApiGithubRoute,
+  ApiNewestRoute: ApiNewestRoute,
   ApiSourceRoute: ApiSourceRoute,
   ApiTrendingRoute: ApiTrendingRoute,
   OnderzoekIdRoute: OnderzoekIdRoute,

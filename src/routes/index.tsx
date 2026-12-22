@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { Magnetic, ProgressRing, TiltList } from "@/components/sil/motion";
+import { NewestCves } from "@/components/sil/NewestCves";
 import { SignalLines } from "@/components/sil/SignalLines";
 import { RunRow } from "@/components/sil/RunList";
 import { Suggestions } from "@/components/sil/Suggestions";
@@ -45,6 +46,14 @@ const QUICK = [
   { label: "axios", query: "GHSA-fvcv-3m26-pcqx" },
   { label: "Ransomware", query: "ransomware" },
 ];
+
+/** The method in four lines. Each one is enforced by the engine or the validator, not only promised here. */
+const PRINCIPLES = [
+  ["A gap is a result", "What the sources leave open is recorded as a question with a next step. It is never filled in, and nothing found is not proof that nothing is there."],
+  ["Every value has a receipt", "Its source, version date and SHA-256 fingerprint. A comparison that does not match its receipt is left out."],
+  ["AI may suggest, not decide", "No AI model writes a finding. In Deep search it may only choose which open question to follow next."],
+  ["A difference is not yet a loss", "Changed, copied and lost are three separate steps. An arrow appears only when the hand-over is documented, and no result claims to know what a security team saw."],
+] as const;
 
 function Home() {
   const { q, theme } = Route.useSearch();
@@ -116,8 +125,9 @@ function Home() {
     <div className="mx-auto max-w-2xl pt-12 sm:pt-20">
       <SignalLines />
       <h1 className="page-title">Signal Trace</h1>
-      <p className="mt-3 text-base leading-relaxed text-pretty text-muted-foreground">
-        Investigate how security facts and instructions change, diverge or fall behind across public sources. Start with a CVE, GHSA ID, product, package or research question.
+      <p className="mt-4 text-base font-medium">Find Security Information Loss</p>
+      <p className="mt-1 text-base leading-relaxed text-pretty text-muted-foreground">
+        A due date changes, a version range narrows, a condition disappears, and the copy people rely on does not show it. See what each public source said, when it changed, and what stays unknown.
       </p>
 
       <form onSubmit={submit} role="search" className="mt-8" noValidate>
@@ -236,6 +246,8 @@ function Home() {
         </div>
       </form>
 
+      <NewestCves disabled={starting || Boolean(busyRun)} onPick={search} />
+
       {(runs.length > 0 || unreachable) && (
         <section aria-labelledby="latest" className="mt-8">
           <div className="flex items-baseline justify-between gap-3">
@@ -261,7 +273,18 @@ function Home() {
           )}
         </section>
       )}
-      <details className="group mt-8 border-t bg-background pt-2">
+      <section aria-labelledby="principles" className="mt-10 bg-background">
+        <h2 id="principles" className="border-b border-foreground pb-2 text-sm font-medium">How SIL Explorer reaches an answer</h2>
+        <dl>
+          {PRINCIPLES.map(([name, text]) => (
+            <div key={name} className="grid gap-x-6 border-b py-3 sm:grid-cols-[13rem_minmax(0,1fr)]">
+              <dt className="text-sm font-medium">{name}</dt>
+              <dd className="mt-0.5 text-sm leading-relaxed text-muted-foreground sm:mt-0">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <details className="group bg-background pt-2">
         <DisclosureSummary>Tracked data points</DisclosureSummary>
         <dl className="mt-2 grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
