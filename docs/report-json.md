@@ -47,3 +47,9 @@ The Agent Discovery page's raw JSON export is `sil-explorer/inquiry-log/v1`, wit
 The Agent Discovery page allows up to 120 seconds for its Python runtime to start, then up to 270 seconds for the run and result handling. The engine's 240-second research budget is unchanged. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
 
 The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.
+
+### The summary above a result
+
+A result page and the Markdown report open with the same summary: a headline, what was found, what is uncertain and what someone can do. `src/lib/sil.brief.ts` puts it together from the checked finding by fixed rules. No model writes it, and it is not part of the JSON bundle, because it adds nothing that the finding does not hold. The recorded conclusion follows directly below it in the Markdown report, unchanged.
+
+Markdown lists equal values once, in the table. Review items that say exactly the same are taken together, with every record and review ID named. The JSON export keeps every comparison and review item in full.

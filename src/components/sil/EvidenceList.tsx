@@ -26,7 +26,7 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
     ["Locator", e.locator],
   ];
   return (
-    <li id={`evidence-${e.ref}`} className={`scroll-mt-36 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
+    <li id={`evidence-${e.ref}`} className={`min-w-0 scroll-mt-36 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
       <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3 text-left">
         <span className="min-w-0">
           <span className="block text-sm font-medium">
@@ -106,7 +106,7 @@ export function EvidenceList({ evidence, numbers, values, selected, proof }: Lis
           {term ? `${matches.length} of ${evidence.length}` : `${evidence.length} items`}
         </p>
       </div>
-      <ul className="mt-3 grid gap-2">
+      <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
         {chosen && <EvidenceItem key={`${chosen.ref}-selected`} e={chosen} highlighted number={numbers.get(chosen.ref)} shown={values.get(chosen.ref)} proof={proof} />}
         {shown.map((e) => (
           <EvidenceItem key={e.ref} e={e} highlighted={false} number={numbers.get(e.ref)} shown={values.get(e.ref)} proof={proof} />

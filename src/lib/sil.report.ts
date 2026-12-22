@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { manifest } from "./engine/manifest";
+import { ALWAYS, brief } from "./sil.brief";
 import { formatMoment, panelLabel } from "./sil.format";
 import { RESULT, TERMINOLOGY } from "./sil.labels";
 import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
@@ -114,6 +115,17 @@ function table(head: string[], rows: string[][]): string[] {
   return [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map((row) => `| ${row.join(" | ")} |`)];
 }
 
+/** Items that say exactly the same, taken together so the report says it once. Order is kept. */
+function alike<T>(items: readonly T[], key: (item: T) => string): { first: T; same: T[] }[] {
+  const groups = new Map<string, { first: T; same: T[] }>();
+  for (const item of items) {
+    const group = groups.get(key(item));
+    if (group) group.same.push(item);
+    else groups.set(key(item), { first: item, same: [item] });
+  }
+  return [...groups.values()];
+}
+
 function detailLines(c: Comparison, n: number, numbers: Map<string, string>): string[] {
   const lines = ["", `#### ${n}. ${c.statement || `${fieldLabel(c.field, c.field_label)} (${c.record})`}`, ""];
   lines.push(`- Result: ${resultText(c).text} · ${fieldLabel(c.field, c.field_label)} · ${c.record}${c.relevant ? "" : " · outside the query"}`);
@@ -155,12 +167,20 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   const versions = versionsComparisons(finding);
   const facts = keyFacts(finding);
   const times = timeline(finding);
+  const summary = brief(finding);
   const lines = [
     `# SIL Explorer report: ${reportTitle(finding)}`,
     "",
     `${engine !== undefined ? "Recorded in the imported file (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Journal and captures verified" : "Recorded (verification details unavailable)") : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${engine === undefined ? "Engine NGBSE20.3 at commit " + manifest.commit : engine === null ? "Original engine not recorded." : "Reported engine " + engine.name + " at commit " + engine.commit + "."}`,
     "",
     "## 1. Executive summary",
+    "",
+    `**${summary.headline}**`,
+    ...([["What was found", summary.found], ["What is uncertain", summary.uncertain], ["What you can do", summary.next]] as const).flatMap(([title, items]) => (items.length > 0 ? ["", `### ${title}`, "", ...items.map((item) => `- ${item}`)] : [])),
+    "",
+    `${ALWAYS} Everything below is the evidence behind this summary.`,
+    "",
+    "### Full answer and scope",
     "",
     c ? c.sentence : finding.answer,
   ];
@@ -204,7 +224,13 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   }
   if (ordered.length > 0 || versions.length > 0) {
     lines.push("", "### Details per comparison");
-    for (const item of ordered) lines.push(...detailLines(item, (n += 1), numbers));
+    // Equal values are complete in the table above; repeating each one in full made up most of the report.
+    const detailed = ordered.length > groups.equal.length ? ordered.filter((item) => !groups.equal.includes(item)) : ordered.slice(0, 3);
+    for (const item of ordered) {
+      n += 1;
+      if (detailed.includes(item)) lines.push(...detailLines(item, n, numbers));
+    }
+    if (detailed.length < ordered.length) lines.push("", `${ordered.length - detailed.length} equal comparisons are in the table above and in full in the JSON export.`);
   }
 
   lines.push("", "## 3. Sources checked", "");
@@ -231,14 +257,14 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   }
   if (finding.review) {
     lines.push("", "### Blindspot review (engine self-review)", "");
-    for (const item of finding.review.blindspots) {
-      lines.push(`- ${item.record}: ${item.level} (review ID: ${item.id})`, ...[...item.level_reasons, ...item.alternative_explanations, ...item.counter_checks, ...item.evidence_limits].map(line => `  - ${line}`));
+    for (const { same: items, first: item } of alike(finding.review.blindspots, (b) => JSON.stringify([b.level, b.level_reasons, b.alternative_explanations, b.counter_checks, b.evidence_limits, b.chain_functions]))) {
+      lines.push(`- ${items.map((b) => `${b.record} (review ID: ${b.id})`).join(", ")}: ${item.level}`, ...[...item.level_reasons, ...item.alternative_explanations, ...item.counter_checks, ...item.evidence_limits].map(line => `  - ${line}`));
       if (item.chain_functions.length) lines.push(`  - Chain functions: ${item.chain_functions.join(", ")}`);
     }
     if (finding.review.gatekeeper.length) {
       lines.push("", "#### Gatekeeper decisions", "");
-      for (const d of finding.review.gatekeeper) {
-        lines.push(`- Round ${d.round}: ${d.gap_type} · ${d.decision} (${d.gaps} gaps, ${d.tasks} tasks)`);
+      for (const { same: rows, first: d } of alike(finding.review.gatekeeper, (g) => `${g.round}|${g.gap_type}|${g.decision}`)) {
+        lines.push(`- Round ${d.round}: ${d.gap_type} · ${d.decision} (${rows.reduce((sum, g) => sum + g.gaps, 0)} gaps, ${rows.reduce((sum, g) => sum + g.tasks, 0)} tasks)`);
       }
     }
     if (finding.review.follow_up_tasks.length) {

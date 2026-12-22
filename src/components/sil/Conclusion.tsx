@@ -1,72 +1,8 @@
-import { ChevronRight, Info, RotateCw, TriangleAlert } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
-import { ANSWER, COVERAGE, RELATION } from "@/lib/sil.report";
-import type { Conclusion, Coverage } from "@/lib/sil.schema";
+import { COVERAGE } from "@/lib/sil.report";
+import type { Coverage } from "@/lib/sil.schema";
 import type { TimelineEntry } from "@/lib/sil.summary";
-
-/** The answer in one sentence, with what limits it directly beneath, and outcome and source relation side by side. */
-export function Verdict({ conclusion, title, interim }: { conclusion: Conclusion; title: string; interim: boolean }) {
-  return (
-    <div className="research-verdict py-5">
-      <p className="text-sm font-medium text-brand">
-        {title}
-        {interim && " · interim result"}
-      </p>
-      <h1 className="mt-1 text-xl leading-snug font-medium tracking-tight text-pretty sm:text-2xl">{conclusion.sentence}</h1>
-      {conclusion.limit && (
-        <p className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 text-sm leading-relaxed">
-          <Info className="mt-0.5 size-4 text-brand" aria-hidden="true" />
-          <span>
-            <span className="font-semibold">Note: </span>
-            {conclusion.limit}
-          </span>
-        </p>
-      )}
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-xl bg-secondary px-3 py-2">
-          <dt className="text-xs text-muted-foreground">Outcome</dt>
-          <dd className="mt-0.5 font-medium">{ANSWER[conclusion.outcome]}</dd>
-        </div>
-        <div className="rounded-xl bg-secondary px-3 py-2">
-          <dt className="text-xs text-muted-foreground">Source relation</dt>
-          <dd className="mt-0.5 font-medium">{RELATION[conclusion.relation]}</dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
-
-/** Sources that did not fully answer, each with the reason, and one button to run the check again. */
-export function Warnings({ items, onRetry, busy }: { items: readonly { source: string; reason: string }[]; onRetry: (() => void) | null; busy: boolean }) {
-  if (items.length === 0) return null;
-  return (
-    <section aria-label="Warnings" className="mt-4 rounded-2xl border border-brand/40 bg-card p-3.5">
-      <p className="flex items-center gap-2 text-sm font-semibold">
-        <TriangleAlert className="size-4 text-brand" aria-hidden="true" />
-        Completed with warnings: {items.length === 1 ? "one source was not fully checked" : `${items.length} sources were not fully checked`}
-      </p>
-      <ul className="mt-2 space-y-1 text-[13px] leading-relaxed">
-        {items.map((item) => (
-          <li key={item.source}>
-            <span className="font-medium">{item.source}</span>
-            <span className="text-muted-foreground">: {item.reason}</span>
-          </li>
-        ))}
-      </ul>
-      {onRetry && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onRetry}
-          className="press mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-3.5 text-[13px] font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RotateCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
-          {items.length === 1 ? `Retry ${items[0]?.source ?? "source"}` : "Retry failed sources"}
-        </button>
-      )}
-    </section>
-  );
-}
 
 /** When each source first published, in order of time. Order only: it is not a propagation path. */
 export function Timeline({ entries }: { entries: readonly TimelineEntry[] }) {

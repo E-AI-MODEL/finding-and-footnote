@@ -49,10 +49,10 @@ export function AuditDetails({ finding, imported }: { finding: Finding; imported
   const audit = finding.integrity;
   const review = finding.review;
   return (
-    <section className="mt-8 space-y-2" aria-label="Audit integrity and review">
+    <section className="space-y-2" aria-label="Audit integrity and review">
       {audit && !audit.complete && <p role="alert" className="rounded-xl border bg-card px-3 py-2 text-sm font-medium">{audit.omitted_by_safety_limit} comparisons omitted by safety limit; their evidence is retained.</p>}
-      <Disclosure label="Audit integrity and review" className="rounded-2xl border bg-card p-2">
-      <div className="space-y-3 px-2 pb-2">
+      <Disclosure label="Audit integrity and review" className="[&>summary]:min-h-13 [&>summary]:!px-0">
+      <div className="space-y-3 pb-6">
       {!audit ? <p className="text-sm text-muted-foreground">Legacy report. Audit completeness and full-value recovery were not recorded.</p> : (
         <>
           <p className="text-sm font-medium">
