@@ -502,3 +502,21 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   .sil-reader-detail[data-state="active"] { animation: sil-reader-reveal 170ms ease-out; }
   @keyframes sil-reader-reveal { from { opacity: .65; } to { opacity: 1; } }
 }
+
+/* Home is a starting point. The methods and tools open at their own depth. */
+.sil-home-compact .sil-front { padding-block: clamp(1.35rem, 3.8vw, 3.85rem); }
+.sil-home-compact .sil-front h1 { max-width: 16ch; }
+.sil-front-method { border-top: 1px solid var(--border); }
+.sil-front-method .sil-choice-action { margin-top: .2rem; }
+.sil-home-compact .sil-primary-action { cursor: pointer; }
+.sil-home-compact .sil-primary-action svg, .sil-check-picker-link svg { color: var(--dossier-red); }
+.sil-check-picker-link { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: center; }
+@media (max-width: 52.99rem) {
+  .sil-home-compact .sil-front { gap: 1.15rem; }
+  .sil-home-compact .sil-front h1 { font-size: clamp(2.1rem, 7vw, 3.2rem); }
+  .sil-home-compact .sil-home-lede { margin-top: .75rem; line-height: 1.45; }
+  .sil-home-compact .sil-home-actions { margin-top: .75rem; }
+  .sil-home-compact .sil-hero-rail { min-height: 2.85rem; }
+  .sil-home-compact .sil-reader-wire { max-height: 3.7rem; }
+  .sil-home-compact .sil-reader-detail { min-height: 0; padding-block: .7rem .25rem; }
+}
