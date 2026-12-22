@@ -328,7 +328,7 @@
 .sil-menu-link { display: grid; gap: .125rem; min-height: 2.75rem; align-content: center; border-top: 1px solid var(--border); padding-block: .7rem; }
 .sil-menu-link:hover { background: var(--secondary); }
 .sil-menu-link[aria-current] { color: var(--brand); text-decoration: underline; text-underline-offset: .25em; }
-.sil-menu-research { margin-top: 1.25rem; border-top: 1px solid var(--dossier-red); }
+.sil-menu-research { margin-top: 1.25rem; border-top: 1px solid var(--border); }
 .sil-menu-research > :first-child { border-top: 0; }
 
 .sil-home { max-width: 56rem; margin-inline: auto; }
@@ -370,21 +370,26 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   transform: rotate(180deg);
 }
 
-/* The traced hand-over: one line through three places. It breaks where the change did not arrive. */
+/* Small nodes indicate records; only the comparison to the older output is dotted. */
 .handoff { display: grid; gap: 0; }
-.handoff > li { position: relative; padding: 0 0 1.5rem 1.75rem; }
+.handoff > li { position: relative; padding: 0 0 1.65rem 1.5rem; }
 .handoff > li:last-child { padding-bottom: 0; }
-.handoff > li::before { content: ""; position: absolute; left: 0; top: 0.3rem; width: 0.8rem; height: 0.8rem; background: var(--brand); z-index: 1; }
-.handoff > li:not(:last-child)::after { content: ""; position: absolute; left: 0.34rem; top: 0.3rem; bottom: -0.3rem; border-left: 1px solid var(--brand); }
-.handoff > li:nth-last-child(2)::after { border-left: 1px dashed var(--dossier-red); }
+.handoff > li::before {
+  content: ""; position: absolute; left: 0; top: .44rem; width: .375rem; height: .375rem;
+  border-radius: 50%; background: var(--muted-foreground); z-index: 1;
+}
+.handoff > li:not(:last-child)::after {
+  content: ""; position: absolute; left: .15625rem; top: .44rem; bottom: -.44rem;
+  border-left: 1px solid var(--input);
+}
+.handoff > li:nth-last-child(2)::after { border-left: 1px dotted var(--dossier-red); }
 .handoff > li[data-late="true"]::before { background: var(--card); border: 1px solid var(--dossier-red); }
-.handoff-date { margin: 0.15rem 0 0.35rem; font-size: 1.625rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
-
+.handoff-date { margin: .15rem 0 .35rem; font-size: 1.625rem; line-height: 1.25; font-weight: 500; letter-spacing: -.01em; }
 @media (min-width: 48rem) {
   .handoff { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .handoff > li, .handoff > li:last-child { padding: 1.75rem 1.5rem 0 0; }
-  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: 0.65rem; bottom: auto; border-left: 0; border-top: 1px solid var(--brand); }
-  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 1px dashed var(--dossier-red); }
+  .handoff > li, .handoff > li:last-child { padding: 1.45rem 1.5rem 0 0; }
+  .handoff > li:not(:last-child)::after { left: 0; right: 0; top: .5975rem; bottom: auto; border-left: 0; border-top: 1px solid var(--input); }
+  .handoff > li:nth-last-child(2)::after { border-left: 0; border-top: 1px dotted var(--dossier-red); }
 }
 
 /* Dossier 4.1, pp. 4–5: ruled sections and individually labelled relationships. */
@@ -404,20 +409,31 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-check-name a:hover, .sil-saved-row a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .sil-check-name a span, .sil-saved-row a span { color: var(--dossier-red); }
 .sil-check-description, .sil-saved-row p { font-family: Georgia, ui-serif, serif; font-size: .96rem; line-height: 1.55; }
-.sil-workspace-example { width: min(100%, 20rem); }
-.sil-workspace-example figcaption { margin-bottom: .35rem; color: var(--muted-foreground); font-size: .72rem; }
-.sil-example-track { display: grid; grid-template-columns: minmax(0, 1fr) 1.9rem minmax(0, 1fr); align-items: center; gap: .32rem; }
-.sil-example-record { min-width: 0; align-self: stretch; padding: .48rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); }
-.sil-example-record span, .sil-example-record small { display: block; color: var(--muted-foreground); font-size: .72rem; line-height: 1.2; }
-.sil-example-record strong { display: block; margin-block: .25rem .15rem; font-size: .86rem; font-weight: 600; line-height: 1.22; }
-.sil-example-record del { color: var(--muted-foreground); font-weight: 400; }
-.sil-example-record[data-accent] { border-color: var(--dossier-red); }
-.sil-example-connector { width: 100%; fill: none; stroke: var(--dossier-red); }
-.sil-example-gap { margin-top: .42rem; color: var(--muted-foreground); font-size: .75rem; }
-.sil-example-gap::before { content: ""; display: inline-block; vertical-align: middle; width: .9rem; margin-right: .4rem; border-top: 1px dashed var(--dossier-red); }
+/* Explanatory copy and the figure are separate. The marks, not boxes of text,
+   carry the date comparison, revision and gap respectively. */
+.sil-workspace-example { width: min(100%, 19rem); margin-block: .2rem .15rem; }
+.sil-workspace-example svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sil-workspace-example figcaption { margin-top: .55rem; color: var(--muted-foreground); font-size: .73rem; }
+.sil-workspace-example svg text {
+  fill: var(--muted-foreground); text-anchor: middle; font-family: var(--font-sans); font-size: 11px;
+}
+.sil-workspace-example svg .sil-figure-value { fill: var(--foreground); font-size: 12px; font-weight: 600; }
+.sil-workspace-example svg .sil-figure-question { fill: var(--foreground); font-size: 13px; font-weight: 600; }
+.sil-figure-ink, .sil-figure-red {
+  fill: none; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+.sil-figure-ink { stroke: var(--muted-foreground); }
+.sil-figure-light { stroke: var(--input); }
+.sil-figure-red { stroke: var(--dossier-red); }
+.sil-figure-dots { stroke-dasharray: .7 3.2; }
+.sil-figure-point { fill: var(--dossier-red); }
+.sil-figure-neutral-point { fill: var(--muted-foreground); }
+.sil-figure-hole { fill: var(--background); }
 .sil-saved-row { display: grid; gap: .2rem; border-block: 1px solid var(--border); padding-block: .45rem .8rem; }
 .sil-saved-row h3 { font-weight: 600; }
 @media (min-width: 46rem) {
-  .sil-check-row { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); align-items: center; gap: 1.5rem; }
+  .sil-check-row { grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); align-items: start; gap: 1.65rem; }
+  .sil-workspace-example { grid-column: 1; grid-row: 1; }
+  .sil-check-copy { grid-column: 2; grid-row: 1; }
   .sil-saved-row { grid-template-columns: 15.5rem minmax(0, 1fr); align-items: center; gap: 1.5rem; padding-block: .45rem; }
 }
