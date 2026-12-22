@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 
 import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 
-const CHECKS = [
+export const CHECKS = [
   {
     to: "/trace", name: "Signal Trace", id: "01",
     when: "Check a known vulnerability", action: "Open Signal Trace",

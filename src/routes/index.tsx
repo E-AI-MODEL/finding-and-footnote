@@ -3,13 +3,11 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { CaseReader } from "@/components/sil/CaseReader";
-import { Disclosure } from "@/components/sil/Disclosure";
-import { WhichOne } from "@/components/sil/WhichOne";
-import { DOSSIER } from "@/data/dossier";
-import { manifest } from "@/lib/engine/manifest";
+import { CheckPicker } from "@/components/sil/CheckPicker";
+import { TRACED } from "@/data/dossier";
 
-const TITLE = "Project SIL | Follow security information through the chain";
-const ABOUT = "Project SIL follows security facts and instructions from advisories into databases, tools and alerts. See what the records establish and where the evidence stops.";
+const TITLE = "Project SIL | The security information chain";
+const ABOUT = "Advisories, databases and alerts carry information people use to decide what to fix. Project SIL shows what arrives late, changes meaning or goes missing.";
 
 export const Route = createFileRoute("/")({
   // Signal Trace used to live here; an old address with a query still opens it.
@@ -24,72 +22,31 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const link = "font-medium underline underline-offset-4";
-const CODE = "https://github.com/E-AI-MODEL/finding-and-footnote/blob/main/src/lib";
-
-/** What the site claims. Each line says what it rests on and gives the place to check it. */
-const CLAIMS = [
-  { claim: "An update can reach one step and not appear in an earlier output.", basis: "In SIL-001, VulnRadar reflected CISA’s revised deadline. Two earlier GitHub issues still showed 2 October when we checked.", check: "Open the case", to: "/how-it-works", hash: "lost" },
-  { claim: "Information loss can occur at different handoffs.", basis: `Dossier ${DOSSIER.version} documents ${DOSSIER.cases} case studies. Each case identifies its sources and says what the evidence establishes.`, check: "Read the dossier", to: "/how-it-works", hash: "dossier" },
-  { claim: "See the source and date for each value.", basis: "Results show the source, version date and SHA-256 fingerprint. If a comparison fails verification, the report records that it was left out.", check: "Trace Log4j and open the evidence", to: "/trace", q: "CVE-2021-44228" },
-  { claim: "AI does not write the findings.", basis: "In Deep search, a model can select a question from the engine’s list. It does not write the question, supply evidence or decide what the sources establish.", check: "Read the code", href: `${CODE}/deep-search.server.ts` },
-  { claim: "The engine runs in your browser.", basis: "The site uses a fixed version of NGBSE and checks the fingerprint of each engine file before loading it.", check: `NGBSE at ${manifest.commit.slice(0, 7)}`, href: `https://github.com/${manifest.repository}/tree/${manifest.commit}` },
-] as const;
-
-const NOT_CLAIMED = [
-  "How often information is lost. The cases document different kinds of handoff; they do not measure frequency.",
-  "Whether anyone acted on an older value, or whether the loss led to a breach.",
-  "Which source is right when the records only establish a disagreement.",
-  "Whether the results hold up in an independent replication. We are not aware of one.",
-] as const;
-
-function Check({ row }: { row: (typeof CLAIMS)[number] }) {
-  if ("href" in row) return <a href={row.href} target="_blank" rel="noopener noreferrer" className={link}>{row.check}</a>;
-  return "q" in row ? <Link to={row.to} search={{ q: row.q }} className={link}>{row.check}</Link> : <Link to={row.to} hash={row.hash} className={link}>{row.check}</Link>;
-}
-
 function HomePage() {
   return (
-    <div className="sil-home">
+    <div className="sil-home sil-home-compact">
       <div className="sil-hero-rail">
         <span>Security Information Loss</span>
         <Link to="/archive">Research cases <ArrowUpRight size={14} aria-hidden="true" /></Link>
       </div>
       <div className="sil-front">
         <section className="sil-home-intro" aria-labelledby="sil-title">
-          <h1 id="sil-title">Follow the same fact through the security chain.</h1>
-          <p className="sil-home-lede">An advisory can change while an alert still shows the old information. Project SIL compares the records at each step so you can see which version each one showed, and what the sources can actually prove.</p>
+          <h1 id="sil-title">The security information chain</h1>
+          <p className="sil-home-lede">Advisories, databases and alerts carry information people use to decide what to fix. Project SIL shows what arrives late, changes meaning or goes missing.</p>
           <div className="sil-home-actions">
-            <a href="#check-options-title" className="sil-primary-action">Run a check <span aria-hidden="true">↓</span></a>
+            <CheckPicker />
             <Link to="/how-it-works" hash="dossier" className="sil-choice-action">Read the research <ArrowUpRight size={14} aria-hidden="true" /></Link>
           </div>
         </section>
-        <CaseReader />
+        <div className="sil-front-case"><CaseReader /></div>
+        <Link to="/how-it-works" search={{ case: TRACED.id }} className="sil-front-case-link">
+          <span>
+            <span className="sil-section-tag">Case {TRACED.id}</span>
+            <strong>One deadline, three records</strong>
+          </span>
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </div>
-
-      <section className="sil-home-checks" aria-labelledby="check-options-title">
-        <p className="sil-section-tag">SIL Explorer</p>
-        <h2 id="check-options-title" className="mt-2 text-xl font-semibold sm:text-2xl">Run your own check</h2>
-        <p className="sil-check-intro">Choose what you want to check.</p>
-        <WhichOne />
-      </section>
-
-      <section className="sil-home-more" aria-label="Verification and research limits">
-        <Disclosure label="Sources and verification" className="sil-home-disclosure">
-          <ul>
-            {CLAIMS.map((row) => (
-              <li key={row.claim} className="border-t py-3 text-sm leading-relaxed">
-                <p className="font-semibold">{row.claim}</p>
-                <p className="mt-1 text-muted-foreground">{row.basis}</p>
-                <p className="mt-1"><Check row={row} /></p>
-              </li>
-            ))}
-          </ul>
-        </Disclosure>
-        <Disclosure label="What the research does not establish" className="sil-home-disclosure">
-          <ul className="space-y-2 pb-4 pl-5 text-sm leading-relaxed list-disc">{NOT_CLAIMED.map((line) => <li key={line}>{line}</li>)}</ul>
-        </Disclosure>
-      </section>
     </div>
   );
 }
