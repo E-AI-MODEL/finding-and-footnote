@@ -1,10 +1,11 @@
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { FileUp, Plus } from "lucide-react";
+import { FileUp } from "lucide-react";
 
+import { VaultNav } from "@/components/sil/MainNav";
 import { Notice } from "@/components/sil/controls";
-import { Magnetic, TiltList } from "@/components/sil/motion";
+import { TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { importFinding, listRuns } from "@/lib/sil.engine";
 import { readReportBundle, verifyAuditDigest } from "@/lib/sil.report";
@@ -13,9 +14,9 @@ import { isActive } from "@/lib/sil.labels";
 export const Route = createFileRoute("/results")({
   head: () => ({
     meta: [
-      { title: "Recent investigations | SIL Explorer" },
+      { title: "Evidence Vault | SIL Explorer" },
       { name: "description", content: "Your running and finished checks." },
-      { property: "og:title", content: "Recent investigations | SIL Explorer" },
+      { property: "og:title", content: "Evidence Vault | SIL Explorer" },
       { property: "og:description", content: "Your running and finished checks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/results")({
   component: RunsPage,
 });
 
-const newQuestion = "press inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90";
+const newQuestion = "press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90";
 
 function RunsPage() {
   const runs = useQuery({
@@ -55,22 +56,17 @@ function RunsPage() {
   const done = items.filter((run) => !isActive(run));
 
   return (
-    <div className="mx-auto max-w-2xl pt-8 sm:pt-14">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Recent investigations</h1>
-        <Magnetic className="-m-2 p-2">
-          <Link to="/" className={newQuestion}>
-            <Plus className="size-4" aria-hidden="true" />
-            New query
-          </Link>
-        </Magnetic>
-      </div>
+    <div className="mx-auto max-w-2xl pt-12 sm:pt-20">
+      <h1 className="page-title">Evidence Vault</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Results stay for three days. Save a result to keep it. Your query text is not stored.
       </p>
+      <div className="mt-4">
+        <VaultNav />
+      </div>
 
       <div className="mt-4">
-        <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
+        <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
           <FileUp className="size-4" aria-hidden="true" />
           Open a report (JSON)
           <input
@@ -109,9 +105,9 @@ function RunsPage() {
       {runs.data?.ok && items.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed p-8 text-center">
           <p className="text-lg font-semibold">No results yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Run your first query. The result appears here.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Run your first check. The result appears here.</p>
           <Link to="/" className={`${newQuestion} mt-5`}>
-            New query
+            Start a trace
           </Link>
         </div>
       )}

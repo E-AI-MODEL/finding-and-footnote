@@ -15,7 +15,7 @@ async function readTrending() {
   return trendingSchema.parse(await reply.json());
 }
 
-const CHIP = "press glass-surface inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-1.5 text-left text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45";
+const CHIP = "press bg-card inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 py-1.5 text-left text-sm hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-45";
 
 /** Two levels: a theme filters the available subfilters; choosing one starts that bounded search. */
 export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: string; lastId: string | null; disabled: boolean; onPick: (query: string) => void }) {
@@ -55,7 +55,7 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
 
   return (
     <details aria-label="Topics and filters" className="group mt-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <DisclosureSummary className="glass-surface rounded-full border px-4">Browse topics &amp; filters</DisclosureSummary>
+      <DisclosureSummary className="bg-card rounded-lg border px-4">Browse topics &amp; filters</DisclosureSummary>
       <h2 className="mt-4 px-1 text-sm font-semibold">1. Pick a topic</h2>
       <GlideBar activeKey={`${active}:${tabs.length}`} className="mt-1 flex flex-wrap gap-1 py-1">
         {tabs.map((t) => (
@@ -67,7 +67,7 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
             aria-current={t.key === active ? "true" : undefined}
             data-glide={t.key === active ? "on" : "off"}
             className={cn(
-              "press inline-flex h-11 cursor-pointer items-center rounded-full px-4 text-sm font-medium whitespace-nowrap",
+              "press inline-flex h-11 cursor-pointer items-center rounded-lg px-4 text-sm font-medium whitespace-nowrap",
               t.key === active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -85,7 +85,7 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
       {active === "now" && trending.isPending && (
         <div aria-hidden="true" className="mt-3 flex flex-wrap gap-2">
           {[40, 52, 36].map((width) => (
-            <span key={width} className="skeleton h-11 rounded-full" style={{ width: `${width}%` }} />
+            <span key={width} className="skeleton h-11 rounded-lg" style={{ width: `${width}%` }} />
           ))}
         </div>
       )}

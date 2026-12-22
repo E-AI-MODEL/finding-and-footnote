@@ -39,7 +39,7 @@ export function DeeperGain({ parentId, gain }: { parentId: string; gain: Gain | 
       <Link
         to="/result/$id"
         params={{ id: parentId }}
-        className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-background px-3.5 text-[13px] font-medium hover:bg-accent"
+        className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-background px-3.5 text-[13px] font-medium hover:bg-accent"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" />
         Previous result

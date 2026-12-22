@@ -1,6 +1,6 @@
 # The audit bundle of a result (JSON)
 
-**Export → JSON (.json)** on a result gives one file with the validated audit result (including explicit omissions, if any): the same finding and the same evidence numbers as the screen and the Markdown report. The file opens read-only through **Recent investigations → Open a report (JSON)**; no source is requested again.
+**Export → JSON (.json)** on a result gives one file with the validated audit result (including explicit omissions, if any): the same finding and the same evidence numbers as the screen and the Markdown report. The file opens read-only through **Evidence Vault → Open a report (JSON)**; no source is requested again.
 
 Invented examples (every value is made up): [`example-report.json`](./example-report.json) and the matching Markdown report [`example-report.md`](./example-report.md).
 
@@ -38,12 +38,12 @@ Each comparison carries `sil_classification`: observation, suspected type, estab
 
 The Markdown report is a readable representation. It can contain shortened values; the JSON audit is authoritative. The raw page exports for Home, Results and Archive are page snapshots, not live research reports. Historical archive exports identify their origin.
 
-### Inquiry
+### Agent Discovery
 
 A final finding with `scope.mode: "inquiry"` contains `inquiry` (`sil-explorer/inquiry/v1`). Its SHA-256 covers the entire inquiry object excluding its own `sha256` member, with the same canonical JSON encoding used for audit data. The report lists drafted inquiries, deferred candidates, native deferred tasks, request budget and stop reason. Each inquiry refers to native gap/seed or review provenance and any matching exported evidence; an unresolved journal basis is not a loss claim. `loss_form` and `related_phenomenon` are separate from `evidence_status_now`, and `loss_claimed` is false. On the existing comparison classification the compatibility label `suspected_loss_type` is retained; new `loss_form` and `related_phenomenon` fields define the methodological distinction. Older v3 reports without these two fields remain readable without rewriting their audit digest.
 
-The Inquiry page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.
+The Agent Discovery page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.
 
-The Inquiry browser allows up to 120 seconds for its Python runtime to start, then up to 270 seconds for the run and result handling. The engine's 240-second research budget is unchanged. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
+The Agent Discovery page allows up to 120 seconds for its Python runtime to start, then up to 270 seconds for the run and result handling. The engine's 240-second research budget is unchanged. An interim report only projects comparisons already produced; it does not rerun them or alter the active journal. A failed preview cannot turn an otherwise valid run into a failure. A timeout is not a verified final result.
 
 The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.

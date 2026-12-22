@@ -26,7 +26,7 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
     ["Locator", e.locator],
   ];
   return (
-    <li id={`evidence-${e.ref}`} className={`scroll-mt-28 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
+    <li id={`evidence-${e.ref}`} className={`scroll-mt-36 rounded-2xl border bg-card ${highlighted ? "border-foreground" : ""}`}>
       <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl p-3 text-left">
         <span className="min-w-0">
           <span className="block text-sm font-medium">
@@ -68,7 +68,7 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
             <CopyButton text={e.source_url} label="Copy the source link" done="Link copied">
               Link
             </CopyButton>
-            <a href={e.source_url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
+            <a href={e.source_url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent">
               <ExternalLink className="size-3.5" aria-hidden="true" />
               Exact source
               <span className="sr-only">
@@ -114,7 +114,7 @@ export function EvidenceList({ evidence, numbers, values, selected, proof }: Lis
       </ul>
       {matches.length === 0 && !chosen && <p className="mt-4 text-sm">Nothing matches this search.</p>}
       {matches.length > limit && (
-        <button type="button" onClick={() => setLimit(limit + PAGE)} className="press mt-3 h-10 w-full cursor-pointer rounded-full border border-input bg-card text-sm font-medium hover:bg-accent">
+        <button type="button" onClick={() => setLimit(limit + PAGE)} className="press mt-3 h-10 w-full cursor-pointer rounded-lg border border-input bg-card text-sm font-medium hover:bg-accent">
           Show {Math.min(PAGE, matches.length - limit)} more
         </button>
       )}

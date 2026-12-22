@@ -1,4 +1,3 @@
-import { ExportPage, exportAudit } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
@@ -32,8 +31,8 @@ export const Route = createFileRoute("/result/$id")({
   component: RunPage,
 });
 
-const primary = "press inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90";
-const secondary = "press inline-flex h-10 items-center justify-center rounded-full border border-input bg-card px-4 text-sm font-medium hover:bg-accent";
+const primary = "press inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90";
+const secondary = "press inline-flex h-10 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent";
 
 function NextSteps() {
   return (
@@ -42,7 +41,7 @@ function NextSteps() {
         New query
       </Link>
       <Link to="/results" className={secondary}>
-        Recent investigations
+        Evidence Vault
       </Link>
     </>
   );
@@ -63,7 +62,7 @@ function ContextStrip({ label, pill }: { label: string; pill: Pill }) {
       <span className="min-w-0 truncate font-mono text-[13px] font-medium" title={label}>
         {label}
       </span>
-      <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap ${TONE[pill.tone]}`}>
+      <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold whitespace-nowrap ${TONE[pill.tone]}`}>
         <span aria-hidden="true" className="font-mono">
           {SIGN[pill.tone]}
         </span>
@@ -222,12 +221,6 @@ function RunPage() {
             onProof={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, proof: on ? true : undefined }), replace: true, resetScroll: false })}
             onEvidence={(ref) => void navigate({ to: ".", search: (prev) => ({ ...prev, ref }), hash: "evidence", replace: true, resetScroll: false })}
           />
-          <ExportPage name={id} disabled={!chain.data} onExport={() => void exportAudit(finding, id, chain.data?.report_engine)} />
-          {!active && (
-            <div className="mt-8 flex flex-wrap gap-2 border-t pt-5">
-              <NextSteps />
-            </div>
-          )}
         </div>
       )}
       {active && !finding && (

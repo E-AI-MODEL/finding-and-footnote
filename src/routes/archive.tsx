@@ -1,5 +1,6 @@
 import { DisclosureSummary } from "@/components/sil/Disclosure";
 import { ExportPage } from "@/components/sil/AuditDetails";
+import { VaultNav } from "@/components/sil/MainNav";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
@@ -49,7 +50,7 @@ function HistoryError({ error }: ErrorComponentProps) {
   );
 }
 
-const pill = "press inline-flex h-9 items-center gap-1.5 rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
+const pill = "press inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
 const ALL = "all";
 
 function Filter({ label, value, options, onChange }: { label: string; value: string | undefined; options: [string, string][]; onChange: (value: string) => void }) {
@@ -57,7 +58,7 @@ function Filter({ label, value, options, onChange }: { label: string; value: str
     <div>
       <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
       <Select value={value ?? ALL} onValueChange={(next) => onChange(next === ALL ? "" : next)}>
-        <SelectTrigger aria-label={label} className="h-11 rounded-full bg-card px-4 shadow-none">
+        <SelectTrigger aria-label={label} className="h-11 rounded-lg bg-card px-4 shadow-none">
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="rounded-2xl">
@@ -84,7 +85,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
     if (chosen) card.current?.scrollIntoView({ block: "start" });
   }, [chosen]);
   return (
-    <li ref={card} className="scroll-mt-32">
+    <li ref={card} className="scroll-mt-40">
       <article aria-labelledby={`${f.id}-titel`} className="rounded-3xl border bg-card">
         <h2 id={`${f.id}-titel`}>
           <button
@@ -179,14 +180,14 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
                     type="button"
                     disabled={search.busy !== null}
                     onClick={() => search.start(recheck.query)}
-                    className="press inline-flex h-10 cursor-pointer items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="press inline-flex h-10 cursor-pointer items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {recheck.issues.length > 0 || recheck.skipped > 0 ? "Start limited check" : "Start check"}
                   </button>
                   <Link to="/" search={{ q: recheck.query }} className={pill + " h-10"}>
                     Edit first
                   </Link>
-                  <button type="button" onClick={() => setConfirm(false)} className="press h-10 cursor-pointer rounded-full px-3 text-sm font-medium underline underline-offset-4">
+                  <button type="button" onClick={() => setConfirm(false)} className="press h-10 cursor-pointer rounded-lg px-3 text-sm font-medium underline underline-offset-4">
                     Cancel
                   </button>
                 </div>
@@ -233,8 +234,10 @@ function HistoryPage() {
 
   if (!reply) {
     return (
-      <div className="mx-auto max-w-3xl pt-8 sm:pt-14" role="status">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dossier archive</h1>
+      <div className="mx-auto max-w-3xl pt-12 sm:pt-20" role="status">
+        <h1 className="page-title mb-4">Evidence Vault</h1>
+        <VaultNav />
+        <h2 className="text-lg font-medium">Historical cases, not re-checked</h2>
         <p className="mt-3 text-muted-foreground">Loading and verifying the archive. The first time takes a moment.</p>
         <div className="skeleton mt-5 h-28 rounded-2xl" />
         <div className="skeleton mt-3 h-28 rounded-2xl" />
@@ -243,8 +246,10 @@ function HistoryPage() {
   }
   if (!reply.ok) {
     return (
-      <div className="mx-auto max-w-3xl pt-8 sm:pt-14">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dossier archive</h1>
+      <div className="mx-auto max-w-3xl pt-12 sm:pt-20">
+        <h1 className="page-title mb-4">Evidence Vault</h1>
+        <VaultNav />
+        <h2 className="text-lg font-medium">Historical cases, not re-checked</h2>
         <div className="mt-5">
           <Notice title="Not available right now">
             The archive could not be loaded. Check your internet connection and try again.
@@ -274,9 +279,10 @@ function HistoryPage() {
     void navigate({ to: ".", search: (prev) => ({ ...prev, [key]: value || undefined }), replace: true, resetScroll: false });
 
   return (
-    <div className="mx-auto max-w-3xl pt-8 sm:pt-14">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Archive · not re-checked</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Dossier archive</h1>
+    <div className="mx-auto max-w-3xl pt-12 sm:pt-20">
+      <h1 className="page-title mb-4">Evidence Vault</h1>
+      <VaultNav />
+      <h2 className="text-lg font-medium">Historical cases, not re-checked</h2>
       <p className="mt-3 leading-relaxed">
         {dossier.findings.length} cases from earlier research (dossier {dossier.dossier_version}, {dossier.edition_date}). Each case states whether it was established, is a hypothesis or
         is a comparison only.
@@ -296,7 +302,7 @@ function HistoryPage() {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">These files were verified against their release manifest when the archive opened.</p>
 
-      <div className="sticky top-[52px] z-30 -mx-4 mt-6 bg-background/90 px-4 py-2 backdrop-blur-md sm:-mx-5 sm:px-5">
+      <div className="sticky top-[97px] z-30 -mx-4 mt-6 bg-background px-4 py-2 sm:-mx-5 sm:px-5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <ExpandSearch value={search.id ?? ""} onChange={(value) => set("id", value)} label="Search the archive" placeholder="Search by ID or word" />
           <button
@@ -304,7 +310,7 @@ function HistoryPage() {
             aria-expanded={filtersOpen}
             aria-controls="filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
-            className={`press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium ${active > 0 ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-accent"}`}
+            className={`press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${active > 0 ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-accent"}`}
           >
             <SlidersHorizontal className="size-4" aria-hidden="true" />
             Filters{active > 0 && ` (${active})`}
@@ -320,7 +326,7 @@ function HistoryPage() {
             <button
               type="button"
               onClick={() => void navigate({ to: ".", search: (prev) => ({ id: prev.id }), replace: true, resetScroll: false })}
-              className="press h-9 cursor-pointer justify-self-start rounded-full px-3 text-[13px] font-medium underline underline-offset-4"
+              className="press h-9 cursor-pointer justify-self-start rounded-lg px-3 text-[13px] font-medium underline underline-offset-4"
             >
               Clear filters
             </button>
@@ -350,7 +356,7 @@ function HistoryPage() {
           <button
             type="button"
             onClick={() => void navigate({ to: ".", search: {}, replace: true, resetScroll: false })}
-            className="press mt-4 h-11 cursor-pointer rounded-full border border-input bg-card px-5 text-sm font-medium hover:bg-accent"
+            className="press mt-4 h-11 cursor-pointer rounded-lg border border-input bg-card px-5 text-sm font-medium hover:bg-accent"
           >
             Show all
           </button>

@@ -11,7 +11,7 @@ function FactValue({ fact }: { fact: Fact }) {
   return (
     <dd className="min-w-0">
       {fact.badge ? (
-        <span className={`inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold ${fact.value === "Active" ? "border-input bg-secondary" : "border-brand bg-brand-soft text-brand"}`}>{fact.value}</span>
+        <span className={`inline-flex h-6 items-center rounded-lg border px-2.5 text-xs font-semibold ${fact.value === "Active" ? "border-input bg-secondary" : "border-brand bg-brand-soft text-brand"}`}>{fact.value}</span>
       ) : (
         <p className="text-[15px] leading-snug font-medium break-words">{long && !open ? `${fact.value.slice(0, LONG)}…` : fact.value}</p>
       )}
@@ -21,7 +21,7 @@ function FactValue({ fact }: { fact: Fact }) {
           <ExternalLink className="size-3" aria-hidden="true" />
           <span className="sr-only"> (opens in a new window)</span>
         </a>
-        {fact.differs && <span className="font-medium text-foreground">≠ Sources differ</span>}
+        {fact.differs && <span className="font-medium text-signal">≠ Sources differ</span>}
         {long && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="cursor-pointer font-medium underline underline-offset-2 hover:text-foreground">
             {open ? "Show less" : "Show all"}

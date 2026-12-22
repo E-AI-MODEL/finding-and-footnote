@@ -22,8 +22,8 @@ export function ClaimLoss({ comparison }: { comparison: Comparison }) {
     value.observed_difference ? "Difference observed; loss not established" : null;
   return (
     <div className="flex flex-wrap gap-2 text-xs">
-      {label && <span className="rounded-full border px-2 py-1">{label}</span>}
-      {value.cvss_base_comparison && <span className="rounded-full border px-2 py-1">
+      {label && <span className="rounded-lg border px-2 py-1">{label}</span>}
+      {value.cvss_base_comparison && <span className="rounded-lg border px-2 py-1">
         {{ same_base: "Same CVSS base metrics", different_base: "Different CVSS base metrics", not_directly_comparable: "CVSS base not directly comparable" }[value.cvss_base_comparison]}
       </span>}
     </div>
@@ -114,7 +114,7 @@ export async function exportAudit(finding: Finding, id: string, engine?: ReportE
 export function ExportPage({ name, data, disabled = false, onExport }: { name: string; data?: unknown; disabled?: boolean; onExport?: () => void }) {
   return (
     <div className="mt-8 border-t pt-4 pb-4">
-      <button type="button" disabled={disabled} className="rounded-full border px-4 py-2 text-sm font-medium disabled:opacity-50"
+      <button type="button" disabled={disabled} className="rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
         onClick={() => {
           if (onExport) { onExport(); return; }
           void deliverFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }), `sil-explorer-${name}.json`).catch(() => toast.error("Page export failed."));

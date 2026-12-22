@@ -29,7 +29,7 @@ export function RunProgress({ run, stopping, onStop, compact = false }: { run: R
   return (
     <section aria-labelledby="progress" className="research-panel rounded-2xl border p-4 sm:p-5">
       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{run.state === "queued" ? "Queued" : "Current phase"}</p>
-      <h1 id="progress" className={`mt-0.5 font-semibold tracking-tight ${compact ? "text-base" : "text-xl sm:text-2xl"}`}>
+      <h1 id="progress" className={`mt-0.5 font-medium tracking-tight ${compact ? "text-base" : "text-xl sm:text-2xl"}`}>
         {run.state === "queued" ? "Starting shortly" : (STEPS[index]?.[1] ?? "In progress")}
       </h1>
       <p className="mt-1.5 text-sm leading-relaxed">

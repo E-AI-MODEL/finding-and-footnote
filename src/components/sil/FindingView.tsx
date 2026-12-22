@@ -18,8 +18,8 @@ import { VersionsTable } from "./VersionsTable";
 
 const TOP = 5;
 const pair = (ref: string, value: string): [string, string] => [ref, value];
-const more = "press h-9 cursor-pointer rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
-const heading = "text-lg font-semibold tracking-tight";
+const more = "press h-9 cursor-pointer rounded-lg border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
+const heading = "text-lg font-medium tracking-tight";
 
 function Relations({ finding }: { finding: Finding }) {
   const [all, setAll] = useState(false);
@@ -177,11 +177,11 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
   ];
   return (
     <div className="animate-in fade-in duration-500">
-      <nav aria-label="Sections of this result" className="sticky top-[52px] z-30 -mx-4 border-b bg-background/90 px-4 py-1.5 backdrop-blur-md sm:-mx-5 sm:px-5">
+      <nav aria-label="Sections of this result" className="sticky top-[97px] z-30 -mx-4 border-b bg-background px-4 py-1.5 sm:-mx-5 sm:px-5">
         <ul className="no-scrollbar flex gap-1 overflow-x-auto">
           {jumps.map(([key, label, count]) => (
             <li key={key} className="shrink-0">
-              <a href={`#${key}`} className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:bg-secondary hover:text-foreground">
+              <a href={`#${key}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:bg-secondary hover:text-foreground">
                 {label}
                 {count !== null && <span className="font-mono text-[11px] tabular-nums">({count})</span>}
               </a>
@@ -190,13 +190,13 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         </ul>
       </nav>
 
-      <section id="key-facts" aria-labelledby="key-facts-title" className="scroll-mt-28 pt-4">
+      <section id="key-facts" aria-labelledby="key-facts-title" className="scroll-mt-36 pt-4">
         {conclusion ? (
           <Verdict conclusion={conclusion} title={title} interim={!finding.final} />
         ) : (
           <>
             <p className="text-sm font-medium text-muted-foreground">{OUTCOME[finding.outcome].title}</p>
-            <h1 className="mt-1 text-xl leading-snug font-semibold tracking-tight sm:text-2xl">{title}</h1>
+            <h1 className="mt-1 text-xl leading-snug font-medium tracking-tight sm:text-2xl">{title}</h1>
             <div className="mt-2 space-y-1.5 text-sm leading-relaxed">
               {answerSentences(finding.answer).map((sentence) => (
                 <p key={sentence}>{sentence}</p>
@@ -238,7 +238,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         )}
       </section>
 
-      <section id="differences" aria-labelledby="differences-title" className="scroll-mt-28 pt-8">
+      <section id="differences" aria-labelledby="differences-title" className="scroll-mt-36 pt-8">
         <h2 id="differences-title" className={heading}>
           Differences <span className="font-mono text-sm font-normal text-muted-foreground">{differences}</span>
         </h2>
@@ -263,7 +263,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
       </section>
 
       {versions.length > 0 && (
-        <section id="versions" aria-labelledby="versions-title" className="scroll-mt-28 pt-8">
+        <section id="versions" aria-labelledby="versions-title" className="scroll-mt-36 pt-8">
           <h2 id="versions-title" className={heading}>
             Affected versions
           </h2>
@@ -277,7 +277,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         </section>
       )}
 
-      <section id="sources" aria-labelledby="sources-title" className="scroll-mt-28 pt-8">
+      <section id="sources" aria-labelledby="sources-title" className="scroll-mt-36 pt-8">
         <h2 id="sources-title" className={heading}>
           Timeline & sources
         </h2>
@@ -300,7 +300,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
       </section>
 
       <AuditDetails finding={finding} imported={Boolean(imported)} />
-      <section id="evidence" aria-labelledby="evidence-title" className="scroll-mt-28 pt-8">
+      <section id="evidence" aria-labelledby="evidence-title" className="scroll-mt-36 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="evidence-title" className={heading}>
             Evidence ledger <span className="font-mono text-sm font-normal text-muted-foreground">{finding.evidence.length}</span>

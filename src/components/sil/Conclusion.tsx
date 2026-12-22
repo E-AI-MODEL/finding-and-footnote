@@ -7,12 +7,12 @@ import type { TimelineEntry } from "@/lib/sil.summary";
 /** The answer in one sentence, with what limits it directly beneath, and outcome and source relation side by side. */
 export function Verdict({ conclusion, title, interim }: { conclusion: Conclusion; title: string; interim: boolean }) {
   return (
-    <div className="research-verdict rounded-2xl border p-4 sm:p-5">
+    <div className="research-verdict py-5">
       <p className="text-sm font-medium text-brand">
         {title}
         {interim && " · interim result"}
       </p>
-      <h1 className="mt-1 text-xl leading-snug font-semibold tracking-tight text-pretty sm:text-2xl">{conclusion.sentence}</h1>
+      <h1 className="mt-1 text-xl leading-snug font-medium tracking-tight text-pretty sm:text-2xl">{conclusion.sentence}</h1>
       {conclusion.limit && (
         <p className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 text-sm leading-relaxed">
           <Info className="mt-0.5 size-4 text-brand" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function Warnings({ items, onRetry, busy }: { items: readonly { source: s
           type="button"
           disabled={busy}
           onClick={onRetry}
-          className="press mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-input bg-background px-3.5 text-[13px] font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+          className="press mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-3.5 text-[13px] font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RotateCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
           {items.length === 1 ? `Retry ${items[0]?.source ?? "source"}` : "Retry failed sources"}
@@ -79,7 +79,7 @@ export function Timeline({ entries }: { entries: readonly TimelineEntry[] }) {
         {entries.map((entry, i) => (
           <li key={entry.label} className="inline-flex items-center gap-1">
             {i > 0 && <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />}
-            <a href={entry.url} target="_blank" rel="noopener noreferrer" className="rounded-full border bg-card px-2.5 py-1 hover:bg-accent">
+            <a href={entry.url} target="_blank" rel="noopener noreferrer" className="rounded-lg border bg-card px-2.5 py-1 hover:bg-accent">
               <span className="font-medium">{entry.label}</span> <span className="font-mono text-xs text-muted-foreground">{entry.shown}</span>
               <span className="sr-only"> (opens in a new window)</span>
             </a>

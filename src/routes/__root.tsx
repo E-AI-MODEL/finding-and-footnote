@@ -28,7 +28,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Go to the start page
           </Link>
@@ -48,7 +48,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-medium tracking-tight text-foreground">
           This page did not load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -60,13 +60,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Try again
           </button>
           <a
             href="/"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-input bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             Go to the start page
           </a>
@@ -101,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -138,26 +138,26 @@ function RootComponent() {
       >
         Skip to content
       </a>
-      <header className="group sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
-        <div className="mx-auto grid h-[51px] max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 sm:gap-3 sm:px-5">
+      <header className="group sticky top-0 z-40 border-b border-foreground bg-background">
+        <div className="mx-auto grid h-[51px] max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 sm:gap-3 sm:px-5">
           <div className="flex items-center gap-2">
-            <MainNav />
-            <Link to="/" className="font-mono text-[15px] font-medium tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">
+            <Link to="/" className="wordmark text-[17px] font-light tracking-tight whitespace-nowrap max-sm:group-has-[#topbar-context:not(:empty)]:hidden">
               SIL Explorer
             </Link>
           </div>
           <div id={TOPBAR_CONTEXT} className="flex min-w-0 items-center gap-2" />
           <div id={TOPBAR_ACTIONS} className="flex items-center gap-1.5" />
         </div>
+        <MainNav />
       </header>
       <main id="content" className="mx-auto min-h-[calc(100dvh-120px)] max-w-5xl px-4 pb-10 sm:px-5">
         <Outlet />
       </main>
-      <footer className="border-t bg-card">
+      <footer className="border-t border-foreground bg-card">
         <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-5">
-          <span className="font-mono">SIL Explorer</span>
+          <span>SIL Explorer</span>
           <a href="https://www.eaimodel.nl" className="inline-flex items-baseline gap-1 rounded-md font-medium hover:text-brand">
-            By <span className="font-mono text-sm font-semibold tracking-tight text-brand">EAI</span>
+            By <span className="font-mono text-sm font-medium tracking-tight text-brand">EAI</span>
           </a>
         </div>
       </footer>
