@@ -35,6 +35,14 @@ describe("scores of different CVSS versions", () => {
     expect(text).toContain("cannot be compared");
     expect(text).not.toContain("a different");
   });
+  it("leave a long sentence about affected versions as it is", () => {
+    const check = findingSchema.parse(JSON.parse(readFileSync("src/test/fixtures/full-check.json", "utf8")));
+    const first = check.comparisons[0];
+    if (!first || !check.conclusion) throw new Error("Missing comparison");
+    const c = { ...first, kind: "side_by_side" as const, field: "affected_versions", result: "not_directly_comparable" as const, relevant: true };
+    const sentence = `Two sources describe the affected versions, each in its own format; ${"all of them name these versions: 1.2.3. ".repeat(3)}`.trim();
+    expect(brief({ ...check, comparisons: [c], conclusion: { ...check.conclusion, trails: [c.id], sentence } }).headline).toBe(sentence);
+  });
 });
 
 describe("exploited vulnerabilities", () => {

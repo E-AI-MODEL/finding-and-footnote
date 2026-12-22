@@ -61,7 +61,7 @@ function headline(finding: Finding, top: Comparison | null): string {
   const sentence = finding.conclusion?.sentence ?? finding.answer;
   if (!top || (sentence.length <= 130 && !sentence.includes("CVSS:"))) return sentence;
   const { a, b } = sides(top);
-  if (top.result === "not_directly_comparable" && a && b) return `${publisherName(a.publisher)} and ${publisherName(b.publisher)} score ${top.record} with different CVSS versions, so the scores cannot be compared.`;
+  if (top.kind === "plain" && top.result === "not_directly_comparable" && a && b) return `${publisherName(a.publisher)} and ${publisherName(b.publisher)} score ${top.record} with different CVSS versions, so the scores cannot be compared.`;
   const field = lowerFirst(fieldLabel(top.field, top.field_label));
   if (top.kind === "revision") return `${a ? publisherName(a.publisher) : "A source"} changed the ${field} of ${top.record}.`;
   if ((top.kind !== "plain" && top.kind !== "lineage") || !a || !b) return sentence;
