@@ -484,6 +484,16 @@ class Builder:
             panels = [self.panel("a", oid) for oid in check["observations"] if oid in self.by_oid]
             external.append({**{k: v for k, v in check.items() if k != "observations"}, "panels": panels})
         used = {pn["evidence_ref"] for c in comps for pn in c["panels"] if pn["evidence_ref"]} | {pn["evidence_ref"] for c in external for pn in c["panels"]}
+        inquiry_channels = []
+        if self.final and p.scope["mode"] == "inquiry":
+            snapshot = p.ledger.read()
+            bases = {oid for gap in gap_engine.detect(snapshot) for oid in gap.basis if oid in self.by_oid}
+            bases.update(oid for oid, (_, _, _, field) in self.by_oid.items()
+                         if field in {"date_added", "vuln_status", "epss_percentage", "listed"})
+            for oid in sorted(bases):
+                panel = self.panel("a", oid)
+                used.add(panel["evidence_ref"])
+                inquiry_channels.append({"ref": panel["evidence_ref"], "channel": panel["channel"]})
         evidence = [self.evidence[r] for r in sorted(used)]
         hosts = {}
         for m in p.fetcher.manifest:
@@ -514,6 +524,7 @@ class Builder:
                        "coverage": self.coverage(),
                        "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
                        "evidence": evidence, "integrity": None, "review": None, "external_sources": external,
+                       **({"inquiry_channels": inquiry_channels} if inquiry_channels else {}),
                        "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
                                   "comparisons": 0, "different": 0, "equal": 0, "rounds": p.round}})
 

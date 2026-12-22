@@ -17,7 +17,7 @@ export function ClaimLoss({ comparison }: { comparison: Comparison }) {
   if (!value) return null;
   const suspected = value.suspected_loss_type;
   const label = value.loss_established && suspected ? labels[suspected] + " (representation level)" :
-    suspected ? labels[suspected] + " candidate" :
+    suspected ? labels[suspected] + (suspected === "representation_divergence" || suspected === "delivery_gap" ? " (loss not established)" : " candidate") :
     value.observed_difference ? "Difference observed; loss not established" : null;
   return (
     <div className="flex flex-wrap gap-2 text-xs">

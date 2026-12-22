@@ -39,3 +39,7 @@ See [the JSON report contract](docs/report-json.md), [implementation plan](docs/
 ## Lovable sync
 
 Changes merged into the GitHub default branch sync back into the linked Lovable project. Review the PR and CI before merging; do not make competing edits in Lovable during the merge.
+
+### Investigate and Inquiry
+
+Investigate starts research from a question; Inquiry starts a bounded native discovery run over recent public changes and exposes the unresolved gap/seed/Blindspot questions. Both use the same pinned engine and verifier. Inquiry keeps an on-device review log including negative outcomes and deferred candidates. No scheduled scanning, automatic exploitation claims or popularity ranking. See `docs/sil-audit-plan.md`.

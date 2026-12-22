@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from . import use_ngbse
 from . import external_sources as X
+from .inquiry import report as inquiry_report
 from .conclude import derive
 from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
 from .public import (FIELD, REVERSED, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, clean, expand, fragment, sha256, version_tokens)
@@ -66,7 +67,8 @@ COMPARISON = {"id": text(20), "kind": text(20), "result": text(30), "field": tex
               "analysis": opt(("any", 6000)), "statement": text(500),
               "sil_classification": optional({"observed_difference": B, "suspected_loss_type": opt(text(40)),
                                              "loss_established": B, "evidence_strength": text(20),
-                                             "cvss_base_comparison": opt(text(40))})}
+                                             "cvss_base_comparison": opt(text(40)), "loss_form": optional(opt(text(40))),
+                                             "related_phenomenon": optional(opt(text(40)))})}
 CONCLUSION = {"outcome": text(20), "relation": text(20), "loss": text(20), "sentence": text(500), "limit": text(900),
               "relation_text": text(300), "relation_url": opt(text(300)), "reach": text(300), "trails": arr(text(20), 3)}
 ANSWERS = {"same_value", "other_value", "changed", "value_not_found", "not_established"}
@@ -104,6 +106,15 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                           "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
+           "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
+           "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
+                               "omitted_by_budget": N, "deferred": arr({"id": text(64), "origin_id": text(100), "subject": opt(text(40)), "question": text(600)}, 16384),
+                               "deferred_tasks": arr({"reason": text(300), "subject": text(300)}, 16384), "stop_reason": text(80), "requests": N, "request_limit": N, "runtime_limit_seconds": N, "sha256": text(64),
+                               "inquiries": arr({"id": text(64), "subject": opt(text(40)), "origin": text(80), "origin_id": text(100),
+                                                 "hypothesis": text(600), "open_question": text(600), "next_step": text(600), "expected_evidence": text(80),
+                                                 "evidence_status_now": text(80), "loss_form": opt(text(40)), "related_phenomenon": opt(text(40)), "loss_claimed": B,
+                                                 "chain_positions": arr(text(3), 17), "fields": arr(text(160), 2048), "basis_ids": arr(text(200), 16384),
+                                                 "seed_ids": arr(text(80), 16384), "evidence_refs": arr(text(20), 16384), "comparison_ids": arr(text(20), MAX_COMPARISONS), "status": text(20)}, 30)}),
            "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
 
 
@@ -161,7 +172,8 @@ class Validator:
         self.dir = Path(run_dir)
         self.captures = self.dir / "captures"
         self.edges = {e["id"]: e for e in edges}
-        self.observations = Ledger(self.dir / "journal.sqlite").read()["state"]["observations"]  # replays the hash chain
+        self.snapshot = Ledger(self.dir / "journal.sqlite").read()
+        self.observations = self.snapshot["state"]["observations"]  # replays the hash chain
         self._hash_ok = {}
 
     def capture_ok(self, digest):
@@ -442,6 +454,13 @@ def validate(run_dir, finding, edges, *, final):
     # Preserve the evidence of every validated candidate, including candidates beyond the safety cap.
     channels = {p["evidence_ref"]: p["channel"] for c in kept for p in c["panels"] if p["evidence_ref"]}
     channels.update({p["evidence_ref"]: p["channel"] for row in external for p in row["panels"]})
+    if final and finding["scope"]["mode"] == "inquiry":
+        for extra in finding.get("inquiry_channels", []):
+            ev = evidence.get(extra["ref"])
+            ch = extra["channel"]
+            if ev and ev["publisher"] == PUBLISHER.get(ch, ch) and (ev["fragment"] is None or ev["fragment"] == fragment(ev["recorded_value"], ev["sha256"], v.captures, channel=ch, ident=ev["record"], field=ev["field"])):
+                channels.setdefault(ev["ref"], ch)
+    finding.pop("inquiry_channels", None)
     all_evidence = [e for e in finding["evidence"] if e["ref"] in channels]
     omitted = kept[limit:]
     kept = kept[:limit]
@@ -464,5 +483,8 @@ def validate(run_dir, finding, edges, *, final):
     finding["integrity"] = integrity(comparisons, enriched, generated=generated, rejected=len(report["removed"]),
                                      omitted=omitted, limit=limit, verification=verification)
     finding["review"] = review_block(result, finding["open_questions"])
+    finding.pop("inquiry", None)
+    if final and finding["scope"]["mode"] == "inquiry":
+        finding["inquiry"] = inquiry_report(v.snapshot, result, finding)
     report["schema_problems"] = check_schema(finding, FINDING)
     return (None if report["schema_problems"] else finding), report

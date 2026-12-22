@@ -37,3 +37,9 @@ The file holds no query text, prompts, keys or logs. An arrow (`relation.directe
 Each comparison carries `sil_classification`: observation, suspected type, established flag, evidence strength and optional CVSS base comparison. An ordinary revision is not loss. A documented, persisted temporal difference can establish loss of currency at the representation level; it does not prove an operational consequence. CVSS 3.x compares version-matched base metrics only; v4 and different versions are not treated as equal base assessments.
 
 The Markdown report is a readable representation. It can contain shortened values; the JSON audit is authoritative. The raw page exports for Home, Results and Archive are page snapshots, not live research reports. Historical archive exports identify their origin.
+
+### Inquiry
+
+A final finding with `scope.mode: "inquiry"` contains `inquiry` (`sil-explorer/inquiry/v1`). Its SHA-256 covers the entire inquiry object excluding its own `sha256` member, with the same canonical JSON encoding used for audit data. The report lists drafted inquiries, deferred candidates, native deferred tasks, request budget and stop reason. Each inquiry refers to native gap/seed or review provenance and any matching exported evidence; an unresolved journal basis is not a loss claim. `loss_form` and `related_phenomenon` are separate from `evidence_status_now`, and `loss_claimed` is false. On the existing comparison classification the compatibility label `suspected_loss_type` is retained; new `loss_form` and `related_phenomenon` fields define the methodological distinction. Older v3 reports without these two fields remain readable without rewriting their audit digest.
+
+The Inquiry page's raw JSON export is `sil-explorer/inquiry-log/v1`, with the complete verified findings, deduplicated questions, and append-only local reviewer status history. Human review notes are not an engine assertion or independent verification certificate.

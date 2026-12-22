@@ -1,6 +1,7 @@
 // The app's only way to research: the real NGBSE engine, running in this browser (see engine/engine.worker.ts).
 // Every status and finding is checked against the strict schema before it is kept or shown.
 import { z } from "zod";
+import { rememberInquiryFinding } from "./sil.inquiry";
 import { manifest } from "./engine/manifest";
 import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
@@ -128,6 +129,7 @@ function onMessage(source: Engine, data: unknown) {
   // The list shows the number of comparisons the result itself holds, not the engine's running count.
   const progress = finding ? { ...status.data.progress, comparisons: finding.comparisons.length } : status.data.progress;
   save({ ...record, status: { ...status.data, progress, partial_available: status.data.partial_available && finding !== null }, finding });
+  if (finding?.inquiry && status.data.final_available) void rememberInquiryFinding(finding).then(() => setSaved({data: {id: record.id, on: true}})).catch(error => console.error("Inquiry log could not be saved", error));
 }
 
 function crashed(source: Engine) {
@@ -200,14 +202,16 @@ export function warmEngine() {
   if (supported()) engine ??= boot();
 }
 
-export async function startRun({ data }: { data: { question: string; parentId?: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
+export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: 3 | 7 | 30 } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
   if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
   engine ??= boot();
   const target = engine;
-  const answer = await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000);
-  if (!answer.ok) return fail(answer.reason === "rejected" ? "rejected" : "backend_unavailable");
+  const answer = data.inquiryDays === undefined
+    ? await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000)
+    : { ok: true, value: JSON.stringify({mode: "inquiry", identifiers: [], focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, window_days: data.inquiryDays, not_examined: []}) } as const;
+  if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");
   const scope = scopeSchema.safeParse(parseJson(answer.value));
   if (!scope.success || engine !== target) return fail("backend_unavailable");
   if (active) return fail("busy");
@@ -230,7 +234,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   });
   if (!status.success) return fail("invalid_response");
   save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
-  active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), RUN_LIMIT_MS) };
+  active = { id, timer: window.setTimeout(() => stop(id, "interrupted"), data.inquiryDays === undefined ? RUN_LIMIT_MS : 270_000) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };
 }

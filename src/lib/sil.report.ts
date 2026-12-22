@@ -239,6 +239,13 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     lines.push("", "### Additional publisher checks", "", ...table(["Source", "CVE", "State", "Detail"],
       finding.external_sources.map(s => [cell(s.publisher), cell(s.record), cell(s.status), cell(s.detail)])));
   }
+  if (finding.inquiry) {
+    const r = finding.inquiry;
+    lines.push("", "### Inquiry report", "", `${r.evaluated} drafted, ${r.omitted_by_budget} deferred; ${r.requests}/${r.request_limit} requests. Stop reason: ${r.stop_reason}. Inquiry SHA-256: ${r.sha256}.`, "No loss is established by an inquiry.");
+    for (const q of r.inquiries) lines.push(`- ${q.subject ?? "Source question"}: ${q.open_question}`, `  - Hypothesis: ${q.hypothesis}`, `  - Next step: ${q.next_step}`, `  - Evidence status: ${q.evidence_status_now}; chain functions: ${q.chain_positions.join(", ") || "not established"}.`);
+    for (const q of r.deferred) lines.push(`- Deferred: ${q.subject ?? "Source question"}: ${q.question}`);
+    for (const t of r.deferred_tasks) lines.push(`- Deferred task: ${t.subject}: ${t.reason}`);
+  }
   lines.push("", "## 4. Evidence", "");
   if (finding.evidence.length === 0) lines.push("None.");
   else
@@ -319,6 +326,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     claims,
     integrity: finding.integrity ?? null,
     review: finding.review ?? null,
+    ...(finding.inquiry ? { inquiry: finding.inquiry } : {}),
     external_sources: finding.external_sources ?? [],
     evidence: finding.evidence.map((e) => ({
       number: numbers.get(e.ref) ?? null,
@@ -394,7 +402,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }
@@ -430,6 +438,10 @@ async function digest(text: string): Promise<string> {
 export async function verifyAuditDigest(finding: Finding): Promise<boolean> {
   if (!finding.integrity) return finding.schema !== "sil-explorer/finding/v3";
   if (await digest(canonicalAudit({ comparisons: finding.comparisons, evidence: finding.evidence })) !== finding.integrity.sha256_audit) return false;
+  if (finding.inquiry) {
+    const {sha256, ...payload} = finding.inquiry;
+    if (await digest(canonicalAudit(payload)) !== sha256) return false;
+  }
   return (await Promise.all(finding.evidence.map(async e => e.value_full === null || e.value_full === undefined ?
     e.value_sha256 === null : await digest(e.value_full) === e.value_sha256))).every(Boolean);
 }

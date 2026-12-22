@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
+import { Route as InquiryRouteImport } from './routes/inquiry'
 import { Route as OnderzoekenRouteImport } from './routes/onderzoeken'
 import { Route as ResultsRouteImport } from './routes/results'
 import { Route as ApiGithubRouteImport } from './routes/api/github'
@@ -33,6 +34,11 @@ const ArchiveRoute = ArchiveRouteImport.update({
 const EerderOnderzoekRoute = EerderOnderzoekRouteImport.update({
   id: '/eerder-onderzoek',
   path: '/eerder-onderzoek',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InquiryRoute = InquiryRouteImport.update({
+  id: '/inquiry',
+  path: '/inquiry',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnderzoekenRoute = OnderzoekenRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
+  '/inquiry': typeof InquiryRoute
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
+  '/inquiry': typeof InquiryRoute
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
+  '/inquiry': typeof InquiryRoute
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/api/github': typeof ApiGithubRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/eerder-onderzoek'
+    | '/inquiry'
     | '/onderzoeken'
     | '/results'
     | '/api/github'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/eerder-onderzoek'
+    | '/inquiry'
     | '/onderzoeken'
     | '/results'
     | '/api/github'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/eerder-onderzoek'
+    | '/inquiry'
     | '/onderzoeken'
     | '/results'
     | '/api/github'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArchiveRoute: typeof ArchiveRoute
   EerderOnderzoekRoute: typeof EerderOnderzoekRoute
+  InquiryRoute: typeof InquiryRoute
   OnderzoekenRoute: typeof OnderzoekenRoute
   ResultsRoute: typeof ResultsRoute
   ApiGithubRoute: typeof ApiGithubRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/eerder-onderzoek'
       fullPath: '/eerder-onderzoek'
       preLoaderRoute: typeof EerderOnderzoekRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inquiry': {
+      id: '/inquiry'
+      path: '/inquiry'
+      fullPath: '/inquiry'
+      preLoaderRoute: typeof InquiryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onderzoeken': {
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArchiveRoute: ArchiveRoute,
   EerderOnderzoekRoute: EerderOnderzoekRoute,
+  InquiryRoute: InquiryRoute,
   OnderzoekenRoute: OnderzoekenRoute,
   ResultsRoute: ResultsRoute,
   ApiGithubRoute: ApiGithubRoute,

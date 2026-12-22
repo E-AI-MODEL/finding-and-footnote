@@ -48,4 +48,8 @@ if __name__ == "__main__":
         run(tmp, "handover-valid", World(nvd_due="2030-01-22"), f"{CVE} due date cisa nvd")
         run(tmp, "handover-rejected", World(nvd_due="2030-01-22"), f"{CVE} due date cisa nvd", reject_hand_over)
         run(tmp, "full-check", World(), CVE)
+        from test_inquiry import inquiry_run
+        _, _, inquiry, report = inquiry_run(tmp)
+        assert inquiry is not None, report
+        (OUT / "inquiry.json").write_text(json.dumps(inquiry, indent=1, ensure_ascii=False) + "\n")
     print("fixtures written to", OUT)

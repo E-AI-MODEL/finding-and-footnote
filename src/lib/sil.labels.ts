@@ -94,8 +94,8 @@ export function runStateText(run: RunStatus): string {
   return OUTCOME[run.outcome ?? "cancelled"].title;
 }
 
-export function runTitle(scope: Pick<RunStatus["scope"], "identifiers" | "keywords">): string {
+export function runTitle(scope: Pick<RunStatus["scope"], "identifiers" | "keywords"> & {mode?: string}): string {
   if (scope.identifiers.length > 0) return scope.identifiers.join(", ");
   if (scope.keywords.length > 0) return scope.keywords.join(" ");
-  return "Recent changes";
+  return scope.mode === "inquiry" ? "Inquiry" : "Recent changes";
 }

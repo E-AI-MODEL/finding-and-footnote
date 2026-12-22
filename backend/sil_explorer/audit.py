@@ -77,6 +77,8 @@ def classification(c, evidence, result=None):
             suspected = "semantic_loss"
         elif field in {"severity", "cwes", "cvss_v3_vector", "cvss_v4_vector", "cna_cvssv3_1_vector", "cna_cvssv3_0_vector", "nvd_cvss31_secondary_vector"}:
             suspected = "representation_divergence"
+    if observed and c["kind"] == "plain" and comparison_result == "different":
+        suspected = "representation_divergence"
     # Compare base metrics independently of temporal/environmental metrics; never infer loss from syntax.
     cvss = None
     if "cvss" in field and len(c["panels"]) == 2:
@@ -98,7 +100,9 @@ def classification(c, evidence, result=None):
                 matched = True
     established = bool(matched and suspected == "temporal_loss" and timing == "persistence_candidate" and c["relation"]["directed"])
     return {"observed_difference": observed, "suspected_loss_type": suspected, "loss_established": established,
-            "evidence_strength": "observed", "cvss_base_comparison": cvss}
+            "evidence_strength": "observed", "cvss_base_comparison": cvss,
+            "loss_form": suspected if suspected in {"temporal_loss", "semantic_loss", "instruction_loss"} else None,
+            "related_phenomenon": suspected if suspected in {"representation_divergence", "delivery_gap"} else None}
 
 
 def review_block(result, questions):

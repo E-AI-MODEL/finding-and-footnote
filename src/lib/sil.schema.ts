@@ -32,8 +32,13 @@ export const silClassificationSchema = z.strictObject({
   observed_difference: z.boolean(),
   suspected_loss_type: z.enum(["temporal_loss", "semantic_loss", "instruction_loss", "representation_divergence", "delivery_gap"]).nullable(),
   loss_established: z.boolean(),
+  loss_form: z.enum(["temporal_loss", "semantic_loss", "instruction_loss"]).nullable().optional(),
+  related_phenomenon: z.enum(["representation_divergence", "delivery_gap"]).nullable().optional(),
   evidence_strength: z.literal("observed"),
   cvss_base_comparison: z.enum(["same_base", "different_base", "not_directly_comparable"]).nullable(),
+}).superRefine((c, ctx) => {
+  if ((c.loss_form && c.loss_form !== c.suspected_loss_type) || (c.related_phenomenon && c.related_phenomenon !== c.suspected_loss_type) || (c.loss_form && c.related_phenomenon) || (c.loss_established && c.suspected_loss_type !== "temporal_loss"))
+    ctx.addIssue({code: "custom", message: "Loss form and related phenomenon must remain distinct"});
 });
 export const integritySchema = z.strictObject({
   complete: z.boolean(),
@@ -175,6 +180,32 @@ export const outcomeSchema = z.enum([
   "cancelled",
 ]);
 
+const inquiryId = z.string().regex(/^[0-9a-f]{64}$/);
+export const inquiryItemSchema = z.strictObject({
+  id: inquiryId, subject: text(40).nullable(), origin: text(80), origin_id: text(100),
+  hypothesis: text(600), open_question: text(600), next_step: text(600), expected_evidence: text(80),
+  evidence_status_now: z.enum(["documents_compared", "journal_basis_only"]),
+  loss_form: z.enum(["temporal_loss", "semantic_loss", "instruction_loss"]).nullable(),
+  related_phenomenon: z.enum(["representation_divergence", "delivery_gap"]).nullable(), loss_claimed: z.literal(false),
+  chain_positions: z.array(z.string().regex(/^N(?:0[1-9]|1[0-7])$/)).max(17), fields: z.array(text(160)).max(2048),
+  basis_ids: z.array(text(200)).max(16384), seed_ids: z.array(text(80)).max(16384),
+  evidence_refs: z.array(text(20)).max(16384), comparison_ids: z.array(text(20)).max(2048), status: z.literal("open"),
+});
+export const inquiryReportSchema = z.strictObject({
+  schema: z.literal("sil-explorer/inquiry/v1"), run_id: text(40), window_days: z.number().int().min(1).max(30),
+  candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(30), omitted_by_budget: z.number().int().nonnegative(),
+  deferred: z.array(z.strictObject({ id: inquiryId, origin_id: text(100), subject: text(40).nullable(), question: text(600) })).max(16384),
+  deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
+  stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.literal(240),
+  inquiries: z.array(inquiryItemSchema).max(30), sha256: inquiryId,
+}).superRefine((r, ctx) => {
+  const ids = [...r.inquiries.map(i => i.id), ...r.deferred.map(i => i.id)];
+  if (r.candidates !== ids.length || new Set(ids).size !== ids.length || r.evaluated !== r.inquiries.length ||
+      r.omitted_by_budget !== r.deferred.length || r.requests > r.request_limit)
+    ctx.addIssue({ code: "custom", message: "Inquiry counts or budgets are inconsistent" });
+});
+export type InquiryItem = z.infer<typeof inquiryItemSchema>;
+
 export const findingSchema = z.strictObject({
   schema: z.enum(["sil-explorer/finding/v1", "sil-explorer/finding/v2", "sil-explorer/finding/v3"]),
   run_id: text(40),
@@ -241,6 +272,7 @@ export const findingSchema = z.strictObject({
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
+  inquiry: inquiryReportSchema.optional(),
   counts: z.strictObject({
     requests: z.number().int(),
     observations: z.number().int(),
@@ -251,7 +283,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const i = f.integrity;
@@ -274,6 +306,8 @@ export const findingSchema = z.strictObject({
     (f.final ? i.verification.state === "verified" : i.verification.state === "pending") &&
     (i.verification.state === "verified" ? [i.verification.journal_ok, i.verification.captures_ok, i.verification.revisions_recomputed, i.verification.report_reproduced].every(v => v === true) :
       [i.verification.journal_ok, i.verification.captures_ok, i.verification.revisions_recomputed, i.verification.report_reproduced].every(v => v === null));
+  if (f.inquiry && (!f.final || f.scope.mode !== "inquiry" || f.inquiry.run_id !== f.run_id || f.inquiry.window_days !== f.scope.window_days || f.inquiry.requests !== f.counts.requests || !f.inquiry.inquiries.every(q => q.evidence_refs.every(ref => refs.has(ref)) && q.comparison_ids.every(id => ids.has(id))))) ctx.addIssue({ code: "custom", message: "Inquiry is not linked to the verified run" });
+  if (f.final && f.scope.mode === "inquiry" && !f.inquiry) ctx.addIssue({ code: "custom", message: "Missing final inquiry report" });
   if (!valid) ctx.addIssue({ code: "custom", message: "Audit counts, evidence or verification are inconsistent" });
 });
 
