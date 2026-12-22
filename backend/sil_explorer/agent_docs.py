@@ -70,8 +70,12 @@ CONTROL = re.compile(r"\b(?:permissions?|polic(?:y|ies)|managed settings?|admin\
                      r"sub-?agents?|keep(?:s|ing)? running|resum\w+|MCP|connectors?|browser|hooks?|network access|agent identit\w+)\b", re.I)
 
 
-def statements(record, raw):
-    """The rule-carrying sentences of one page, per subject, as plain text."""
+def subject_of(sentence):
+    return next((k for k, rx in _COMPILED.items() if rx.search(sentence)), None)
+
+
+def sentences(record, raw):
+    """The sentences of one page as plain text, without code, tables of contents and headings."""
     text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if record in LOGS:
         text = text[:LOG_LIMIT].rsplit("\n", 1)[0]
@@ -92,7 +96,7 @@ def statements(record, raw):
             continue
         current += " " + (line[starts.end():] if starts else line)
     blocks.append(current)
-    out = {key: [] for key in SUBJECTS}
+    out = []
     for block in blocks:
         plain = re.sub(r"\s+", " ", re.sub(r"[*`]|(?<!\w)_|_(?!\w)|\|", " ", block)).strip()
         plain = re.sub(r"\s+([.,;:!?)])", r"\1", plain)
@@ -100,9 +104,17 @@ def statements(record, raw):
             sentence = sentence.strip()
             if not 20 <= len(sentence) <= MAX_STATEMENT:
                 continue
-            subject = next((k for k, rx in _COMPILED.items() if rx.search(sentence)), None)
-            if subject and sentence not in out[subject]:
-                out[subject].append(sentence)
+            if sentence not in out:
+                out.append(sentence)
+    return out
+
+
+def statements(record, raw):
+    """The rule-carrying sentences of one page, per subject."""
+    out = {key: [] for key in SUBJECTS}
+    for sentence in sentences(record, raw):
+        if subject := subject_of(sentence):
+            out[subject].append(sentence)
     return out
 
 

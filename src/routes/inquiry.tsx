@@ -71,6 +71,7 @@ function InquiryCard({ entry, runs, evidence, found, refresh }: { entry: Inquiry
       <div className="rounded-lg border border-primary/25 bg-brand-soft px-3 py-3"><dt className="font-semibold">Next verification step</dt><dd className="mt-1">{q.next_step}</dd></div>
     </dl>
     <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && !agentPage && <Link to="/" search={{q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Trace this record <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+      {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}
       <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">Open the run result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
     <Disclosure label="Evidence and review history" className="border-t pt-1 text-sm text-muted-foreground">
@@ -149,7 +150,7 @@ function InquiryBoard() {
   }
   return <div>
     <PageHero title="Agent Discovery">
-      <p>Finds recent changes in vulnerability records and in the documented rules for AI agents. It returns open questions, not findings.</p>
+      <p>For when you do not know yet what to look for. It reads what changed in the last days, in vulnerability records and in the rules for AI agents, and tells you which questions that leaves open.</p>
     </PageHero>
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}
@@ -176,7 +177,7 @@ function InquiryBoard() {
         <dl className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
           {([["Requests", `${busy.progress.requests}/180`], ["Records", busy.progress.records], ["Comparisons", busy.progress.comparisons]] as const).map(([label, value]) => <div key={label} className="min-w-0 rounded-lg bg-secondary px-2 py-2 sm:px-3"><dd className="font-mono text-base font-medium text-foreground tabular-nums">{value}</dd><dt className="mt-0.5">{label}</dt></div>)}
         </dl>
-        <p className="mt-3 text-xs text-muted-foreground">Keep this tab open: closing it stops the run. 180 requests is the most it may use, not a goal.</p>
+        <p className="mt-3 text-xs text-muted-foreground">You can open other pages here. Closing or reloading this tab stops the run. 180 requests is the most it may use, not a goal.</p>
       </div>}
       {busy && busy.scope.mode !== "inquiry" && <p role="status" className="mt-4 text-sm">A Signal Trace check is running. <Link to="/result/$id" params={{id: busy.id}} className="font-medium underline">Open it</Link></p>}
       {latest && !busy && <div className="mt-4 border-t pt-3 text-sm">

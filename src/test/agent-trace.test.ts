@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { compactLog, PAGES, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
+import { compactLog, PAGES, PUBLISHERS, repoName, STATE, agentTraceSchema, traceToMarkdown } from "@/lib/sil.trace";
 
 const read = (name: string) => agentTraceSchema.parse(JSON.parse(readFileSync(`src/test/fixtures/${name}.json`, "utf8")));
 const trace = read("agent-trace");
@@ -45,6 +45,18 @@ describe("Agent Trace", () => {
     const facts = first.facts.map((f) => (f.field === "action" ? { ...f, value: '=1+1,"x"' } : f));
     expect(compactLog({ ...trace, steps: [{ ...first, facts }] })).toContain(`"'=1+1,""x"""`);
   });
+  it("takes only the owner and the name from an address", () => {
+    for (const typed of ["acme/tool", "github.com/acme/tool", "https://github.com/acme/tool.git", " https://www.github.com/acme/tool/pull/7?x=1#top "]) expect(repoName(typed), typed).toBe("acme/tool");
+    for (const typed of ["", "acme", "https://example.com/acme/tool", "acme/..", "acme/../user", "acme/to ol", "https://github.com.evil.example/acme/tool"]) expect(repoName(typed), typed).toBeNull();
+  });
+  it("tells work on GitHub from lines of a log", () => {
+    const repo = read("agent-trace-repo");
+    expect(compactLog(repo).trim().split("\n")).toHaveLength(1);
+    const text = traceToMarkdown(repo);
+    expect(text).toContain("## What the rules cover");
+    expect(text).toContain("Public repository: acme/tool, work on GitHub");
+    for (const step of repo.steps) for (const fact of step.facts) expect(text).toContain(fact.value);
+  });
   it("ties every question to a step", () => {
     const used = new Set(trace.steps.flatMap((step) => step.questions));
     expect(trace.questions.every((q) => used.has(q.id))).toBe(true);
@@ -53,5 +65,7 @@ describe("Agent Trace", () => {
     const source = readFileSync("backend/sil_explorer/agent_docs.py", "utf8");
     const watch = source.slice(source.indexOf("WATCH = {"), source.indexOf("PUBLISHERS = {"));
     expect(PAGES.map(([id]) => id).toSorted()).toEqual([...watch.matchAll(/^ {4}"([^"]+)": \(/gm)].map((m) => m[1] ?? "").toSorted());
+    const names = source.slice(source.indexOf("PUBLISHERS = {"), source.indexOf("GROUP = "));
+    expect(PUBLISHERS.map(([id]) => id).toSorted()).toEqual([...names.matchAll(/"(docs-[a-z]+)":/g)].map((m) => `publisher:${m[1] ?? ""}`).toSorted());
   });
 });

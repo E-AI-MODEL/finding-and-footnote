@@ -11,13 +11,17 @@ export const FIXED_REPOS = [
 const REPO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 const VALUE_MAX = 300;
 
-type Rule = { match: RegExp; keys: string[]; search?: boolean; checkRepo?: boolean };
+type Rule = { match: RegExp; keys: string[]; search?: boolean; /** Always confirm that the repository is public, also for one on the fixed list. */ checkRepo?: boolean; /** Only for the fixed repositories. */ fixedOnly?: boolean };
 
 const RULES: Rule[] = [
   { match: /^\/advisories$/, keys: ["cve_id", "ghsa_id", "affects", "ecosystem", "type", "sort", "direction", "updated", "published", "modified", "per_page"] },
   { match: /^\/advisories\/GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/, keys: [] },
   { match: /^\/repos\/([^/]+\/[^/]+)\/commits$/, keys: ["path", "since", "until", "per_page"] },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}$/, keys: ["per_page"] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}$/, keys: ["per_page"], fixedOnly: true },
+  // What Agent Trace reads of a repository that the visitor names. Every such repository is confirmed public first.
+  { match: /^\/repos\/([^/]+\/[^/]+)\/pulls$/, keys: ["state", "sort", "direction", "per_page"], checkRepo: true },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/pulls\/\d{1,9}(\/(commits|reviews))?$/, keys: ["per_page"], checkRepo: true },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}\/check-runs$/, keys: ["per_page"], checkRepo: true },
   { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}$/, keys: [], checkRepo: true },
   { match: /^\/search\/(issues|commits|repositories)$/, keys: ["q", "per_page", "sort"], search: true },
 ];
@@ -54,7 +58,7 @@ export function planGithubRequest(raw: string): GithubPlan | null {
     const repo = url.pathname.startsWith("/repos/") ? (found[1] ?? "") : "";
     if (url.pathname.startsWith("/repos/")) {
       if (!REPO.test(repo)) return null;
-      if (!rule.checkRepo && !FIXED_REPOS.includes(repo)) return null;
+      if (rule.fixedOnly && !FIXED_REPOS.includes(repo)) return null;
     }
     const query = new URLSearchParams();
     const seen = new Set<string>();
@@ -66,7 +70,7 @@ export function planGithubRequest(raw: string): GithubPlan | null {
     }
     if (rule.search && !seen.has("q")) return null;
     const text = query.toString();
-    return { target: url.pathname + (text ? `?${text}` : ""), mustBePublic: rule.checkRepo ? repo : null };
+    return { target: url.pathname + (text ? `?${text}` : ""), mustBePublic: repo && (rule.checkRepo || !FIXED_REPOS.includes(repo)) ? repo : null };
   }
   return null;
 }

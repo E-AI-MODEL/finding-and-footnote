@@ -108,6 +108,10 @@ const host = {
   emit(status: string, finding?: string | null) {
     port.postMessage({ kind: "status", id: host.id, status, finding: finding ?? null });
   },
+  note(text: string) {
+    port.postMessage({ kind: "note", n: host.n, text });
+  },
+  n: 0,
   id: "",
   scope: "",
   created: "",
@@ -175,7 +179,8 @@ async function handle(message: ToWorker) {
       host.question = "";
     } else if (message.kind === "trace") {
       host.question = message.request;
-      await py.runPythonAsync('from js import silHost\nfrom sil_explorer import browser\nsilHost.out = browser.trace_of(silHost.question, "/runs", silHost.fetch)\n');
+      host.n = message.n;
+      await py.runPythonAsync('from js import silHost\nfrom sil_explorer import browser\nsilHost.out = browser.trace_of(silHost.question, "/runs", silHost.fetch, silHost.note)\n');
       host.question = "";
     } else {
       await py.runPythonAsync("from js import silHost\nfrom sil_explorer import browser\nsilHost.out = browser.history_json()\n");

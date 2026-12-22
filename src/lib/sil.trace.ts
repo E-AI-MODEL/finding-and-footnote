@@ -22,14 +22,16 @@ const questionSchema = z.strictObject({
 });
 export const agentTraceSchema = z.strictObject({
   schema: z.literal("sil-explorer/agent-trace/v1"), example: z.enum(["connector", "eaiwork"]).nullable(), created_at: text(40),
-  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
+  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page", "repo"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
     // Only for a log whose lines are tied together, such as that of EAIwork.
-    chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(2),
+    chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(16),
+  // Per publisher: how many sentences were recognised for each step. Zero means not recognised, not absent.
+  coverage: z.array(z.strictObject({ id: text(60), name: text(160), pages: count, changed_at: text(40), policy: count, start: count, control: count, action: count })).max(15),
   verdict: z.strictObject({ label: text(40), access: text(300), access_state: state, agent: text(300), agent_state: state, both: text(500), basis: z.array(text(40)).max(10) }).nullable(),
   steps: z.array(stepSchema).max(1100),
   questions: z.array(questionSchema).max(5000),
   unplaced: z.array(z.strictObject({ line: count, reason: text(300), raw: text(2000) })).max(1000),
-  limits: z.array(text(1000)).max(10),
+  limits: z.array(text(1000)).max(16),
   journal: z.strictObject({ events: count, head: digest, observations: count }),
   sha256: digest,
 });
@@ -54,6 +56,12 @@ export const EXAMPLE: Record<NonNullable<AgentTrace["example"]>, string> = {
   eaiwork: "Log written by the real EAIwork runner during a test. The task is invented.",
 };
 
+/** The publishers whose pages Discovery and Agent Trace read. */
+export const PUBLISHERS = [
+  ["publisher:docs-claude", "Claude Code"], ["publisher:docs-gemini", "Gemini CLI"], ["publisher:docs-copilot", "GitHub Copilot"], ["publisher:docs-grok", "Grok Build"],
+  ["publisher:docs-mcp", "Model Context Protocol"], ["publisher:docs-entra", "Microsoft Entra"], ["publisher:docs-mistral", "Mistral Vibe"], ["publisher:docs-openai", "OpenAI Agents SDK"],
+] as const;
+
 /** The public pages that can be read, the same fixed list as in backend/sil_explorer/agent_docs.py. */
 export const PAGES = [
   ["copilot:agent-settings", "GitHub Copilot: agent settings"], ["copilot:block-agentic-features", "GitHub Copilot: block agentic features"],
@@ -66,6 +74,17 @@ export const PAGES = [
 ] as const;
 
 export const stepTime = (at: string | null): string => (at ? `${at.slice(0, 10)} ${at.slice(11, 19)} UTC` : "No time");
+
+const KIND: Record<AgentTrace["inputs"][number]["kind"], [string, string]> = { log: ["Supplied log", "entries"], page: ["Public page", "sentences"], repo: ["Public repository", "recent pull requests"] };
+
+/** owner/name from a pasted address, or null. The engine checks it again. */
+export function repoName(typed: string): string | null {
+  const found = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/.exec(typed.trim());
+  return found && found[2] !== "." && found[2] !== ".." ? `${found[1] ?? ""}/${found[2] ?? ""}` : null;
+}
+
+/** A line of the supplied log, not something that was read on GitHub. */
+export const fromLog = (step: TraceStep): boolean => step.state === "observed" && step.raw !== null;
 
 const LONG = 300;
 
@@ -88,13 +107,16 @@ export function traceToMarkdown(trace: AgentTrace): string {
     ...(trace.example ? [EXAMPLE[trace.example], ""] : []),
     ...(v ? ["## What can both be true", "", `- ${v.label} (${STATE[v.access_state].toLowerCase()}): ${v.access}`, `- Agent (${STATE[v.agent_state].toLowerCase()}): ${v.agent}`, `- ${v.both}`, ""] : []),
     "## Sources", "",
-    ...trace.inputs.map((s, i) => `${i + 1}. ${s.kind === "log" ? "Supplied log" : "Public page"}: ${s.name}, ${s.entries} ${s.kind === "log" ? "entries" : "sentences"}${s.version_at ? `, version of ${s.version_at.slice(0, 10)}` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? `, SHA-256 ${s.sha256}` : `, not read (${s.status.replaceAll("_", " ")})`}`), "",
+    ...trace.inputs.map((s, i) => `${i + 1}. ${KIND[s.kind][0]}: ${s.name}, ${s.entries} ${KIND[s.kind][1]}${s.version_at ? `, version of ${s.version_at.slice(0, 10)}` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? `, SHA-256 ${s.sha256}` : `, not read (${s.status.replaceAll("_", " ")})`}`), "",
+    ...(trace.coverage.length > 0 ? [trace.coverage[0]?.id === "repo" ? "## What the rules cover" : "## What the documentation covers", "", "Number of sentences recognised by fixed words. Zero means not recognised, not absent.", "",
+      `| Publisher | ${(["policy", "start", "control", "action"] as const).map((s) => STAGE[s]).join(" | ")} | Last change |`, "| --- | ---: | ---: | ---: | ---: | --- |",
+      ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
     "## Timeline", "",
     ...trace.steps.flatMap((s) => [
       `### ${STAGE[s.stage]}: ${s.headline}`, "",
       `- ${STATE[s.state]}, ${stepTime(s.at)}, source ${number.get(s.source) ?? s.source}, ${s.place}`,
       `- ${s.note}${s.reason ? ` ${REASON[s.reason]}` : ""}`,
-      ...(s.state === "documented" ? s.facts.map((f) => `- ${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
+      ...(s.state === "documented" ? s.facts.map((f) => `- ${f.field === "sentence" ? "" : `${f.label}: `}${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
       ...s.questions.flatMap((id) => { const q = asked.get(id); return q ? [`- Question, ${MISSING[q.missing].toLowerCase()}: ${q.question}`, `  - Why: ${q.why}`, `  - Next step: ${q.next}`] : []; }),
       ...(s.raw ? block(s.raw) : []), "",
     ]),
@@ -114,7 +136,7 @@ const cell = (value: string): string => {
 
 /** The placed lines of the log as a short table: the field names once, one line per step. Agent Trace can read it again. */
 export function compactLog(trace: AgentTrace): string {
-  const rows = trace.steps.filter((s) => s.state === "observed").map((s): Record<string, string> => ({ ...Object.fromEntries(s.facts.map((f) => [f.field, f.value])), time: (s.at ?? "").replace("+00:00", "Z"), step: STEP[s.kind] }));
+  const rows = trace.steps.filter(fromLog).map((s): Record<string, string> => ({ ...Object.fromEntries(s.facts.map((f) => [f.field, f.value])), time: (s.at ?? "").replace("+00:00", "Z"), step: STEP[s.kind] }));
   const used = COLUMNS.filter((name) => rows.some((row) => row[name]));
   return [used.join(","), ...rows.map((row) => used.map((name) => cell(row[name] ?? "")).join(","))].join("\n") + "\n";
 }

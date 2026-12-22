@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { MainNav } from "@/components/sil/MainNav";
+import { RunStrip } from "@/components/sil/RunStrip";
 import { TOPBAR_ACTIONS, TOPBAR_CONTEXT } from "@/components/sil/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
@@ -146,9 +147,13 @@ function RootComponent() {
             </Link>
           </div>
           <div id={TOPBAR_CONTEXT} className="flex min-w-0 items-center gap-2" />
-          <div id={TOPBAR_ACTIONS} className="flex items-center gap-1.5" />
+          <div className="flex items-center gap-1.5">
+            <Link to="/how-it-works" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground group-has-[#topbar-actions:not(:empty)]:hidden aria-[current=page]:font-medium aria-[current=page]:text-foreground">How it works</Link>
+            <div id={TOPBAR_ACTIONS} className="flex items-center gap-1.5" />
+          </div>
         </div>
         <MainNav />
+        <RunStrip />
       </header>
       <main id="content" className="mx-auto min-h-[calc(100dvh-120px)] max-w-[58.5rem] px-4 pb-12 sm:px-5">
         <Outlet />

@@ -20,9 +20,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import agent_docs as D
+from . import agent_repo as R
 from . import eaiwork_log as W
 from . import use_ngbse
 from .conclude import clean, sha256
+from .validate import trace_problems
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
@@ -59,6 +61,7 @@ WORDS = (("handoff", r"hand(?:ed)?[ -]?(?:off|over)|handoff|handover|delegat\w*|
 CLOSES = re.compile(r"\b(?:block\w*|disabl\w*|revok\w*|suspend\w*|paus\w*|stopp\w*|remov\w*|den(?:y|ied)|withdr[ae]w\w*|turned off)\b", re.I)
 OPENS = re.compile(r"\b(?:unblock\w*|re-?enabl\w*|enabl\w*|restor\w*|resum\w*|lifted|turned on)\b", re.I)
 FAILED = re.compile(r"\b(?:fail\w*|den(?:y|ied)|block\w*|error|refused|rejected|unauthori[sz]ed|false)\b", re.I)
+NOT_DONE = re.compile(r"\b(?:fail\w*|error\w*|unsuccessful\w*|refused|rejected|denied|unauthori[sz]ed|false|not (?:applied|done|completed|changed))\b", re.I)
 
 # (field, what is not visible without it, question, why, next step). One entry per thing the next reader needs.
 NEEDS = {
@@ -85,8 +88,20 @@ EFFECT = ("effect", "scope", "What did “{action}” for {target} do: refuse ne
           "These are three different things. The line does not say which one it was, so it does not show what happened to work that was already running.",
           "Look up what this stop does in the documentation or the code of the system, and test it with a running task and fictitious data.")
 NOT_PROOF = "A missing line does not show that it did not happen."
-SUBJECT_STAGE = {"agent_stopping": "policy", "agent_defaults": "policy", "agent_existing_access": "start", "agent_approval": "control", "agent_scope": "action"}
+SUBJECT_STAGE = {"agent_instruction": "policy", "agent_stopping": "policy", "agent_defaults": "policy", "agent_existing_access": "start", "agent_approval": "control", "agent_scope": "action"}
 PROMISE = {"policy": "what a stop, a block or a default setting does", "start": "running agents, existing access or a handover", "control": "approval", "action": "what an agent can or cannot reach"}
+# What a publisher's pages leave open. (what is not visible, question, next step)
+UNSAID = {
+    "start": ("scope", "What does the documentation of {publisher} say about agents that are already running when a rule changes?", "Look in the release notes and the administrator guide of the publisher, then test it with a running task and fictitious data."),
+    "control": ("control", "Where does the documentation of {publisher} describe who or what approves an action?", "Look for approval or review on the other pages of the publisher."),
+    "action": ("scope", "What does the documentation of {publisher} say an agent can still reach after a change?", "Look for limits and exceptions on the other pages of the publisher, then test one with fictitious data."),
+}
+# The same for the rules of a repository, which speak to an agent and not to its administrator.
+UNSAID_REPO = {
+    "start": ("scope", "What do the rules of {publisher} say about work that was already under way when a rule changed?", "Add a sentence about running work to the rules, and test it with a small task."),
+    "control": ("control", "Where do the rules of {publisher} say who approves the work of an agent?", "Look in the settings of the repository, such as branch rules, and name the approval in the rules."),
+    "action": ("scope", "What do the rules of {publisher} say an agent may not reach?", "Look in the settings of the agent, and name the limits in the rules."),
+}
 HANDS_OVER = re.compile(r"\b(?:hand(?:s|ed|ing)?[ -]?(?:off|over)s?|sub-?agents?|delegat\w+)\b", re.I)
 
 
@@ -126,9 +141,18 @@ def _rows(text):
 
 
 def _closing(s):
-    """A policy line that closes something, and does not open it again."""
+    """A policy line that closes something, and does not open it again. An attempt that failed closed nothing."""
     told = s["f"].get("action", "")
-    return s["kind"] == "policy" and bool(CLOSES.search(told)) and not OPENS.search(told)
+    return s["kind"] == "policy" and bool(CLOSES.search(told)) and not OPENS.search(told) and not _failed(s)
+
+
+def _opening(s):
+    return s["kind"] == "policy" and bool(OPENS.search(s["f"].get("action", ""))) and not _failed(s)
+
+
+def _failed(s):
+    """Whether the log says that a change was not carried out. “Blocked” as a result of a block is a success."""
+    return bool(NOT_DONE.search(s["f"].get("result", "")))
 
 
 def _effect(s):
@@ -199,7 +223,7 @@ def _stage(f):
 def same_thing(a, b):
     """Whether two names in a log are about one thing. “Outlook” and “Outlook connector” are."""
     a, b = (_plain(re.sub(r"\b(?:connector|connection|library|app)\b", "", x, flags=re.I)) or _plain(x) for x in (a, b))
-    return bool(a and b) and (a in b or b in a)
+    return bool(a) and a == b            # “mission-1” is not “mission-10”
 
 
 # ---------------------------------------------------------------- journal
@@ -210,13 +234,17 @@ class Trace:
         self.ledger = Ledger.create(self.dir / "journal.sqlite")
         self.kind = "fixture" if example else "user"
         self.ledger.append("run", "run_started", {"question": "What happened to a policy decision when an agent started, handed over and acted?",
-                           "scope": "One supplied log and one public page at most. Absence of a line is not evidence of absence.", "max_calls": 8, "mode": "fixture" if example else "live"})
+                           "scope": "One supplied log and the public pages of a fixed list. Absence of a line is not evidence of absence.", "max_calls": 100, "mode": "fixture" if example else "live"})
         self.inputs, self.steps, self.unplaced, self.asks = [], [], [], {}
+        self.sources = set()
+        self.followed, self.paired = [], []                          # pull requests of agents, and questions from two recorded values
 
     def record(self, sid, source, query, rows):
         """One attempt, with every observation in it. rows: (id, record, field, value, time, locator)."""
         aid = "attempt:" + sha256(f"{sid}|{query}".encode())[:32]
-        entries = [(sid, "source_registered", source), (aid, "attempt_started", {"source_id": sid, "query": query, "seed_id": None})]
+        entries = [] if sid in self.sources else [(sid, "source_registered", source)]
+        self.sources.add(sid)
+        entries += [(aid, "attempt_started", {"source_id": sid, "query": query, "seed_id": None})]
         entries += [(oid, "observation_recorded", {"attempt_id": aid, "record": record, "field": field, "value": value, "version_at": at, "locator": where})
                     for oid, record, field, value, at, where in rows]
         entries.append((aid + ":finish", "attempt_finished", {"attempt_id": aid, "status": "observed" if rows else "no_result"}))
@@ -289,7 +317,8 @@ class Trace:
                 entries.append(self.expect(sid, s["record"], field, why, (s, missing, question.format(**fill), why, following)))
                 if self.eaiwork:
                     entries.append(self.expect(sid, s["record"], "refused starts", W.REFUSAL[1], (f"refused {s['line']}", "control", W.REFUSAL[0].format(**fill), W.REFUSAL[1], W.REFUSAL[2])))
-            if s["kind"] == "policy" and f.get("target"):
+            # Only a line that closes or opens access changes what is in force. A note or an update leaves a block as it was.
+            if f.get("target") and (_closing(s) or _opening(s)):
                 closed = [b for b in closed if not same_thing(b["f"]["target"], f["target"])]
                 if _closing(s):
                     closed.append(s)
@@ -311,38 +340,150 @@ class Trace:
             entries.append(self.expect(sid, f"stage {stage}", "recorded", why, (stage, missing, question, f"{why} {NOT_PROOF}", following)))
         self.ledger.append_many(entries)
 
-    # ------------------------------------------------------------ the public page
-    def read_page(self, record, transport, now, sleep):
-        if record not in D.WATCH:
-            raise Unusable("This page is not on the list.")
-        channel, repo, path = D.WATCH[record]
-        name = D.PUBLISHERS[channel] + ("" if record in D.LOGS else f", page “{record.split(':', 1)[1].replace('-', ' ')}”")
-        fetcher = S.Fetcher(self.dir / "captures", max_requests=4, transport=transport, use_tokens=False, sleep=sleep)
-        rep, status = None, "error"
-        try:
-            status, commit, _ = D._commits(types.SimpleNamespace(fetcher=fetcher), record, "until", now)
-            if status == "observed" and commit:
-                status, rep = D._version(types.SimpleNamespace(fetcher=fetcher), record, commit)
-        except (ValueError, KeyError, TypeError, AttributeError):
-            status = "error"
-        self.inputs.append({"kind": "page", "name": name, "url": rep.meta["html_url"] if rep else f"https://github.com/{repo}/blob/HEAD/{path}",
-                            "sha256": rep.capture_sha256 if rep else None, "version_at": rep.version_at if rep else None, "status": status, "entries": 0, "chain": None})
-        if rep is None:
-            self.record("src:page", {"publisher": name, "reference": f"https://github.com/{repo}/blob/HEAD/{path}", "origin": channel, "kind": "external"}, record, [])
-            return
+    # ------------------------------------------------------------ the public pages
+    def read_pages(self, records, transport, now, sleep, note):
+        """The newest version of each page and the version before it: what the publisher promises, and what it changed last."""
+        fetcher = S.Fetcher(self.dir / "captures", max_requests=3 * len(records) + 3, transport=transport, use_tokens=False, sleep=sleep)
+        proxy = types.SimpleNamespace(fetcher=fetcher)
+        self.pages = []
+        for i, record in enumerate(records, 1):
+            channel, repo, path = D.WATCH[record]
+            name = D.PUBLISHERS[channel] + ("" if record in D.LOGS else f", page “{record.split(':', 1)[1].replace('-', ' ')}”")
+            note(f"Reading {name}. Page {i} of {len(records)}")
+            rep, old, status = None, None, "error"
+            try:
+                cap = fetcher.get("api.github.com", f"/repos/{repo}/commits", [("path", path), ("until", now), ("per_page", 2)])
+                status = cap.status
+                rows = cap.json() if status == "observed" else []
+                commits = [c for row in (rows if isinstance(rows, list) else []) if isinstance(row, dict) and (c := D._commit(row))]
+                if commits:
+                    status, rep = D._version(proxy, record, commits[0])
+                    if rep is not None and len(commits) > 1:
+                        _, old = D._version(proxy, record, commits[1])
+                elif status == "observed":
+                    status = "no_result"
+            except (ValueError, KeyError, TypeError, AttributeError):
+                status = "error"
+            sid, address = f"src:page:{record}", f"https://github.com/{repo}/blob/HEAD/{path}"
+            self.inputs.append({"kind": "page", "name": name, "url": rep.meta["html_url"] if rep else address, "sha256": rep.capture_sha256 if rep else None,
+                                "version_at": rep.version_at if rep else None, "status": "observed" if rep else status, "entries": 0, "chain": None})
+            if rep is None:
+                self.record(sid, {"publisher": name, "reference": address, "origin": channel, "kind": "external"}, record, [])
+                continue
+            self.add_page(record, channel, D.PUBLISHERS[channel], name, rep, old, address)
+        self.close_pages(UNSAID)
+
+    def add_page(self, record, channel, publisher, name, rep, old, address):
+        """One read version of a page or a file with rules, with every recognised sentence in the journal."""
         found = {stage: [] for stage in STAGES}
         for subject, stage in SUBJECT_STAGE.items():
-            for sentence in rep.fields[subject]:
+            for sentence in rep.fields.get(subject, []):
                 found["start" if HANDS_OVER.search(sentence) else stage].append(sentence)
+        at, obs, page = _utc(rep.version_at), [], {"record": record, "channel": channel, "publisher": publisher, "name": name, "url": rep.meta["html_url"], "sha": rep.capture_sha256}
         where = f"{rep.url}#sha256={rep.capture_sha256};commit={rep.meta['commit']}"
-        at, obs = datetime.fromisoformat(rep.version_at.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat(), []
+        page["at"], page["found"] = at, {}
         for stage in STAGES:
-            for n, sentence in enumerate(found[stage], 1):
-                obs.append(("obs:" + sha256(f"{rep.capture_sha256}|{stage}|{n}|{sentence}".encode())[:32], record, f"{stage} {n}", sentence, at, f"{where};pointer={stage}/{n}"))
-        self.record("src:page", {"publisher": name, "reference": rep.reference, "origin": channel, "kind": "external"}, record, obs)
-        self.inputs[-1]["entries"] = len(obs)
-        self.page = {stage: [o for o in obs if o[2].startswith(stage + " ")] for stage in STAGES}
-        self.page_name, self.page_at, self.page_url, self.page_sha = name, at, rep.meta["html_url"], rep.capture_sha256
+            rows = [("obs:" + sha256(f"{record}|{rep.capture_sha256}|{stage}|{n}|{sentence}".encode())[:32], record, f"{stage} {n}", sentence, at, f"{where};pointer={stage}/{n}")
+                    for n, sentence in enumerate(found[stage], 1)]
+            page["found"][stage] = rows
+            obs += rows
+            if rows:
+                obs.append(("obs:" + sha256(f"{record}|{rep.capture_sha256}|{stage}|described".encode())[:32], f"docs {channel}", stage, f"{len(rows)} sentences", at, f"{where};pointer={stage}"))
+        page["change"] = self.last_change(record, rep, old, at, where, obs)
+        self.record(f"src:page:{record}", {"publisher": name, "reference": rep.reference, "origin": channel, "kind": "external"}, record, obs)
+        item = next((x for x in self.inputs if x["name"] == name), None)
+        if item is None:
+            item = {"kind": "page", "name": name, "url": rep.meta["html_url"], "sha256": rep.capture_sha256, "version_at": rep.version_at, "status": "observed", "entries": 0, "chain": None}
+            self.inputs.append(item)
+        item["entries"] = sum(len(rows) for rows in page["found"].values())
+        self.pages.append(page)
+        return page
+
+    def close_pages(self, unsaid):
+        """What the pages of one publisher leave open together."""
+        if self.pages:
+            self.page = {stage: [o for page in self.pages for o in page["found"][stage]] for stage in STAGES}
+        for channel in dict.fromkeys(page["channel"] for page in self.pages):
+            own = [page for page in self.pages if page["channel"] == channel]
+            self.ledger.append_many([self.expect_docs([f"src:page:{page['record']}" for page in own], channel, own[0], stage, unsaid) for stage in unsaid])
+
+    def expect_docs(self, sids, channel, page, stage, unsaid):
+        missing, question, following = unsaid[stage]
+        publisher = re.sub(r" (?:docs|changelog)$", "", page["publisher"])
+        why = f"The {'newest file' if channel == 'repo' else 'page'} changed on {page['at'][:10]}. {'In the files' if channel == 'repo' else 'On the pages'} read, no sentence about {PROMISE[stage]} was recognised. Another {'file' if channel == 'repo' else 'page'} can describe it."
+        eid = "expect:" + sha256(f"docs|{channel}|{stage}".encode())[:24]
+        self.asks[eid] = (f"docs {channel}", missing, question.format(publisher=publisher), why, following)
+        return (eid, "expectation_registered", {"type": "coverage", "source_ids": sids, "record": f"docs {channel}", "field": stage, "min_versions": 1, "purpose": why})
+
+    def last_change(self, record, rep, old, at, where, obs):
+        """The rules that differ between the two newest versions of a page, as recorded observations."""
+        if old is None:
+            return None
+        after, before = ([s for subject in SUBJECT_STAGE for s in version.fields.get(subject, [])] for version in (rep, old))
+        gone, pairs, new = D.pair_up(before, after)
+        gone = [] if record in D.LOGS else gone                      # an older entry of a changelog is cut off, not withdrawn
+        # A rule for an agent that names another branch or command is another rule, also when its rule words are the same.
+        changed = [(x, y) for x, y in pairs if record.startswith("repo:") or D._rule(x) != D._rule(y)]
+        then, there = _utc(old.version_at), f"{old.url}#sha256={old.capture_sha256};commit={old.meta['commit']}"
+        rows = []
+
+        def add(label, sentence, n, earlier):
+            field = f"change {n} {label.lower()}"
+            oid = "obs:" + sha256(f"{record}|{rep.capture_sha256}|{old.capture_sha256}|{field}|{sentence}".encode())[:32]
+            obs.append((oid, record, field, sentence, then if earlier else at, f"{there if earlier else where};pointer=change/{n}"))
+            rows.append({"field": label.lower(), "label": label, "value": sentence, "observation": oid})
+        n = 0
+        for x, y in changed:
+            n += 1
+            add("Before", x, n, True)
+            add("Now", y, n, False)
+        for label, sentences, earlier in (("Gone", gone, True), ("New", new, False)):
+            for sentence in sentences:
+                n += 1
+                add(label, sentence, n, earlier)
+        return {"before": then, "changed": len(changed), "gone": len(gone), "new": len(new), "reworded": len(pairs) - len(changed), "facts": rows}
+
+
+def _utc(at):
+    return datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat()
+
+
+def chosen(page):
+    """The pages behind a choice: one page, all pages of one publisher, or every page on the fixed list."""
+    if page == "all":
+        return list(D.WATCH)
+    if page.startswith("publisher:"):
+        page = page.split(":", 1)[1]
+        return [r for r, (channel, _, _) in D.WATCH.items() if channel == page]
+    return [page] if page in D.WATCH else []
+
+
+def _change_step(i, page):
+    """What a publisher changed last, as one step. The date is that of the version, not of the decision behind it."""
+    c = page["change"]
+    parts = [f"{n} {word}" for n, word in ((c["changed"], "changed"), (c["gone"], "gone"), (c["new"], "new")) if n] if c else []
+    if c is None:
+        head = "only one version could be read, so its last change is not known"
+    elif parts:
+        head = f"last change touched {c['changed'] + c['gone'] + c['new']} {'rule' if c['changed'] + c['gone'] + c['new'] == 1 else 'rules'}: {', '.join(parts)}"
+    else:
+        head = "last change touched no recognised rule"
+    note = (f"This version is of {page['at'][:10]}, the one before it of {c['before'][:10]}. A changed text does not show that the product changed." + (f" {c['reworded']} more {'sentence was' if c['reworded'] == 1 else 'sentences were'} reworded with the same rule words; compare the versions to see them." if c["reworded"] else "") if c else "Without an earlier version there is nothing to compare.")
+    return {"id": f"change-{i}", "stage": "policy", "state": "documented" if c else "not_established", "at": page["at"] if c else None,
+            "headline": clean(f"{page['name']}: {head}", 400), "note": note, "facts": c["facts"] if c else [], "source": page["name"], "url": page["url"],
+            "place": f"Version of {page['at'][:10]}", "sha256": page["sha"], "raw": None, "questions": [], "kind": "policy", "reason": None if c else "unknown"}
+
+
+def _coverage(pages):
+    """Per publisher: how many sentences were recognised for each of the four steps. Zero means not recognised, not absent."""
+    out = {}
+    for page in pages:
+        row = out.setdefault(page["channel"], {"id": page["channel"] if page["channel"] == "repo" else f"publisher:{page['channel']}", "name": page["publisher"], "pages": 0, "changed_at": page["at"], **dict.fromkeys(STAGES, 0)})
+        row["pages"] += 1
+        row["changed_at"] = max(row["changed_at"], page["at"])
+        for stage in STAGES:
+            row[stage] += len(page["found"][stage])
+    return sorted(out.values(), key=lambda r: r["name"])
 
 
 def _headline(s):
@@ -372,7 +513,7 @@ def _verdict(seen):
     later = [s for s in seen if s["kind"] == "action" and s["at"] >= block["at"]]
     later = [s for s in later if any(b is block for b in s["closed"])] or later      # an action while the block was in force comes first
     lifted = bool(target) and any(s["kind"] == "policy" and s["at"] > block["at"] and s["f"].get("target") and same_thing(s["f"]["target"], target)
-                                  and OPENS.search(s["f"].get("action", "")) for s in seen)
+                                  and _opening(s) for s in seen)
     done = [s for s in later if not FAILED.search(s["f"].get("result", ""))]
     other = [s for s in done if target and s["f"].get("source") and not same_thing(s["f"]["source"], target)]
     inside = [s for s in later if _inside(s, block)]
@@ -405,7 +546,7 @@ def _verdict(seen):
     return {"label": label, "access": access, "access_state": "observed" if target else "not_established", "agent": agent, "agent_state": "observed", "both": clean(both, 500), "basis": basis}
 
 
-def trace(payload, transport, root, *, now=None, sleep=None):
+def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: None):
     """The checked trace as one dict. Raises Unusable with a readable message for a file that is not a log."""
     import time
     now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -414,11 +555,22 @@ def trace(payload, transport, root, *, now=None, sleep=None):
     log, page = payload.get("log"), payload.get("page")
     if not log and not page:
         raise Unusable("Choose a page or a log first.")
-    t.log, t.page, t.zone, t.cut, t.eaiwork = [], None, True, 0, False
+    t.log, t.page, t.pages, t.zone, t.cut, t.eaiwork = [], None, [], True, 0, False
+    repo = R.repo_name(str(page)[5:]) if page and str(page).startswith("repo:") else None
+    records = chosen(str(page)) if page and not repo else []
+    if page and not records and not repo:
+        raise Unusable("Give the address of a public repository on GitHub, such as github.com/owner/name." if str(page).startswith("repo:") else "This page is not on the list.")
     if log:
         t.read_log(str(log.get("name") or "log"), str(log.get("text") or ""))
-    if page:
-        t.read_page(page, transport, now, sleep or time.sleep)
+    hub = None
+    if repo:
+        fetcher = S.Fetcher(t.dir / "captures", max_requests=R.REQUESTS, transport=transport, use_tokens=False, sleep=sleep or time.sleep)
+        hub = R.Repository(t, repo, fetcher, now, note, Unusable)
+        hub.read()
+        t.close_pages(UNSAID_REPO)
+    elif page:
+        t.read_pages(records, transport, now, sleep or time.sleep, note)
+    note("Checking every value against its source")
 
     snapshot = t.ledger.read()                 # replays and checks the whole chain
     state = snapshot["state"]
@@ -464,15 +616,28 @@ def trace(payload, transport, root, *, now=None, sleep=None):
                     f"The line of {b['at'][11:19]} UTC says: {clean(b['f']['effect'], 120)}. This later line belongs to the same work.",
                     "Compare the start of the stop with the start of the task.", [*s["obs"].values(), b["obs"]["effect"], b["obs"]["target"]], None)
 
+    for key, missing, question, why, following, basis in t.paired:
+        ask(key, missing, question, why, following, basis, None)
+
     steps = []
-    if t.page:
-        for stage in STAGES:
-            rows = t.page[stage]
-            steps.append({"id": f"page-{stage}", "stage": stage, "state": "documented" if rows else "not_established", "at": t.page_at if rows else None,
+    first = set()
+    if hub and not hub.found:
+        steps.append({"id": "rules-none", "stage": "policy", "state": "not_established", "at": None, "headline": f"No file with rules for agents was found in {repo}." if not hub.unread else f"The rules for agents of {repo} could not be read.", "note": f"{len(R.RULE_FILES) - len(hub.unread)} of {len(R.RULE_FILES)} usual places were read.",
+                      "facts": [], "source": hub.source, "url": f"https://github.com/{repo}", "place": "Newest version", "sha256": None, "raw": None, "questions": by_step.get("rules", []), "kind": "policy", "reason": "unknown"})
+    for i, page in enumerate(sorted(t.pages, key=lambda p: p["at"], reverse=True)):
+        step = _change_step(i, page)
+        if page["channel"] not in first:
+            first.add(page["channel"])
+            step["questions"] = by_step.get(f"docs {page['channel']}", [])
+        step["questions"] = [*by_step.get(f"page:{page['record']}", []), *step["questions"]]
+        steps.append(step)
+        for stage in STAGES if not hub and len(records) <= 2 else ():         # for many pages the overview per publisher takes the place of these rows
+            rows = page["found"][stage]
+            steps.append({"id": f"page-{i}-{stage}", "stage": stage, "state": "documented" if rows else "not_established", "at": page["at"] if rows else None,
                           "headline": f"The page has {len(rows)} {'sentence' if len(rows) == 1 else 'sentences'} about {PROMISE[stage]}." if rows else f"The page was read, and no sentence about {PROMISE[stage]} was recognised.",
                           "note": "What the publisher promises. It does not show what an agent did." if rows else "Another page can describe it.",
                           "facts": [{"field": "sentence", "label": "The page says", "value": o[3], "observation": o[0]} for o in rows],
-                          "source": t.page_name, "url": t.page_url, "place": f"Version of {t.page_at[:10]}", "sha256": t.page_sha, "raw": None, "questions": [], "kind": stage, "reason": None if rows else "unknown"})
+                          "source": page["name"], "url": page["url"], "place": f"Version of {page['at'][:10]}", "sha256": page["sha"], "raw": None, "questions": [], "kind": stage, "reason": None if rows else "unknown"})
     observed = [{"id": f"line-{s['line']}", "stage": s["stage"], "state": "observed", "at": s["at"], "headline": _headline(s), "note": s["why"],
                  "facts": [{"field": k, "label": LABEL[k], "value": s["f"][k], "observation": s["obs"][k]} for k in LABEL if k in s["f"]],
                  "source": t.inputs[0]["name"], "url": None, "place": f"Entry {s['line']}", "sha256": t.inputs[0]["sha256"], "raw": s["raw"], "questions": by_step.get(s["line"], []), "kind": s["kind"], "reason": None} for s in t.log]
@@ -489,6 +654,8 @@ def trace(payload, transport, root, *, now=None, sleep=None):
             observed.insert(at, {"id": f"refused-{s['line']}", "stage": "control", "state": "not_established", "at": None, "headline": "Whether new work was refused cannot be seen in this log.", "note": W.REFUSAL[1],
                                  "facts": [], "source": t.inputs[0]["name"], "url": None, "place": "Whole file", "sha256": t.inputs[0]["sha256"], "raw": None, "questions": by_step[f"refused {s['line']}"],
                                  "kind": "control", "reason": "not_observable"})
+    for s in hub.steps if hub else ():
+        steps.append({**s, "questions": by_step.get(s["id"], [])})
     steps.extend(observed)
 
     # Every shown value is read back from the journal; a difference stops the report.
@@ -500,13 +667,17 @@ def trace(payload, transport, root, *, now=None, sleep=None):
         if item["sha256"] and sha256((t.dir / "captures" / f"{item['sha256']}.bin").read_bytes()) != item["sha256"]:
             raise RuntimeError("a source file differs from its hash")
 
-    limits = ["A log shows what a system recorded, not everything that happened."] if log else ["Without a log this shows what is promised, not what an agent did."]
+    limits = ["A log shows what a system recorded, not everything that happened."] if log else [] if hub else ["Without a log this shows what is promised, not what an agent did."]
     if log and not page:
         limits.append("No public page was read, so what the product promises is not shown.")
+    limits.extend(hub.limits if hub else [])
     if t.eaiwork:
         limits.append(W.told(t.inputs[0]["chain"]))
-    if page and t.page is None:
-        limits.append("The public page could not be read. What it promises is not established.")
+    unread = [x["name"] for x in t.inputs if x["kind"] == "page" and x["status"] != "observed"]
+    if unread:
+        limits.append(clean(f"Not read: {'; '.join(unread)}. What {'it promises' if len(unread) == 1 else 'they promise'} is not established.", 1000))
+    if t.pages:
+        limits.append("Sentences are recognised by fixed words. A rule in other words is not counted, and the count says nothing about quality.")
     if not t.zone:
         limits.append("Some lines give no time zone. They were read as UTC.")
     if t.cut:
@@ -514,15 +685,18 @@ def trace(payload, transport, root, *, now=None, sleep=None):
     agents = sorted({s["f"]["agent"] for s in t.log if "agent" in s["f"]})
     if len(agents) > 1:
         limits.append(clean(f"The log names {len(agents)} agents. They share one timeline: {', '.join(agents)}.", 1000))
-    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "verdict": _verdict(t.log), "steps": steps, "questions": questions,
+    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "verdict": _verdict(t.log), "steps": steps, "questions": questions,
            "unplaced": t.unplaced, "limits": limits, "journal": {"events": snapshot["head"]["count"], "head": snapshot["head"]["digest"], "observations": len(state["observations"])}}
     return {**out, "sha256": sha256(json.dumps(out, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())}
 
 
-def trace_json(request, transport, root):
+def trace_json(request, transport, root, note=lambda text: None):
     """For the browser: the trace, or the reason why the file cannot be used."""
     try:
-        return json.dumps({"ok": True, "trace": trace(json.loads(request), transport, root)}, ensure_ascii=False)
+        made = trace(json.loads(request), transport, root, note=note)
+        if problems := trace_problems(made):
+            raise RuntimeError("the trace does not fit its contract: " + "; ".join(problems[:3]))
+        return json.dumps({"ok": True, "trace": made}, ensure_ascii=False)
     except Unusable as exc:
         return json.dumps({"ok": False, "problem": str(exc)})
     finally:

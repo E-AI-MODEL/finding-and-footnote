@@ -1,0 +1,69 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
+
+import { isActive } from "@/lib/sil.labels";
+import { listRuns } from "@/lib/sil.engine";
+import { useTrace } from "@/lib/sil.trace.store";
+
+const PAGES = ["/", "/inquiry", "/agent-trace", "/results", "/archive", "/how-it-works"] as const;
+
+/** Keeps the phone awake while something runs. A locked phone pauses the page, and with it the work. */
+function useAwake(busy: boolean) {
+  useEffect(() => {
+    if (!busy || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let done = false;
+    const ask = () => {
+      if (document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then((given) => { if (done) void given.release(); else lock = given; }).catch(() => undefined);
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", ask);
+      void lock?.release();
+    };
+  }, [busy]);
+}
+
+/** One line under the menu, on every page: what is running and where to see it. Opening another page does not stop it. */
+export function RunStrip() {
+  const router = useRouter();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const trace = useTrace();
+  const runs = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(), staleTime: 2000,
+    refetchInterval: (query) => (query.state.data?.ok && query.state.data.data.runs.some(isActive) ? 2000 : 5000) });
+  const run = runs.data?.ok ? runs.data.data.runs.find(isActive) : undefined;
+  const busy = Boolean(run) || trace.note !== null;
+  useAwake(busy);
+  // The other pages are fetched early. After a new version is published an open tab can no longer fetch the old ones;
+  // it would then load itself again and lose the work.
+  useEffect(() => {
+    const timer = window.setTimeout(() => { for (const to of PAGES) void router.preloadRoute({ to }).catch(() => undefined); }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [router]);
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
+
+  const inquiry = run?.scope.mode === "inquiry";
+  const home = run ? (inquiry ? "/inquiry" : `/result/${run.id}`) : "/agent-trace";
+  if (!busy || path === home) return null;
+  const text = run ? `${inquiry ? "Discovery" : "Signal Trace"} is running. ${run.live?.now ?? run.phase_label}` : `Agent Trace is running. ${trace.note ?? ""}`;
+  const link = "shrink-0 font-medium underline underline-offset-4";
+  return (
+    <div role="status" className="border-t bg-secondary">
+      <div className="mx-auto flex min-h-10 max-w-[58.5rem] items-center gap-2.5 px-4 text-sm sm:px-5">
+        <LoaderCircle className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">{text}</span>
+        {!run ? <Link to="/agent-trace" className={link}>Open</Link> : inquiry ? <Link to="/inquiry" className={link}>Open</Link> : <Link to="/result/$id" params={{ id: run.id }} className={link}>Open</Link>}
+      </div>
+    </div>
+  );
+}
