@@ -69,17 +69,26 @@ function scaled(scores: number[]): number[] {
   return scores.map((s) => (s <= 0 ? 0 : range < 1e-12 ? 1 : (s - low) / range));
 }
 
+type Counted = { counts: Map<string, number>; length: number };
+const known = new WeakMap<Passage, Counted>();
+/** The words of a passage with how often each occurs. Kept per passage: the suggestions ask many questions in a row. */
+function counted(p: Passage): Counted {
+  const before = known.get(p);
+  if (before) return before;
+  const counts = new Map<string, number>();
+  const all = tokens(`${p.record} ${p.about} ${p.text}`);
+  for (const token of all) counts.set(token, (counts.get(token) ?? 0) + 1);
+  const made = { counts, length: all.length };
+  known.set(p, made);
+  return made;
+}
+
 /** The passages that hold enough of the question, best first. None when nothing does; the words that occur nowhere are named. */
 export function ask(question: string, passages: Passage[]): Answer {
   const words = questionWords(question);
   const terms = words.map(stem);
   if (terms.length === 0 || passages.length === 0) return { hits: [], missing: [], words };
-  const docs = passages.map((p) => {
-    const counts = new Map<string, number>();
-    const all = tokens(`${p.record} ${p.about} ${p.text}`);
-    for (const token of all) counts.set(token, (counts.get(token) ?? 0) + 1);
-    return { counts, length: all.length };
-  });
+  const docs = passages.map(counted);
   const n = docs.length, average = docs.reduce((sum, d) => sum + d.length, 0) / n;
   const spread = new Map<string, number>();
   for (const { counts } of docs) for (const token of counts.keys()) spread.set(token, (spread.get(token) ?? 0) + 1);
@@ -113,6 +122,29 @@ export function ask(question: string, passages: Passage[]): Answer {
   }
   const hits = [...once.values()].map(({ runs, ...hit }) => ({ ...hit, also: runs.size - 1 })).toSorted((a, b) => b.score - a.score || b.at.localeCompare(a.at)).slice(0, MOST);
   return { hits, missing: words.filter((word) => df(stem(word)) === 0), words };
+}
+
+const TEMPLATES: ((record: string) => string)[] = [
+  (r) => `When is ${r} due?`, (r) => `What changed for ${r}?`, (r) => `Is ransomware use known for ${r}?`, (r) => `Which versions are affected by ${r}?`, (r) => `What is the CVSS score of ${r}?`,
+];
+
+/** Questions that the passages can answer: a question is only offered when its first passage holds every word of it. */
+export function suggest(all: Passage[], most = 4): string[] {
+  const passages = all.filter((p) => p.text.length <= 600); // long source texts would hold up a phone, and a question needs one short answer
+  const records = [...new Set(passages.toSorted((a, b) => b.at.localeCompare(a.at)).filter((p) => p.run !== null && p.record).map((p) => p.record))].slice(0, 6);
+  const works = (question: string) => {
+    const hit = ask(question, passages).hits[0];
+    const held = new Set(hit ? tokens(`${hit.record} ${hit.about} ${hit.text}`) : []);
+    return hit !== undefined && questionWords(question).every((word) => held.has(stem(word)));
+  };
+  const used = new Set<string>();
+  return TEMPLATES.flatMap((make) => {
+    // Another record for each question where that is possible, so the suggestions do not all name the newest one.
+    const record = [...records.filter((r) => !used.has(r)), ...records.filter((r) => used.has(r))].find((r) => works(make(IDENTIFIER.test(r.toLowerCase()) ? r : r.replaceAll(/[:-]/g, " "))));
+    if (!record) return [];
+    used.add(record);
+    return [make(IDENTIFIER.test(record.toLowerCase()) ? record : record.replaceAll(/[:-]/g, " "))];
+  }).slice(0, most);
 }
 
 export type Part = { at: number; text: string; found: boolean };

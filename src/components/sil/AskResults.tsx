@@ -1,9 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
 import { Panel } from "@/components/sil/PageHero";
-import { ask, excerpt, passagesOf, passagesOfTrace, type Hit } from "@/lib/sil.ask";
+import { ask, excerpt, passagesOf, passagesOfTrace, suggest, type Hit } from "@/lib/sil.ask";
 import { getRunResult } from "@/lib/sil.engine";
 import { formatMoment } from "@/lib/sil.format";
 import { useTrace } from "@/lib/sil.trace.store";
@@ -28,18 +28,25 @@ function Found({ hit, words }: { hit: Hit; words: string[] }) {
   );
 }
 
+async function readAll(ids: string[]) {
+  const read = await Promise.all(ids.map(async (id) => ({ id, reply: await getRunResult({ data: { id } }) })));
+  return read.flatMap(({ id, reply }) => (reply.ok && reply.data.finding ? [{ id, finding: reply.data.finding }] : []));
+}
+
 /** One question to everything that was found before. It gives passages, or says that there are none. */
 export function AskResults({ ids }: { ids: string[] }) {
   const [typed, setTyped] = useState("");
   const { trace } = useTrace();
   const search = useMutation({
     mutationFn: async (question: string) => {
-      const read = await Promise.all(ids.map(async (id) => ({ id, reply: await getRunResult({ data: { id } }) })));
-      const usable = read.flatMap(({ id, reply }) => (reply.ok && reply.data.finding ? [{ id, finding: reply.data.finding }] : []));
+      const usable = await readAll(ids);
       const passages = [...usable.flatMap(({ id, finding }) => passagesOf(finding, id)), ...(trace ? passagesOfTrace(trace) : [])];
       return { ...ask(question, passages), question, searched: usable.length, passages: passages.length, empty: ids.length - usable.length, trace: trace !== null };
     },
   });
+  // From the newest results only: enough for a few questions, without reading everything when the page opens.
+  const newest = ids.slice(0, 5);
+  const offered = useQuery({ queryKey: ["ask-suggestions", newest], queryFn: async () => suggest((await readAll(newest)).flatMap(({ id, finding }) => passagesOf(finding, id))), staleTime: Infinity });
   const submit = (event: FormEvent) => { event.preventDefault(); if (typed.trim()) search.mutate(typed.trim()); };
   const done = search.data;
   return (
@@ -51,6 +58,16 @@ export function AskResults({ ids }: { ids: string[] }) {
           <button type="submit" disabled={search.isPending || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:bg-brand/90 disabled:opacity-60">Ask</button>
         </div>
       </form>
+      {offered.data && offered.data.length > 0 && (
+        <div className="mt-3">
+          <p id="ask-offered" className="text-xs text-muted-foreground">Your results can answer</p>
+          <ul aria-labelledby="ask-offered" className="mt-1.5 flex flex-wrap gap-2">
+            {offered.data.map((question) => (
+              <li key={question}><button type="button" disabled={search.isPending} onClick={() => { setTyped(question); search.mutate(question); }} className="min-h-10 rounded-lg border bg-secondary px-3 py-1.5 text-left text-sm hover:bg-accent">{question}</button></li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div aria-live="polite">
         {search.isPending && <p className="mt-3 text-sm text-muted-foreground">Reading your results</p>}
         {search.isError && <p role="alert" className="mt-3 text-sm">Your results could not be read. Reload the page and try again.</p>}

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { ask, excerpt, passagesOf, passagesOfTrace, questionWords } from "@/lib/sil.ask";
+import { ask, excerpt, passagesOf, passagesOfTrace, questionWords, suggest } from "@/lib/sil.ask";
 import { findingSchema } from "@/lib/sil.schema";
 import { agentTraceSchema } from "@/lib/sil.trace";
 
@@ -38,6 +38,14 @@ describe("asking earlier results", () => {
     const { hits } = ask("remediation due date CVE-2030-12345", [...older, ...passages]);
     expect(hits.every((h) => h.run === "new" && h.also === 1)).toBe(true);
     expect(new Set(hits.map((h) => `${h.kind}|${h.from}|${h.text}`)).size).toBe(hits.length);
+  });
+  it("only suggests questions that these results answer", () => {
+    const offered = suggest(passages);
+    expect(offered).toContain("When is CVE-2030-12345 due?");
+    expect(offered.length).toBeLessThanOrEqual(4);
+    for (const question of offered) expect(ask(question, passages), question).toMatchObject({ missing: [] });
+    expect(suggest([])).toEqual([]);
+    expect(suggest(passages.filter((p) => !/due/i.test(`${p.about} ${p.text}`)))).not.toContain("When is CVE-2030-12345 due?");
   });
   it("reads the open trace as well", () => {
     const trace = agentTraceSchema.parse(load("agent-trace-repo"));
