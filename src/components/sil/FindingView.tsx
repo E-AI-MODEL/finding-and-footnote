@@ -19,7 +19,7 @@ import { VersionsTable } from "./VersionsTable";
 const TOP = 5;
 const pair = (ref: string, value: string): [string, string] => [ref, value];
 const more = "press h-9 cursor-pointer rounded-full border border-input bg-card px-3.5 text-[13px] font-medium hover:bg-accent";
-const heading = "text-base font-semibold tracking-tight";
+const heading = "text-lg font-semibold tracking-tight";
 
 function Relations({ finding }: { finding: Finding }) {
   const [all, setAll] = useState(false);

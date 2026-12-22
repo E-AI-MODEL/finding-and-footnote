@@ -245,3 +245,24 @@
     }
   }
 }
+
+/* Research views share the same restrained visual language and evidence-first layout. */
+.research-panel {
+  background: linear-gradient(145deg, var(--brand-soft), var(--card) 80%);
+}
+.inquiry-launch {
+  background: linear-gradient(135deg, oklch(0.94 0.045 175), var(--card) 78%);
+  border-color: oklch(0.79 0.045 175 / 60%);
+}
+.inquiry-card {
+  background: var(--card);
+  box-shadow: 0 2px 12px var(--glass-shadow);
+}
+.inquiry-next {
+  background: oklch(0.96 0.028 175);
+  border-inline-start: 3px solid oklch(0.52 0.072 175);
+}
+.research-verdict {
+  background: linear-gradient(145deg, var(--brand-soft), var(--card) 75%);
+  border-inline-start: 3px solid var(--brand);
+}

@@ -150,9 +150,17 @@ function RootComponent() {
           <div id={TOPBAR_ACTIONS} className="flex items-center gap-1.5" />
         </div>
       </header>
-      <main id="content" className="mx-auto max-w-5xl px-4 pb-20 sm:px-5">
+      <main id="content" className="mx-auto min-h-[calc(100dvh-120px)] max-w-5xl px-4 pb-10 sm:px-5">
         <Outlet />
       </main>
+      <footer className="border-t bg-card">
+        <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-5">
+          <span className="font-mono">SIL Explorer</span>
+          <a href="https://www.eaimodel.nl" className="inline-flex items-baseline gap-1 rounded-md font-medium hover:text-brand">
+            By <span className="font-mono text-sm font-semibold tracking-tight text-brand">EAI</span>
+          </a>
+        </div>
+      </footer>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

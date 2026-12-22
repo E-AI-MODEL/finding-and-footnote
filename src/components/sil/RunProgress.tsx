@@ -4,6 +4,7 @@ import { elapsed } from "@/lib/sil.format";
 import { STEPS } from "@/lib/sil.labels";
 import { scopeParts } from "@/lib/sil.report";
 import type { RunStatus } from "@/lib/sil.schema";
+import { ResearchRounds } from "./ResearchRounds";
 import { HoldButton } from "./controls";
 
 function Elapsed({ since }: { since: string }) {
@@ -26,8 +27,8 @@ export function RunProgress({ run, stopping, onStop, compact = false }: { run: R
     ["Comparisons", run.progress.comparisons],
   ];
   return (
-    <section aria-labelledby="progress" className="rounded-2xl border bg-card p-4 sm:p-5">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{run.state === "queued" ? "Queued" : `Step ${index + 1} of ${STEPS.length}`}</p>
+    <section aria-labelledby="progress" className="research-panel rounded-2xl border p-4 sm:p-5">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{run.state === "queued" ? "Queued" : "Current phase"}</p>
       <h1 id="progress" className={`mt-0.5 font-semibold tracking-tight ${compact ? "text-base" : "text-xl sm:text-2xl"}`}>
         {run.state === "queued" ? "Starting shortly" : (STEPS[index]?.[1] ?? "In progress")}
       </h1>
@@ -35,20 +36,7 @@ export function RunProgress({ run, stopping, onStop, compact = false }: { run: R
         <span className="text-muted-foreground">Query: </span>
         {scopeParts(run.scope).join(" · ")}
       </p>
-      <ol className="mt-3 grid grid-cols-5 gap-1.5" aria-label="Steps">
-        {STEPS.map(([key, label], i) => (
-          <li key={key} aria-current={i === index ? "step" : undefined}>
-            <span className={`relative block h-1.5 overflow-hidden rounded-full ${i < index ? "bg-primary" : "bg-secondary"}`}>
-              {i === index && <span aria-hidden="true" className="slide-bar absolute inset-y-0 left-0 w-1/2 rounded-full bg-primary" />}
-            </span>
-            <span className={`mt-1 hidden text-xs sm:block ${i === index ? "font-semibold" : "text-muted-foreground"}`}>{label}</span>
-            <span className="sr-only sm:hidden">
-              {label}
-              {i < index ? " (done)" : i === index ? " (now)" : ""}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <ResearchRounds round={run.progress.round} />
       {!compact && (
         <dl className="mt-4 grid grid-cols-3 gap-2">
           {stats.map(([name, value]) => (
@@ -63,7 +51,7 @@ export function RunProgress({ run, stopping, onStop, compact = false }: { run: R
         <p className="text-[13px] leading-relaxed text-muted-foreground">
           {run.started_at && (
             <>
-              Running for <Elapsed since={run.started_at} />. A check takes five minutes at most.{" "}
+              Running for <Elapsed since={run.started_at} />.{" "}
             </>
           )}
           Keep this tab open: closing it stops the check.

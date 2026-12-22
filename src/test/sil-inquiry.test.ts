@@ -3,7 +3,7 @@ import { webcrypto } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findingSchema } from "@/lib/sil.schema";
 import { findingToExport, readReportBundle, verifyAuditDigest } from "@/lib/sil.report";
-import { emptyInquiryLog, inquiryStatus, mergeInquiry, readInquiryLog, rememberInquiryFinding, reviewInquiry } from "@/lib/sil.inquiry";
+import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, mergeInquiry, readInquiryLog, rememberInquiryFinding, reviewInquiry } from "@/lib/sil.inquiry";
 
 const store = vi.hoisted(() => { const state: { value: unknown } = {value: undefined}; return state; });
 vi.mock("@/lib/engine/store", () => ({ readValue: async () => store.value, writeValue: async (_key: string, value: unknown) => { store.value = value; } }));
@@ -14,6 +14,16 @@ vi.stubGlobal("crypto", webcrypto);
 beforeEach(() => { store.value = undefined; });
 
 describe("native inquiry audit and review", () => {
+  it("matches visible saved inquiry text without changing its evidence", () => {
+    const item = finding.inquiry?.inquiries[0];
+    if (!item) throw new Error("Missing fixture inquiry");
+    const named = { ...item, open_question: "What did the Example Agent publisher record?" };
+    expect(matchesInquiryAgent(named, "  EXAMPLE   AGENT ")).toBe(true);
+    expect(matchesInquiryAgent(named, "unrelated platform")).toBe(false);
+    expect(matchesInquiryAgent(named, named.origin_id)).toBe(false);
+    expect(matchesInquiryAgent(named, "   ")).toBe(true);
+    expect(named.loss_claimed).toBe(false);
+  });
   it("checks the separate inquiry digest and survives report export/import", async () => {
     expect(await verifyAuditDigest(finding)).toBe(true);
     expect(readReportBundle(JSON.stringify(findingToExport(finding)))?.finding.inquiry).toEqual(finding.inquiry);
