@@ -158,7 +158,7 @@ function summaryRow(c: Comparison, n: number, numbers: Map<string, string>): str
     cell(fieldLabel(c.field, c.field_label)),
     cell(c.record),
     cell(resultText(c).text),
-    cell(c.panels.map((p, i) => `${panelLabel(c.kind, p.role, i, p.channel)} ${p.publisher}: ${p.value}`).join(" / "), 260),
+    cell(c.panels.map((p, i) => `${panelLabel(c.kind, p.role, i, p.channel)} ${p.publisher}: ${p.value}`).join(" / ")),
     cell(relationText(c)),
     cell(refs.join(", ")),
   ];

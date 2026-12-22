@@ -297,28 +297,24 @@ def questions(gaps, observations, evidence):
             fresh = sorted((s for s in new if here(s) and CONTROL.search(s)), key=lambda s: -len({w.lower() for w in CONTROL.findall(s)}))
             subject = LABEL[field].lower()
             base = {"record": record, "gap": g, "basis": [a, b]}
-            if lost:
-                more = f" ({len(lost)} sentences left this page.)" if len(lost) > 1 else ""
-                out.append({**base, "kind": "agent_rule_removed", "loss": "instruction_loss",
-                            "question": f"Does this rule about {subject} still hold? It is no longer in {name}: “{_short(lost[0], 260)}”{more}",
+            for s in lost:
+                out.append({**base, "part": s, "kind": "agent_rule_removed", "loss": "instruction_loss",
+                            "question": f"Does this rule about {subject} still hold? It is no longer in {name}: “{_short(s, 420)}”",
                             "rationale": "The sentence was in the version before the window and not in the later one, nor on another page read in this run. "
                                          "Alternatives: it moved to a page that was not read, a broader rule replaced it, or the product changed." + about,
                             "expected": "Look for the rule on the publisher's other pages and in its release notes, then test the setting with fictitious data." + said})
-            if changed:
-                x, y = changed[0]
-                more = f" ({len(changed)} rules changed.)" if len(changed) > 1 else ""
-                out.append({**base, "kind": "agent_rule_changed", "loss": "semantic_loss",
-                            "question": f"Did the rule about {subject} change in {name}? Before: “{_short(x)}” Now: “{_short(y)}”{more}",
+            for x, y in changed:
+                out.append({**base, "part": x + y, "kind": "agent_rule_changed", "loss": "semantic_loss",
+                            "question": f"Did the rule about {subject} change in {name}? Before: “{_short(x)}” Now: “{_short(y)}”",
                             "rationale": "Words that carry the rule differ between two dated versions. Alternatives: a clarification without a product change, "
                                          "a new option next to the old behavior, or a product change that needs action." + about,
                             "expected": "Compare with the release notes of the same date and check whether existing settings, tasks and access follow the new text." + said})
-            if fresh:
-                more = f" ({len(fresh)} sentences are new{' in the part that was read' if record in LOGS else ''}.)" if len(fresh) > 1 else ""
-                out.append({**base, "kind": "agent_rule_added", "loss": None,
-                            "question": f"Does your setup account for this new statement about {subject} in {name}: “{_short(fresh[0], 260)}”{more}",
+            for s in fresh:
+                out.append({**base, "part": s, "kind": "agent_rule_added", "loss": None,
+                            "question": f"Does your setup account for this new statement about {subject} in {name}: “{_short(s, 420)}”",
                             "rationale": "The statement was not in the version before the window. It can be a new rule or older behavior that is only now documented." + about,
                             "expected": "Check the setting, and whether agents, tasks or permissions from before this date are covered." + said})
-            if (styled or moved) and not (lost or changed or fresh):
+            if styled or moved:
                 target = next(iter(moved.values()), None)
                 out.append({**base, "kind": "agent_wording", "loss": None,
                             "question": f"Is this only a new wording about {subject} in {name}?" if not target else f"Is the rule about {subject} unchanged now that it stands on the page {target}?",

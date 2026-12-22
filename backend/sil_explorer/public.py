@@ -63,7 +63,7 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"}}
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
-MAX_QUESTIONS = 8
+MAX_QUESTIONS = 256
 REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
 EDGE_LABEL = {"E1": "Same advisory, published through the GitHub API and the GitHub archive",
               "E2": "OSV.dev imports advisories from GitHub", "E3": "GitHub shows an EPSS value from FIRST",
@@ -721,7 +721,7 @@ class Builder:
         if getattr(p, "keyword_fallback", False):
             out.append("No matching records were modified in the requested period; the search also checked older matching records.")
         out.extend(p.scope.get("not_examined") or [])
-        return [clean(x, 400) for x in out][:16]
+        return [clean(x, 400) for x in out][:64]
 
 
 def build(pipeline, *, final, run_id=None):

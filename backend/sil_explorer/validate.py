@@ -94,8 +94,8 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "links": arr({"from": text(14), "to": text(14), "directed": B, "label": text(120), "claims": arr(text(20), MAX_COMPARISONS)}, 16384),
            "sources": arr({"publisher": text(60), "host": text(60), "retrieved": N,
                            "problems": arr({"status": text(30), "count": N}, 8)}, 24),
-           "not_established": arr(text(400), 16),
-           "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
+           "not_established": arr(text(400), 64),
+           "open_questions": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 256), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
            "integrity": opt({"complete": B, "generated": N, "validated": N, "rejected": N, "retained": N,
                              "evidence_count": N, "omitted_by_safety_limit": N, "omitted_ids": arr(text(20), MAX_COMPARISONS),
                              "omitted_reason": opt(text(30)), "limit": N, "full_values_unavailable": N, "sha256_audit": text(64),
@@ -104,7 +104,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "review": opt({"state": text(20), "blindspots": arr({"id": text(80), "record": text(40), "level": text(100),
                               "self_review": B, "independent_validation": B,
                               **{k: arr(text(600), 20) for k in ("level_reasons", "alternative_explanations", "counter_checks", "evidence_limits", "chain_functions")}}, MAX_COMPARISONS),
-                          "follow_up_tasks": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 8),
+                          "follow_up_tasks": arr({"text": text(300), "record": text(40), "subject": opt(text(20))}, 256),
                           "gatekeeper": arr({"round": N, "gap_type": text(60), "decision": text(200), "gaps": N, "tasks": N}, 2048)}),
            "external_sources": arr({"channel": text(40), "publisher": text(160), "record": text(40), "status": text(30),
                                     "detail": text(200), "panels": arr(PANEL, 12)}, 24),
@@ -121,7 +121,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                                  "hypothesis": text(600), "open_question": text(600), "next_step": text(600), "expected_evidence": text(80),
                                                  "evidence_status_now": text(80), "loss_form": opt(text(40)), "related_phenomenon": opt(text(40)), "loss_claimed": B,
                                                  "chain_positions": arr(text(3), 17), "fields": arr(text(160), 2048), "basis_ids": arr(text(200), 16384),
-                                                 "seed_ids": arr(text(80), 16384), "evidence_refs": arr(text(20), 16384), "comparison_ids": arr(text(20), MAX_COMPARISONS), "status": text(20)}, 30)}),
+                                                 "seed_ids": arr(text(80), 16384), "evidence_refs": arr(text(20), 16384), "comparison_ids": arr(text(20), MAX_COMPARISONS), "status": text(20)}, 2048)}),
            "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
 
 
@@ -469,7 +469,7 @@ def validate(run_dir, finding, edges, *, final):
     if report["removed"]:
         finding = {**finding, "not_established": (finding["not_established"] + [
             ("One comparison is" if len(report["removed"]) == 1 else f"{len(report['removed'])} comparisons are")
-            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:16]}
+            + " not shown: " + ("it" if len(report["removed"]) == 1 else "they") + " did not match the evidence."])[:64]}
     # Whatever the builder wrote is replaced: answer, arrows, counts and status are rebuilt from what passed.
     limit = comparison_limit()
     generated = len(finding["comparisons"])
@@ -487,7 +487,7 @@ def validate(run_dir, finding, edges, *, final):
     omitted = kept[limit:]
     kept = kept[:limit]
     if omitted:
-        finding = {**finding, "not_established": (finding["not_established"][:15] + [
+        finding = {**finding, "not_established": (finding["not_established"][:63] + [
             f"{len(omitted)} validated comparisons omitted by the safety limit; their evidence is retained."])}
         if finding["final"]:
             finding["outcome"] = "partial"

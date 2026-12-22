@@ -13,7 +13,7 @@ from . import use_ngbse
 use_ngbse()
 from ngbse.gaps import detect
 
-LIMIT = 30
+LIMIT = 2048      # bounds the report, not the reader: the page folds the list
 BUDGET = {"max_requests": 180, "max_runtime_seconds": 240, "max_actions": 100, "max_searches": 16}
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
@@ -142,7 +142,7 @@ def candidates(snapshot, result, finding, run_dir):
         add(row["kind"], row["print"], row["question"], row["next"], row["basis"], row["record"], rationale=row["rationale"])
     gaps = detect(snapshot)
     for row in D.questions(gaps, obs, finding["evidence"]):
-        add(row["kind"], digest([row["gap"].topic_key, row["kind"]]), row["question"], row["expected"], row["basis"], row["record"],
+        add(row["kind"], digest([row["gap"].topic_key, row["kind"], *([row["part"]] if row.get("part") else [])]), row["question"], row["expected"], row["basis"], row["record"],
             rationale=row["rationale"], origin_id=row["gap"].id, suspected=row["loss"])
     for g in gaps:
         if any(b in obs and obs[b]["record"] in D.WATCH for b in g.basis):

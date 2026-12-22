@@ -69,7 +69,7 @@ export const reviewSchema = z.strictObject({
     level_reasons: z.array(text(600)).max(20), alternative_explanations: z.array(text(600)).max(20),
     counter_checks: z.array(text(600)).max(20), evidence_limits: z.array(text(600)).max(20), chain_functions: z.array(text(600)).max(20),
   })).max(2048),
-  follow_up_tasks: z.array(openQuestionSchema).max(8),
+  follow_up_tasks: z.array(openQuestionSchema).max(256),
   gatekeeper: z.array(z.strictObject({ round: z.number().int(), gap_type: text(60), decision: text(200), gaps: z.number().int(), tasks: z.number().int() })).max(2048),
 });
 export const externalSourceSchema = z.strictObject({
@@ -193,11 +193,11 @@ export const inquiryItemSchema = z.strictObject({
 });
 export const inquiryReportSchema = z.strictObject({
   schema: z.literal("sil-explorer/inquiry/v1"), run_id: text(40), window_days: z.number().int().min(1).max(30),
-  candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(30), omitted_by_budget: z.number().int().nonnegative(),
+  candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(2048), omitted_by_budget: z.number().int().nonnegative(),
   deferred: z.array(z.strictObject({ id: inquiryId, origin_id: text(100), subject: text(40).nullable(), question: text(600) })).max(16384),
   deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
   stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.literal(240),
-  inquiries: z.array(inquiryItemSchema).max(30), sha256: inquiryId,
+  inquiries: z.array(inquiryItemSchema).max(2048), sha256: inquiryId,
 }).superRefine((r, ctx) => {
   const ids = [...r.inquiries.map(i => i.id), ...r.deferred.map(i => i.id)];
   if (r.candidates !== ids.length || new Set(ids).size !== ids.length || r.evaluated !== r.inquiries.length ||
@@ -256,7 +256,7 @@ export const findingSchema = z.strictObject({
       }),
     )
     .max(24),
-  not_established: z.array(text(400)).max(16),
+  not_established: z.array(text(400)).max(64),
   // Results kept from before this field existed have none.
   open_questions: z
     .array(
@@ -266,7 +266,7 @@ export const findingSchema = z.strictObject({
         subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable(),
       }),
     )
-    .max(8)
+    .max(256)
     .default([]),
   evidence: z.array(evidenceSchema).max(16384),
   integrity: integritySchema.optional(),
