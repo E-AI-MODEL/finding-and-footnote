@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -9,7 +9,7 @@ import { PageHero, Panel } from "@/components/sil/PageHero";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
-import { compactLog, EXAMPLE, PAGES, PUBLISHERS, REASON, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { compactLog, EXAMPLE, fromLog, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
 import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
 
 const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) => id), ...PAGES.map(([id]) => id)]);
@@ -36,7 +36,7 @@ function State({ state }: { state: TraceStep["state"] }) {
 }
 
 function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[] }) {
-  const time = step.at ? (step.state === "documented" ? step.at.slice(0, 10) : step.at.slice(11, 19)) : "No time";
+  const time = step.at ? (step.url ? step.at.slice(0, 10) : step.at.slice(11, 19)) : "No time";
   return (
     <li>
       <Disclosure
@@ -71,7 +71,7 @@ function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[]
           {step.raw && <pre className="max-h-72 overflow-auto bg-secondary p-3 font-mono text-[13px] break-all whitespace-pre-wrap">{step.raw}</pre>}
           <p className="text-xs break-all text-muted-foreground">
             {step.source}, {step.place}. {stepTime(step.at)}.{step.sha256 && ` SHA-256 of the file: ${step.sha256}.`}{" "}
-            {step.url && <a href={step.url} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-4">Open the page</a>}
+            {step.url && <a href={step.url} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-4">Open the source</a>}
           </p>
         </div>
       </Disclosure>
@@ -88,6 +88,7 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
   const steps = all ? told : told.slice(0, FIRST);
   const row = (step: TraceStep) => <Step key={step.id} step={step} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />;
   const v = trace.verdict;
+  const ofRepo = trace.coverage[0]?.id === "repo";
   const name = `sil-explorer-agent-trace${trace.example ? `-example-${trace.example}` : ""}-${trace.created_at.slice(0, 10)}`;
   const save = (body: string, type: string, ending: string) =>
     void deliverFile(new Blob([body], { type: `${type};charset=utf-8` }), `${name}.${ending}`).catch(() => toast.error("The export did not work"));
@@ -109,11 +110,11 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
         </Panel>
       )}
       {trace.coverage.length > 0 && (
-        <Panel id="coverage-title" title="What the documentation covers">
+        <Panel id="coverage-title" title={ofRepo ? "What the rules cover" : "What the documentation covers"}>
           <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Sentences recognised per step. Zero means not recognised, not absent.</p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-normal">Publisher</th>{(["Rule", "Start", "Control", "Action"] as const).map((h) => <th key={h} className="whitespace-nowrap px-1.5 py-2 text-right font-normal">{h}</th>)}<th className="whitespace-nowrap py-2 pl-3 text-right font-normal max-sm:hidden">Last change</th></tr></thead>
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-normal">{ofRepo ? "Repository" : "Publisher"}</th>{(["Rule", "Start", "Control", "Action"] as const).map((h) => <th key={h} className="whitespace-nowrap px-1.5 py-2 text-right font-normal">{h}</th>)}<th className="whitespace-nowrap py-2 pl-3 text-right font-normal max-sm:hidden">Last change</th></tr></thead>
               <tbody>
                 {trace.coverage.map((c) => (
                   <tr key={c.id} className="border-t">
@@ -148,9 +149,9 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(traceToMarkdown(trace), "text/markdown", "md")}>Export as Markdown</button>
           <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(JSON.stringify(trace, null, 2), "application/json", "json")}>Export as JSON</button>
-          {trace.steps.some((s) => s.state === "observed") && <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(compactLog(trace), "text/csv", "csv")}>Compact log (CSV)</button>}
+          {trace.steps.some(fromLog) && <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(compactLog(trace), "text/csv", "csv")}>Compact log (CSV)</button>}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{trace.steps.some((s) => s.state === "observed") && <>The compact log names each field once and holds one line per step{trace.unplaced.length > 0 ? `; it leaves out ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} without a place` : ""}. Keep the original as evidence.{" "}</>}An export holds values as the log gives them, so read it before you share it. The trace stays while this tab is open, also when you visit another page. It is not saved.</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{trace.steps.some(fromLog) && <>The compact log names each field once and holds one line per step{trace.unplaced.length > 0 ? `; it leaves out ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} without a place` : ""}. Keep the original as evidence.{" "}</>}An export holds values as the log gives them, so read it before you share it. The trace stays while this tab is open, also when you visit another page. It is not saved.</p>
       </Panel>
     </>
   );
@@ -163,10 +164,19 @@ function AgentTracePage() {
   const busy = note !== null;
   const log = request && !request.example ? request.log : null;
   const page = request?.page ?? "";
+  const repo = page.startsWith("repo:") ? page.slice(5) : "";
+  const [typed, setTyped] = useState(repo);
   // A choice starts the trace at once; there is no second step to confirm it.
   function trace(nextLog: typeof log, nextPage: string) {
     if (nextLog || nextPage) void startTrace({ example: null, log: nextLog, page: nextPage || null });
     else clearTrace();
+  }
+  function follow(event: FormEvent) {
+    event.preventDefault();
+    const name = repoName(typed);
+    if (!name) { toast.error("Give the address of a public repository on GitHub, such as github.com/owner/name."); return; }
+    setTyped(name);
+    trace(log, `repo:${name}`);
   }
   useEffect(() => {
     if (!source) return;
@@ -180,7 +190,7 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>A rule for an AI agent changed. What happened to it once the agent went to work? Start with the documentation we follow, with your own log, or with both.</p>
+        <p>A rule for an AI agent changed. What happened to it once the agent went to work? Start with the documentation we follow, a public repository or your own log.</p>
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">
@@ -197,7 +207,7 @@ function AgentTracePage() {
             </div>
             <div className="max-sm:mt-4">
               <label htmlFor="trace-page" className="block text-sm leading-6 font-medium">Our sources <span className="font-normal text-muted-foreground">what is promised</span></label>
-              <select id="trace-page" value={page} disabled={busy} onChange={(event) => trace(log, event.target.value)} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm">
+              <select id="trace-page" value={repo ? "" : page} disabled={busy} onChange={(event) => { setTyped(""); trace(log, event.target.value); }} className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="">None</option>
                 <option value="all">All sources (8 publishers, 15 pages)</option>
                 <optgroup label="One publisher">{PUBLISHERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>
@@ -205,8 +215,15 @@ function AgentTracePage() {
               </select>
             </div>
           </div>
+          <form onSubmit={follow} className="mt-4">
+            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">A public repository <span className="font-normal text-muted-foreground">its rules for agents, and what agents did after them</span></label>
+            <div className="mt-1.5 flex gap-2">
+              <input id="trace-repo" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="github.com/owner/name" className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm" />
+              <button type="submit" disabled={busy || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-60">Follow</button>
+            </div>
+          </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Our sources are the same pages that Discovery reads. Use both to compare a promise with what was recorded. The log stays on this device. Only use one that you are allowed to read. No log at hand? See an example:{" "}
+            Our sources are the same pages that Discovery reads. A repository takes their place; either can be compared with a log. The log stays on this device. Only use one that you are allowed to read. No log at hand? See an example:{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
           </p>
@@ -225,7 +242,7 @@ function AgentTracePage() {
             </div>
           </Disclosure>
         </Panel>
-        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => trace(log, next)} />}
+        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(""); trace(log, next); }} />}
       </div>
     </div>
   );

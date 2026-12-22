@@ -84,7 +84,7 @@ function HowItWorks() {
         <Panel id="data-title" title="Where your data goes">
           <div className={text}>
             <p>The research engine (NGBSE, written in Python) runs in your own browser. Results stay on this device. A log for Agent Trace is not stored and not sent anywhere.</p>
-            <p>The sources do receive the search itself, such as a CVE number. A striking text in a source, for example a key, can be looked up on GitHub to see whether others have noticed it. Deep search sends the open questions of a result to an AI model.</p>
+            <p>The sources do receive the search itself, such as a CVE number or the name of a repository. A repository is only read after GitHub has said that it is public. A striking text in a source, for example a key, can be looked up on GitHub to see whether others have noticed it. Deep search sends the open questions of a result to an AI model.</p>
             <p>You can open other pages while something runs. Closing or reloading the tab does stop it, because the work happens in that tab.</p>
           </div>
         </Panel>

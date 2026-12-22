@@ -22,7 +22,7 @@ const questionSchema = z.strictObject({
 });
 export const agentTraceSchema = z.strictObject({
   schema: z.literal("sil-explorer/agent-trace/v1"), example: z.enum(["connector", "eaiwork"]).nullable(), created_at: text(40),
-  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
+  inputs: z.array(z.strictObject({ kind: z.enum(["log", "page", "repo"]), name: text(200), url: text(600).nullable(), sha256: digest.nullable(), version_at: text(40).nullable(), status: text(40), entries: count,
     // Only for a log whose lines are tied together, such as that of EAIwork.
     chain: z.strictObject({ state: z.enum(["intact", "broken"]), line: count.nullable(), from_start: z.boolean() }).nullable() })).min(1).max(16),
   // Per publisher: how many sentences were recognised for each step. Zero means not recognised, not absent.
@@ -75,6 +75,17 @@ export const PAGES = [
 
 export const stepTime = (at: string | null): string => (at ? `${at.slice(0, 10)} ${at.slice(11, 19)} UTC` : "No time");
 
+const KIND: Record<AgentTrace["inputs"][number]["kind"], [string, string]> = { log: ["Supplied log", "entries"], page: ["Public page", "sentences"], repo: ["Public repository", "recent pull requests"] };
+
+/** owner/name from a pasted address, or null. The engine checks it again. */
+export function repoName(typed: string): string | null {
+  const found = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/.exec(typed.trim());
+  return found && found[2] !== "." && found[2] !== ".." ? `${found[1] ?? ""}/${found[2] ?? ""}` : null;
+}
+
+/** A line of the supplied log, not something that was read on GitHub. */
+export const fromLog = (step: TraceStep): boolean => step.state === "observed" && step.raw !== null;
+
 const LONG = 300;
 
 function block(raw: string): string[] {
@@ -96,8 +107,8 @@ export function traceToMarkdown(trace: AgentTrace): string {
     ...(trace.example ? [EXAMPLE[trace.example], ""] : []),
     ...(v ? ["## What can both be true", "", `- ${v.label} (${STATE[v.access_state].toLowerCase()}): ${v.access}`, `- Agent (${STATE[v.agent_state].toLowerCase()}): ${v.agent}`, `- ${v.both}`, ""] : []),
     "## Sources", "",
-    ...trace.inputs.map((s, i) => `${i + 1}. ${s.kind === "log" ? "Supplied log" : "Public page"}: ${s.name}, ${s.entries} ${s.kind === "log" ? "entries" : "sentences"}${s.version_at ? `, version of ${s.version_at.slice(0, 10)}` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? `, SHA-256 ${s.sha256}` : `, not read (${s.status.replaceAll("_", " ")})`}`), "",
-    ...(trace.coverage.length > 0 ? ["## What the documentation covers", "", "Number of sentences recognised by fixed words. Zero means not recognised, not absent.", "",
+    ...trace.inputs.map((s, i) => `${i + 1}. ${KIND[s.kind][0]}: ${s.name}, ${s.entries} ${KIND[s.kind][1]}${s.version_at ? `, version of ${s.version_at.slice(0, 10)}` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? `, SHA-256 ${s.sha256}` : `, not read (${s.status.replaceAll("_", " ")})`}`), "",
+    ...(trace.coverage.length > 0 ? [trace.coverage[0]?.id === "repo" ? "## What the rules cover" : "## What the documentation covers", "", "Number of sentences recognised by fixed words. Zero means not recognised, not absent.", "",
       `| Publisher | ${(["policy", "start", "control", "action"] as const).map((s) => STAGE[s]).join(" | ")} | Last change |`, "| --- | ---: | ---: | ---: | ---: | --- |",
       ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
     "## Timeline", "",
@@ -125,7 +136,7 @@ const cell = (value: string): string => {
 
 /** The placed lines of the log as a short table: the field names once, one line per step. Agent Trace can read it again. */
 export function compactLog(trace: AgentTrace): string {
-  const rows = trace.steps.filter((s) => s.state === "observed").map((s): Record<string, string> => ({ ...Object.fromEntries(s.facts.map((f) => [f.field, f.value])), time: (s.at ?? "").replace("+00:00", "Z"), step: STEP[s.kind] }));
+  const rows = trace.steps.filter(fromLog).map((s): Record<string, string> => ({ ...Object.fromEntries(s.facts.map((f) => [f.field, f.value])), time: (s.at ?? "").replace("+00:00", "Z"), step: STEP[s.kind] }));
   const used = COLUMNS.filter((name) => rows.some((row) => row[name]));
   return [used.join(","), ...rows.map((row) => used.map((name) => cell(row[name] ?? "")).join(","))].join("\n") + "\n";
 }

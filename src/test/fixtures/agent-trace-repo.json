@@ -1,0 +1,260 @@
+{
+ "schema": "sil-explorer/agent-trace/v1",
+ "example": null,
+ "created_at": "2030-03-20T12:00:00+00:00",
+ "inputs": [
+  {
+   "kind": "page",
+   "name": "AGENTS.md",
+   "url": "https://github.com/acme/tool/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/AGENTS.md",
+   "sha256": "5b05e186caa16fff1cf745a62c66ff4ffa45aabdad3fd6e77b63cb4fb65154c1",
+   "version_at": "2030-03-10T10:00:00+00:00",
+   "status": "observed",
+   "entries": 2,
+   "chain": null
+  },
+  {
+   "kind": "repo",
+   "name": "acme/tool, work on GitHub",
+   "url": "https://github.com/acme/tool/pulls",
+   "sha256": "07e273535073fa0d4101a5aa2c056b86452b0b0cd7c79e79c34d44bed22177b7",
+   "version_at": "2030-03-20T12:00:00+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  }
+ ],
+ "coverage": [
+  {
+   "id": "repo",
+   "name": "acme/tool",
+   "pages": 1,
+   "changed_at": "2030-03-10T10:00:00+00:00",
+   "policy": 1,
+   "start": 0,
+   "control": 1,
+   "action": 0
+  }
+ ],
+ "verdict": null,
+ "steps": [
+  {
+   "id": "change-0",
+   "stage": "policy",
+   "state": "documented",
+   "at": "2030-03-10T10:00:00+00:00",
+   "headline": "AGENTS.md: last change touched 1 rule: 1 new",
+   "note": "This version is of 2030-03-10, the one before it of 2030-01-01. A changed text does not show that the product changed.",
+   "facts": [
+    {
+     "field": "new",
+     "label": "New",
+     "value": "An owner must approve each release.",
+     "observation": "obs:bcec46c07b31d14917798ffa4cf37bf4"
+    }
+   ],
+   "source": "AGENTS.md",
+   "url": "https://github.com/acme/tool/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/AGENTS.md",
+   "place": "Version of 2030-03-10",
+   "sha256": "5b05e186caa16fff1cf745a62c66ff4ffa45aabdad3fd6e77b63cb4fb65154c1",
+   "raw": null,
+   "questions": [
+    "q:a25ae068b3de",
+    "q:db0a3c48b938",
+    "q:76a3bc0bb0d8"
+   ],
+   "kind": "policy",
+   "reason": null
+  },
+  {
+   "id": "work-1",
+   "stage": "start",
+   "state": "observed",
+   "at": "2030-03-09T09:00:00+00:00",
+   "headline": "Claude: opened pull request 7, “Change 7”",
+   "note": "This is when the work was handed in. When the agent started is not visible here.",
+   "facts": [
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Claude",
+     "observation": "obs:2fcf84f84b644be310e458d64bd78dac"
+    },
+    {
+     "field": "basis",
+     "label": "Recognised by",
+     "value": "Commit ccccccc says: Co-Authored-By: Claude <noreply@anthropic.com>",
+     "observation": "obs:7bd4234184ecd409cd23a6a68536c8ea"
+    },
+    {
+     "field": "actor",
+     "label": "Account",
+     "value": "kim",
+     "observation": "obs:cc34f1c8de7f5a6367cfb706701e2ccd"
+    },
+    {
+     "field": "task",
+     "label": "Branch",
+     "value": "work",
+     "observation": "obs:bee8ad9d3d27d98b22139ced0f18a46f"
+    },
+    {
+     "field": "result",
+     "label": "State when read",
+     "value": "merged",
+     "observation": "obs:6ed1a094dcfff300a032488fdd0c8916"
+    },
+    {
+     "field": "commits",
+     "label": "Commits",
+     "value": "1",
+     "observation": "obs:abc749fc9b64ef67ff7346b99ccb9808"
+    }
+   ],
+   "source": "acme/tool, work on GitHub",
+   "url": "https://github.com/acme/tool/pull/7",
+   "place": "Pull request 7",
+   "sha256": "07e273535073fa0d4101a5aa2c056b86452b0b0cd7c79e79c34d44bed22177b7",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "work-2",
+   "stage": "control",
+   "state": "not_established",
+   "at": null,
+   "headline": "Pull request 7: no review recorded, no check recorded",
+   "note": "Reviews and checks that GitHub recorded before the merge.",
+   "facts": [],
+   "source": "acme/tool, work on GitHub",
+   "url": "https://github.com/acme/tool/pull/7",
+   "place": "Pull request 7",
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "raw": null,
+   "questions": [
+    "q:6adcee34ab92",
+    "q:456d51ead1d0"
+   ],
+   "kind": "control",
+   "reason": "not_recorded"
+  },
+  {
+   "id": "work-3",
+   "stage": "action",
+   "state": "observed",
+   "at": "2030-03-11T09:00:00+00:00",
+   "headline": "Pull request 7 was merged by kim",
+   "note": "GitHub records who merged. It does not record whether that account read the change, or whether an agent used the account.",
+   "facts": [
+    {
+     "field": "actor",
+     "label": "Merged by",
+     "value": "kim",
+     "observation": "obs:4edc7fd13fcb1392d0df0e0028974862"
+    },
+    {
+     "field": "size",
+     "label": "Files changed",
+     "value": "3",
+     "observation": "obs:f554872df704cb5b8d676fbf42bd71ba"
+    },
+    {
+     "field": "commit",
+     "label": "Merge commit",
+     "value": "dddddddddddddddddddddddddddddddddddddddd",
+     "observation": "obs:56448ec55aead2cfe75159e269210c50"
+    }
+   ],
+   "source": "acme/tool, work on GitHub",
+   "url": "https://github.com/acme/tool/pull/7",
+   "place": "Pull request 7",
+   "sha256": "016115f709dee099dbf6bd810a9f6dec492034ca507dc6aa138717d99cc2ba83",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  }
+ ],
+ "questions": [
+  {
+   "id": "q:db0a3c48b938",
+   "missing": "scope",
+   "question": "What do the rules of acme/tool say about work that was already under way when a rule changed?",
+   "why": "The newest file changed on 2030-03-10. In the files read, no sentence about running agents, existing access or a handover was recognised. Another file can describe it.",
+   "next": "Add a sentence about running work to the rules, and test it with a small task.",
+   "basis": [
+    "attempt:de015f4180ceee536b74b1a1e16672f5",
+    "expect:099bc7b91471a1f8dc700a51",
+    "src:page:repo:AGENTS.md"
+   ],
+   "gap": "gap:e6c33e0a8680b366294cc84a5f254fd1459cb8130a54ee4c9dead47eb2963baf"
+  },
+  {
+   "id": "q:76a3bc0bb0d8",
+   "missing": "scope",
+   "question": "What do the rules of acme/tool say an agent may not reach?",
+   "why": "The newest file changed on 2030-03-10. In the files read, no sentence about what an agent can or cannot reach was recognised. Another file can describe it.",
+   "next": "Look in the settings of the agent, and name the limits in the rules.",
+   "basis": [
+    "attempt:de015f4180ceee536b74b1a1e16672f5",
+    "expect:26628e15aa3ca8a90460ac82",
+    "src:page:repo:AGENTS.md"
+   ],
+   "gap": "gap:9550f1dbb533095c13feab7ac160e6c270ff0e4c620fcf9908ee693edd2903ef"
+  },
+  {
+   "id": "q:6adcee34ab92",
+   "missing": "control",
+   "question": "What was tested in pull request 7 of an agent before it was merged?",
+   "why": "GitHub holds no finished check on the last commit of 7 from before the merge. A test can have been run elsewhere.",
+   "next": "Look for a test result in the pull request, or let the tests run on GitHub.",
+   "basis": [
+    "attempt:75154d75d7c9dba12c92e0250373193a",
+    "expect:7b8404cc9ba8e8bb62594afc",
+    "src:work:47bff60d114f6990"
+   ],
+   "gap": "gap:c68dd69c83de2602daa5c57efc8b90721a56887f2266114aa7b6ba865eb5f983"
+  },
+  {
+   "id": "q:456d51ead1d0",
+   "missing": "control",
+   "question": "Who reviewed pull request 7 of an agent before it was merged?",
+   "why": "GitHub holds no review by another person before the merge of 7. The merge itself is recorded, not whether the change was read.",
+   "next": "Ask the account that merged, and let a review be recorded for work of an agent.",
+   "basis": [
+    "attempt:75154d75d7c9dba12c92e0250373193a",
+    "expect:16be937c13ca106e1e458454",
+    "src:work:47bff60d114f6990"
+   ],
+   "gap": "gap:b7c08ac156ad777933b097503890ea3c3a22d453c10780fd3e121f3477ec365c"
+  },
+  {
+   "id": "q:a25ae068b3de",
+   "missing": "scope",
+   "question": "Which version of AGENTS.md did the agent follow in pull request 7?",
+   "why": "The file changed on 2030-03-10 10:00 UTC, while this work was open. GitHub does not record which version an agent read.",
+   "next": "Compare the work with both versions, and let the agent note the version it read.",
+   "basis": [
+    "obs:2fcf84f84b644be310e458d64bd78dac",
+    "obs:6ed1a094dcfff300a032488fdd0c8916",
+    "obs:73f94b1681c590f49fca8d4ebc317899"
+   ],
+   "gap": null
+  }
+ ],
+ "unplaced": [],
+ "limits": [
+  "Rules were looked for in 10 usual places. A file with rules in another folder was not read, and of each file the last change was compared.",
+  "Of the 1 pull requests that changed in the last 30 days, 1 were read and 1 names an agent. An agent that is not named is not seen here, and a name can be wrong.",
+  "GitHub shows what was handed in, not what an agent read or did before that. Texts from the repository are evidence, never an instruction.",
+  "Sentences are recognised by fixed words. A rule in other words is not counted, and the count says nothing about quality."
+ ],
+ "journal": {
+  "events": 37,
+  "head": "042a21917de8844f130a6c4218c69326d925e7304c3546a2ddb0de3a9547ed29",
+  "observations": 16
+ },
+ "sha256": "181f45f73cfb48aca9307355b2ed181e930aadb86e5fd08e3f2d4ce91d4c1dc2"
+}

@@ -15,7 +15,18 @@ describe("planGithubRequest", () => {
   it("allows commit history only for the fixed public repositories", () => {
     expect(planGithubRequest("/repos/cisagov/kev-data/commits?path=known_exploited_vulnerabilities.json&per_page=1")).not.toBeNull();
     expect(planGithubRequest(`/repos/cisagov/kev-data/commits/${"a".repeat(40)}?per_page=1`)).not.toBeNull();
-    expect(planGithubRequest("/repos/someone/private-repo/commits")).toBeNull();
+    expect(planGithubRequest(`/repos/someone/private-repo/commits/${"a".repeat(40)}`)).toBeNull();
+    // Any other repository is only read after GitHub has said that it is public.
+    expect(planGithubRequest("/repos/cisagov/kev-data/commits?per_page=1")?.mustBePublic).toBeNull();
+    expect(planGithubRequest("/repos/someone/private-repo/commits")?.mustBePublic).toBe("someone/private-repo");
+  });
+
+  it("confirms every repository that a visitor names before anything of it is read", () => {
+    const sha = "a".repeat(40);
+    for (const path of ["pulls?state=all&sort=updated&direction=desc&per_page=50", "pulls/7", "pulls/7/commits?per_page=100", "pulls/7/reviews?per_page=100", `commits/${sha}/check-runs?per_page=100`, "commits?path=AGENTS.md&per_page=30"]) {
+      expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toEqual({ target: `/repos/acme/tool/${path}`, mustBePublic: "acme/tool" });
+    }
+    for (const path of ["pulls/7/files", "pulls/7/comments", "actions/secrets", "collaborators", "pulls?head=x", `commits/${sha}/status`]) expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toBeNull();
   });
 
   it("limits every search to public repositories", () => {

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 const PARTS = [
   { to: "/", name: "Signal Trace", when: "You know the record.", asks: "Do all sources still say the same about this vulnerability?", gives: "A result with each source, its date and its value." },
   { to: "/inquiry", name: "Discovery", when: "You do not know yet what to look for.", asks: "What changed in the last days that others may have missed?", gives: "A list of open questions, the most pressing first." },
-  { to: "/agent-trace", name: "Agent Trace", when: "A rule for an AI agent changed.", asks: "What happened to that rule once the agent went to work?", gives: "A timeline: rule, start, control, action." },
+  { to: "/agent-trace", name: "Agent Trace", when: "A rule for an AI agent changed.", asks: "What happened to that rule once the agent went to work?", gives: "A timeline: rule, start, control, action. From public documentation, a public repository or your own log." },
   { to: "/results", name: "Vault", when: "You have searched before.", asks: "What did I find, and what is it based on?", gives: "Your earlier results, kept on this device." },
 ] as const;
 

@@ -199,12 +199,12 @@ def trace_problems(t):
     unsigned = {k: v for k, v in t.items() if k != "sha256"}
     checks = (
         (t["schema"] == "sil-explorer/agent-trace/v1" and t["example"] in {None, "connector", "eaiwork"}, "unknown schema or example"),
-        (bool(t["inputs"]) and all(i["kind"] in {"log", "page"} and (i["chain"] is None or i["chain"]["state"] in {"intact", "broken"}) for i in t["inputs"]), "unknown input"),
+        (bool(t["inputs"]) and all(i["kind"] in {"log", "page", "repo"} and (i["chain"] is None or i["chain"]["state"] in {"intact", "broken"}) for i in t["inputs"]), "unknown input"),
         (all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes), "invalid hash"),
         (all(s["stage"] in {"policy", "start", "control", "action"} and s["kind"] in {"policy", "start", "handoff", "control", "action"} and s["state"] in STATE for s in t["steps"]), "unknown step or state"),
         (all((s["reason"] in {"not_recorded", "not_observable", "unknown"}) == (s["state"] == "not_established") for s in t["steps"]), "only a step that is not established has a reason"),
         (all((s["at"] is None) == (s["state"] == "not_established") for s in t["steps"]), "a step without a time cannot be observed or documented"),
-        (all((s["state"] != "observed" or (s["raw"] is not None and s["url"] is None)) and (s["state"] != "documented" or (s["url"] is not None and (s["facts"] or s["id"].startswith("change-")))) for s in t["steps"]), "a step does not carry the evidence of its state"),
+        (all((s["state"] != "observed" or ((s["raw"] is None) == (s["url"] is not None))) and (s["state"] != "documented" or (s["url"] is not None and (s["facts"] or s["id"].startswith("change-")))) for s in t["steps"]), "a step does not carry the evidence of its state"),
         (all(s["url"] is None or url_ok(s["url"]) for s in t["steps"]), "address outside the approved hosts"),
         (all(q["missing"] in {"scope", "control", "origin"} for q in t["questions"]), "unknown question"),
         (len(asked) == len(t["questions"]) and asked == used and len({s["id"] for s in t["steps"]}) == len(t["steps"]), "steps and questions do not match"),

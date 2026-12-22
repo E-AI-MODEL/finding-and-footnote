@@ -288,7 +288,7 @@ class PageTests(unittest.TestCase):
         for page in ("https://example.com/", "publisher:other", "copilot:none"):
             with self.assertRaises(Unusable):
                 self.read(page)
-        self.assertEqual(set(T.SUBJECT_STAGE), set(D.SUBJECTS))
+        self.assertEqual(set(T.SUBJECT_STAGE), {*D.SUBJECTS, "agent_instruction"})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,216 @@
+"""Agent Trace on a public repository: its rules, and what GitHub recorded after them. No network."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from sil_explorer import agent_repo as R
+from sil_explorer import agent_trace as T
+from sil_explorer.agent_trace import Unusable, trace, trace_json
+from sil_explorer.validate import trace_problems
+from ngbse.public_transport import ApiReply
+
+NOW = "2030-03-20T12:00:00+00:00"
+OLD, NEW, WORK, MERGE = "a" * 40, "b" * 40, "c" * 40, "d" * 40
+CLAUDE = "Co-Authored-By: Claude <noreply@anthropic.com>"
+
+
+def commit(sha, date, message="Work", name="Kim", mail="kim@example.org"):
+    who = {"name": name, "email": mail, "date": date}
+    return {"sha": sha, "commit": {"author": who, "committer": who, "message": message}, "author": {"login": "kim"}}
+
+
+def pull(number, created, merged=None, *, login="kim", kind="User", body="", branch="work", merge=MERGE, state="closed"):
+    return {"number": number, "title": f"Change {number}", "user": {"login": login, "type": kind}, "body": body, "created_at": created, "updated_at": merged or created,
+            "merged_at": merged, "closed_at": merged, "merge_commit_sha": merge, "state": state if merged else "open", "head": {"ref": branch, "sha": WORK}}
+
+
+class World:
+    """acme/tool: one rule file with two versions, and pull request 7 of an agent."""
+
+    def __init__(self):
+        self.calls = []
+        self.files = {"AGENTS.md": [(NEW, "2030-03-10T10:00:00Z", "Never push to the main branch.\n\nAn owner must approve each release.\n"), (OLD, "2030-01-01T10:00:00Z", "Never push to the main branch.\n")]}
+        self.pulls = [pull(7, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z")]
+        self.commits = {7: [commit(WORK, "2030-03-09T08:00:00Z", f"Add a page\n\n{CLAUDE}")]}
+        self.reviews, self.checks, self.main = {}, [], []
+
+    def __call__(self, method, host, path, *, params=(), **kw):
+        self.calls.append(path)
+        q = dict(params)
+        if host == "raw.githubusercontent.com":
+            sha, name = path.removeprefix("/acme/tool/").split("/", 1)
+            text = next((t for s, _, t in self.files.get(name, []) if s == sha), None)
+            return ApiReply("observed", text.encode(), "text/plain", (), 200) if text else ApiReply("no_result", http_status=404)
+        if not path.startswith("/repos/acme/tool/"):
+            return ApiReply("no_result", http_status=404)
+        rest = path.removeprefix("/repos/acme/tool/")
+        parts = rest.split("/")
+        if rest == "commits" and "path" in q:
+            doc = [commit(s, d) for s, d, _ in self.files.get(q["path"], [])]
+        elif rest == "commits":
+            doc = self.main
+        elif rest == "pulls":
+            doc = self.pulls
+        elif rest.endswith("/check-runs"):
+            doc = {"total_count": len(self.checks), "check_runs": self.checks}
+        elif rest.endswith("/commits"):
+            doc = self.commits.get(int(parts[1]), [])
+        elif rest.endswith("/reviews"):
+            doc = self.reviews.get(int(parts[1]), [])
+        else:
+            doc = {"merged_by": {"login": "kim"}, "changed_files": 3}
+        return ApiReply("observed", json.dumps(doc).encode(), "application/json", (), 200)
+
+    def trace(self, page="repo:acme/tool", **kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            made = trace({"page": page, **kw}, self, Path(tmp) / "t", now=NOW, sleep=lambda s: None)
+        assert trace_problems(made) == [], trace_problems(made)
+        return made
+
+
+def asked(t):
+    return [q["question"] for q in t["questions"]]
+
+
+def step(t, stage, number=7):
+    return next(s for s in t["steps"] if s["stage"] == stage and s["place"] == f"Pull request {number}")
+
+
+class RepoTests(unittest.TestCase):
+    def test_rule_start_control_and_action_share_one_trace(self):
+        t = World().trace()
+        self.assertEqual([(s["stage"], s["state"]) for s in t["steps"]], [("policy", "documented"), ("start", "observed"), ("control", "not_established"), ("action", "observed")])
+        self.assertEqual([f["value"] for f in t["steps"][0]["facts"]], ["An owner must approve each release."])
+        self.assertIn("Claude", step(t, "start")["headline"])
+        self.assertIn(CLAUDE, next(f["value"] for f in step(t, "start")["facts"] if f["label"] == "Recognised by"))
+        self.assertTrue(all(s["raw"] is None and s["url"] for s in t["steps"]))
+
+    def test_a_rule_that_changed_during_the_work_is_a_question(self):
+        self.assertIn("Which version of AGENTS.md did the agent follow in pull request 7?", asked(World().trace()))
+        w = World()
+        w.pulls = [pull(7, "2030-03-12T09:00:00Z", "2030-03-13T09:00:00Z")]
+        self.assertFalse([q for q in asked(w.trace()) if q.startswith("Which version")])
+
+    def test_a_rule_changed_by_an_agent_itself(self):
+        w = World()
+        w.commits[7].append(commit(NEW, "2030-03-10T10:00:00Z"))
+        self.assertIn("Who decided on the last change of AGENTS.md, made in pull request 7 of an agent?", asked(w.trace()))
+        w.reviews[7] = [{"user": {"login": "lee", "type": "User"}, "state": "APPROVED", "submitted_at": "2030-03-11T08:00:00Z"}]
+        self.assertFalse([q for q in asked(w.trace()) if q.startswith("Who decided")])
+
+    def test_only_a_review_by_another_person_before_the_merge_counts(self):
+        w = World()
+        w.reviews[7] = [{"user": {"login": "kim", "type": "User"}, "state": "COMMENTED", "submitted_at": "2030-03-10T08:00:00Z"},
+                        {"user": {"login": "claude[bot]", "type": "Bot"}, "state": "APPROVED", "submitted_at": "2030-03-10T08:00:00Z"},
+                        {"user": {"login": "lee", "type": "User"}, "state": "APPROVED", "submitted_at": "2030-03-12T08:00:00Z"}]
+        t = w.trace()
+        self.assertIn("Who reviewed pull request 7 of an agent before it was merged?", asked(t))
+        self.assertIn("reviewed by an automatic account only", step(t, "control")["headline"])
+        w.reviews[7][2]["submitted_at"] = "2030-03-11T08:00:00Z"
+        self.assertFalse([q for q in asked(w.trace()) if q.startswith("Who reviewed")])
+
+    def test_checks_and_a_failed_check(self):
+        w = World()
+        w.checks = [{"name": "tests", "status": "completed", "conclusion": "failure", "completed_at": "2030-03-10T08:00:00Z"}, {"name": "lint", "status": "completed", "conclusion": "success", "completed_at": "2030-03-10T08:01:00Z"}]
+        t = w.trace()
+        self.assertIn("Was it known that tests had not passed when pull request 7 was merged?", asked(t))
+        self.assertFalse([q for q in asked(t) if q.startswith("What was tested")])
+        w.checks = []
+        self.assertIn("What was tested in pull request 7 of an agent before it was merged?", asked(w.trace()))
+
+    def test_an_agent_is_never_guessed(self):
+        w = World()
+        w.commits[7] = [commit(WORK, "2030-03-09T08:00:00Z")]
+        w.pulls = [pull(7, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z", branch="claude/new-page"), pull(8, "2030-03-09T09:00:00Z", login="dependabot[bot]", kind="Bot")]
+        t = w.trace()
+        self.assertEqual([s["stage"] for s in t["steps"]], ["policy"])
+        told = " ".join(t["limits"])
+        self.assertIn("The branch of 7 has a name that agents use; that alone was not counted.", told)
+        self.assertIn("1 of other automatic accounts", told)
+
+    def test_the_four_places_where_an_agent_is_named(self):
+        self.assertEqual(R.in_commit(commit(WORK, "x", "Fix\n\nCo-authored-by: Copilot <198982749+Copilot@users.noreply.github.com>"))[0], "GitHub Copilot")
+        self.assertEqual(R.in_commit(commit(WORK, "x", name="Claude", mail="noreply@anthropic.com"))[0], "Claude")
+        self.assertIsNone(R.in_commit(commit(WORK, "x", "Claude Monet page\n\nCo-authored-by: Claude Dupont <claude@example.org>")))
+        w = World()
+        w.commits = {}
+        for given, name in (({"login": "copilot-swe-agent[bot]", "kind": "Bot"}, "GitHub Copilot"), ({"body": "Generated with [Claude Code](https://claude.ai/code)"}, "Claude Code")):
+            w.pulls = [pull(7, "2030-03-09T09:00:00Z", **given)]
+            self.assertIn(f"{name}: opened pull request 7", step(w.trace(), "start")["headline"])
+
+    def test_no_rules_is_a_question_and_not_a_finding(self):
+        w = World()
+        w.files = {}
+        t = w.trace()
+        self.assertEqual((t["steps"][0]["id"], t["steps"][0]["state"]), ("rules-none", "not_established"))
+        self.assertIn("Which rules apply to an agent that works in acme/tool?", asked(t))
+        self.assertEqual(t["coverage"], [])
+
+    def test_a_settings_file_gives_every_value(self):
+        w = World()
+        w.files = {".claude/settings.json": [(NEW, "2030-03-10T10:00:00Z", '{"permissions": {"deny": ["Bash(rm:*)"], "allow": ["Read", "WebFetch"]}}'), (OLD, "2030-01-01T10:00:00Z", '{"permissions": {"deny": ["Bash(rm:*)"], "allow": ["Read"]}}')]}
+        self.assertEqual([f["value"] for f in w.trace()["steps"][0]["facts"]], ["permissions.allow: WebFetch"])
+
+    def test_a_setting_that_leaves_the_name_out_is_told(self):
+        w = World()
+        w.commits = {}
+        for text, told in (('{"attribution": {"commit": "", "pr": ""}}', "attribution.commit is empty, attribution.pr is empty"), ('{"includeCoAuthoredBy": false}', "includeCoAuthoredBy: false")):
+            w.files = {".claude/settings.json": [(NEW, "2030-03-10T10:00:00Z", text)]}
+            q = next(q for q in w.trace()["questions"] if q["question"].startswith("How can work of an agent be recognised here"))
+            self.assertIn(told, q["why"])
+            self.assertEqual(q["missing"], "origin")
+        w.files = {".claude/settings.json": [(NEW, "2030-03-10T10:00:00Z", '{"attribution": {"commit": "By Claude"}}')]}
+        self.assertFalse([q for q in asked(w.trace()) if q.startswith("How can work")])
+
+    def test_commits_outside_a_pull_request(self):
+        w = World()
+        w.main = [commit("e" * 40, "2030-03-15T08:00:00Z", f"Quick fix\n\n{CLAUDE}"), commit(WORK, "2030-03-09T08:00:00Z", CLAUDE), commit("f" * 40, "2030-03-15T09:00:00Z")]
+        last = w.trace()["steps"][-1]
+        self.assertEqual((last["place"], len(last["facts"])), ("Commits", 1))
+        self.assertIn("does not show that a review was skipped", last["note"])
+
+    def test_a_log_can_be_put_next_to_it(self):
+        row = {"time": "2030-03-04T09:20:00Z", "step": "action", "agent": "A", "action": "File created", "source": "SharePoint", "task": "1"}
+        t = World().trace(log={"name": "log.json", "text": json.dumps([row])})
+        self.assertEqual({i["kind"] for i in t["inputs"]}, {"log", "page", "repo"})
+
+    def test_many_pull_requests_stay_within_the_limits(self):
+        w = World()
+        w.pulls = [pull(n, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z", merge=f"{n:040x}") for n in range(1, 51)]
+        w.commits = {n: [commit(f"{n + 100:040x}", "2030-03-09T08:00:00Z", CLAUDE)] for n in range(1, 51)}
+        t = w.trace()
+        self.assertEqual(sum(s["stage"] == "start" for s in t["steps"]), R.FOLLOW)
+        self.assertLessEqual(len(w.calls), R.REQUESTS)
+        self.assertIn(f"Of the 50 newest pull requests that changed in the last 30 days, {R.FOLLOW} were read", " ".join(t["limits"]))
+
+    def test_every_value_points_at_the_reply_that_holds_it(self):
+        w = World()
+        w.reviews[7] = [{"user": {"login": "lee", "type": "User"}, "state": "APPROVED", "submitted_at": "2030-03-10T08:00:00Z"}]
+        records = []
+        with patch.object(T.Trace, "record", autospec=True, side_effect=lambda s, sid, source, query, rows, real=T.Trace.record: (records.extend(rows), real(s, sid, source, query, rows))):
+            w.trace()
+        where = {row[2].split()[1]: row[5] for row in records if row[1] == "pull request 7"}
+        self.assertIn("/pulls/7/reviews?", where["review"])
+        self.assertIn("/pulls/7/commits?", where["basis"])
+
+    def test_only_an_owner_and_a_name_are_taken(self):
+        for typed in ("acme/tool", "https://github.com/acme/tool.git", "github.com/acme/tool/pull/7?x=1"):
+            self.assertEqual(R.repo_name(typed), "acme/tool")
+        for typed in ("", "acme", "https://example.com/acme/tool", "acme/..", "acme/../user", "https://github.com.evil.example/acme/tool", "acme/tool\nx/y z"):
+            self.assertIsNone(R.repo_name(typed), typed)
+        w = World()
+        with self.assertRaises(Unusable):
+            w.trace("repo:https://example.com/acme/tool")
+        self.assertEqual(w.calls, [])
+
+    def test_a_repository_that_cannot_be_read_gives_a_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            told = json.loads(trace_json(json.dumps({"page": "repo:acme/hidden"}), World(), Path(tmp) / "t"))
+        self.assertFalse(told["ok"])
+        self.assertIn("has to be a public repository", told["problem"])
+
+
+if __name__ == "__main__":
+    unittest.main()
