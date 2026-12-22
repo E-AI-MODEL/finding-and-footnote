@@ -12,11 +12,11 @@ export function RunRow({ run, saved = false }: { run: RunStatus; saved?: boolean
       <Link
         to="/result/$id"
         params={{ id: run.id }}
-        className="press grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-secondary p-4 hover:border-input hover:bg-accent/40"
+        className="press grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t bg-background px-0 py-3 hover:bg-secondary"
       >
         <span className="min-w-0">
-          <span className={`block truncate font-medium ${run.scope.identifiers.length > 0 ? "font-mono text-[15px]" : ""}`}>{runTitle(run.scope)}</span>
-          {run.scope.focus.length > 0 && <span className="mt-0.5 block truncate text-sm text-muted-foreground">{run.scope.focus.join(", ")}</span>}
+          <span className={`block break-words font-medium ${run.scope.identifiers.length > 0 ? "font-mono text-[15px]" : ""}`}>{runTitle(run.scope)}</span>
+          {run.scope.focus.length > 0 && <span className="mt-0.5 block break-words text-sm text-muted-foreground">{run.scope.focus.join(", ")}</span>}
           <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
             <span className="inline-flex items-center gap-1.5 font-medium">
               {run.state === "running" && <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
