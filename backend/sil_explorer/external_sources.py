@@ -122,7 +122,10 @@ def extract(channel, ident, raw):
     if channel == "redhat":
         if doc.get("name") != ident and doc.get("CVE") != ident:
             return None
-        return ({"severity": doc.get("threat_severity"), "vendor_affected": doc.get("affected_release"),
+        details = doc.get("details")
+        return ({"severity": doc.get("threat_severity"), "cvss_v3_vector": (doc.get("cvss3") or {}).get("cvss3_scoring_vector"),
+                 "cwes": doc.get("cwe"), "description": " ".join(details) if isinstance(details, list) else None,
+                 "vendor_affected": doc.get("affected_release"),
                  "vendor_status": doc.get("package_state"), "required_action": doc.get("mitigation"),
                  "notes": doc.get("statement")}, date(doc.get("public_date")), date(doc.get("last_modified_date") or doc.get("public_date")))
     if channel == "ubuntu":
@@ -158,6 +161,53 @@ def extract(channel, ident, raw):
     return None
 
 
+# CISA moved its ICS advisories between sites; older records still carry the earlier addresses.
+ICS_LINK = re.compile(r"https?://(?:www\.cisa\.gov|us-cert\.cisa\.gov|www\.us-cert\.gov|ics-cert\.us-cert\.gov)/\S*?"
+                      r"\b(icsm?a-(\d{2})-\d{3}-\d{2})(?![\d])", re.I)
+
+
+def ics_advisories(refs):
+    """The ICS advisories a record links to, newest first, as (year, slug)."""
+    found = {(m[2], m[1].lower()) for ref in refs if (m := ICS_LINK.match(ref))}
+    return [("20" + year, slug) for year, slug in sorted(found, reverse=True)]
+
+
+def record_references(p, ident):
+    """Reference links of one CVE from every captured record: the GitHub advisory, the CVE record and NVD.
+    Read from the captured bytes; the links are only matched against fixed patterns, never opened as given."""
+    urls = set()
+    for (record, channel), versions in p.obs.items():
+        if record != ident and p.alias.get(record) != ident:
+            continue
+        for v in versions:
+            urls.update(u for u in (v.get("meta") or {}).get("references") or [] if isinstance(u, str))
+            if channel not in {"cve-services", "cvelist-git", "nvd-api"} or not v.get("capture"):
+                continue
+            try:
+                doc = json.loads((p.dir / "captures" / f"{v['capture']}.bin").read_bytes())
+                if channel == "nvd-api":
+                    rows = [r["cve"] for r in doc.get("vulnerabilities") or [] if (r.get("cve") or {}).get("id") == ident]
+                else:
+                    box = doc.get("containers") or {}
+                    rows = [box.get("cna") or {}, *(box.get("adp") or [])]
+                urls.update(r["url"] for row in rows for r in row.get("references") or [] if isinstance(r.get("url"), str))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue
+    return urls
+
+
+def choose_records(p, limit=3):
+    """Which CVEs of an open search get the extra publisher checks: catalogue entries first, then the most
+    recently changed record. Sorting by number would always pick the oldest vulnerabilities."""
+    seen = {}
+    for (ident, channel), versions in p.obs.items():
+        if CVE.fullmatch(ident) and ident in p.ids:
+            listed, last = seen.get(ident, (False, ""))
+            dates = [str(v.get("version_at") or "") for v in versions]
+            seen[ident] = (listed or channel.startswith("kev"), max([last, *dates]))
+    return sorted(seen, key=lambda i: (seen[i][0], seen[i][1], i), reverse=True)[:limit]
+
+
 def plans(ident, refs):
     year = ident.split("-")[1]
     yield "euvd", "euvdservices.enisa.europa.eu", "/api/search", (("text", ident), ("page", 0), ("size", 10))
@@ -167,12 +217,8 @@ def plans(ident, refs):
     yield "suse", "ftp.suse.com", f"/pub/projects/security/csaf-vex/{year}/{ident.lower()}.json", ()
     yield "exploitdb", "gitlab.com", "/exploit-database/exploitdb/-/raw/main/files_exploits.csv", ()
     yield "metasploit", "raw.githubusercontent.com", "/rapid7/metasploit-framework/master/db/modules_metadata_base.json", ()
-    for ref in sorted(set(refs)):
-        m = re.fullmatch(r"https://www\.cisa\.gov/(?:news-events/)?ics-advisories/(icsa-(\d{2})-\d{3}-\d{2}(?:-update-[a-z])?)/?", ref, re.I)
-        if m:
-            slug = re.sub(r"-update-[a-z]$", "", m[1].lower())
-            yield "cisa-ics", "raw.githubusercontent.com", f"/cisagov/CSAF/develop/csaf_files/OT/white/20{m[2]}/{slug}.json", ()
-            break
+    for year, slug in ics_advisories(refs)[:1]:
+        yield "cisa-ics", "raw.githubusercontent.com", f"/cisagov/CSAF/develop/csaf_files/OT/white/{year}/{slug}.json", ()
 
 
 def collect(p):
@@ -181,23 +227,21 @@ def collect(p):
     if not named_sources and (p.scope.get("focus") or p.scope.get("publishers")):
         return []  # scoped questions retain their explicit source set
     named = [i for i in p.scope["identifiers"] if CVE.fullmatch(i)]
-    ids = (named or sorted({i for i in p.ids if CVE.fullmatch(i) and any(k[0] == i for k in p.obs)}))[:3]
+    ids = named[:3] or choose_records(p)
     checks = []
     for ident in ids:
-        versions = [v for (i, _), vs in p.obs.items() if i == ident for v in vs]
-        refs = {u for v in versions for u in (v.get("meta", {}).get("references") or []) if isinstance(u, str)}
-        planned = list(plans(ident, refs))
+        planned = list(plans(ident, record_references(p, ident)))
         for channel in PUBLISHERS:
             if named_sources and channel not in named_sources:
                 continue
             route = next((r for r in planned if r[0] == channel), None)
             state = {"channel": channel, "publisher": PUBLISHERS[channel], "record": ident,
-                     "status": "not_examined", "detail": "No applicable dated release or advisory reference", "observations": []}
+                     "status": "not_linked", "detail": "No captured record links to a CISA ICS advisory", "observations": []}
             checks.append(state)
             if route is None:
                 continue
             if not p.can_act():
-                state["detail"] = "Research budget exhausted"
+                state.update(status="budget_exhausted", detail="Research budget exhausted")
                 continue
             _, host, path, params = route
             cap = None

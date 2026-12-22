@@ -38,6 +38,9 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
 MAX_BISECT = 9
+# Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
+# longer walk is kept for questions about status or about CISA itself.
+KEV_LOOKBACK, KEV_LOOKBACK_ASKED = 3, 8
 # A question about one field or about named publications starts only the routes that can answer it.
 FOCUS_GROUPS = {"deadline": {"cisa", "nvd", "issues"}, "instruction": {"cisa", "nvd"},
                 "versions": {"cve", "nvd", "github", "osv"}, "severity": {"cve", "nvd", "github", "osv", "epss"},
@@ -554,8 +557,7 @@ class QuestionPipeline(P.Pipeline):
         if not ok:
             return [], raw.status, info
         if rec is None:
-            info["note"] = "not_listed"
-            return [self._kev_rep(cve, head, raw, None)], "observed", info
+            return self._kev_removal(cve, head, raw, info)
         info.update(listed=True, latest=head)
         head_rep = self._kev_rep(cve, head, raw, rec)
         added = F.parse(rec.get("dateAdded")) if rec.get("dateAdded") else None
@@ -603,6 +605,27 @@ class QuestionPipeline(P.Pipeline):
         info.update(note="changed", adjacent=t_hi - t_lo <= timedelta(hours=1), bisect_steps=steps,
                     last_old_version_at=lo["date"], first_new_version_at=hi["date"], latest=hi)
         return [self._kev_rep(cve, lo, lo_raw, lo_rec), self._kev_rep(cve, hi, hi_raw, hi_rec)], "observed", info
+
+    def _kev_removal(self, cve, head, raw, info):
+        """The entry is not in the current catalogue. Walk back through the mirror versions of the research window:
+        if an earlier version did list it, the pair around the removal is the finding."""
+        asked = "status" in self.scope["focus"] or "cisa" in (self.scope.get("publishers") or [])
+        depth = KEV_LOOKBACK_ASKED if asked else KEV_LOOKBACK
+        newer, newer_raw, looked = head, raw, 1
+        _, commits = self.routes._git_commits(S.KEV_REPO, S.KEV_JSON, self.window.start.isoformat())
+        for commit in [c for c in commits if c["sha"] != head["sha"]][:depth]:
+            if not self.can_act():
+                break
+            older_raw, older, ok = self._kev_at(commit, cve)
+            if not ok:
+                break
+            looked += 1
+            if older is not None:
+                info.update(note="changed", adjacent=True, last_old_version_at=commit["date"], first_new_version_at=newer["date"])
+                return [self._kev_rep(cve, commit, older_raw, older), self._kev_rep(cve, newer, newer_raw, None)], "observed", info
+            newer, newer_raw = commit, older_raw
+        info.update(note="not_listed", versions_checked=looked)
+        return [self._kev_rep(cve, head, raw, None)], "observed", info
 
     def _kev_copies(self, cve, commit):
         for label, ref, pub, call in (

@@ -44,6 +44,7 @@ FIELD = {"due_date": "Remediation due date", "cisa_action_due": "Remediation due
          "details_sha": "Description", "aliases": "Aliases",
          "cna_cvssv3_1_vector": "CVSS v3.1 vector", "cna_cvssv3_0_vector": "CVSS v3.0 vector",
          "cna_cvssv4_0_vector": "CVSS v4.0 vector", "nvd_cvss31_secondary_vector": "CVSS v3.1 vector",
+         "nvd_cvss31_primary_vector": "CVSS v3.1 vector (NVD assessment)", "description": "Description",
          "vuln_status": "NVD status", "nvd_published_at": "Published in NVD",
          "vendor_affected": "Vendor affected products", "vendor_status": "Vendor product status",
          "severity_score": "Severity score", "scores": "Publisher scores", "publication_dates": "Publication dates",
@@ -57,7 +58,7 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                 "instruction": {"required_action", "cisa_required_action", "notes"},
                 "versions": {"cna_affected", "affected", "affected_events", "cpe_ranges", "cpe_criteria", "affected_db_specific"},
                 "severity": {"severity", "cvss_v3_vector", "cvss_v4_vector", "epss_percentage", "cwes", "cna_cvssv3_1_vector",
-                             "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector"},
+                             "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector"},
                 "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"}}
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
 MAX_QUESTIONS = 8
@@ -71,7 +72,8 @@ TIMING = {"within_expected_refresh": "The downstream copy predates the change. T
           "differs_after_refresh": "The downstream copy has a later version date than the source and still shows a different value.",
           "timing_unknown": "Which of the two came first cannot be told."}
 BAD_WHY = (("rate_limited", "rate limited"), ("unreachable", "unreachable"), ("blocked", "request refused"),
-           ("budget_exhausted", "request limit reached"))
+           ("budget_exhausted", "request limit reached"), ("undated", "record without a usable date"),
+           ("parse_error", "unexpected response format"))
 LOOKUP_GROUP = {"cve": "cve", "cve-history": "cve", "nvd": "nvd", "nvd-history": "nvd", "osv": "osv", "epss": "epss",
                 "epss-date": "epss", "advisory": "github", "history": "github", "ghsa-for-cve": "github"}
 SEARCH_GROUP = {"github-issues": "issues", "github-advisory-repo": "github", "nvd-keyword": "nvd"}
@@ -280,7 +282,7 @@ class Builder:
             status = check["status"]
             if status == "observed":
                 t["ok"] += 1
-            elif status in {"no_match", "no_result"}:
+            elif status in {"no_match", "no_result", "not_linked"}:
                 t["none"] += 1
             else:
                 t["bad"][status] = t["bad"].get(status, 0) + 1
@@ -306,7 +308,8 @@ class Builder:
                 elif t["ok"] or n:
                     state, detail = "examined", unit[:1].upper() + unit[1:]
                 else:
-                    state, detail = "not_found", ("No issues found that name this" if group == "issues" else "Nothing found at this source")
+                    state, detail = "not_found", ("No issues found that name this" if group == "issues" else
+                                                  "No linked advisory in the captured records" if group == "cisa-ics" else "Nothing found at this source")
             out.append({"publisher": GROUP_LABEL[group], "state": state, "versions": n, "detail": clean(detail, 200)})
         return out[:24]
 
@@ -456,7 +459,11 @@ class Builder:
                 names = [name for name in b["fields"] if "cvss31" in name and name.endswith("_vector")]
                 if field not in a["fields"] or not names:
                     continue
-                other = sorted(names)[0]
+                other = sorted(names)[0]          # NVD's own assessment when it has one
+                supplied = [b["fields"][n][0] for n in names if n != other and b["fields"][n][0] != b["fields"][other][0]]
+                notes = ["The sources may make independent assessments. No lineage is inferred."]
+                if other == "nvd_cvss31_primary_vector":
+                    notes.append("The NVD value is NVD's own assessment." + (f" NVD also shows the score supplied with the CVE record: {supplied[0]}." if supplied else ""))
                 av, bv = a["fields"][field][0], b["fields"][other][0]
                 aa, bb = cvss_base(av), cvss_base(bv)
                 if not aa or not bb or aa[0] != bb[0]:
@@ -466,7 +473,30 @@ class Builder:
                             "result": "equal" if av == bv else "different", "field": field, "field_label": FIELD[field],
                             "record": ident, "relevant": False, "relation": {"type": "compared", "directed": False,
                             "label": "Compared", "documentation": None, "edge": None}, "panels": panels, "timing": None,
-                            "freshness": None, "notes": ["The sources may make independent assessments. No lineage is inferred."], "analysis": None})
+                            "freshness": None, "notes": notes, "analysis": None})
+        return out + self.advisory_scores()
+
+    def advisory_scores(self):
+        """The CVSS vector of a GitHub advisory next to the one in the CVE record it names. Two records of one
+        vulnerability can carry different scores; without this the difference stays invisible."""
+        out = []
+        for ghsa, cve in sorted(self.p.alias.items()):
+            if not (cve and S.GHSA.fullmatch(ghsa) and S.CVE.fullmatch(cve)):
+                continue
+            a = next((v for ch in ("advisory-db-git", "github-api") if (v := self.p.latest(ghsa, ch)) and "cvss_v3_vector" in v["fields"]), None)
+            b = self.p.latest(cve, "cve-services")
+            if not a or not b or "cna_cvssv3_1_vector" not in b["fields"]:
+                continue
+            (av, ao), (bv, bo) = a["fields"]["cvss_v3_vector"], b["fields"]["cna_cvssv3_1_vector"]
+            aa, bb = cvss_base(av), cvss_base(bv)
+            if not aa or not bb or aa[0] != bb[0]:
+                continue
+            out.append({"id": "c:" + sha256(f"alias-cvss|{ghsa}|{cve}".encode())[:12], "kind": "plain",
+                        "result": "equal" if av == bv else "different", "field": "cvss_v3_vector", "field_label": FIELD["cvss_v3_vector"],
+                        "record": cve, "relevant": False, "relation": {"type": "compared", "directed": False,
+                        "label": "Compared", "documentation": None, "edge": None}, "panels": [self.panel("a", ao), self.panel("b", bo)],
+                        "timing": None, "freshness": None, "analysis": None,
+                        "notes": [f"{ghsa} names {cve}. The sources may make independent assessments. No lineage is inferred."]})
         return out
 
     def build(self):
@@ -534,7 +564,11 @@ class Builder:
         if not comps:
             return []
         if self.p.scope["mode"] != "keyword":
-            return sorted(self.p.ids)[:20]
+            # What was compared comes first: an alphabetical cut would hide the very records a result is about.
+            compared = {r for c in comps for r in [c["record"], *(pn["record"] for pn in c["panels"])]}
+            read = {ident for (ident, _), versions in self.p.obs.items() if versions}
+            order = lambda i: (i not in self.asked, i not in compared, i not in read, i)  # noqa: E731
+            return sorted(sorted(set(self.p.ids) | compared, key=order)[:20])
         return sorted({r for c in comps for r in [c["record"], *(pn["record"] for pn in c["panels"])]})[:20]
 
     def outcome(self, comps, hosts):
@@ -658,7 +692,9 @@ class Builder:
                 out.append(f"Not everything was checked at {HOST_PUBLISHER.get(h, h)}: {why} ({n} {'request' if n == 1 else 'requests'}).")
         for cve, b in sorted(p.kev_brackets.items()):
             if b.get("note") == "not_listed":
-                out.append(f"{cve} is not in the checked version of the CISA KEV catalog.")
+                looked = b.get("versions_checked", 1)
+                out.append(f"{cve} is not in the checked version of the CISA KEV catalog"
+                           + (f", nor in the {looked - 1} earlier version{'s' if looked > 2 else ''} that {'were' if looked > 2 else 'was'} checked." if looked > 1 else "."))
             elif b.get("note") == "no_earlier_mirror_version":
                 out.append(f"No earlier version of {cve} in the CISA KEV catalog could be retrieved, so whether anything changed before is not known.")
             elif b.get("note") == "unchanged_since_first_version":
