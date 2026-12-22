@@ -20,7 +20,7 @@ export const Route = createFileRoute("/agent-trace")({
   head: () => ({
     meta: [
       { title: "Agent Trace | SIL Explorer" },
-      { name: "description", content: "Follow a policy decision once an agent starts, hands over and acts." },
+      { name: "description", content: "Follow a rule for an AI agent from policy to action, with a source for every step." },
     ],
   }),
   component: AgentTracePage,
@@ -190,7 +190,7 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>Follow an agent rule from policy to action. Documentation tells you what a rule says. A log tells you what was recorded. Neither can fill in a missing step.</p>
+        <p>The same forensic method, for rules that AI agents work under. Follow a rule from policy to action, with a source for every step. A step that nobody recorded stays visible as a gap.</p>
       </PageHero>
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">

@@ -104,7 +104,7 @@ function HowItWorks() {
   return (
     <div>
       <PageHero title="How it works">
-        <p>Security Information Loss (SIL) occurs when a fact or instruction that matters to a security decision arrives late, changes meaning or is missing from a later record.</p>
+        <p>Project SIL examines the consistency and the origin of security information. When a fact arrives late, changes meaning or is missing from a later record, we call that Security Information Loss (SIL).</p>
       </PageHero>
       <Disclosure label="On this page" className="sil-home-disclosure mx-auto mb-4 max-w-[56rem] border-y">
       <nav aria-label="On this page">
@@ -145,9 +145,9 @@ function HowItWorks() {
         </Panel></div>
         <div id="different"><Panel id="different-title" title="What is different about it">
           <div className={text}>
-            <p>A side-by-side comparison can show that two records disagree. It cannot, on its own, show whether one received information from the other or whether a correction arrived.</p>
-            <p>Project SIL follows the same fact or instruction across the chain: from advisory to database to alert, or from policy to a record of what an agent did.</p>
-            <p>The report separates differences between records, documented handoffs and questions the sources cannot answer. A difference alone is not evidence that information was lost.</p>
+            <p>Aggregators combine sources and match IDs. Scanners look for what affects your systems. Research papers have compared databases, usually as a one-time study. Each covers a part.</p>
+            <p>Project SIL brings four things together in one report that you can run again: recent changes, the documented origin of the data, evidence for every value, and a classification of what is equal, different or changed. We know of few others that offer this combination.</p>
+            <p>Origin matters because agreement can mislead. If OSV.dev imports an advisory from GitHub, two matching records are one source, not two confirmations. A difference is a reason to look further, not evidence that information was lost.</p>
           </div>
         </Panel></div>
         <div id="dossier"><Panel id="dossier-title" title="Research dossier" aside={`Version ${DOSSIER.version}`}>

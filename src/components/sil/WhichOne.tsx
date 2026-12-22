@@ -7,18 +7,18 @@ import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 export const CHECKS = [
   {
     to: "/trace", name: "Signal Trace", id: "01",
-    when: "Check a known vulnerability", action: "Open Signal Trace",
-    benefit: "Find which sources show the revised date, version or instruction and which still show an earlier one.",
+    when: "Compare one vulnerability across sources", action: "Open Signal Trace",
+    benefit: "See what is equal, what differs, what changed over time, and which source takes its data from which.",
   },
   {
     to: "/inquiry", name: "Discovery", id: "02",
-    when: "Find a change worth checking", action: "Open Discovery",
-    benefit: "Turn a recent change into a question you can investigate. A lead is not a finding of information loss.",
+    when: "Find recent changes", action: "Open Discovery",
+    benefit: "Find changed references, descriptions and scores, with the questions they leave open. A lead is not a finding of information loss.",
   },
   {
     to: "/agent-trace", name: "Agent Trace", id: "03",
-    when: "Compare an agent rule with a log", action: "Open Agent Trace",
-    benefit: "Compare the rule with what the log records. If approval was required but there is no entry, the log cannot tell you whether it happened.",
+    when: "Follow a rule to an AI agent", action: "Open Agent Trace",
+    benefit: "Compare a rule with what was recorded. If approval was required but there is no entry, the report shows the gap and does not guess.",
   },
 ] as const;
 
@@ -55,7 +55,7 @@ export function WhichOne() {
         ))}
       </Accordion.Root>
       <Link to="/results" className="sil-saved-link">
-        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Reopen a check or import a report</span></span>
+        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Reports with their evidence</span></span>
         <span aria-hidden="true">→</span>
       </Link>
     </>

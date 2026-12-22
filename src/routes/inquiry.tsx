@@ -150,7 +150,7 @@ function InquiryBoard() {
   }
   return <div>
     <PageHero title="Discovery">
-      <p>Start with recent changes in vulnerability records and AI agent rules. Discovery turns those changes into questions you can check. A question is not a finding of information loss.</p>
+      <p>References, descriptions and CVSS vectors change after publication. Discovery finds the recent changes across sources and turns what stays unexplained into questions, each with its evidence.</p>
     </PageHero>
     <div className="page-panels">
     {alerting && <HighAlert finding={alerting} />}

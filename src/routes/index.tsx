@@ -7,9 +7,8 @@ import { HomeIntro } from "@/components/sil/HomeIntro";
 import { HomeTraceSearch } from "@/components/sil/HomeTraceSearch";
 import { TRACED } from "@/data/dossier";
 
-const TITLE = "Project SIL | The security information chain";
-const ABOUT = "Project SIL traces security information across the systems that carry it. Compare dated records to see where deadlines, version ranges or fix instructions changed.";
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const TITLE = "Project SIL | Forensic reports on vulnerability data";
+const ABOUT = "Most tools combine sources or scan systems. Project SIL reports what recently changed in vulnerability data, where each value is documented to come from, and the evidence for it.";
 
 export const Route = createFileRoute("/")({
   // Signal Trace used to live here; an old address with a query still opens it.
@@ -30,7 +29,7 @@ function HomePage() {
       <HomeIntro />
       <div className="sil-front sil-work-start">
         <section className="sil-home-intro" aria-labelledby="sil-title">
-          <h1 id="sil-title">The security information chain</h1>
+          <h1 id="sil-title">Forensic reports almost nobody else makes</h1>
           <p className="sil-home-lede">{ABOUT}</p>
           <HomeTraceSearch />
           <nav className="sil-front-tools" aria-label="Other ways to use Project SIL">
@@ -43,8 +42,8 @@ function HomePage() {
         <Link to="/how-it-works" search={{ case: TRACED.id }} className="sil-front-case-link sil-front-case-sample">
           <span>
             <span className="sil-section-tag">Case {TRACED.id} · Open the evidence</span>
-            <strong>Two alerts still showed 2 October</strong>
-            <span className="sil-front-case-values">CISA KEV: {day.format(new Date(TRACED.after))} <span aria-hidden="true">·</span> GitHub issues: {day.format(new Date(TRACED.before))}</span>
+            <strong>The correction that stopped halfway</strong>
+            <span className="sil-front-case-values">The source moved on. Two alerts did not.</span>
           </span>
           <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
