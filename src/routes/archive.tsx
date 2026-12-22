@@ -1,3 +1,4 @@
+import { DisclosureSummary } from "@/components/sil/Disclosure";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
@@ -197,10 +198,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
               </div>
             )}
             <details className="group mt-4 text-sm">
-              <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden">
-                <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-                {f.sources.length} sources
-              </summary>
+              <DisclosureSummary>{f.sources.length} sources</DisclosureSummary>
               <ul className="mt-2 space-y-2 pl-6">
                 {f.sources.map((s) => (
                   <li key={s.id} className="leading-relaxed">

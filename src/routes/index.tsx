@@ -1,7 +1,8 @@
+import { DisclosureSummary } from "@/components/sil/Disclosure";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, Search, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
@@ -265,10 +266,7 @@ function Home() {
         </section>
       )}
       <details className="group mt-8 border-t pt-2">
-        <summary className="press flex h-11 cursor-pointer list-none items-center justify-between gap-3 px-1 [&::-webkit-details-marker]:hidden">
-          <h2 className="text-sm font-semibold">Tracked data points</h2>
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
+        <DisclosureSummary>Tracked data points</DisclosureSummary>
         <dl className="mt-2 grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
             ["Version changes", "What a source changed in its own advisory, with the old and the new value."],

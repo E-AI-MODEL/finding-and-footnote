@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowRight, Compass, LoaderCircle } from "lucide-react";
+import { Disclosure } from "@/components/sil/Disclosure";
 import { ResearchModeNav } from "@/components/sil/ResearchModeNav";
 import { ResearchRounds } from "@/components/sil/ResearchRounds";
 import { toast } from "sonner";
@@ -43,35 +44,35 @@ function InquiryCard({ entry, runs, refresh }: { entry: InquiryEntry; runs: {id:
       <h3 className="min-w-0 break-words font-mono text-sm font-medium text-brand">{q.subject ?? "Source or method question"}</h3>
       <span className={`rounded-full border px-2.5 py-1 text-xs font-medium capitalize ${statusTone[review]}`}>{review}</span>
     </div>
-    <div className="flex flex-wrap gap-1.5 text-xs">
-      <span className="rounded-md bg-secondary px-2 py-1 capitalize">{q.origin.replaceAll("_", " ")}</span>
-      {q.loss_form && <span className="rounded-md border border-brand/30 bg-brand-soft px-2 py-1 font-medium text-brand">{labels[q.loss_form]} candidate</span>}
-      {q.related_phenomenon && <span className="rounded-md border px-2 py-1">{labels[q.related_phenomenon]}</span>}
-    </div>
     <p className="break-words text-lg font-semibold leading-snug tracking-tight">{q.open_question}</p>
     <dl className="space-y-3 break-words text-sm leading-relaxed">
       <div><dt className="font-medium">Hypothesis</dt><dd className="mt-1 text-muted-foreground">{q.hypothesis}</dd></div>
       <div className="inquiry-next rounded-lg px-3 py-3"><dt className="flex items-center gap-2 font-semibold"><ArrowRight className="size-4 shrink-0 text-brand" aria-hidden="true" />Next verification step</dt><dd className="mt-1">{q.next_step}</dd></div>
-      <div className="grid gap-3 sm:grid-cols-2">
+    </dl>
+    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && <Link to="/" search={{q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-brand/30 px-3 hover:bg-brand-soft">Investigate subject <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+      <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-full border px-3 hover:bg-secondary">Open verified research result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
+    <Disclosure label="Evidence and review history" className="border-t pt-1 text-sm text-muted-foreground">
+      <div className="flex flex-wrap gap-1.5 text-xs">
+      <span className="rounded-md bg-secondary px-2 py-1 capitalize">{q.origin.replaceAll("_", " ")}</span>
+      {q.loss_form && <span className="rounded-md border border-brand/30 bg-brand-soft px-2 py-1 font-medium text-brand">{labels[q.loss_form]} candidate</span>}
+      {q.related_phenomenon && <span className="rounded-md border px-2 py-1">{labels[q.related_phenomenon]}</span>}
+      </div>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2">
         <div><dt className="text-xs font-medium text-muted-foreground">Evidence status now</dt><dd className="mt-0.5">{q.evidence_status_now.replaceAll("_", " ")}</dd></div>
         <div><dt className="text-xs font-medium text-muted-foreground">Expected evidence</dt><dd className="mt-0.5">{q.expected_evidence.replaceAll("_", " ")}</dd></div>
         <div><dt className="text-xs font-medium text-muted-foreground">Chain functions</dt><dd className="mt-0.5 font-mono text-xs">{q.chain_positions.join(", ") || "Not established"}</dd></div>
         <div><dt className="text-xs font-medium text-muted-foreground">Loss established by inquiry</dt><dd className="mt-0.5 font-medium">No</dd></div>
-      </div>
-    </dl>
-    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && <Link to="/" search={{q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-brand/30 px-3 hover:bg-brand-soft">Investigate subject <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
-      <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-full border px-3 hover:bg-secondary">Open verified research result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
-    <details className="text-sm text-muted-foreground"><summary className="cursor-pointer font-medium">Engine provenance and review history</summary>
+      </dl>
       <p className="mt-2 break-all">Origin: {q.origin_id}</p><p>{q.basis_ids.length} journal basis IDs · {q.seed_ids.length} native seed candidates · {q.evidence_refs.length} exported evidence references</p>
       <ul className="mt-2 list-disc pl-5">{entry.history.map((event, index) => <li key={`${event.at}-${index}`}>{event.status} · {event.at.slice(0, 10)} · {event.note}{event.evidence_run && ` · Evidence run ${event.evidence_run}`}</li>)}</ul>
-    </details>
-    <details className="border-t pt-2 text-sm"><summary className="cursor-pointer font-medium">Record review outcome</summary>
+    </Disclosure>
+    <Disclosure label="Record review outcome" className="border-t pt-1 text-sm">
       <div className="mt-2 grid gap-2"><label>Status <select className="ml-2 rounded border bg-background p-1" value={status} onChange={event => {const parsed = reviewStatusSchema.safeParse(event.target.value); if (parsed.success) setStatus(parsed.data)}}>{reviewStatusSchema.options.map(s => <option key={s}>{s}</option>)}</select></label>
       <label>Verification result <select className="mt-1 block w-full rounded border bg-background p-2" value={evidenceId} onChange={e => setEvidenceId(e.target.value)}><option value="">No separate result selected</option>{runs.filter(r => r.id !== entry.run_id).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
       <label>Review note<textarea className="mt-1 block w-full rounded border bg-background p-2" value={note} maxLength={2000} onChange={e => setNote(e.target.value)} /></label>
       <p className="text-xs text-muted-foreground">Confirmed and refuted are reviewer decisions, requiring a separate verified investigation of the same subject. They do not automatically establish a SIL loss.</p>
       <button className="w-fit rounded-full bg-brand px-4 py-2 font-medium text-brand-foreground disabled:opacity-50" disabled={saving || !note.trim()} onClick={() => {void saveReview()}}>Save review</button></div>
-    </details>
+    </Disclosure>
   </article>;
 }
 
@@ -110,7 +111,7 @@ function InquiryBoard() {
     <ResearchModeNav mode="inquiry" />
     <header>
       <h1 className="text-4xl font-semibold tracking-tight text-brand sm:text-5xl">Inquiry</h1>
-      <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">Explore recent changes and open research questions raised by the NGBSE gap engine, seed planner and Blindspot review. An inquiry is not a finding.</p>
+      <p className="mt-2 max-w-xl text-base leading-relaxed text-muted-foreground">Explore recent changes in public records. Review open questions before treating them as findings.</p>
     </header>
     <section aria-label="Start a research inquiry" className="inquiry-launch rounded-3xl border p-4 sm:p-6">
       <div className="flex items-start gap-3">
@@ -158,33 +159,38 @@ function InquiryBoard() {
         </p>}
       </div>}
     </section>
-    {recent?.inquiry && <section aria-label="Latest saved inquiry run" className="rounded-2xl border bg-card p-4">
-      <h2 className="text-sm font-semibold">Latest saved inquiry run</h2>
+    {recent?.inquiry && <Disclosure label="Latest saved run details" className="rounded-2xl border bg-card p-2">
+      <div className="px-2 pb-2">
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {([["Drafted", recent.inquiry.evaluated], ["Candidates", recent.inquiry.candidates], ["Deferred by limit", recent.inquiry.omitted_by_budget], ["Requests", `${recent.inquiry.requests}/${recent.inquiry.request_limit}`]] as const).map(([label, value]) => <div key={label} className="rounded-lg bg-secondary p-2.5"><dd className="font-mono text-lg font-medium tabular-nums">{value}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">Stop reason: {recent.inquiry.stop_reason.replaceAll("_", " ")}</p>
-      <details className="mt-2 text-sm"><summary className="cursor-pointer">Deferred candidates</summary><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred.map(i => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></details>
-      <details className="mt-2 text-sm"><summary className="cursor-pointer">Deferred research tasks ({recent.inquiry.deferred_tasks.length})</summary><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred_tasks.map((t, i) => <li key={`${t.subject}-${i}`}>{t.subject}: {t.reason}</li>)}</ul></details>
-    </section>}
+      <Disclosure className="mt-2 text-sm" label={`Deferred candidates (${recent.inquiry.deferred.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred.map(i => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></Disclosure>
+      <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${recent.inquiry.deferred_tasks.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred_tasks.map((t, i) => <li key={`${t.subject}-${i}`}>{t.subject}: {t.reason}</li>)}</ul></Disclosure>
+      </div>
+    </Disclosure>}
     <section aria-labelledby="inquiry-board-title" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="inquiry-board-title" className="text-xl font-semibold tracking-tight">Inquiry Board</h2>
         <span aria-live="polite" className="text-sm text-muted-foreground">{filtered.length} {filtered.length === 1 ? "inquiry" : "inquiries"}</span>
       </div>
-      <div className="rounded-xl border bg-card p-3">
-        <label htmlFor="inquiry-agent" className="text-sm font-medium">Agent or platform</label>
-        <div className="mt-1 flex gap-2">
-          <input id="inquiry-agent" type="search" value={agent} maxLength={100} aria-describedby="inquiry-agent-help"
-            onChange={event => {setAgent(event.target.value); setShowAll(false)}} placeholder="Enter a name"
-            className="min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand" />
-          {agent && <button type="button" className="min-h-11 rounded-lg border px-3 text-sm" onClick={() => setAgent("")}>Clear</button>}
+      {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter saved inquiries (active)" : "Filter saved inquiries"} className="rounded-xl border bg-card px-2">
+        <div className="space-y-3 px-2 pb-3">
+          <div>
+            <label htmlFor="inquiry-agent" className="text-sm font-medium">Agent or platform name</label>
+            <div className="mt-1 flex gap-2">
+              <input id="inquiry-agent" type="search" value={agent} maxLength={100} aria-describedby="inquiry-agent-help"
+                onChange={event => {setAgent(event.target.value); setShowAll(false)}} placeholder="e.g. Copilot"
+                className="min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand" />
+              {agent && <button type="button" className="min-h-11 rounded-lg border px-3 text-sm" onClick={() => setAgent("")}>Clear</button>}
+            </div>
+            <p id="inquiry-agent-help" className="mt-1 text-xs text-muted-foreground">Matches words in saved inquiries only. It does not start a search or verify agent activity.</p>
+          </div>
+          <div role="group" aria-label="Filter by review status" className="flex flex-wrap gap-1.5">
+            {(["all", ...reviewStatusSchema.options] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {setFilter(value); setShowAll(false)}} className={`min-h-9 rounded-full border px-3 text-xs font-medium capitalize ${filter === value ? "border-brand bg-brand text-brand-foreground" : "bg-card hover:bg-accent"}`}>{value} <span className="ml-0.5 font-mono">{value === "all" ? agentMatches.length : agentMatches.filter(e => inquiryStatus(e) === value).length}</span></button>)}
+          </div>
         </div>
-        <p id="inquiry-agent-help" className="mt-1 text-xs text-muted-foreground">Searches saved inquiries on this device. A text match does not establish agent activity.</p>
-      </div>
-      <div role="group" aria-label="Filter by review status" className="flex flex-wrap gap-1.5">
-        {(["all", ...reviewStatusSchema.options] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {setFilter(value); setShowAll(false)}} className={`min-h-9 rounded-full border px-3 text-xs font-medium capitalize ${filter === value ? "border-brand bg-brand text-brand-foreground" : "bg-card hover:bg-accent"}`}>{value} <span className="ml-0.5 font-mono">{value === "all" ? agentMatches.length : agentMatches.filter(e => inquiryStatus(e) === value).length}</span></button>)}
-      </div>
+      </Disclosure>}
       {log.isError && <p role="alert">The local inquiry log could not be read.</p>}
       {!log.isError && !log.isPending && !filtered.length && !busy && <div className="rounded-2xl border border-dashed bg-card p-6 text-center">
         <Compass className="mx-auto size-7 text-brand" aria-hidden="true" />

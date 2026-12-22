@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
+import { DisclosureSummary } from "./Disclosure";
 import { useState } from "react";
 
 import { GlideBar } from "@/components/sil/controls";
@@ -55,10 +55,7 @@ export function Suggestions({ themeKey, lastId, disabled, onPick }: { themeKey: 
 
   return (
     <details aria-label="Topics and filters" className="group mt-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="press glass-surface flex h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-full border px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        Browse topics &amp; filters
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
-      </summary>
+      <DisclosureSummary className="glass-surface rounded-full border px-4">Browse topics &amp; filters</DisclosureSummary>
       <h2 className="mt-4 px-1 text-sm font-semibold">1. Pick a topic</h2>
       <GlideBar activeKey={`${active}:${tabs.length}`} className="mt-1 flex flex-wrap gap-1 py-1">
         {tabs.map((t) => (
