@@ -1,7 +1,8 @@
+import { ArrowUpRight } from "lucide-react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { HandoffTrace } from "@/components/sil/HandoffTrace";
+import { CaseReader } from "@/components/sil/CaseReader";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { WhichOne } from "@/components/sil/WhichOne";
 import { DOSSIER } from "@/data/dossier";
@@ -50,22 +51,21 @@ function Check({ row }: { row: (typeof CLAIMS)[number] }) {
 function HomePage() {
   return (
     <div className="sil-home">
-      <section className="sil-home-intro" aria-labelledby="sil-title">
-        <h1 id="sil-title">Follow security information through the chain</h1>
-        <p className="sil-home-lede">Project SIL follows the same fact or instruction from an advisory to the tools and alerts people use to act. See which records reflect an update and which still show older information.</p>
-        <div className="sil-home-actions">
-          <Link to="/how-it-works" hash="dossier" className="sil-primary-action">Read the research <span aria-hidden="true">→</span></Link>
-          <a href="#check-options-title" className="sil-choice-action">Choose a check <span aria-hidden="true">↓</span></a>
-        </div>
-      </section>
-
-      <section className="sil-home-case" aria-labelledby="case-title">
-        <p className="sil-section-tag">From the research · SIL-001</p>
-        <h2 id="case-title" className="mt-2 text-xl font-semibold sm:text-2xl">CISA revised the deadline. Two GitHub issues still showed the old date.</h2>
-        <Disclosure label="Show the timeline and sources" className="sil-home-disclosure sil-case-reveal">
-          <div className="pt-3"><HandoffTrace compact /></div>
-        </Disclosure>
-      </section>
+      <div className="sil-hero-rail">
+        <span>Security Information Loss</span>
+        <Link to="/archive">Research cases <ArrowUpRight size={14} aria-hidden="true" /></Link>
+      </div>
+      <div className="sil-front">
+        <section className="sil-home-intro" aria-labelledby="sil-title">
+          <h1 id="sil-title">Follow the same fact through the security chain.</h1>
+          <p className="sil-home-lede">An advisory can change while an alert still shows the old information. Project SIL compares the records at each step so you can see which version each one showed, and what the sources can actually prove.</p>
+          <div className="sil-home-actions">
+            <a href="#check-options-title" className="sil-primary-action">Run a check <span aria-hidden="true">↓</span></a>
+            <Link to="/how-it-works" hash="dossier" className="sil-choice-action">Read the research <ArrowUpRight size={14} aria-hidden="true" /></Link>
+          </div>
+        </section>
+        <CaseReader />
+      </div>
 
       <section className="sil-home-checks" aria-labelledby="check-options-title">
         <p className="sil-section-tag">SIL Explorer</p>

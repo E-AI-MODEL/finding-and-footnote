@@ -1,16 +1,19 @@
+import { ArrowUpRight } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { CaseReader } from "@/components/sil/CaseReader";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { HandoffTrace } from "@/components/sil/HandoffTrace";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { WhichOne } from "@/components/sil/WhichOne";
-import { CHAIN, DOSSIER, FORMS, pdfPage } from "@/data/dossier";
+import { CHAIN, DOSSIER, FORMS, pdfPage, TRACED } from "@/data/dossier";
 import { manifest } from "@/lib/engine/manifest";
 
 export const Route = createFileRoute("/how-it-works")({
-  head: () => ({
+  validateSearch: (search): { case?: typeof TRACED.id } => search["case"] === TRACED.id ? { case: TRACED.id } : {},
+  head: ({ match }) => ({
     meta: [
-      { title: "How it works | SIL Explorer" },
+      { title: match.search.case ? "One deadline, three records | Project SIL" : "How it works | SIL Explorer" },
       { name: "description", content: "How Project SIL tracks security information through the chain and separates documented loss from a difference between sources." },
     ],
   }),
@@ -74,7 +77,30 @@ function Forms({ loss }: { loss: boolean }) {
   );
 }
 
+function CasePage() {
+  return (
+    <article className="sil-case-page">
+      <nav className="sil-case-nav" aria-label="Research navigation">
+        <Link to="/" className="sil-choice-action"><span aria-hidden="true">←</span> Project SIL</Link>
+        <Link to="/archive" className="sil-choice-action">All research cases <ArrowUpRight size={14} aria-hidden="true" /></Link>
+      </nav>
+      <header className="sil-case-title">
+        <p className="sil-section-tag">{TRACED.id} · {TRACED.record}</p>
+        <h1>One deadline, three records.</h1>
+        <p>CISA moved the deadline from 2 to 13 October. VulnRadar showed the revision that day. Two GitHub issues published before the change still showed 2 October when checked in December.</p>
+      </header>
+      <CaseReader full />
+      <section className="sil-case-limit" aria-labelledby="sil-case-limit">
+        <h2 id="sil-case-limit">What the comparison shows</h2>
+        <p>{TRACED.limit}</p>
+      </section>
+    </article>
+  );
+}
+
 function HowItWorks() {
+  const { case: selected } = Route.useSearch();
+  if (selected === TRACED.id) return <CasePage />;
   return (
     <div>
       <PageHero title="How it works">
