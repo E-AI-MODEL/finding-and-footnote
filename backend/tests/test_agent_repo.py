@@ -344,6 +344,7 @@ class RepoTests(unittest.TestCase):
         w = World()
         w.pulls = [pull(n, "2030-03-09T09:00:00Z", "2030-03-11T09:00:00Z", merge=f"{n:040x}") for n in range(1, 51)]
         w.commits = {n: [commit(f"{n + 100:040x}", "2030-03-09T08:00:00Z", CLAUDE)] for n in range(1, 51)}
+        w.apps = {n: "claude" for n in range(1, 51)}        # so the overview and the pull requests that were not followed are both shown
         t = w.trace()
         self.assertEqual(sum(s["stage"] == "start" and s["place"].startswith("Pull request") for s in t["steps"]), R.FOLLOW)
         self.assertEqual(len(next(s for s in t["steps"] if s["place"] == "Read, not followed")["facts"]), R.LOOK - R.FOLLOW)

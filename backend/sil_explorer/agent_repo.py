@@ -156,7 +156,7 @@ class Repository:
             rows.append((oid, f"pull request {number}" if number else (place or "commits").lower(), f"{stage} {field} {k}", value, at, f"{own.url}#sha256={own.sha256}"))
             shown.append({"field": field, "label": label, "value": value, "observation": oid})
         sid = "src:work:" + sha256(cap.url.encode())[:16]
-        self.t.record(sid, {"publisher": self.repo, "reference": cap.url, "origin": self.repo, "kind": "external"}, f"{number} {stage}", rows)
+        self.t.record(sid, {"publisher": self.repo, "reference": cap.url, "origin": self.repo, "kind": "external"}, f"{number or place} {stage}", rows)
         made = {"id": f"work-{self.n}", "stage": stage, "state": state, "at": at if state != "not_established" else None, "headline": clean(headline, 400), "note": note, "facts": shown,
                 "source": self.source, "url": url, "place": place or (f"Pull request {number}" if number else "Commits"), "sha256": cap.sha256, "raw": None, "questions": [],
                 "kind": stage, "reason": None if state != "not_established" else "not_recorded"}
