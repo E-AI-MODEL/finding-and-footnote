@@ -1,8 +1,9 @@
 import { exportAudit } from "./AuditDetails";
-import { Braces, Download, FileText, Link2, RotateCw } from "lucide-react";
+import { Bot, Braces, Download, FileText, Link2, RotateCw } from "lucide-react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
+import { findingForAssistant, handoffName } from "@/lib/sil.handoff";
 import { findingToMarkdown, reportName } from "@/lib/sil.report";
 import type { Finding, ReportEngine } from "@/lib/sil.schema";
 
@@ -24,6 +25,13 @@ export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding;
           <span>
             Markdown (.md)
             <span className="block text-xs text-muted-foreground">Readable report for Jira, GitHub or Notion</span>
+          </span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingForAssistant(finding, engine)], { type: "text/markdown;charset=utf-8" }), handoffName(finding, id))}>
+          <Bot aria-hidden="true" />
+          <span>
+            For your AI assistant (.md)
+            <span className="block text-xs text-muted-foreground">The report plus how to read it. The assistant first asks what you need</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem className={item} onSelect={() => void exportAudit(finding, id, engine)}>
