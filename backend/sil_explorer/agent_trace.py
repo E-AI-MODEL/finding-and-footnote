@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import agent_docs as D
+from . import agent_record as V
 from . import agent_repo as R
 from . import eaiwork_log as W
 from . import use_ngbse
@@ -224,6 +225,24 @@ def same_thing(a, b):
     """Whether two names in a log are about one thing. “Outlook” and “Outlook connector” are."""
     a, b = (_plain(re.sub(r"\b(?:connector|connection|library|app)\b", "", x, flags=re.I)) or _plain(x) for x in (a, b))
     return bool(a) and a == b            # “mission-1” is not “mission-10”
+
+
+def hidden_worker(rows):
+    """What points to a program behind the lines of one actor that name no agent. Two kinds of trace have to agree."""
+    at = [datetime.fromisoformat(s["at"]).timestamp() for s in rows]
+    gaps = sorted(b - a for a, b in zip(at, at[1:]))
+    out, turns = [], sum({a["stage"], b["stage"]} == {"action", "control"} for a, b in zip(rows, rows[1:]))
+    if len(rows) >= 5 and gaps[len(gaps) // 2] <= 30:
+        out.append(f"{len(rows)} lines follow each other with about {round(gaps[len(gaps) // 2])} seconds between them")
+    if len(rows) >= 5 and turns >= 2:
+        out.append(f"the work goes back and forth between acting and checking {turns} times")
+    days = {}
+    for s in rows:
+        days.setdefault(s["at"][:10], set()).add(s["at"][11:13])
+    day = max(days, key=lambda d: len(days[d]))
+    if len(days[day]) >= 14:
+        out.append(f"on {day} there are lines in {len(days[day])} different hours")
+    return out if len(out) >= 2 else []
 
 
 # ---------------------------------------------------------------- journal
@@ -557,8 +576,9 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
         raise Unusable("Choose a page or a log first.")
     t.log, t.page, t.pages, t.zone, t.cut, t.eaiwork = [], None, [], True, 0, False
     repo = R.repo_name(str(page)[5:]) if page and str(page).startswith("repo:") else None
+    cve = V.cve_id(str(page)[4:]) if page and str(page).startswith("cve:") else None
     records = chosen(str(page)) if page and not repo else []
-    if page and not records and not repo:
+    if page and not records and not repo and not cve and page != "linked":
         raise Unusable("Give the address of a public repository on GitHub, such as github.com/owner/name." if str(page).startswith("repo:") else "This page is not on the list.")
     if log:
         t.read_log(str(log.get("name") or "log"), str(log.get("text") or ""))
@@ -568,6 +588,12 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
         hub = R.Repository(t, repo, fetcher, now, note, Unusable)
         hub.read()
         t.close_pages(UNSAID_REPO)
+    elif cve:
+        fetcher = S.Fetcher(t.dir / "captures", max_requests=V.REQUESTS, transport=transport, use_tokens=False, sleep=sleep or time.sleep)
+        hub = V.Record(t, cve, fetcher, now, note, Unusable)
+    elif page == "linked":
+        fetcher = S.Fetcher(t.dir / "captures", max_requests=3 * len(R.LINKED) + 3, transport=transport, use_tokens=False, sleep=sleep or time.sleep)
+        hub = R.Linked(t, fetcher, now, note, Unusable)
     elif page:
         t.read_pages(records, transport, now, sleep or time.sleep, note)
     note("Checking every value against its source")
@@ -579,7 +605,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     def ask(key, missing, question, why, following, basis, gap):
         qid = "q:" + sha256(f"{key}|{question}".encode())[:12]
         if qid not in {q["id"] for q in questions}:
-            questions.append({"id": qid, "missing": missing, "question": clean(question, 500), "why": clean(why, 500), "next": clean(following, 400), "basis": sorted(set(basis)), "gap": gap})
+            questions.append({"id": qid, "missing": missing, "question": clean(question, 500), "why": clean(why, 500), "next": clean(following, 400), "basis": sorted(set(basis))[:100], "gap": gap})
         by_step.setdefault(key, []).append(qid)
 
     for g in gap_engine.detect(snapshot):
@@ -615,6 +641,15 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
                 ask(s["line"], "scope", f"Did “{clean(b['f']['action'], 120)}” for {clean(b['f']['target'], 120)} reach this task?",
                     f"The line of {b['at'][11:19]} UTC says: {clean(b['f']['effect'], 120)}. This later line belongs to the same work.",
                     "Compare the start of the stop with the start of the task.", [*s["obs"].values(), b["obs"]["effect"], b["obs"]["target"]], None)
+
+    quiet = {}
+    for s in t.log:
+        if s["f"].get("actor") and not s["f"].get("agent"):
+            quiet.setdefault(s["f"]["actor"], []).append(s)
+    for actor, rows in quiet.items():
+        if found := hidden_worker(rows):
+            ask(rows[0]["line"], "origin", f"Did a program or an agent do the work of {clean(actor, 80)}?", f"No agent is named, but the traces point to one: {'; '.join(found)}. A plain script leaves the same traces.",
+                "Look up which program uses this account, and let it write its own name in the log.", [x for s in rows for x in s["obs"].values()][:100], None)
 
     for key, missing, question, why, following, basis in t.paired:
         ask(key, missing, question, why, following, basis, None)
@@ -685,7 +720,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     agents = sorted({s["f"]["agent"] for s in t.log if "agent" in s["f"]})
     if len(agents) > 1:
         limits.append(clean(f"The log names {len(agents)} agents. They share one timeline: {', '.join(agents)}.", 1000))
-    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "verdict": _verdict(t.log), "steps": steps, "questions": questions,
+    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "sources": hub.sources if isinstance(hub, R.Linked) else [], "verdict": _verdict(t.log), "steps": steps, "questions": questions,
            "unplaced": t.unplaced, "limits": limits, "journal": {"events": snapshot["head"]["count"], "head": snapshot["head"]["digest"], "observations": len(state["observations"])}}
     return {**out, "sha256": sha256(json.dumps(out, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())}
 

@@ -279,6 +279,7 @@
   content: "";
 }
 .state[data-state="observed"]::before { background: var(--primary); }
+.state[data-state="inferred"]::before { background: linear-gradient(90deg, var(--primary) 50%, transparent 50%); }
 .state[data-state="not_established"]::before { border-style: dashed; border-color: var(--signal); }
 .state[data-state="not_established"] { color: var(--signal); }
 

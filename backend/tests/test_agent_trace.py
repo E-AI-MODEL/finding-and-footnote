@@ -35,6 +35,13 @@ def questions(t, missing=None):
 
 
 class ExampleTests(unittest.TestCase):
+    def test_a_program_behind_an_account_is_asked_for(self):
+        rows = [{"time": f"2030-03-04T09:20:{n * 5:02d}Z", "step": "check" if n % 2 else "action", "action": "Check" if n % 2 else "Update", "user": "kim"} for n in range(8)]
+        ask = lambda rows: [q for q in made(*rows)["questions"] if q["question"].startswith("Did a program or an agent")]  # noqa: E731
+        self.assertIn("A plain script leaves the same traces", ask(rows)[0]["why"])
+        self.assertEqual(ask([{**r, "agent": "Helper"} for r in rows]), [])
+        self.assertEqual(ask([{**r, "time": f"2030-03-04T{9 + n:02d}:20:00Z"} for n, r in enumerate(rows)]), [])
+
     def test_a_blocked_connector_and_an_active_agent_are_both_true(self):
         t = made(text=EXAMPLE, example="connector")
         v = t["verdict"]

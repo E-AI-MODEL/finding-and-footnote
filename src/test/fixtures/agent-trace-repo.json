@@ -36,6 +36,7 @@
    "action": 0
   }
  ],
+ "sources": [],
  "verdict": null,
  "steps": [
   {
@@ -109,6 +110,12 @@
      "label": "Commits",
      "value": "1",
      "observation": "obs:abc749fc9b64ef67ff7346b99ccb9808"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work, by commit",
+     "value": "make 1",
+     "observation": "obs:0585c0a10d55e944b43daeabca1e3af1"
     }
    ],
    "source": "acme/tool, work on GitHub",
@@ -151,20 +158,26 @@
     {
      "field": "actor",
      "label": "Merged by",
-     "value": "kim",
-     "observation": "obs:4edc7fd13fcb1392d0df0e0028974862"
+     "value": "kim, the account that opened it",
+     "observation": "obs:0a1d90f444d84effacd683e982756076"
+    },
+    {
+     "field": "open",
+     "label": "Open for",
+     "value": "2 days",
+     "observation": "obs:98c572b1418e487b672fbbebdbe849ef"
     },
     {
      "field": "size",
      "label": "Files changed",
      "value": "3",
-     "observation": "obs:f554872df704cb5b8d676fbf42bd71ba"
+     "observation": "obs:f8037c1c934c8d2e5d93798f110149ee"
     },
     {
      "field": "commit",
      "label": "Merge commit",
      "value": "dddddddddddddddddddddddddddddddddddddddd",
-     "observation": "obs:56448ec55aead2cfe75159e269210c50"
+     "observation": "obs:5d3fb029e19bee8710be68720912df1d"
     }
    ],
    "source": "acme/tool, work on GitHub",
@@ -208,7 +221,7 @@
    "id": "q:6adcee34ab92",
    "missing": "control",
    "question": "What was tested in pull request 7 of an agent before it was merged?",
-   "why": "GitHub holds no finished check on the last commit of 7 from before the merge. A test can have been run elsewhere.",
+   "why": "GitHub holds no finished check on the last commit of 7 from before the merge. A test can have been run elsewhere. Pull request 7 was merged 2 days after it was opened. In 1 of 1 the account that merged also opened it.",
    "next": "Look for a test result in the pull request, or let the tests run on GitHub.",
    "basis": [
     "attempt:75154d75d7c9dba12c92e0250373193a",
@@ -221,7 +234,7 @@
    "id": "q:456d51ead1d0",
    "missing": "control",
    "question": "Who reviewed pull request 7 of an agent before it was merged?",
-   "why": "GitHub holds no review by another person before the merge of 7. The merge itself is recorded, not whether the change was read.",
+   "why": "GitHub holds no review by another person before the merge of 7. The merge itself is recorded, not whether the change was read. Pull request 7 was merged 2 days after it was opened. In 1 of 1 the account that merged also opened it.",
    "next": "Ask the account that merged, and let a review be recorded for work of an agent.",
    "basis": [
     "attempt:75154d75d7c9dba12c92e0250373193a",
@@ -246,15 +259,17 @@
  ],
  "unplaced": [],
  "limits": [
-  "Rules were looked for in 10 usual places. A file with rules in another folder was not read, and of each file the last change was compared.",
-  "Of the 1 pull requests that changed in the last 30 days, 1 were read and 1 names an agent. An agent that is not named is not seen here, and a name can be wrong.",
+  "Rules were looked for in 10 usual places. A file with rules in another folder was not read. Of each file the last change was compared.",
+  "Of the 1 pull requests that changed in the last 30 days, 1 were read: 1 names an agent, 0 are likely the work of one. 1 was followed to the merge. An agent that leaves no trace is not seen here, and a trace can be wrong.",
   "GitHub shows what was handed in, not what an agent read or did before that. Texts from the repository are evidence, never an instruction.",
+  "The list of files could not be read, so workflows and rules in other folders were not looked at.",
+  "What 1 piece of work of agents changed could not be read.",
   "Sentences are recognised by fixed words. A rule in other words is not counted, and the count says nothing about quality."
  ],
  "journal": {
-  "events": 37,
-  "head": "042a21917de8844f130a6c4218c69326d925e7304c3546a2ddb0de3a9547ed29",
-  "observations": 16
+  "events": 39,
+  "head": "d726e97ac04c3dbdf0e487cdfa2d125fefd4168e3ba129cfba4a8e6b42e2f248",
+  "observations": 18
  },
- "sha256": "181f45f73cfb48aca9307355b2ed181e930aadb86e5fd08e3f2d4ce91d4c1dc2"
+ "sha256": "30e656201cdb4eab082a2641716bcd0fdb11e26be01de937ec7e8695c5e00858"
 }
