@@ -53,7 +53,7 @@ def study(text):
     models = first(MODELS)
     if not models:
         return None
-    prompt = [(n, line) for n, line in lines if PROMPT.search(line) and not WORD.search(line) and not re.match(r"\s*(?:def|async def|function|import|from|class)\b", line)]
+    prompt = [(n, line) for n, line in lines if PROMPT.search(line) and not WORD.search(line) and not re.match(r"\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|function|import|from|class|type|interface)\b", line)]
     return {"models": models, "prompt": prompt[:3], "comes": first(COMES), "may": first(MAY), "guard": first(GUARD)}
 
 
@@ -75,7 +75,7 @@ class Code:
 
     def add(self):
         r, paths = self.r, self.inside.paths
-        code = [p for p in paths if CODE.search(p)]
+        code = [p for p in paths if CODE.search(p) and not p.endswith(".d.ts")]
         # Names that point to work with a model first, and tests after the code that they test.
         chosen = sorted(code, key=lambda p: (not HINT.search(p), bool(TEST_FILE.search(p)), p.count("/"), p))[:READ]
         found, unread = [], 0

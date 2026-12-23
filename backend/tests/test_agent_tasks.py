@@ -147,6 +147,7 @@ class InsideTests(unittest.TestCase):
         fixed = C.study('import openai\nclient.responses.create(model="m", input="Say hello")\n')
         self.assertEqual(fixed["prompt"], [])
         self.assertTrue(C.study('import OpenAI from "openai";\nconst r = { role: "user", content: `Read ${text}` };\n')["prompt"])
+        self.assertEqual(C.study('import OpenAI from "openai";\nexport async function ask(input: Question, n = 1) {\n')["prompt"], [])
         self.assertEqual([g[0] for g in C.study("from agents import Agent\na = Agent(tools=[x], needs_approval=True)\n")["guard"]], ["asks a person first"])
 
     def test_text_that_speaks_to_an_ai_is_found_quoted_and_weighed(self):
