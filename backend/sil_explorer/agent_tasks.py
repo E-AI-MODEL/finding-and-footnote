@@ -291,7 +291,8 @@ class Inside:
             r.limits.append(f"Of {len(work)} pieces of work that name an agent, the newest {CHANGES} were opened to see what they changed.")
         if not facts:
             return
-        who = " and ".join(agents)
+        *most, last = agents
+        who = f"{', '.join(most)} and {last}" if most else last
         made = r.step(None, "action", work[0][0], f"{who} changed {len(files_seen)} {'file' if len(files_seen) == 1 else 'files'} in {len(facts)} {'piece' if len(facts) == 1 else 'pieces'} of work, most often in {', '.join(a for a, _ in areas.most_common(3))}",
                       "Merged work of the last 30 days that names an agent. A person can have written a part of it.", facts, facts[0][3], f"https://github.com/{r.repo}/commits", place="What agents changed")
         if bare:
