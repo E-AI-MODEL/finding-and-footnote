@@ -12,10 +12,10 @@ describe("planGithubRequest", () => {
     expect(planGithubRequest("/advisories?affects=axios&ecosystem=npm&per_page=3")?.target).toBe("/advisories?affects=axios&ecosystem=npm&per_page=3");
   });
 
-  it("allows commit history only for the fixed public repositories", () => {
+  it("reads commits only of a repository that is public", () => {
     expect(planGithubRequest("/repos/cisagov/kev-data/commits?path=known_exploited_vulnerabilities.json&per_page=1")).not.toBeNull();
     expect(planGithubRequest(`/repos/cisagov/kev-data/commits/${"a".repeat(40)}?per_page=1`)).not.toBeNull();
-    expect(planGithubRequest(`/repos/someone/private-repo/commits/${"a".repeat(40)}`)).toBeNull();
+    expect(planGithubRequest(`/repos/someone/private-repo/commits/${"a".repeat(40)}`)?.mustBePublic).toBe("someone/private-repo");
     // Any other repository is only read after GitHub has said that it is public.
     expect(planGithubRequest("/repos/cisagov/kev-data/commits?per_page=1")?.mustBePublic).toBeNull();
     expect(planGithubRequest("/repos/someone/private-repo/commits")?.mustBePublic).toBe("someone/private-repo");
@@ -23,10 +23,11 @@ describe("planGithubRequest", () => {
 
   it("confirms every repository that a visitor names before anything of it is read", () => {
     const sha = "a".repeat(40);
-    for (const path of ["pulls?state=all&sort=updated&direction=desc&per_page=50", "issues?state=all&sort=updated&direction=desc&per_page=100", "pulls/7", "pulls/7/commits?per_page=100", "pulls/7/reviews?per_page=100", `commits/${sha}/check-runs?per_page=100`, "commits?path=AGENTS.md&per_page=30"]) {
+    for (const path of ["pulls?state=all&sort=updated&direction=desc&per_page=50", "issues?state=all&sort=updated&direction=desc&per_page=100", "pulls/7", "pulls/7/commits?per_page=100", "pulls/7/reviews?per_page=100", `commits/${sha}/check-runs?per_page=100`, "commits?path=AGENTS.md&per_page=30", "commits?since=2026-01-01&per_page=100&page=2", `commits/${sha}`,
+      `git/trees/${sha}?recursive=1`, "actions/workflows/ai-moderator.yml/runs?per_page=1&created=%3E%3D2026-01-01"]) {
       expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toEqual({ target: `/repos/acme/tool/${path}`, mustBePublic: "acme/tool" });
     }
-    for (const path of ["pulls/7/files", "pulls/7/comments", "actions/secrets", "collaborators", "pulls?head=x", "issues?creator=x", "issues/7/events", `commits/${sha}/status`]) expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toBeNull();
+    for (const path of ["git/trees/main", "git/blobs/x", "actions/runs/7/logs", "actions/artifacts", "actions/workflows/a.yml/dispatches", "actions/workflows/a.sh/runs", "actions/workflows/a.yml/runs?actor=x", "pulls/7/files", "pulls/7/comments", "actions/secrets", "collaborators", "pulls?head=x", "issues?creator=x", "issues/7/events", `commits/${sha}/status`]) expect(planGithubRequest(`/repos/acme/tool/${path}`), path).toBeNull();
   });
 
   it("limits every search to public repositories", () => {

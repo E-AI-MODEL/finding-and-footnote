@@ -9,7 +9,7 @@ import { PageHero, Panel } from "@/components/sil/PageHero";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
-import { compactLog, cveId, EXAMPLE, fromLog, ofRead, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { compactLog, cveId, EXAMPLE, fromLog, insideRepo, ofRead, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
 import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
 
 const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) => id), ...PAGES.map(([id]) => id)]);
@@ -84,7 +84,8 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
   const asked = new Map(trace.questions.map((q) => [q.id, q]));
   // With many pages the ones whose last change touched no rule stand apart, so the changes are not buried.
   const quiet = trace.sources.length > 0 ? trace.steps.filter((s) => s.state === "not_established" && s.place === "Recent work") : trace.coverage.length > 1 ? trace.steps.filter((s) => s.id.startsWith("change-") && s.facts.length === 0 && s.questions.length === 0) : [];
-  const told = trace.steps.filter((s) => !quiet.includes(s));
+  const inside = trace.steps.filter(insideRepo);
+  const told = trace.steps.filter((s) => !quiet.includes(s) && !insideRepo(s));
   const steps = all ? told : told.slice(0, FIRST);
   const row = (step: TraceStep) => <Step key={step.id} step={step} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />;
   const v = trace.verdict;
@@ -144,6 +145,12 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
               </tbody>
             </table>
           </div>
+        </Panel>
+      )}
+      {inside.length > 0 && (
+        <Panel id="inside-title" title="What agents do in this repository">
+          <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Agents that run here, code that works with a model, work that agents changed, and text that could steer them. Read from the files, never run.</p>
+          <ol className="record">{inside.map(row)}</ol>
         </Panel>
       )}
       <Panel id="timeline-title" title="Timeline" aside={`${trace.questions.length} open ${trace.questions.length === 1 ? "question" : "questions"}`}>
@@ -243,7 +250,7 @@ function AgentTracePage() {
             </div>
           </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, and what fell out along the way. For a repository: the app, the branch, the pace and order of the work, and what it looks like next to work of a known agent.{" "}
+            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, and what fell out along the way. For a repository: who wrote the work, the agents that run there, what they may change, and where text from outside could steer them.{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

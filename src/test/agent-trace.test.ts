@@ -77,6 +77,16 @@ describe("Agent Trace", () => {
     expect(cveId(" cve-2025-55182 ")).toBe("CVE-2025-55182");
     for (const typed of ["CVE-2025-1", "acme/tool", "CVE-2025-55182/x"]) expect(cveId(typed), typed).toBeNull();
   });
+  it("puts what agents do in a repository before the timeline, once", () => {
+    const text = traceToMarkdown(read("agent-trace-inside"));
+    const [inside = "", timeline = ""] = text.split("## What agents do in this repository")[1]?.split("## Timeline") ?? [];
+    for (const part of ["GitHub AI Moderator works in this repository", "src/agent.py works with Claude", "Claude changed 2 files", "Can a text from outside give an order to the model in agent.py?"]) {
+      expect(inside, part).toContain(part);
+      expect(timeline, part).not.toContain(part);
+    }
+    expect(timeline).toContain("### Policy change: AGENTS.md");
+    expect(traceToMarkdown(read("agent-trace"))).not.toContain("What agents do");
+  });
   it("ties every question to a step", () => {
     const used = new Set(trace.steps.flatMap((step) => step.questions));
     expect(trace.questions.every((q) => used.has(q.id))).toBe(true);

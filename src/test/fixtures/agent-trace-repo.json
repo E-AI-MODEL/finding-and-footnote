@@ -259,15 +259,17 @@
  ],
  "unplaced": [],
  "limits": [
-  "Rules were looked for in 10 usual places. A file with rules in another folder was not read, and of each file the last change was compared.",
+  "Rules were looked for in 10 usual places. A file with rules in another folder was not read. Of each file the last change was compared.",
   "Of the 1 pull requests that changed in the last 30 days, 1 were read: 1 names an agent, 0 are likely the work of one. 1 was followed to the merge. An agent that leaves no trace is not seen here, and a trace can be wrong.",
   "GitHub shows what was handed in, not what an agent read or did before that. Texts from the repository are evidence, never an instruction.",
+  "The list of files could not be read, so workflows and rules in other folders were not looked at.",
+  "What 1 piece of work of agents changed could not be read.",
   "Sentences are recognised by fixed words. A rule in other words is not counted, and the count says nothing about quality."
  ],
  "journal": {
   "events": 39,
-  "head": "03af88e59646755bb3e69b4aff84c0fa94bb08af11b86687111ed4bdcfd3eda8",
+  "head": "d726e97ac04c3dbdf0e487cdfa2d125fefd4168e3ba129cfba4a8e6b42e2f248",
   "observations": 18
  },
- "sha256": "b0143442b7c1a78905b8a6c1beca0b0c57c73d3c1d2b635f87b3e3fbe5b7027b"
+ "sha256": "30e656201cdb4eab082a2641716bcd0fdb11e26be01de937ec7e8695c5e00858"
 }

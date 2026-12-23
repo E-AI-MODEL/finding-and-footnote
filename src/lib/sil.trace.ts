@@ -81,6 +81,9 @@ export const stepTime = (at: string | null): string => (at ? `${at.slice(0, 10)}
 
 const KIND: Record<AgentTrace["inputs"][number]["kind"], [string, string]> = { log: ["Supplied log", "entries"], page: ["Public page", "sentences"], repo: ["Public repository", "recent pull requests"], record: ["Public record", "entries"] };
 
+/** Steps about what agents do inside a repository: they run there, their code stands there, or their work changed it. */
+export const insideRepo = (s: TraceStep): boolean => /^(Runs here: |Agent code: |Prepared tasks$|What agents changed$|Text aimed at AI$)/.test(s.place);
+
 /** A count beside what was read of it. What could not be read is never shown as zero. */
 export const ofRead = (found: number, read: number | null): string => (read === null ? "not read" : `${found} of ${read}`);
 
@@ -112,6 +115,14 @@ export function traceToMarkdown(trace: AgentTrace): string {
   const asked = new Map(trace.questions.map((q) => [q.id, q]));
   const number = new Map(trace.inputs.map((input, i) => [input.name, i + 1]));
   const v = trace.verdict;
+  const told = (s: TraceStep): string[] => [
+    `### ${STAGE[s.stage]}: ${s.headline}`, "",
+    `- ${STATE[s.state]}, ${stepTime(s.at)}, source ${number.get(s.source) ?? s.source}, ${s.place}`,
+    `- ${s.note}${s.reason ? ` ${REASON[s.reason]}` : ""}`,
+    ...(s.state === "documented" ? s.facts.map((f) => `- ${f.field === "sentence" ? "" : `${f.label}: `}${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
+    ...s.questions.flatMap((id) => { const q = asked.get(id); return q ? [`- Question, ${MISSING[q.missing].toLowerCase()}: ${q.question}`, `  - Why: ${q.why}`, `  - Next step: ${q.next}`] : []; }),
+    ...(s.raw ? block(s.raw) : []), "",
+  ];
   return [
     "# Agent Trace", "",
     ...(trace.example ? [EXAMPLE[trace.example], ""] : []),
@@ -123,15 +134,9 @@ export function traceToMarkdown(trace: AgentTrace): string {
       ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
     ...(trace.sources.length > 0 ? ["## Agents in the linked sources", "", "| Repository | Pull requests of an agent | More likely | Commits of an agent |", "| --- | ---: | ---: | ---: |",
       ...trace.sources.map((s) => `| ${s.repo} | ${ofRead(s.named, s.pulls)} | ${s.pulls === null ? "not read" : s.likely} | ${ofRead(s.commits_named, s.commits)} |`), ""] : []),
+    ...(trace.steps.some(insideRepo) ? ["## What agents do in this repository", "", ...trace.steps.filter(insideRepo).flatMap(told)] : []),
     "## Timeline", "",
-    ...trace.steps.flatMap((s) => [
-      `### ${STAGE[s.stage]}: ${s.headline}`, "",
-      `- ${STATE[s.state]}, ${stepTime(s.at)}, source ${number.get(s.source) ?? s.source}, ${s.place}`,
-      `- ${s.note}${s.reason ? ` ${REASON[s.reason]}` : ""}`,
-      ...(s.state === "documented" ? s.facts.map((f) => `- ${f.field === "sentence" ? "" : `${f.label}: `}${f.value}`) : s.facts.length > 0 ? [`- ${s.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}`] : []),
-      ...s.questions.flatMap((id) => { const q = asked.get(id); return q ? [`- Question, ${MISSING[q.missing].toLowerCase()}: ${q.question}`, `  - Why: ${q.why}`, `  - Next step: ${q.next}`] : []; }),
-      ...(s.raw ? block(s.raw) : []), "",
-    ]),
+    ...trace.steps.filter((s) => !insideRepo(s)).flatMap(told),
     ...(trace.unplaced.length > 0 ? ["## Lines without a place", "", ...trace.unplaced.flatMap((u) => [`- Entry ${u.line}: ${u.reason}`, ...block(u.raw)]), ""] : []),
     "## Limits", "", ...trace.limits.map((line) => `- ${line}`), "- An open question is not a finding and does not establish information loss.",
     "- Journal references per value and per question are in the JSON export.", "",

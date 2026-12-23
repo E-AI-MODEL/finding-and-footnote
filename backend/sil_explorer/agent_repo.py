@@ -13,15 +13,17 @@ from datetime import datetime, timedelta, timezone
 
 from . import agent_docs as D
 from .agent_signals import OF_COMMITS, by_account, habits, hidden, hours, in_commit, lasted, likely, login, long_days, named, tasks, traits
+from .agent_tasks import Inside
 from .conclude import clean, sha256
 
 # owner/name, also from a pasted address. Everything after the name is ignored.
 ADDRESS = re.compile(r"(?:https?://)?(?:www\.)?(?:github\.com/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:[/?#].*)?")
-# Where coding agents look for their rules. Fixed: no path is ever taken from the repository.
+# Where coding agents look for their rules. Rule files in other folders come from the list of files, by fixed names only.
 RULE_FILES = ("AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", ".claude/settings.json", "GEMINI.md", ".github/copilot-instructions.md",
               ".cursorrules", ".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json")
 DAYS, LISTED, LOOK, FOLLOW, MAX_RULES = 30, 50, 20, 8, 400
-REQUESTS = 3 * len(RULE_FILES) + 2 * LOOK + 4 * FOLLOW + 12
+PAGES, HISTORY = 14, 10       # rule files that are shown, and pages of a hundred commits
+REQUESTS = 3 * len(RULE_FILES) + 3 * PAGES + 2 * LOOK + 4 * FOLLOW + HISTORY + 240
 # The public repositories behind the sources that this app reads: the agent documentation and the vulnerability data.
 LINKED = (*dict.fromkeys(repo for _, repo, _ in D.WATCH.values()), "github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5", "rapid7/metasploit-framework")
 INSTRUCTION = re.compile(r"\b(?:not|never|always|only|must|should|cannot|avoid|ask|before|after|\w+n['’]t)\b", re.I)
@@ -100,14 +102,41 @@ class Repository:
             raise self.unusable("GitHub does not allow more requests right now. Try again in an hour." if cap.status == "rate_limited" else
                                 f"{self.repo} could not be read. It has to be a public repository on GitHub, under its present name." if cap.status in {"no_result", "blocked"} else
                                 "GitHub did not answer. Try again in a moment.")
+        self.since = (datetime.fromisoformat(_when(self.now)) - timedelta(days=DAYS)).isoformat()
+        self.history()
+        self.inside = Inside(self)
+        self.inside.tree()
         self.rules()
         self.work(cap, pulls)
+        self.inside.add(self.since)
+
+    when = staticmethod(_when)
+    commit = staticmethod(D._commit)
+
+    def history(self):
+        """The commits on the main branch of the last days: [(commit, the reply that holds it)]."""
+        self.main, self.whole = [], None
+        for page in range(1, HISTORY + 1):
+            self.note(f"Reading the commits of {self.repo}. Page {page}")
+            cap, rows = self.rows("/commits", since=self.since, until=self.now, **({"page": page} if page > 1 else {}))
+            if rows is None:
+                self.whole = False if self.main else None
+                return
+            self.main += [(row, cap) for row in rows if D._commit(row)]
+            self.whole = len(rows) < 100
+            if self.whole:
+                return
 
     # ------------------------------------------------------------ rules
     def rules(self):
         self.changes, unread, removed = [], [], []
-        for i, path in enumerate(RULE_FILES, 1):
-            self.note(f"Looking for rules for agents in {self.repo}. Place {i} of {len(RULE_FILES)}")
+        elsewhere = [p for p in self.inside.rule_files() if p not in RULE_FILES]
+        places, skipped = [*RULE_FILES, *elsewhere], []
+        for i, path in enumerate(places, 1):
+            if len({c["path"] for c in self.changes}) >= PAGES:
+                skipped = places[i - 1:]
+                break
+            self.note(f"Looking for rules for agents in {self.repo}. Place {i} of {len(places)}")
             cap, commits = self.rows("/commits", path=path, until=self.now, per_page=30)
             if commits is None:
                 unread.append(path)
@@ -132,7 +161,9 @@ class Repository:
             self.limits.append(f"Not read: {', '.join(unread)}. Whether rules stand there is not known.")
         if removed:
             self.limits.append(f"Removed by its last change: {', '.join(removed)}.")
-        self.limits.append(f"Rules were looked for in {len(RULE_FILES)} usual places. A file with rules in another folder was not read, and of each file the last change was compared.")
+        if skipped:
+            self.limits.append(clean(f"More rule files, not read: {', '.join(skipped)}.", 1000))
+        self.limits.append(f"Rules were looked for in {len(RULE_FILES)} usual places" + (" and, by their usual names, in every other folder." if self.inside.paths is not None else ". A file with rules in another folder was not read.") + " Of each file the last change was compared.")
         self.found = bool(self.changes)
 
     def version(self, path, commit):
@@ -141,7 +172,8 @@ class Repository:
         self.gone = cap.status == "no_result"
         if cap.status != "observed":
             return None
-        return types.SimpleNamespace(fields=rule_fields(path, cap.body), version_at=date, capture_sha256=cap.sha256, url=cap.url, reference=self.repo,
+        self.inside.texts.setdefault(path, (cap, cap.body.decode("utf-8", errors="replace")))       # the newest version is read first
+        return types.SimpleNamespace(fields=rule_fields(path, cap.body), version_at=date, capture_sha256=cap.sha256, url=cap.url, reference=cap.url,
                                      meta={"commit": sha, "html_url": f"https://github.com/{self.repo}/blob/{sha}/{path}"})
 
     # ------------------------------------------------------------ work
@@ -196,6 +228,7 @@ class Repository:
         first |= {p["number"] for p, _, _ in [a for a in agents if a[0]["number"] not in first][:FOLLOW - len(first)]}
         rest = [a for a in agents if a[0]["number"] not in first]
         agents = [a for a in agents if a[0]["number"] in first]
+        self.agents_read = [*agents, *rest]
         self.overview(recent, listed)
         self.compared([words for _, f, _ in [*agents, *rest] if not f["sure"] for words, _ in f["traces"]], read, listed)
         self.others(rest, listed)
@@ -346,19 +379,18 @@ class Repository:
 
     def direct(self, since, known):
         """Commits on the main branch that name an agent and belong to no pull request that was read."""
-        cap, rows = self.rows("/commits", since=since, until=self.now)
-        if rows is None:
+        if self.whole is None:
             self.limits.append("The commits on the main branch could not be read.")
             return
-        named = [(row, f) for row in rows if str(row.get("sha")) not in known and D._commit(row) and (f := in_commit(row))]
+        named = [(row, cap, f) for row, cap in self.main if str(row.get("sha")) not in known and (f := in_commit(row))]
         if named:
-            facts = [("commit", str(row["sha"])[:7], f"{clean(str(row['commit'].get('message') or '').split(chr(10), 1)[0], 200)}. {basis}") for row, (_, basis) in named]
-            last = max(_when(D._commit(row)[1]) for row, _ in named)
-            who = _many(sorted({f[0] for _, f in named}))
+            facts = [("commit", str(row["sha"])[:7], f"{clean(str(row['commit'].get('message') or '').split(chr(10), 1)[0], 200)}. {basis}", cap) for row, cap, (_, basis) in named]
+            last = max(_when(D._commit(row)[1]) for row, _, _ in named)
+            who = _many(sorted({f[0] for _, _, f in named}))
             self.step(None, "action", last, f"{who}: {len(named)} more {'commit' if len(named) == 1 else 'commits'} on the main branch",
-                      "They belong to none of the pull requests followed here. An older pull request can hold them, so this does not show that a review was skipped.", facts, cap, f"https://github.com/{self.repo}/commits")
-        if len(rows) >= 100:
-            self.limits.append("Of the main branch only the newest 100 commits were read.")
+                      "They belong to none of the pull requests followed here. An older pull request can hold them, so this does not show that a review was skipped.", facts, named[0][1], f"https://github.com/{self.repo}/commits")
+        if not self.whole:
+            self.limits.append(f"Of the main branch the newest {len(self.main)} commits were read, back to {_when(D._commit(self.main[-1][0])[1])[:10]}. Older ones of these {DAYS} days were not.")
 
     # ------------------------------------------------------------ what stays open
     def questions(self):
