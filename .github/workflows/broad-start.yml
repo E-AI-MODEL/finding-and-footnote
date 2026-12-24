@@ -1,8 +1,6 @@
 name: broad-start
-# Live, read-only measurement of experiments/broad-start/README.md. Public sources only; it runs on this branch alone.
-on:
-  push:
-    branches: [measure/broad-start]
+# Live, read-only measurement of experiments/broad-start/README.md. Public sources only; only by hand: it ran once, see RESULT.md.
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:

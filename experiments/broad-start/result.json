@@ -1,0 +1,476 @@
+{
+ "reference": "2026-12-24T22:39:21+00:00",
+ "reads": [
+  {
+   "read": "CVE Program delta",
+   "seconds": 0.02,
+   "bytes": 692,
+   "gzip": 296
+  },
+  {
+   "read": "CISA KEV feed",
+   "seconds": 0.1,
+   "bytes": 2012516,
+   "gzip": 218355
+  },
+  {
+   "read": "GitHub withdrawn",
+   "seconds": 0.47,
+   "bytes": 302136,
+   "gzip": 43507
+  },
+  {
+   "read": "NVD, all KEV entries 0",
+   "seconds": 1.32,
+   "bytes": 20322161,
+   "gzip": 2737497
+  },
+  {
+   "read": "KEV: 1869 CVE records",
+   "seconds": 7.2,
+   "bytes": null,
+   "gzip": null
+  },
+  {
+   "read": "NVD, changed in four days 0",
+   "seconds": 0.76,
+   "bytes": 9338237,
+   "gzip": 771766
+  },
+  {
+   "read": "NVD, changed in four days 2000",
+   "seconds": 0.59,
+   "bytes": 6942661,
+   "gzip": 885348
+  },
+  {
+   "read": "NVD, changed in four days 4000",
+   "seconds": 0.66,
+   "bytes": 4716858,
+   "gzip": 540100
+  },
+  {
+   "read": "changed in four days: 1158 CVE records",
+   "seconds": 3.7,
+   "bytes": null,
+   "gzip": null
+  }
+ ],
+ "kinds": {
+  "new": {
+   "at": "2026-12-24T22:34:43.622Z",
+   "new": 2,
+   "updated": 0
+  },
+  "exploited": {
+   "entries": 1867,
+   "last_14_days": 48
+  },
+  "withdrawn": {
+   "listed": 100,
+   "last_30_days": 78,
+   "examples": [
+    {
+     "id": "GHSA-g8g5-48h4-5r8h",
+     "at": "2026-12-23T19:12:11Z",
+     "what": "Duplicate Advisory: Flowise has path traversal in vector store `basePath'"
+    },
+    {
+     "id": "GHSA-rwrg-63c8-2784",
+     "at": "2026-12-22T22:46:35Z",
+     "what": "Duplicate Advisory: OpenClaw workspace .env loading permits provider credential injection"
+    },
+    {
+     "id": "GHSA-6c5g-hrqv-57wr",
+     "at": "2026-12-22T22:46:06Z",
+     "what": "Duplicate Advisory: OpenClaw OpenShell file-system bridge contains TOCTOU races in local m"
+    },
+    {
+     "id": "GHSA-hh5c-9248-jvc5",
+     "at": "2026-12-22T22:45:29Z",
+     "what": "Duplicate Advisory: OpenClaw group activation changes insufficiently restrict privileged p"
+    }
+   ]
+  },
+  "disagree with CISA on due date": {
+   "looked_at": 1861,
+   "hits": 0,
+   "examples": []
+  },
+  "disagree with CISA on date added": {
+   "looked_at": 1861,
+   "hits": 0,
+   "examples": []
+  },
+  "disagree with CISA on required action": {
+   "looked_at": 1861,
+   "hits": 0,
+   "examples": []
+  },
+  "in KEV, not in NVD's KEV list": {
+   "looked_at": 1867,
+   "hits": 0,
+   "examples": []
+  },
+  "quiet": {
+   "looked_at": 1869,
+   "states": {
+    "Analyzed": 1869
+   },
+   "hits": 0,
+   "examples": []
+  },
+  "disagree on CVSS, KEV": {
+   "looked_at": 293,
+   "one_side_only": 1576,
+   "hits": 154,
+   "examples": [
+    {
+     "cve": "CVE-2018-13383",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+     "published": "2019-05-29"
+    },
+    {
+     "cve": "CVE-2018-13379",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:H",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2019-06-04"
+    },
+    {
+     "cve": "CVE-2018-13382",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+     "published": "2019-06-04"
+    },
+    {
+     "cve": "CVE-2019-11043",
+     "maker": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:N",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2019-10-28"
+    },
+    {
+     "cve": "CVE-2020-11023",
+     "maker": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:L/A:N",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+     "published": "2020-04-29"
+    },
+    {
+     "cve": "CVE-2020-1631",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2020-05-04"
+    }
+   ]
+  },
+  "left out, KEV": {
+   "looked_at": 1869,
+   "unread": 0,
+   "no_nvd_product_list": 0,
+   "hits": 33,
+   "examples": [
+    {
+     "cve": "CVE-2017-8540",
+     "missing": [
+      "Exchange Server"
+     ],
+     "listed": [
+      "Malware Protection Engine"
+     ],
+     "changed": "2017-08-12T09:57:01.000Z"
+    },
+    {
+     "cve": "CVE-2020-3837",
+     "missing": [
+      "iPadOS"
+     ],
+     "listed": [
+      "iOS",
+      "macOS",
+      "tvOS",
+      "watchOS"
+     ],
+     "changed": "2020-02-27T20:45:04.000Z"
+    },
+    {
+     "cve": "CVE-2020-9859",
+     "missing": [
+      "iPadOS"
+     ],
+     "listed": [
+      "iOS",
+      "macOS",
+      "tvOS",
+      "watchOS"
+     ],
+     "changed": "2020-06-05T14:40:05.000Z"
+    },
+    {
+     "cve": "CVE-2020-9818",
+     "missing": [
+      "iPadOS"
+     ],
+     "listed": [
+      "iOS",
+      "iOS-1",
+      "watchOS"
+     ],
+     "changed": "2020-10-16T16:17:42.000Z"
+    },
+    {
+     "cve": "CVE-2020-9819",
+     "missing": [
+      "iPadOS"
+     ],
+     "listed": [
+      "iOS",
+      "iOS-1",
+      "watchOS",
+      "watchOS-1"
+     ],
+     "changed": "2020-10-16T16:18:04.000Z"
+    },
+    {
+     "cve": "CVE-2020-9907",
+     "missing": [
+      "iPadOS"
+     ],
+     "listed": [
+      "iOS",
+      "tvOS"
+     ],
+     "changed": "2020-10-16T16:43:32.000Z"
+    },
+    {
+     "cve": "CVE-2020-9934",
+     "missing": [
+      "iPadOS"
+     ],
+     "listed": [
+      "iOS",
+      "macOS"
+     ],
+     "changed": "2020-10-16T16:51:05.000Z"
+    },
+    {
+     "cve": "CVE-2021-1782",
+     "missing": [
+      "tvOS",
+      "watchOS"
+     ],
+     "listed": [
+      "iOS and iPadOS",
+      "macOS"
+     ],
+     "changed": "2021-04-02T17:59:21.000Z"
+    },
+    {
+     "cve": "CVE-2021-1789",
+     "missing": [
+      "tvOS",
+      "watchOS"
+     ],
+     "listed": [
+      "iOS and iPadOS",
+      "macOS"
+     ],
+     "changed": "2021-05-01T01:06:28.000Z"
+    },
+    {
+     "cve": "CVE-2020-2555",
+     "missing": [
+      "Coherence"
+     ],
+     "listed": [
+      "Utilities Framework",
+      "WebCenter Portal"
+     ],
+     "changed": "2021-07-20T22:43:04.000Z"
+    },
+    {
+     "cve": "CVE-2019-2725",
+     "missing": [
+      "WebLogic Server"
+     ],
+     "listed": [
+      "Tape Library ACSLS"
+     ],
+     "changed": "2021-07-21T12:13:22.000Z"
+    },
+    {
+     "cve": "CVE-2021-30665",
+     "missing": [
+      "iOS",
+      "iPadOS",
+      "tvOS",
+      "watchOS"
+     ],
+     "listed": [
+      "macOS"
+     ],
+     "changed": "2021-09-08T14:25:00.000Z"
+    }
+   ],
+   "newest": [
+    {
+     "cve": "CVE-2017-6736",
+     "missing": [
+      "IOS XE"
+     ],
+     "listed": [
+      "IOS",
+      "Universal Product"
+     ],
+     "changed": "2025-07-31T16:21:42.944Z"
+    },
+    {
+     "cve": "CVE-2017-6740",
+     "missing": [
+      "IOS XE"
+     ],
+     "listed": [
+      "IOS",
+      "Universal Product"
+     ],
+     "changed": "2025-07-31T16:23:28.536Z"
+    },
+    {
+     "cve": "CVE-2017-6743",
+     "missing": [
+      "IOS XE"
+     ],
+     "listed": [
+      "IOS",
+      "Universal Product"
+     ],
+     "changed": "2025-07-31T16:24:19.482Z"
+    },
+    {
+     "cve": "CVE-2026-54420",
+     "missing": [
+      "LiteSpeed WHM PlugIn"
+     ],
+     "listed": [
+      "WHM and cPanel PlugIn",
+      "cPanel Plugin"
+     ],
+     "changed": "2026-06-14T03:23:12.863Z"
+    },
+    {
+     "cve": "CVE-2026-120705",
+     "missing": [
+      "geotools"
+     ],
+     "listed": [
+      "geoserver"
+     ],
+     "changed": "2026-11-30T17:39:13.427Z"
+    }
+   ]
+  },
+  "disagree on CVSS, changed in four days": {
+   "looked_at": 171,
+   "one_side_only": 5385,
+   "hits": 156,
+   "examples": [
+    {
+     "cve": "CVE-2022-20726",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:L/I:H/A:N",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2022-04-15"
+    },
+    {
+     "cve": "CVE-2022-33246",
+     "maker": "CVSS:3.1/AV:L/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+     "nvd": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2023-02-12"
+    },
+    {
+     "cve": "CVE-2022-45048",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:H/UI:R/S:C/C:H/I:H/A:H",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2023-05-05"
+    },
+    {
+     "cve": "CVE-2023-24000",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:L",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2023-10-31"
+    },
+    {
+     "cve": "CVE-2023-25047",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:N/A:L",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2023-10-31"
+    },
+    {
+     "cve": "CVE-2023-28777",
+     "maker": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:L",
+     "nvd": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+     "published": "2023-10-31"
+    }
+   ]
+  },
+  "left out, changed in four days": {
+   "looked_at": 1158,
+   "unread": 0,
+   "no_nvd_product_list": 4398,
+   "hits": 2,
+   "examples": [
+    {
+     "cve": "CVE-2022-26771",
+     "missing": [
+      "iOS",
+      "iPadOS",
+      "tvOS"
+     ],
+     "listed": [
+      "watchOS"
+     ],
+     "changed": "2022-05-26T19:26:34.000Z"
+    },
+    {
+     "cve": "CVE-2022-32793",
+     "missing": [
+      "iOS",
+      "iPadOS"
+     ],
+     "listed": [
+      "macOS",
+      "tvOS",
+      "watchOS"
+     ],
+     "changed": "2023-03-17T00:00:00.000Z"
+    }
+   ],
+   "newest": [
+    {
+     "cve": "CVE-2022-26771",
+     "missing": [
+      "iOS",
+      "iPadOS",
+      "tvOS"
+     ],
+     "listed": [
+      "watchOS"
+     ],
+     "changed": "2022-05-26T19:26:34.000Z"
+    },
+    {
+     "cve": "CVE-2022-32793",
+     "missing": [
+      "iOS",
+      "iPadOS"
+     ],
+     "listed": [
+      "macOS",
+      "tvOS",
+      "watchOS"
+     ],
+     "changed": "2023-03-17T00:00:00.000Z"
+    }
+   ]
+  }
+ },
+ "failed": []
+}
