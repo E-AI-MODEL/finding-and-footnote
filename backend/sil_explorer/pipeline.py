@@ -119,6 +119,9 @@ def build_config(scope, budgets=None):
     return cfg
 
 
+OWN = "-org:E-AI-MODEL"         # the owner of this app and of NGBSE
+
+
 class QuestionPipeline(P.Pipeline):
     def __init__(self, scope, run_dir, *, hooks=None, transport=None, budgets=None, **kw):
         self.scope = scope
@@ -145,6 +148,9 @@ class QuestionPipeline(P.Pipeline):
 
         def told(host, path, params=(), **kwargs):
             self.hooks.step(self, host, path, params)
+            if path.startswith("/search/"):
+                # What this project writes about a finding is no other party that knows it, and no source.
+                params = [(k, f"{v} {OWN}" if k == "q" and OWN[5:] not in str(v) else v) for k, v in params]
             return get(host, path, params, **kwargs)
         self.fetcher.get = told
 

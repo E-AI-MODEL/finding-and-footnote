@@ -28,7 +28,7 @@ class NuggetWorld(DiscoveryWorld):
     def __call__(self, method, host, path, *, params=(), **kw):
         q = dict(params)
         if path == "/search/issues" and q.get("per_page") == 1:
-            self.searched.append(q["q"])
+            self.searched.append(q["q"].removesuffix(" -org:E-AI-MODEL"))
             return self.ok({"total_count": self.total, "items": []}) if self.total is not None else ApiReply("rate_limited", http_status=429)
         return super().__call__(method, host, path, params=params, **kw)
 

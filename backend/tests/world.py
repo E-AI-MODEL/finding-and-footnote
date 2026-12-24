@@ -24,7 +24,7 @@ class World:
         self.nvd_due, self.fail, self.undated_nvd, self.fail_paths = nvd_due, fail or {}, undated_nvd, fail_paths or {}
         self.kev = {OLD: kev(kev_old), NEW: kev(kev_new)}
         self.issue_text = issue_text if issue_text is not None else f"Alert for {CVE}: due 2030-01-22. " + INJECTION
-        self.calls = []
+        self.calls, self.queries = [], []
 
     def ok(self, doc, media="application/json"):
         raw = doc if isinstance(doc, bytes) else json.dumps(doc).encode()
@@ -32,6 +32,7 @@ class World:
 
     def __call__(self, method, host, path, *, params=(), accept=None, auth=None, body=None, extra_headers=()):
         self.calls.append((method, host, path))
+        self.queries += [v for k, v in params if k == "q" and path.startswith("/search/")]
         q = dict(params)
         for prefix, status in self.fail_paths.items():
             if path.startswith(prefix):
