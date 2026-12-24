@@ -306,7 +306,7 @@ export const findingSchema = z.strictObject({
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
   // Questions of an earlier Discovery that travelled along, and what became of them. See backend/sil_explorer/carried.py.
   carried: z.strictObject({
-    from_run: text(40), readable: z.boolean(), total: z.number().int().nonnegative(), waiting: z.number().int().nonnegative(), expired: z.number().int().nonnegative(),
+    from_run: text(40), readable: z.boolean(), total: z.number().int().nonnegative(), waiting: z.number().int().nonnegative(), no_step: z.number().int().nonnegative(), expired: z.number().int().nonnegative(),
     asked: z.array(z.strictObject({ question: text(600), record: text(40), step: text(300), outcome: z.enum(["read", "nothing", "not_reached"]), found: opt(400), url: opt(600) })).max(64),
   }).optional(),
   inquiry: inquiryReportSchema.optional(),

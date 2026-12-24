@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { RunRecord } from "@/lib/engine/store";
 import { carriedText, outcomeText } from "@/lib/sil.carried";
+import { ask, passagesOf } from "@/lib/sil.ask";
+import { findingForAssistant } from "@/lib/sil.handoff";
 import { findingToMarkdown, findingToExport, readReportBundle } from "@/lib/sil.report";
 import { findingSchema } from "@/lib/sil.schema";
 
@@ -17,7 +19,8 @@ vi.mock("@/lib/engine/store", () => ({
 }));
 
 const finding = findingSchema.parse(JSON.parse(readFileSync("src/test/fixtures/carried.json", "utf8")));
-const STATE = JSON.stringify({ carry: "{}", open: ["gap:1", "gap:2"] });
+const OPEN = [{ gap: "gap:1", question: "One?", also: ["gap:1b"] }, { gap: "gap:2", question: "Two?", also: [] }];
+const STATE = JSON.stringify({ carry: JSON.stringify({ run_id: "r", entries: [{ origin_gap: "gap:1" }, { origin_gap: "gap:1b" }, { origin_gap: "gap:2" }] }), open: OPEN });
 const JOURNAL = new Uint8Array([1, 2, 3]);
 
 const runMessage = z.object({ kind: z.literal("run"), earlier: z.object({ state: z.string(), journal: z.unknown(), only: z.string() }).optional() });
@@ -75,7 +78,7 @@ describe("questions that travel along", () => {
     const { engine, worker, id } = await discover("finished");
     expect(worker.runs()[0]?.earlier).toBeUndefined();
     expect(store.kv.get("carry:v1")).toMatchObject({ run_id: id, state: STATE });
-    expect((await engine.waitingQuestions())?.gaps).toEqual(["gap:1", "gap:2"]);
+    expect((await engine.waitingQuestions())?.questions).toEqual(OPEN);
     await engine.startRun({ data: { question: "", inquiryDays: 3 } });
     expect(worker.runs()[1]?.earlier).toEqual({ state: STATE, journal: JOURNAL, only: "" });
   });
@@ -84,6 +87,18 @@ describe("questions that travel along", () => {
     store.kv.set("carry:v1", { run_id: "a".repeat(32), observed_at: "2030-01-01T00:00:00Z", state: STATE, journal: JOURNAL });
     await discover(outcome);
     expect(store.kv.get("carry:v1")).toMatchObject({ run_id: "a".repeat(32) });
+  });
+
+  it.each([["refuted", ["gap:2"]], ["confirmed", ["gap:2"]], ["deferred", ["gap:1", "gap:2"]]] as const)("leaves out a question that a review calls %s", async (status, left) => {
+    const { engine, worker } = await discover("finished");
+    const item = finding.inquiry?.inquiries[0];
+    store.kv.set("inquiry-log:v1", { findings: [], entries: [{ item: { ...item, open_question: "One?" }, run_id: "r", first_seen: "", last_seen: "",
+      history: [{ status, at: "", note: "seen", evidence_run: null }] }] });
+    expect((await engine.waitingQuestions())?.questions.map((q) => q.gap)).toEqual(left);
+    await engine.startRun({ data: { question: "", inquiryDays: 3 } });
+    const { carry } = z.object({ carry: z.string() }).parse(JSON.parse(worker.runs()[1]?.earlier?.state ?? "{}"));
+    expect(["gap:1", "gap:2"].filter((gap) => carry.includes(`"${gap}"`))).toEqual(left);
+    expect(carry.includes("gap:1b")).toBe(left.length === 2);
   });
 
   it("starts without them on request, and with damaged storage", async () => {
@@ -124,7 +139,13 @@ describe("what became of them, in words", () => {
     expect(outcomeText(row)).toBe("A possible origin came up");
     expect(carriedText(c)).toContain(`${c.total} questions came along`);
     expect(carriedText({ ...c, readable: false })).toContain("could not be read");
-    expect(carriedText({ ...c, total: 1, asked: [row], waiting: 0, expired: 0 })).toBe("1 question came along and 1 was asked again.");
+    expect(carriedText({ ...c, total: 1, asked: [row], waiting: 0, no_step: 0, expired: 0 })).toBe("1 question came along and 1 was asked again.");
+  });
+
+  it("is found from the Evidence Vault and explained to an AI assistant", () => {
+    const hits = ask("gained the same reference before the advisory did", passagesOf(finding, finding.run_id)).hits;
+    expect(hits.some((h) => h.kind === "Question asked again")).toBe(true);
+    expect(findingForAssistant(finding)).toContain('"Asked again" lists questions of an earlier Discovery');
   });
 
   it("stands in both exports, and a changed file is refused", () => {

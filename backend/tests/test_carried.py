@@ -70,11 +70,12 @@ class CarriedTests(unittest.TestCase):
         self.assertEqual((told["from_run"], told["readable"], told["expired"]), (first["run_id"], True, 0))
         self.assertEqual([(r["record"], r["outcome"]) for r in told["asked"]], [(CVE, "read")])
         self.assertIn("due_date", told["asked"][0]["question"])
-        self.assertEqual(told["total"], len(told["asked"]) + told["waiting"])
+        self.assertEqual(told["total"], len(told["asked"]) + told["waiting"] + told["no_step"])
+        self.assertGreater(told["no_step"], 0)       # nothing could answer these, so they do not wait for anything
         # The step was taken, so it is not open any more for the run after this one.
         gap = next(e["origin_gap"] for e in json.loads(json.loads(kept[0])["carry"])["entries"] if "due_date" in e["question"])
-        self.assertIn(gap, json.loads(kept[0])["open"])
-        self.assertNotIn(gap, json.loads(again[0])["open"])
+        self.assertIn(gap, [o["gap"] for o in json.loads(kept[0])["open"]])
+        self.assertFalse(any("due_date" in o["question"] for o in json.loads(again[0])["open"]))
 
     def test_the_same_reference_earlier_in_the_cve_record_is_told_as_a_possible_origin(self):
         row = travelled()["carried"]["asked"][0]
@@ -87,7 +88,7 @@ class CarriedTests(unittest.TestCase):
         for status, outcome, still_open in (("no_result", "nothing", False), ("unreachable", "not_reached", True)):
             f, again = self.go(self.refusing(status), kept, days=4)
             self.assertEqual([r["outcome"] for r in f["carried"]["asked"]], [outcome], status)
-            self.assertEqual(any("due_date" in e["question"] and e["origin_gap"] in json.loads(again[0])["open"] for e in json.loads(json.loads(again[0])["carry"])["entries"]), still_open)
+            self.assertEqual(any("due_date" in o["question"] for o in json.loads(again[0])["open"]), still_open)
 
     @staticmethod
     def refusing(status):
@@ -111,7 +112,7 @@ class CarriedTests(unittest.TestCase):
         conn.close()
         for earlier in ((state, db.read_bytes()), (state, b"no database"), ("{}", journal), ("not json", b"")):
             f, kept = self.go(TravelWorld(), earlier)
-            self.assertEqual(f["carried"], {"from_run": "", "readable": False, "total": 0, "asked": [], "waiting": 0, "expired": 0})
+            self.assertEqual(f["carried"], {"from_run": "", "readable": False, "total": 0, "asked": [], "waiting": 0, "no_step": 0, "expired": 0})
             self.assertIsNotNone(kept)              # the next run starts from this one
 
     def test_a_trace_takes_the_one_question_it_was_started_from(self):
@@ -120,6 +121,16 @@ class CarriedTests(unittest.TestCase):
         f, again = self.go(TravelWorld(), kept, scope=browser.scope_of(CVE), only=gap)
         self.assertEqual((f["carried"]["total"], len(f["carried"]["asked"])), (1, 1))
         self.assertIsNone(again)                    # only a Discovery hands questions on
+
+    def test_a_question_that_comes_back_is_known_by_its_wording(self):
+        """The board of Discovery keeps the first run in which a question arose; the gap has another ID in the next."""
+        first, _ = self.go(TravelWorld())
+        _, later = self.go(TravelWorld(), days=1)
+        shown = {q["open_question"] for q in first["inquiry"]["inquiries"]}
+        waiting = json.loads(later[0])["open"]
+        self.assertEqual(len(waiting), 2)
+        self.assertEqual(sum(len(o["also"]) for o in waiting), 1)      # list and number of the same references
+        self.assertTrue(all(o["question"] in shown for o in waiting), waiting)
 
     def test_a_question_expires_when_it_earns_nothing(self):
         _, kept = self.go(TravelWorld())

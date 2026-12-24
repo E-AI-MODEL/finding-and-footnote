@@ -29,15 +29,32 @@ def _open(state):
     return [e for e in state["entries"] if not e.get("expired") and any(s["step"] not in asked for s in _steps(e))]
 
 
+def _wording(entry):
+    """The question as Discovery shows it: the statement itself instead of the engine's claim ID."""
+    claim = (entry.get("inquiry") or {}).get("claim")
+    return clean(f"Is there evidence for or against this recorded statement: “{clean(claim, 380)}”?" if claim else entry["question"], 600)
+
+
+def _waiting(state):
+    """The open questions as Discovery shows them. The engine also asks about the number of references; that only repeats
+    the change of the list itself, so it is no question of its own. `also` holds its gap: both stop together."""
+    rows = {}
+    for e in _open(state):
+        rows.setdefault(_wording(e).replace(" / references_count between ", " / references between "), []).append(e["origin_gap"])
+    return [{"gap": gaps[0], "question": question, "also": gaps[1:]} for question, gaps in rows.items()]
+
+
 def pack(run_dir):
-    """(state, journal) of a finished run for the next one, or None. The state also names the gaps that can still ask."""
+    """(state, journal) of a finished run for the next one, or None. The state also names the questions that can still ask.
+
+    They go with their wording: a gap gets a new ID in every run, the wording of its question stays the same."""
     state, journal = Path(run_dir) / STATE, Path(run_dir) / JOURNAL
     if not state.is_file() or not journal.is_file():
         return None
     text, data = state.read_text(), journal.read_bytes()
     if len(text.encode()) + len(data) > MAX_BYTES:
         return None
-    return json.dumps({"carry": text, "open": sorted({e["origin_gap"] for e in _open(json.loads(text))})}), data
+    return json.dumps({"carry": text, "open": _waiting(json.loads(text))}), data
 
 
 def unpack(state, journal, where, only=None):
@@ -60,7 +77,9 @@ def report(run_dir, result):
     if not before and not unreadable:
         return None
     run_dir, rows = Path(run_dir), []
-    entries = {e["key"]: e for e in json.loads((run_dir / STATE).read_text())["entries"]} if states else {}
+    carry = json.loads((run_dir / STATE).read_text()) if states else {"entries": []}
+    entries = {e["key"]: e for e in carry["entries"]}
+    can_ask = {e["key"] for e in _open(carry)}
     found = {f"{x['identifier']}@{x['version_at']}": x["explanations"] for x in result.get("carried_explanations") or []}
     for key, state in states.items():
         entry = entries.get(key)
@@ -72,7 +91,7 @@ def report(run_dir, result):
         step = next((s for s in steps if s["step"] in here), None)
         # The same reference, earlier in the CVE record. The engine keeps this as a hypothesis.
         same = [x for r in q.get("records") or [] if q.get("versions") for x in found.get(f"{r}@{q['versions'][-1]}", [])][:1]
-        rows.append({"question": clean(f"Is there evidence for or against this recorded statement: “{clean(q['claim'], 380)}”?" if q.get("claim") else entry["question"], 600),
+        rows.append({"question": _wording(entry),
                      "record": clean(next(iter(q.get("records") or []), None) or "", 40),
                      "step": clean(step["reason"] if step else "", 300),
                      "outcome": OUTCOME[here[step["step"]]] if step else "not_reached",
@@ -82,10 +101,11 @@ def report(run_dir, result):
     order = ["read", "nothing", "not_reached"]
     rows.sort(key=lambda r: (r["found"] is None, order.index(r["outcome"]), r["record"], r["question"]))
     return {"from_run": clean(before or "", 40), "readable": not unreadable, "total": len(states), "asked": rows[:MAX_ROWS],
-            "waiting": sum(s in {"dormant", "carried"} for s in states.values()), "expired": sum(s == "expired" for s in states.values())}
+            "waiting": sum(s in {"dormant", "carried"} and k in can_ask for k, s in states.items()),
+            "no_step": sum(s in {"dormant", "carried"} and k not in can_ask for k, s in states.items()), "expired": sum(s == "expired" for s in states.values())}
 
 
 def schema(text, arr, opt, number, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
-    return {"from_run": text(40), "readable": boolean, "total": number, "waiting": number, "expired": number,
+    return {"from_run": text(40), "readable": boolean, "total": number, "waiting": number, "no_step": number, "expired": number,
             "asked": arr({"question": text(600), "record": text(40), "step": text(300), "outcome": text(20), "found": opt(text(400)), "url": opt(text(600))}, MAX_ROWS)}

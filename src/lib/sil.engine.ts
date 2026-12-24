@@ -1,8 +1,8 @@
 // The app's only way to research: the real NGBSE engine, running in this browser (see engine/engine.worker.ts).
 // Every status and finding is checked against the strict schema before it is kept or shown.
 import { z } from "zod";
-import { rememberInquiryFinding } from "./sil.inquiry";
-import { forgetCarry, openGaps, readCarry, writeCarry, type Kept } from "./engine/carry";
+import { inquiryStatus, readInquiryLog, rememberInquiryFinding } from "./sil.inquiry";
+import { forgetCarry, openQuestions, readCarry, without, writeCarry, type Kept, type Waiting } from "./engine/carry";
 import { manifest } from "./engine/manifest";
 import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
@@ -249,11 +249,23 @@ export function warmEngine() {
   if (supported()) engine ??= boot();
 }
 
-/** How many questions wait for the next Discovery, since when, and for which gaps. Null when there are none. */
-export async function waitingQuestions(): Promise<{ since: string; gaps: string[] } | null> {
-  const kept = supported() ? await readCarry() : null;
-  const gaps = kept ? openGaps(kept) : [];
-  return kept && gaps.length > 0 ? { since: kept.observed_at, gaps } : null;
+/** What waits for the next Discovery, without the questions that a review confirmed or refuted. */
+async function travelling(): Promise<Kept | null> {
+  const kept = await readCarry();
+  if (!kept) return null;
+  try {
+    const log = await readInquiryLog();
+    return without(kept, new Set(log.entries.filter((e) => ["confirmed", "refuted"].includes(inquiryStatus(e))).map((e) => e.item.open_question)));
+  } catch {
+    return kept; // the reviews cannot be read: every question goes along
+  }
+}
+
+/** The questions that wait for the next Discovery, and since when. Null when there are none. */
+export async function waitingQuestions(): Promise<{ since: string; questions: Waiting[] } | null> {
+  const kept = supported() ? await travelling() : null;
+  const questions = kept ? openQuestions(kept) : [];
+  return kept && questions.length > 0 ? { since: kept.observed_at, questions } : null;
 }
 
 /** Lets the next Discovery start without earlier questions. */
@@ -274,8 +286,8 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");
   const scope = scopeSchema.safeParse(parseJson(answer.value));
   if (!scope.success || engine !== target) return fail("backend_unavailable");
-  const kept = data.inquiryDays !== undefined || data.gap ? await readCarry() : null;
-  const earlier = kept && (data.gap === undefined || openGaps(kept).includes(data.gap)) ? { state: kept.state, journal: kept.journal, only: data.gap ?? "" } : undefined;
+  const kept = data.inquiryDays !== undefined || data.gap ? await travelling() : null;
+  const earlier = kept && (data.gap === undefined || openQuestions(kept).some((q) => q.gap === data.gap)) ? { state: kept.state, journal: kept.journal, only: data.gap ?? "" } : undefined;
   if (engine !== target) return fail("backend_unavailable");
   if (active) return fail("busy");
   const id = crypto.randomUUID().replaceAll("-", "");

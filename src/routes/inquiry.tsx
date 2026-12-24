@@ -42,7 +42,7 @@ const labels = { temporal_loss: "Temporal loss", semantic_loss: "Semantic loss",
 /** The readable page of a pinned raw file on GitHub. */
 const pageUrl = (url: string) => url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([0-9a-f]{40})\//, "https://github.com/$1/blob/$2/");
 
-function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: InquiryEntry; waits: boolean; found: Nugget | undefined; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
+function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: InquiryEntry; waits: string | undefined; found: Nugget | undefined; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
   const q = entry.item;
   const [status, setStatus] = useState<InquiryStatus>(inquiryStatus(entry));
   const [note, setNote] = useState("");
@@ -73,7 +73,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: 
       {nugget ? <div className="grid gap-2 sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</div> : <div><dt className="font-medium">Hypothesis</dt><dd className="mt-1 text-muted-foreground">{q.hypothesis}</dd></div>}
       <div className="rounded-lg border border-primary/25 bg-brand-soft px-3 py-3"><dt className="font-semibold">Next verification step</dt><dd className="mt-1">{q.next_step}</dd></div>
     </dl>
-    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && !agentPage && <Link to="/trace" search={waits ? {q: q.subject, gap: q.origin_id} : {q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">{waits ? "Trace this question" : "Trace this record"} <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && !agentPage && <Link to="/trace" search={waits ? {q: q.subject, gap: waits} : {q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">{waits ? "Trace this question" : "Trace this record"} <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}
       <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">Open the run result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
@@ -119,7 +119,7 @@ function InquiryBoard() {
   const log = useQuery({queryKey: ["inquiry-log"], queryFn: readInquiryLog,
     refetchInterval: query => pending && !query.state.data?.findings.some(f => f.run_id === latest?.id) ? 3000 : false});
   const board = log.data ?? emptyInquiryLog;
-  const waiting = useQuery({queryKey: ["waiting-questions", latest?.id, latest?.state], queryFn: waitingQuestions});
+  const waiting = useQuery({queryKey: ["waiting-questions", latest?.id, latest?.state, board.entries.reduce((n, e) => n + e.history.length, 0)], queryFn: waitingQuestions});
   const agentMatches = board.entries.filter(e => matchesInquiryAgent(e.item, agent));
   const filtered = agentMatches.filter(e => filter === "all" || inquiryStatus(e) === filter);
   const nuggets = filtered.filter(e => isNugget(e.item.origin));
@@ -137,7 +137,7 @@ function InquiryBoard() {
     <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0]?.item.open_question}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
       <div className="space-y-4 p-2">{same.map(card)}</div>
     </Disclosure>;
-  const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} waits={waiting.data?.gaps.includes(entry.item.origin_id) ?? false} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} found={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>;
+  const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} waits={waiting.data?.questions.find(q => q.question === entry.item.open_question)?.gap} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} found={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>;
   async function start() {
     setStarting(true);
     try {const answer = await startRun({data: {question: "", inquiryDays: days}}); if (!answer.ok) toast.error(PROBLEM[answer.problem]); await client.invalidateQueries({queryKey: ["runs"]});}
@@ -176,7 +176,7 @@ function InquiryBoard() {
         </div>
       </div>
       {waiting.data && !busy && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        {waiting.data.gaps.length === 1 ? "1 open question" : `${waiting.data.gaps.length} open questions`} from {waiting.data.since.slice(0, 10)} {waiting.data.gaps.length === 1 ? "goes" : "go"} along with the next run.{" "}
+        {waiting.data.questions.length === 1 ? "1 open question" : `${waiting.data.questions.length} open questions`} from {waiting.data.since.slice(0, 10)} {waiting.data.questions.length === 1 ? "goes" : "go"} along with the next run.{" "}
         <button type="button" className="font-medium text-brand underline underline-offset-4" onClick={() => {void forgetQuestions().then(() => waiting.refetch()).catch(() => toast.error("The questions could not be removed"))}}>Start without them</button>
       </p>}
       {busy?.scope.mode === "inquiry" && <div className="mt-5 rounded-2xl border bg-card p-3 sm:p-4">
@@ -204,7 +204,6 @@ function InquiryBoard() {
       </div>}
     </Panel>
     {recent && !running && <GoldView finding={recent} research />}
-    {recent && !running && <CarriedView finding={recent} />}
     {recent?.inquiry && <Disclosure label="Latest saved run details" className="panel p-1.5">
       <div className="px-2 pb-2">
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -215,6 +214,7 @@ function InquiryBoard() {
       <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>
     </Disclosure>}
+    {recent && !running && <CarriedView finding={recent} />}
     <Panel id="inquiry-board-title" title="Open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
       {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="tile !p-1">

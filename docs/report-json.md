@@ -60,7 +60,7 @@ Three optional parts were added to `sil-explorer/finding/v3`. Older reports stay
 
 ### Questions that travelled along
 
-`carried` is an optional part of `sil-explorer/finding/v3`, present when a run took questions of an earlier Discovery along. `from_run` is that Discovery, `readable` is false when its files could not be read (the run then started without them), `total`, `waiting` and `expired` count the questions. `asked` holds each question that was put again: `step` (where it looked), `outcome` (`read`, `nothing` or `not_reached`) and, when the CVE record gained the same reference earlier, `found` and `url`. `read` means that the source gave a page, not that the question is answered. Expired means three runs without a sign of its subject; that rule and the choice of steps are the engine's.
+`carried` is an optional part of `sil-explorer/finding/v3`, present when a run took questions of an earlier Discovery along. `from_run` is that Discovery, `readable` is false when its files could not be read (the run then started without them), `total`, `waiting`, `no_step` (no source is known that could answer) and `expired` count the questions. `asked` holds each question that was put again: `step` (where it looked), `outcome` (`read`, `nothing` or `not_reached`) and, when the CVE record gained the same reference earlier, `found` and `url`. `read` means that the source gave a page, not that the question is answered. Expired means three runs without a sign of its subject; that rule and the choice of steps are the engine's.
 
 ### What a report no longer leaves out
 
