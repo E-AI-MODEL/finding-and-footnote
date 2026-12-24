@@ -35,12 +35,17 @@ def _wording(entry):
     return clean(f"Is there evidence for or against this recorded statement: “{clean(claim, 380)}”?" if claim else entry["question"], 600)
 
 
+def _shown(entry):
+    """The question as Discovery shows it. The engine also asks about the number of references; that only repeats the change
+    of the list itself, so both are one question."""
+    return _wording(entry).replace(" / references_count between ", " / references between ")
+
+
 def _waiting(state):
-    """The open questions as Discovery shows them. The engine also asks about the number of references; that only repeats
-    the change of the list itself, so it is no question of its own. `also` holds its gap: both stop together."""
+    """The open questions as Discovery shows them. `also` holds the gaps that ask the same: they stop together."""
     rows = {}
     for e in _open(state):
-        rows.setdefault(_wording(e).replace(" / references_count between ", " / references between "), []).append(e["origin_gap"])
+        rows.setdefault(_shown(e), []).append(e["origin_gap"])
     return [{"gap": gaps[0], "question": question, "also": gaps[1:]} for question, gaps in rows.items()]
 
 
@@ -80,7 +85,18 @@ def report(run_dir, result):
     carry = json.loads((run_dir / STATE).read_text()) if states else {"entries": []}
     entries = {e["key"]: e for e in carry["entries"]}
     can_ask = {e["key"] for e in _open(carry)}
+    # The engine keeps an answer apart when this run did not see the change again, and with the finding when it did.
     found = {f"{x['identifier']}@{x['version_at']}": x["explanations"] for x in result.get("carried_explanations") or []}
+    found.update({f"{f['identifier']}@{f['source_versions']['current']}": f["explanations"] for rows_ in result["categories"].values() for f in rows_
+                  if isinstance(f, dict) and f.get("explanations") and isinstance(f.get("source_versions"), dict)})
+    # One question once: asked wins over waiting, and waiting over the rest.
+    rank = {"reactivated": 0, "first_asked": 0, "expired": 3}
+    once = {}
+    for key, state in states.items():
+        name = _shown(entries[key]) if key in entries else key
+        if name not in once or rank.get(state, 1 if key in can_ask else 2) < once[name][0]:
+            once[name] = (rank.get(state, 1 if key in can_ask else 2), key, state)
+    states = {key: state for _, key, state in once.values()}
     for key, state in states.items():
         entry = entries.get(key)
         if state not in {"reactivated", "first_asked"} or entry is None:
@@ -91,7 +107,7 @@ def report(run_dir, result):
         step = next((s for s in steps if s["step"] in here), None)
         # The same reference, earlier in the CVE record. The engine keeps this as a hypothesis.
         same = [x for r in q.get("records") or [] if q.get("versions") for x in found.get(f"{r}@{q['versions'][-1]}", [])][:1]
-        rows.append({"question": _wording(entry),
+        rows.append({"question": _shown(entry),
                      "record": clean(next(iter(q.get("records") or []), None) or "", 40),
                      "step": clean(step["reason"] if step else "", 300),
                      "outcome": OUTCOME[here[step["step"]]] if step else "not_reached",
