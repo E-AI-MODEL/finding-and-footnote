@@ -1,6 +1,7 @@
 // Searches the results that are kept on this device and gives back their passages as they are. No AI model is used and
 // nothing is sent. The ranking (BM25 and TF-IDF, the newest version first) follows the RAG EAT Starter Kit of E-AI-MODEL.
 // The rule for staying silent is stricter than there: one shared word is not enough to call a passage an answer.
+import { outcomeText } from "./sil.carried";
 import type { Finding } from "./sil.schema";
 import { STAGE, STATE, type AgentTrace } from "./sil.trace";
 
@@ -50,6 +51,7 @@ export function passagesOf(finding: Finding, run: string): Passage[] {
   for (const n of finding.gold ?? []) add("Golden nugget", `${n.title} ${n.why}`, n.record, n.record);
   for (const c of finding.chains ?? []) add("Fact over the chain", c.title, `${c.record} ${c.stations.map((s) => s.publisher).join(" ")}`, c.record, c.stations[0]?.url || null);
   for (const n of finding.nuggets ?? []) add("Unusual text", `${n.what}. ${n.passage}`, `${n.record} ${n.places.map((p) => p.publisher).join(" ")}`, n.record, n.places[0]?.url ?? null);
+  for (const row of finding.carried?.asked ?? []) add("Question asked again", `${row.question} ${outcomeText(row)}.${row.found ? ` ${row.found}` : ""}`, row.step, row.record, row.url);
   for (const q of finding.open_questions) add("Open question", q.text, q.subject ?? "", q.record);
   for (const i of finding.inquiry?.inquiries ?? []) add("Open question", i.open_question, `${i.subject ?? ""} ${i.hypothesis}`, i.subject ?? "");
   for (const text of finding.not_established) add("Not established", text, "", "");

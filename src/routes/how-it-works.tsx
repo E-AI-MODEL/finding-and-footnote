@@ -136,7 +136,7 @@ function HowItWorks() {
         <div id="check"><Panel id="steps-title" title="How a check runs">
           <List rows={STEPS} />
           <div className={`${text} border-t pt-3`}>
-            <p><span className="font-medium">What a fingerprint can show.</span> A changed line breaks the chain of the journal, and the check fails. That holds during the check: afterwards the journal is deleted and the report stays, with one SHA-256 over its comparisons and evidence. Someone who can rewrite a whole report can also work out a new number. To show later that a report is unchanged, keep that number somewhere else.</p>
+            <p><span className="font-medium">What a fingerprint can show.</span> A changed line breaks the chain of the journal, and the check fails. That holds during the check: afterwards the journal is deleted (only that of your last Discovery stays, for its open questions) and the report stays, with one SHA-256 over its comparisons and evidence. Someone who can rewrite a whole report can also work out a new number. To show later that a report is unchanged, keep that number somewhere else.</p>
             <p><span className="font-medium">What AI does.</span> No AI model writes a finding. In Deep search a model may only choose which open question to follow next.</p>
             <p><span className="font-medium">Look inside.</span> The research engine is <Out href={`https://github.com/${manifest.repository}/tree/${manifest.commit}`}>NGBSE, at one fixed version</Out>. The site itself is <Out href="https://github.com/E-AI-MODEL/finding-and-footnote">public as well</Out>. Every result can be exported with its evidence.</p>
           </div>
@@ -175,7 +175,7 @@ function HowItWorks() {
             <p><span className="font-medium">On this device.</span> The research engine (written in Python) runs in your own browser, and results stay there. A log for Agent Trace is not stored and not sent anywhere.</p>
             <p><span className="font-medium">To the sources.</span> They receive the search itself, such as a CVE number or the name of a repository. A repository is only read after GitHub has said that it is public. Some follow-up searches send text from a source to GitHub. Source text can contain sensitive information.</p>
             <p><span className="font-medium">To an AI model, only in Deep search.</span> It gets the short answer of the result, the CVE numbers, subjects and search words it is about, and at most ten possible next questions to choose from. It does not get the passages, your log or your other results. With only one, no model is asked.</p>
-            <p><span className="font-medium">How long.</span> The 30 newest results stay for three days. A result you save stays until you undo that, and Discovery results are saved by themselves. To remove everything at once, clear the data of this site in your browser.</p>
+            <p><span className="font-medium">How long.</span> The 30 newest results stay for three days. A result you save stays until you undo that, and Discovery results are saved by themselves. The questions your last Discovery left open also stay, until the next one replaces them or you choose “Start without them”. To remove everything at once, clear the data of this site in your browser.</p>
             <p>You can open other pages while something runs. Closing or reloading the tab does stop it, because the work happens in that tab.</p>
           </div>
         </Panel></div>

@@ -304,6 +304,11 @@ export const findingSchema = z.strictObject({
   })).max(2048).optional(),
   // How much was read for this, also when nothing was found.
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
+  // Questions of an earlier Discovery that travelled along, and what became of them. See backend/sil_explorer/carried.py.
+  carried: z.strictObject({
+    from_run: text(40), readable: z.boolean(), total: z.number().int().nonnegative(), waiting: z.number().int().nonnegative(), no_step: z.number().int().nonnegative(), expired: z.number().int().nonnegative(),
+    asked: z.array(z.strictObject({ question: text(600), record: text(40), step: text(300), outcome: z.enum(["read", "nothing", "not_reached"]), found: opt(400), url: opt(600) })).max(64),
+  }).optional(),
   inquiry: inquiryReportSchema.optional(),
   counts: z.strictObject({
     requests: z.number().int(),
@@ -315,7 +320,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const chains = new Set((f.chains ?? []).filter((c) => c.missing === null).map((c) => c.id));

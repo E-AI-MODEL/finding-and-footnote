@@ -15,7 +15,7 @@ import { isActive, PROBLEM, runStateText } from "@/lib/sil.labels";
 import { missingSubjects } from "@/lib/sil.themes";
 
 export const Route = createFileRoute("/trace")({
-  validateSearch: z.object({ q: z.string().optional(), theme: z.string().optional() }),
+  validateSearch: z.object({ q: z.string().optional(), theme: z.string().optional(), gap: z.string().max(100).optional() }),
   head: () => ({
     meta: [
       { title: "Signal Trace | SIL Explorer" },
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/trace")({
 const MAX = 600;
 
 function SignalTrace() {
-  const { q } = Route.useSearch();
+  const { q, gap } = Route.useSearch();
   const [question, setQuestion] = useState((q ?? "").slice(0, MAX));
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -47,7 +47,7 @@ function SignalTrace() {
   // Load the research engine while the visitor is still typing.
   useEffect(() => warmEngine(), []);
   const run = useMutation({
-    mutationFn: (text: string) => startRun({ data: { question: text } }),
+    mutationFn: (text: string) => startRun({ data: { question: text, ...(gap && text === q ? { gap } : {}) } }),
     onSuccess: async (reply) => {
       if (!reply.ok) return;
       // The list must know about the new search, so the button can show its progress.
@@ -108,6 +108,7 @@ function SignalTrace() {
 
       <div className="page-panels">
       <section aria-label="Trace a record">
+      {gap && trimmed === q && <p className="mb-3 text-sm leading-relaxed text-muted-foreground">The open question from your Discovery goes along with this trace.</p>}
       <form onSubmit={submit} role="search" noValidate>
         <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 overflow-hidden rounded-lg border border-input bg-card pl-2 focus-within:outline-2 focus-within:outline-ring">
           <input

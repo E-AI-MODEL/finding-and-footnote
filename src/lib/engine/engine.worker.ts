@@ -111,10 +111,17 @@ const host = {
   note(text: string) {
     port.postMessage({ kind: "note", n: host.n, text });
   },
+  /** The open questions of a Discovery, for the next one. Python hands over a copy of its bytes. */
+  keep(state: string, journal: Uint8Array) {
+    port.postMessage({ kind: "carry", id: host.id, state, journal });
+  },
   n: 0,
   id: "",
   scope: "",
   created: "",
+  carryState: "",
+  carryJournal: new Uint8Array() as Uint8Array,
+  carryOnly: "",
   question: "",
   out: "",
 };
@@ -150,8 +157,11 @@ async function handle(message: ToWorker) {
       host.id = message.id;
       host.scope = message.scope;
       host.created = message.created;
+      host.carryState = message.earlier?.state ?? "";
+      host.carryJournal = message.earlier?.journal ?? new Uint8Array();
+      host.carryOnly = message.earlier?.only ?? "";
       await py.runPythonAsync(
-        'from js import silHost\nfrom sil_explorer import browser\nbrowser.run(silHost.id, silHost.scope, silHost.created, "/runs", silHost.fetch, silHost.emit)\n',
+        'from js import silHost\nfrom sil_explorer import browser\nbrowser.run(silHost.id, silHost.scope, silHost.created, "/runs", silHost.fetch, silHost.emit, **browser.earlier_from(silHost))\n',
       );
     } catch (error) {
       console.error(error);
