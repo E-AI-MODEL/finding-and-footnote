@@ -1,14 +1,11 @@
 name: capability-trial
-# Live, read-only trial of experiments/capability-trial/PROTOCOL.md. Runs only for the pull request from this one branch,
-# when the trial itself changes. Public sources only; the token of the job can read this repository and nothing more.
-on:
-  pull_request:
-    paths: ["experiments/capability-trial/trial.py", ".github/workflows/capability-trial.yml"]
+# Live, read-only trial of experiments/capability-trial/PROTOCOL.md. Only by hand: it already ran twice for the pull request
+# that added it. Public sources only; the token of the job can read this repository and nothing more.
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
   trial:
-    if: github.head_ref == 'audit/capability-to-runtime'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:

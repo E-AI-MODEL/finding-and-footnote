@@ -43,12 +43,12 @@ Two notes on this table. An answer candidate can appear twice: as a dated origin
 
 - The 11 origins and 7 version changes are mostly one event: Linux and Red Hat records updated around 19 December. They are not 18 independent discoveries.
 - B-old is exploratory. Its seeds come from NGBSE's own run of 21 December, which had a larger budget than the app.
-- No arm produced a golden nugget in Discovery. For the three breaks the question "does anyone know?" was never put, because the run had already used its searches.
+- No arm produced a golden nugget in Discovery. For the three breaks the question "does anyone know?" was never put, because the run had already used its 100 actions.
 - There is no notes arm and nobody else judged the findings. It says nothing about seeds in general.
 
 ## Run 1
 
-Undecided. The requests were not signed in and GitHub refused many of them after the first run, so equal configurations differed. By its own rule it said "better" for Discovery 72 hours and CVE-2026-82802, "worse" for CVE-2025-39965 and "no difference" for the other two. In run 2 the last two CVE outcomes disappeared. Run 1 also showed a fault: see "Faults found" in the [audit](../../docs/ngbse-capability-audit.md).
+Undecided. The engine probably did not recognise the form of the job's token, so requests were not signed in. GitHub refused many of them after the first run, so equal configurations differed. By its own rule it said "better" for Discovery 72 hours and CVE-2026-82802, "worse" for CVE-2025-39965 and "no difference" for the other two. In run 2 the last two CVE outcomes disappeared. Run 1 also showed a fault: see "Faults found" in the [audit](../../docs/ngbse-capability-audit.md).
 
 ## Deviations
 

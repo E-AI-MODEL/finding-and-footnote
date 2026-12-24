@@ -55,15 +55,15 @@ Barely. `model_challenges` holds three fixed sentences: a revision is no loss, a
 ## Faults found
 
 1. **Our own pull request counted as "someone who already knows".** Repaired in #19.
-2. **One bulk commit is read as hundreds of changes.** A carried question about `CVEProject/cvelistV5` recorded 1,771 observations and took 64 minutes. The engine's `publisher_repos` lacks that repository. It must be added before seeds may travel in a browser.
-3. **Discovery never reaches the counter-check of golden nuggets.** The run uses its searches first, so the last condition cannot be met. Seen in all Discovery arms that had a break. Room must be kept free for it.
+2. **One bulk commit is read as hundreds of changes.** A carried question about `CVEProject/cvelistV5` recorded 1,771 observations and took 64 minutes, partly because the trial counted every function call. The engine's `publisher_repos` lacks that repository. It must be added before seeds may travel in a browser.
+3. **A full Discovery does not reach the counter-check of golden nuggets.** With the old seeds the run had used all its 100 actions, so the last condition could not be met. Seen in both Discovery arms that had a break. Room must be kept free for it.
 4. **A nugget rule may be too wide.** For CVE-2026-138442 the app names a golden nugget because CISA added its own KEV link to the CVE record before GitHub showed it. That looks like routine. The owner should judge it.
 
 ## Advice
 
 In this order, each with its own tests:
 
-1. Let questions travel between Discovery runs on the same device: keep `carry.json` with its journal in the browser and hand both to the engine's own `_carry_in`. Add the publisher of fault 2. Keep searches free for fault 3.
+1. Let questions travel between Discovery runs on the same device: keep `carry.json` with its journal in the browser and hand both to the engine's own `_carry_in`. Add the publisher of fault 2. Keep an action free for fault 3.
 2. Let "Trace this record" keep the question instead of only the number.
 3. Leave the CNA route off for 72 hours. Consider it for 30 days.
 4. Do not connect Productive Gaps, the Structure engine, PubMed or the archive: no gain is shown.
