@@ -24,8 +24,8 @@ RECORD_CHANNELS = ("cve-services", "cvelist-git")
 # CPE names that a vendor writes differently. Other names have to match as they are.
 WRITTEN = {"iphone_os": ("iOS", "iPhone OS"), "mac_os_x": ("macOS", "OS X"), "mac_os": ("macOS",)}
 QUESTION = "Which copies and tools took over this product list, and does anyone who matches on it miss {0}?"
+OTHERWISE = "The maker can leave a product out on purpose, or cover it in another record."
 NEXT = "Compare the maker's own advisory with the product list, and check whether your scanner matches on the CVE record or on NVD."
-NO_NUGGET = "A silent gap stands on its own. Whether it counts as a golden nugget is not decided in the definition."
 
 
 def key(name):
@@ -184,9 +184,25 @@ def _issues(state, record, row, captures):
     return out
 
 
-def chains(state, captures):
-    """The silences as rows of the chain, read back from the journal and the captured files only."""
-    from .chain import PAGE, _copies, _digest, _station
+def _ordinary(state, row, now, lag):
+    """The everyday explanations: the maker is still at work on the record, or the gap was already reported where records are corrected."""
+    changed = [at for at in (_at(row["since"]),) if at]
+    if changed and now and now - changed[0] <= lag:
+        return "The maker changed its part of the record less than 72 hours ago, so the list can still follow."
+    if any(s["provider"] == "github-issues" and s["query"].startswith("repo:CVEProject/cvelistV5 ") and row["record"] in s["query"] and s.get("hits")
+           for s in state["discovery_searches"].values()):
+        return "An issue where CVE records are corrected names this record already."
+    return None
+
+
+def _at(value):
+    from .chain import _when
+    return _when(value)
+
+
+def chains(state, captures, reference):
+    """The silences as rows of the chain, read back from the journal and the captured files only. Shaped like chain.build."""
+    from .chain import LAG, PAGE, _copies, _digest, _station, _when
     from .public import expand
     out = []
     for row in find(state, captures):
@@ -219,6 +235,7 @@ def chains(state, captures):
         short = sum(not told for *_, told, _ in issues)
         held += [f"{short} public {'issue' if short == 1 else 'issues'}"] if short else []
         out.append({"record": record, "label": "Affected products", "subject": "products", "gap": gap_of(state, record), "comparison_ids": [], "stations": stations,
+                    "party": None, "terms": [row["missing"][0], row["listed"][0]], "ordinary": _ordinary(state, row, _when(reference), LAG),
                     "phenomena": ["omission"],
                     "title": clean(f"The CVE record of {record} names {gone} in its text and leaves {'it' if len(row['missing']) == 1 else 'them'} out of its product list."
                                    + (f" The same gap stands in {words(held)}." if held else ""), 400),

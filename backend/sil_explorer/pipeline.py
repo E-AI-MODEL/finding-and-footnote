@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 import time
 from datetime import timedelta
+from pathlib import Path
 
 from . import use_ngbse
 from . import agent_docs as D
@@ -45,6 +46,8 @@ NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/del
 NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time limit
 ORIGIN_LOOKUPS = 2       # advisories whose new references are looked up in the CVE record; three requests each
 MAX_BISECT = 9
+# Discovery used all its room and then could not ask whether others already know a finding. This much is kept for that.
+KEPT_FOR_CHECKS = {"actions": 3, "requests": 3, "seconds": 15}
 # Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
 # longer walk is kept for questions about status or about CISA itself.
 KEV_LOOKBACK, KEV_LOOKBACK_ASKED = 3, 8
@@ -102,6 +105,8 @@ def build_config(scope, budgets=None):
     cfg["allowed_categories"] = sorted((set(cfg["allowed_categories"]) - {"exa", "firecrawl", "web-document"}) | {"nvd-keyword"})
     cfg["reproduction"] = []      # dossier re-checks never run for a user question
     cfg["cna_sources"] = []
+    # Every CVE is published here. Read as a party that takes data over, one bulk commit became hundreds of changes.
+    cfg["publisher_repos"] = [*cfg["publisher_repos"], "CVEProject/cvelistV5"]
     cfg["initial_searches"] = 4 if scope["mode"] == "inquiry" else 0
     if scope["mode"] == "inquiry":
         if scope.get("window_days") not in {3, 7, 30}:
@@ -120,11 +125,15 @@ def build_config(scope, budgets=None):
     return cfg
 
 
+OWN = "-org:E-AI-MODEL"         # the owner of this app and of NGBSE
+
+
 class QuestionPipeline(P.Pipeline):
-    def __init__(self, scope, run_dir, *, hooks=None, transport=None, budgets=None, **kw):
+    def __init__(self, scope, run_dir, *, hooks=None, transport=None, budgets=None, previous=None, **kw):
         self.scope = scope
         self.hooks = hooks or Hooks()
         self.was_cancelled = False
+        self.judging = False     # the research is done; what was kept for the counter-checks may be used
         self.kev_brackets = {}
         self.keyword_fallback = False
         self.external_checks = []
@@ -142,11 +151,14 @@ class QuestionPipeline(P.Pipeline):
                     return ApiReply("budget_exhausted", detail="Inquiry runtime budget exhausted")
                 return underlying(method, host, path, **kwargs)
         super().__init__(build_config(scope, budgets), run_dir, transport=request,
-                         arm="ngbse", previous=None, **kw)
+                         arm="ngbse", previous=previous, **kw)
         get = self.fetcher.get
 
         def told(host, path, params=(), **kwargs):
             self.hooks.step(self, host, path, params)
+            if path.startswith("/search/"):
+                # What this project writes about a finding is no other party that knows it, and no source.
+                params = [(k, f"{v} {OWN}" if k == "q" and OWN[5:] not in str(v) else v) for k, v in params]
             return get(host, path, params, **kwargs)
         self.fetcher.get = told
 
@@ -159,17 +171,37 @@ class QuestionPipeline(P.Pipeline):
                                                   "max_calls": cfg["budgets"]["max_actions"], "mode": "live"})
         providers = sorted(set(cfg["allowed_categories"]) & (P.SEARCH_PROVIDERS | {"nvd-keyword"}))
         discovery.configure(self.ledger, providers=providers, max_searches=cfg["budgets"]["max_searches"])
+        if previous:
+            self.take_along(Path(previous))
         self._save()
+
+    def take_along(self, previous):
+        """The engine's own carry. Files that cannot be read cost the earlier questions, never the run."""
+        try:
+            self._carry_in(previous)
+        except Exception as exc:  # noqa: BLE001  the files come from the visitor's own storage
+            self.carry, self.expired, self.reported_before = {}, {}, {}
+            self.negatives.append({"kind": "carry_unavailable", "detail": f"the questions of the earlier run could not be read ({type(exc).__name__})"})
 
     def can_act(self, searches=False):
         if self.hooks.cancelled():
             self.was_cancelled = True
             return False
-        return super().can_act(searches)
+        if self.scope["mode"] != "inquiry":
+            return super().can_act(searches)
+        if self.judging:
+            return super().can_act()        # these checks do not use the engine's search contract
+        st, kept = self.budget_state(), KEPT_FOR_CHECKS
+        return (st["actions_used"] < st["actions_max"] - kept["actions"] and st["requests_used"] < st["requests_max"] - kept["requests"]
+                and (not searches or st["searches_used"] < st["searches_max"]) and self.runtime_left() > kept["seconds"])
 
     def stopped_by(self):
         """Which limit ended the reading of sources: a run can run out of time with requests left."""
-        return "request" if self.fetcher.requests >= self.fetcher.max_requests else "time" if self.runtime_left() <= 0 else "action"
+        return ("request" if self.fetcher.requests >= self.fetcher.max_requests - self.kept("requests")
+                else "time" if self.runtime_left() <= self.kept("seconds") else "action")
+
+    def kept(self, what):
+        return KEPT_FOR_CHECKS[what] if self.scope["mode"] == "inquiry" and not self.judging else 0
 
     def _save(self):
         super()._save()
@@ -235,10 +267,11 @@ class QuestionPipeline(P.Pipeline):
             self.stop_reason = "cancelled"
         elif self.stop_reason == "budget_or_runtime":
             st = self.budget_state()
-            self.stop_reason = ("runtime_budget" if self.runtime_left() <= 0 else
-                                "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
+            self.stop_reason = ("runtime_budget" if self.runtime_left() <= self.kept("seconds") else
+                                "request_budget" if st["requests_used"] >= st["requests_max"] - self.kept("requests") else "action_budget")
         if not self.was_cancelled:
             self.external_checks = X.collect(self)
+            self.judging = True
             gold.collect(self)          # judged after the research, so it never steers it
             nuggets.collect(self)
         self.hooks.phase("checking")

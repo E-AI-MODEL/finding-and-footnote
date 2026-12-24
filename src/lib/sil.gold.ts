@@ -35,13 +35,16 @@ const PHENOMENON: Record<Chain["phenomena"][number], string> = {
 };
 export const phenomenonText = (p: Chain["phenomena"][number]): string => PHENOMENON[p];
 
-const KIND: Record<Gold["kind"], string> = { break: "A change that stopped along the way", return: "A value that went back", party: "A party that nobody names" };
+const KIND: Record<Gold["kind"], string> = { break: "A change that stopped along the way", return: "A value that went back", party: "A party that nobody names", omission: "Something left out without any change" };
 export const goldKind = (n: Gold): string => KIND[n.kind];
 export const chainOf = (finding: Pick<Finding, "chains">, n: Gold): Chain | undefined => finding.chains?.find((c) => c.id === n.chain);
 
+/** Silent gaps that are not a nugget; those that are stand with the nuggets. */
 export const SILENT_INTRO = "Named in one place and missing in another, without any change that points at it. Comparing versions cannot show this. It is a question, not a mistake that was proven: the maker can have a reason, or use another name.";
 export const isSilent = (c: Chain): boolean => c.subject === "products";
-export const silentGaps = (finding: Pick<Finding, "chains">): Chain[] => (finding.chains ?? []).filter(isSilent);
+export const silentGaps = (finding: Pick<Finding, "chains">): Chain[] => (finding.chains ?? []).filter((c) => isSilent(c) && c.missing !== null);
+/** The rows of the chain that hold no nugget. What is silently missing comes first: nothing else points at it. */
+export const otherChains = (finding: Pick<Finding, "chains">): Chain[] => [...silentGaps(finding), ...(finding.chains ?? []).filter((c) => c.missing !== null && !isSilent(c))];
 
 const STEP: Record<Gold["trail"][number]["step"], string> = { gap: "Gap", seed: "Seed", question: "Asked", blindspot: "Blindspot review", counter_check: "Does anyone know?" };
 const STATUS: Record<string, string> = { observed: "answered", no_result: "nothing found", weightless: "a question, without weight as evidence", self_review: "the engine's own review, not an independent one" };
@@ -54,7 +57,7 @@ export const stepStatus = (t: Gold["trail"][number]): string => (t.step === "gap
 export function goldText(finding: Pick<Finding, "gold" | "chains">): string | null {
   if (!finding.chains || (finding.gold ?? []).length > 0) return null;
   const n = finding.chains.filter((c) => !isSilent(c)).length;
-  return `No golden nugget in this run. ${n === 0 ? "No changed fact could be followed over the chain." : `${n === 1 ? "One changed fact was" : `${n} changed facts were`} followed over the chain, and nothing stood out.`} That is a normal outcome.`;
+  return `No golden nugget in this run. ${n === 0 ? "No changed fact could be followed over the chain." : `${n === 1 ? "One changed fact was" : `${n} changed facts were`} followed over the chain, and nothing stood out.`} That is a normal outcome.${silentGaps(finding).length > 0 ? ` ${silentGaps(finding).length === 1 ? "One silent gap stands" : `${silentGaps(finding).length} silent gaps stand`} in the chain below.` : ""}`;
 }
 
 function stationLines(c: Chain): string[] {
@@ -67,13 +70,9 @@ const trailLine = (t: Gold["trail"][number]): string => `- ${stepName(t).replace
 export function goldLines(finding: Finding): string[] {
   const chains = finding.chains;
   if (!chains) return [];
-  const rest = chains.filter((c) => c.missing !== null && !isSilent(c));
+  const rest = otherChains(finding);
   const silent = silentGaps(finding);
   return [
-    ...(silent.length > 0 ? ["### Silently missing", "", SILENT_INTRO, "", ...silent.flatMap((c) => [
-      `#### ${c.title}`, "", ...stationLines(c), `- ${phenomenonText("omission")}`,
-      ...(c.follow_up ? [`- Still open: ${c.follow_up.question}`, `- Next step: ${c.follow_up.next}`, "", "How the engine got here:", "", ...c.follow_up.trail.map(trailLine)] : []), "",
-    ]), BEYOND, ""] : []),
     "### Golden nuggets",
     "",
     goldText(finding) ?? GOLD_INTRO,
@@ -86,6 +85,9 @@ export function goldLines(finding: Finding): string[] {
         "", "How the engine got here:", "", ...n.trail.map(trailLine), "",
       ];
     }),
-    ...(rest.length > 0 ? ["### Other facts followed over the chain", "", CHAIN_INTRO, "", ...rest.flatMap((c) => [`#### ${c.title}`, "", ...stationLines(c), `- No golden nugget: ${c.missing ?? ""}`, ""]), BEYOND, ""] : []),
+    ...(rest.length > 0 ? ["### Other facts followed over the chain", "", ...(rest.length > silent.length ? [CHAIN_INTRO, ""] : []), ...(silent.length > 0 ? [SILENT_INTRO, ""] : []), ...rest.flatMap((c) => [
+      `#### ${isSilent(c) ? "Silently missing: " : ""}${c.title}`, "", ...stationLines(c), ...(isSilent(c) ? [`- ${phenomenonText("omission")}`] : []),
+      ...(c.follow_up ? [`- Still open: ${c.follow_up.question}`, `- Next step: ${c.follow_up.next}`] : []), `- No golden nugget: ${c.missing ?? ""}`,
+      ...(c.follow_up && c.follow_up.trail.length > 0 ? ["", "How the engine got here:", "", ...c.follow_up.trail.map(trailLine)] : []), ""]), BEYOND, ""] : []),
   ];
 }

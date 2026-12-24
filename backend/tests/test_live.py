@@ -37,7 +37,7 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(len(lines[-1]["found"]), min(live.MAX_FOUND, lines[-1]["found_total"]))
 
     def test_the_limit_that_was_reached_is_named(self):
-        stopped = lambda used, left: QuestionPipeline.stopped_by(SimpleNamespace(fetcher=SimpleNamespace(requests=used, max_requests=180), runtime_left=lambda: left))  # noqa: E731
+        stopped = lambda used, left: QuestionPipeline.stopped_by(SimpleNamespace(fetcher=SimpleNamespace(requests=used, max_requests=180), runtime_left=lambda: left, kept=lambda what: 0))  # noqa: E731
         self.assertEqual((stopped(180, 50), stopped(115, 0), stopped(115, 50)), ("request", "time", "action"))
 
 

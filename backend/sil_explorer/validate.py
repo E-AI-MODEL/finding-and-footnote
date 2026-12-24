@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from . import use_ngbse
 from . import agent_docs as D
+from . import carried
 from . import external_sources as X
 from . import gold
 from . import nuggets
@@ -116,6 +117,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
            **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N, optional).items()},
+           "carried": optional(carried.schema(text, arr, opt, N, B)),
            "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
@@ -592,6 +594,9 @@ def validate(run_dir, finding, edges, *, final):
     if rows:
         # An address outside the source list is no link, but the find stays.
         finding["nuggets"] = [{**row, "places": [{**p, "url": p["url"] if url_ok(p["url"]) else ""} for p in row["places"]]} for row in rows]
+    finding.pop("carried", None)
+    if final and (told := carried.report(run_dir, result)):
+        finding["carried"] = told
     gold.attach(finding, v.snapshot["state"], comparisons, v.captures, result, url_ok)
     if final and finding["scope"]["mode"] == "inquiry":
         finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)

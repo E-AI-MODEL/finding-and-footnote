@@ -178,7 +178,10 @@ class ConditionTests(unittest.TestCase):
         world = GoldWorld(nvd_due="2030-01-22")
         f, state = checked(world)
         [n] = f["gold"]
-        self.assertEqual(world.asked[0], f'"{CVE}" "2030-01-22" "2030-02-01"')
+        self.assertEqual(world.asked[0], f'"{CVE}" "2030-01-22" "2030-02-01" -org:E-AI-MODEL')
+        # What this project publishes about a finding never counts as someone who already knows it, nor as a source.
+        self.assertTrue(world.queries)
+        self.assertTrue(all(q.endswith(" -org:E-AI-MODEL") for q in world.queries + world.asked))
         # Every step is an event of the engine's own journal: gap, seed, counter-check on a seed of that same gap.
         steps = {t["step"]: t["id"] for t in n["trail"]}
         self.assertIn(steps["gap"], state["gaps"])

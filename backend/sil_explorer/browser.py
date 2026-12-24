@@ -20,6 +20,7 @@ from . import API_VERSION, PINNED_COMMIT, use_ngbse
 use_ngbse()
 from ngbse.public_transport import API_HEADERS, API_TYPES, MAX_BYTES, ApiReply, _api_spec_ok  # noqa: E402
 
+from . import carried
 from . import external_sources as X
 from . import live
 from .interpret import interpret  # noqa: E402
@@ -199,15 +200,33 @@ class BrowserHooks(Hooks):
         self.emit(json.dumps(self.status(state, outcome, final)), json.dumps(finding) if finding is not None else None)
 
 
-def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_json=None, **pipeline_options):
-    """One research run. Emits status and validated findings; returns the final state."""
+def earlier_from(host):
+    """The files of an earlier Discovery as the page handed them over, in Python values, and the way back."""
+    from pyodide.ffi import to_js
+    state = str(host.carryState)
+    return {"earlier": (state, host.carryJournal.to_bytes()) if state else None, "only": str(host.carryOnly) or None,
+            "keep": lambda text, data: host.keep(text, to_js(data))}
+
+
+def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_json=None, earlier=None, only=None, keep=None, **pipeline_options):
+    """One research run. Emits status and validated findings; returns the final state.
+
+    `earlier` is (state, journal) as an earlier Discovery handed it to `keep`; `only` limits it to the question of one gap.
+    """
     scope = json.loads(scope_json)
     base = Path(root) / rid
     shutil.rmtree(base, ignore_errors=True)
     base.mkdir(parents=True)
     hooks = BrowserHooks(rid, scope, created, emit, cancelled)
     try:
-        pipeline = QuestionPipeline(scope, base / "data", hooks=hooks, transport=browser_transport(fetch),
+        previous = None
+        if earlier:
+            previous = base / "earlier"
+            try:
+                carried.unpack(*earlier, previous, only)
+            except Exception as exc:  # noqa: BLE001  damage costs the earlier questions, not the run: the pipeline records it
+                LOGGER.warning("Earlier questions not read (%s)", type(exc).__name__)
+        pipeline = QuestionPipeline(scope, base / rid, previous=previous, hooks=hooks, transport=browser_transport(fetch),
                                     budgets=json.loads(budgets_json) if budgets_json else None, **pipeline_options)
         pipeline.run()
         hooks.pipeline = pipeline
@@ -217,6 +236,8 @@ def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_jso
             hooks.send("failed")
             return "failed"
         hooks.partial = True
+        if keep and scope["mode"] == "inquiry" and not pipeline.was_cancelled and (kept := carried.pack(pipeline.dir)):
+            keep(*kept)
         hooks.send("finished", outcome=finding["outcome"], final=True, finding=finding)
         return "finished"
     except Exception:  # noqa: BLE001  reported as a failed run, never as a finding

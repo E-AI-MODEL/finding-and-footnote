@@ -65,9 +65,9 @@
      "value_present": true,
      "published_at": "2022-05-26T19:26:34+00:00",
      "effective_at": "2026-12-21T16:54:28+00:00",
-     "observed_at": "2026-12-24T18:31:56.609978+00:00",
+     "observed_at": "2026-12-24T20:18:14.099616+00:00",
      "url": "https://www.cve.org/CVERecord?id=CVE-2022-26771",
-     "evidence_ref": "ev:2ef87fd5be42"
+     "evidence_ref": "ev:b2c3d7a26850"
     },
     {
      "role": "b",
@@ -78,9 +78,9 @@
      "value_present": true,
      "published_at": "2022-05-26T20:15:00+00:00",
      "effective_at": "2026-12-21T17:18:02.820000+00:00",
-     "observed_at": "2026-12-24T18:31:56.621392+00:00",
+     "observed_at": "2026-12-24T20:18:14.111664+00:00",
      "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-26771",
-     "evidence_ref": "ev:a42155631c85"
+     "evidence_ref": "ev:f0c4400cda1c"
     }
    ],
    "timing": null,
@@ -155,7 +155,7 @@
   {
    "publisher": "GitHub",
    "host": "api.github.com",
-   "retrieved": 6,
+   "retrieved": 7,
    "problems": []
   },
   {
@@ -312,8 +312,8 @@
  ],
  "evidence": [
   {
-   "ref": "ev:1877af6bd167",
-   "observation": "obs:1877af6bd16775b12ee7aaf6ff5f5bd3",
+   "ref": "ev:a04fdacbd35c",
+   "observation": "obs:a04fdacbd35c2b94cba124a7d7f3211c",
    "publisher": "EUVD",
    "record": "CVE-2022-26771",
    "field": "vendor_affected",
@@ -323,7 +323,7 @@
    "source_url": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10",
    "locator": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10#sha256=a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057;pointer=CVE-2022-26771/vendor_affected",
    "sha256": "a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057",
-   "retrieved_at": "2026-12-24T18:31:56.678837+00:00",
+   "retrieved_at": "2026-12-24T20:18:14.171268+00:00",
    "commit": null,
    "fragment": null,
    "value_full": "[{\"id\":\"0\",\"product\":{\"name\":\"watchOS\"},\"product_version\":\"x\"},{\"id\":\"1\",\"product\":{\"name\":\"watchOS\"},\"product_version\":\"x\"}]",
@@ -334,8 +334,30 @@
    "recovery": "complete"
   },
   {
-   "ref": "ev:2ef87fd5be42",
-   "observation": "obs:2ef87fd5be42187452723adca4a8a60b",
+   "ref": "ev:a525405ccb0e",
+   "observation": "obs:a525405ccb0e92d6bbc82b77bdd3717c",
+   "publisher": "EUVD",
+   "record": "CVE-2022-26771",
+   "field": "description",
+   "field_label": "Description",
+   "recorded_value": "A memory corruption issue was addressed with improved state management. This issue is fixed in watchOS 8.6, tvOS 15.5, iOS 15.5 and iPadOS 15.5. A malicious application may be able to execute arbitrary code with kernel privileges.",
+   "version_at": "2026-12-21T00:00:00+00:00",
+   "source_url": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10",
+   "locator": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10#sha256=a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057;pointer=CVE-2022-26771/description",
+   "sha256": "a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057",
+   "retrieved_at": "2026-12-24T20:18:14.171268+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "A memory corruption issue was addressed with improved state management. This issue is fixed in watchOS 8.6, tvOS 15.5, iOS 15.5 and iPadOS 15.5. A malicious application may be able to execute arbitrary code with kernel privileges.",
+   "value_display": "A memory corruption issue was addressed with improved state management. This issue is fixed in watchOS 8.6, tvOS 15.5, iOS 15.5 and iPadOS 15.5. A malicious application may be able to execute arbitrary code with kernel privileges.",
+   "value_sha256": "32f642498b4632cf336f34e4ddedd5da42ef49440de60ce240f34165ca99fe94",
+   "value_len": 230,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:b2c3d7a26850",
+   "observation": "obs:b2c3d7a268507782318a9ad84eae68bc",
    "publisher": "CVE Program",
    "record": "CVE-2022-26771",
    "field": "cna_affected",
@@ -345,7 +367,7 @@
    "source_url": "https://cveawg.mitre.org/api/cve/CVE-2022-26771",
    "locator": "https://cveawg.mitre.org/api/cve/CVE-2022-26771#sha256=f857f0491e055b7713f9a3e46bca5e57192a370eb1b2fca08c934fbf14529897;pointer=/cna_affected",
    "sha256": "f857f0491e055b7713f9a3e46bca5e57192a370eb1b2fca08c934fbf14529897",
-   "retrieved_at": "2026-12-24T18:31:56.609978+00:00",
+   "retrieved_at": "2026-12-24T20:18:14.099616+00:00",
    "commit": null,
    "fragment": null,
    "value_full": "[[\"apple\",\"watchOS\",null,[\"{\\\"lessThan\\\":\\\"15.5\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"unspecified\\\"}\"]],[\"apple\",\"watchOS\",null,[\"{\\\"lessThan\\\":\\\"15.5\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"unspecified\\\"}\"]],[\"apple\",\"watchOS\",null,[\"{\\\"lessThan\\\":\\\"8.6\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"unspecified\\\"}\"]]]",
@@ -356,8 +378,8 @@
    "recovery": "complete"
   },
   {
-   "ref": "ev:a42155631c85",
-   "observation": "obs:a42155631c8519d1979489656475ad58",
+   "ref": "ev:f0c4400cda1c",
+   "observation": "obs:f0c4400cda1c0492373a70610cb6ef5c",
    "publisher": "NVD",
    "record": "CVE-2022-26771",
    "field": "cpe_ranges",
@@ -367,35 +389,13 @@
    "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2022-26771",
    "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2022-26771#sha256=86019124481418b6ce28aa9c160f4f0f10d29eb7fdd852c687e23277c362349e;pointer=/cpe_ranges",
    "sha256": "86019124481418b6ce28aa9c160f4f0f10d29eb7fdd852c687e23277c362349e",
-   "retrieved_at": "2026-12-24T18:31:56.621392+00:00",
+   "retrieved_at": "2026-12-24T20:18:14.111664+00:00",
    "commit": null,
    "fragment": null,
    "value_full": "[[\"cpe:2.3:o:apple:ipados:*:*:*:*:*:*:*:*\",null,null,null,\"15.5\",true],[\"cpe:2.3:o:apple:iphone_os:*:*:*:*:*:*:*:*\",null,null,null,\"15.5\",true],[\"cpe:2.3:o:apple:tvos:*:*:*:*:*:*:*:*\",null,null,null,\"15.5\",true],[\"cpe:2.3:o:apple:watchos:*:*:*:*:*:*:*:*\",null,null,null,\"8.6\",true]]",
    "value_display": "[[\"cpe:2.3:o:apple:ipados:*:*:*:*:*:*:*:*\",null,null,null,\"15.5\",true],[\"cpe:2.3:o:apple:iphone_os:*:*:*:*:*:*:*:*\",null,null,null,\"15.5\",true],[\"cpe:2.3:o:apple:tvos:*:*:*:*:*:*:*:*\",null,null,null,\"15.5\",true],[\"cpe:2.3:o:apple:watchos:*:*:*:*:*:*:*:*\",null,null,null,\"8.6\",true]]",
    "value_sha256": "1db432d76220c1a1af35fe3c9ee8a1bc94a1fd09bafab941ce35d6fc493e03aa",
    "value_len": 282,
-   "truncated_for_display": false,
-   "recovery": "complete"
-  },
-  {
-   "ref": "ev:d291faafcf86",
-   "observation": "obs:d291faafcf865318efdc121aa751e745",
-   "publisher": "EUVD",
-   "record": "CVE-2022-26771",
-   "field": "description",
-   "field_label": "Description",
-   "recorded_value": "A memory corruption issue was addressed with improved state management. This issue is fixed in watchOS 8.6, tvOS 15.5, iOS 15.5 and iPadOS 15.5. A malicious application may be able to execute arbitrary code with kernel privileges.",
-   "version_at": "2026-12-21T00:00:00+00:00",
-   "source_url": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10",
-   "locator": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10#sha256=a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057;pointer=CVE-2022-26771/description",
-   "sha256": "a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057",
-   "retrieved_at": "2026-12-24T18:31:56.678837+00:00",
-   "commit": null,
-   "fragment": null,
-   "value_full": "A memory corruption issue was addressed with improved state management. This issue is fixed in watchOS 8.6, tvOS 15.5, iOS 15.5 and iPadOS 15.5. A malicious application may be able to execute arbitrary code with kernel privileges.",
-   "value_display": "A memory corruption issue was addressed with improved state management. This issue is fixed in watchOS 8.6, tvOS 15.5, iOS 15.5 and iPadOS 15.5. A malicious application may be able to execute arbitrary code with kernel privileges.",
-   "value_sha256": "32f642498b4632cf336f34e4ddedd5da42ef49440de60ce240f34165ca99fe94",
-   "value_len": 230,
    "truncated_for_display": false,
    "recovery": "complete"
   }
@@ -412,7 +412,7 @@
   "omitted_reason": null,
   "limit": 2048,
   "full_values_unavailable": 0,
-  "sha256_audit": "96a2b1b5a6306200726623149cc90cdc005fb78bf4d34bd672f98345a507ed7f",
+  "sha256_audit": "dc6b2b2752cdb614c4dc5389a8672fd22ba028aa937812e395b40383ed00d51d",
   "verification": {
    "state": "verified",
    "journal_ok": true,
@@ -458,9 +458,9 @@
      "value_present": true,
      "published_at": "2022-05-26T00:00:00+00:00",
      "effective_at": "2026-12-21T00:00:00+00:00",
-     "observed_at": "2026-12-24T18:31:56.678837+00:00",
+     "observed_at": "2026-12-24T20:18:14.171268+00:00",
      "url": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10",
-     "evidence_ref": "ev:d291faafcf86"
+     "evidence_ref": "ev:a525405ccb0e"
     },
     {
      "role": "a",
@@ -471,9 +471,9 @@
      "value_present": true,
      "published_at": "2022-05-26T00:00:00+00:00",
      "effective_at": "2026-12-21T00:00:00+00:00",
-     "observed_at": "2026-12-24T18:31:56.678837+00:00",
+     "observed_at": "2026-12-24T20:18:14.171268+00:00",
      "url": "https://euvdservices.enisa.europa.eu/api/search?text=CVE-2022-26771&page=0&size=10",
-     "evidence_ref": "ev:1877af6bd167"
+     "evidence_ref": "ev:a04fdacbd35c"
     }
    ]
   },
@@ -535,7 +535,7 @@
   }
  ],
  "counts": {
-  "requests": 17,
+  "requests": 18,
   "observations": 12,
   "comparisons": 1,
   "different": 0,
@@ -558,7 +558,7 @@
    "phenomena": [
     "omission"
    ],
-   "missing": "A silent gap stands on its own. Whether it counts as a golden nugget is not decided in the definition.",
+   "missing": "The Blindspot review ran no counter-check for it.",
    "stations": [
     {
      "function": "N05",
@@ -569,7 +569,7 @@
      "value": "Names iPadOS, iOS and tvOS",
      "version_at": "2026-12-21T16:54:28+00:00",
      "url": "https://www.cve.org/CVERecord?id=CVE-2022-26771",
-     "observation": "obs:2ef87fd5be42187452723adca4a8a60b",
+     "observation": "obs:b2c3d7a268507782318a9ad84eae68bc",
      "sha256": "f857f0491e055b7713f9a3e46bca5e57192a370eb1b2fca08c934fbf14529897"
     },
     {
@@ -581,7 +581,7 @@
      "value": "Lists only watchOS. The maker last changed its part on 26 May 2022",
      "version_at": "2026-12-21T16:54:28+00:00",
      "url": "https://www.cve.org/CVERecord?id=CVE-2022-26771",
-     "observation": "obs:2ef87fd5be42187452723adca4a8a60b",
+     "observation": "obs:b2c3d7a268507782318a9ad84eae68bc",
      "sha256": "f857f0491e055b7713f9a3e46bca5e57192a370eb1b2fca08c934fbf14529897"
     },
     {
@@ -593,7 +593,7 @@
      "value": "Lists iPadOS, iOS and tvOS",
      "version_at": "2026-12-21T17:18:02.820000+00:00",
      "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-26771",
-     "observation": "obs:a42155631c8519d1979489656475ad58",
+     "observation": "obs:f0c4400cda1c0492373a70610cb6ef5c",
      "sha256": "86019124481418b6ce28aa9c160f4f0f10d29eb7fdd852c687e23277c362349e"
     },
     {
@@ -605,7 +605,7 @@
      "value": "Lists watchOS",
      "version_at": "2026-12-21T00:00:00+00:00",
      "url": "",
-     "observation": "obs:1877af6bd16775b12ee7aaf6ff5f5bd3",
+     "observation": "obs:a04fdacbd35c2b94cba124a7d7f3211c",
      "sha256": "a5fd3cc2dbeb82c040adf9922d18b25db2969206f6185595da8f6a679d007057"
     }
    ],
@@ -616,33 +616,39 @@
     "trail": [
      {
       "step": "gap",
-      "id": "gap:1f817656cb11a85d4ac98529c2306debcb61d1a706703dcb5b42465c5175b7eb",
+      "id": "gap:a214c03223eab8486bb87e550c8d589f01c7a0789ba6ecf21f8e8c450909f816",
       "status": "claim_evidence",
       "text": "Which copies and tools took over this product list, and does anyone who matches on it miss iPadOS, iOS and tvOS?"
      },
      {
       "step": "seed",
-      "id": "candidate:b18475d26ddb4a43e11fbcbbe27c644b7187f4f3f68bc3a65ab8685a7e57e9a3",
+      "id": "candidate:d105b5cd87aadab9a1dc335337a70a65c6f6654903519c21be7fb5281bbd7711",
       "status": "weightless",
       "text": "A traceable observation linked to the specific claim, including counterevidence where relevant"
      },
      {
       "step": "question",
-      "id": "attempt:874995e5b8c94fe28f1b0e4865e52b31",
+      "id": "attempt:cc4ea54c8f0c4d55a3d16dd8b1a93559",
       "status": "observed",
       "text": "Does the product list of EUVD leave out the same products for CVE-2022-26771?"
      },
      {
       "step": "question",
-      "id": "search:3249bfcbde2d4d2e8c13a29eddd9ce0e",
+      "id": "search:73f28612fc1c4ae59cc103957b879fab",
       "status": "no_result",
       "text": "Search github issues for \"CVE-2022-26771\" \"watchOS\": 0 found"
      },
      {
       "step": "question",
-      "id": "search:d2f2ea56619440d8ae9b026c6a99ff24",
+      "id": "search:e093606fade54954a88b166c7f2925cf",
       "status": "no_result",
       "text": "Search github issues for repo:CVEProject/cvelistV5 \"CVE-2022-26771\": 0 found"
+     },
+     {
+      "step": "counter_check",
+      "id": "attempt:0b80a047879f4cbc977a7bd102568412",
+      "status": "no_result",
+      "text": "Does a public issue or pull request already name both sides? \"CVE-2022-26771\" \"iPadOS\" \"watchOS\""
      }
     ]
    }

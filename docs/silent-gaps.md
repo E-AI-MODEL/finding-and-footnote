@@ -23,7 +23,7 @@ Left alone: a list that says nothing ("n/a", "Multiple Products"), a list with o
 | Later | A next result on the same device says since when the gap was seen. |
 | Chosen by the reader | The open question starts a deeper search, "<CVE> affected versions". That run asks on in the same way. |
 
-It is a question. The maker can have a reason or use another name. It is no golden nugget: the definition in `golden-nugget.md` is the owner's and does not decide this. Loss is not claimed.
+It is a question. The maker can have a reason or use another name. It stands in the chain, at the step that leaves the product out. It is a golden nugget only when every condition in `gold.py` holds: a recorded gap, a seed, a Blindspot review with a counter-check, no recent change by the maker, no issue at `CVEProject/cvelistV5` that names the record, and no public issue that names both the missing and the listed product. Otherwise the condition it misses stands with it. Loss is not claimed.
 
 ## Measured on real records, 24 December 2026
 
@@ -42,6 +42,6 @@ It is a question. The maker can have a reason or use another name. It is no gold
 ## Not done
 
 - No live run in a browser with this version.
-- A seed does not travel to a next run by itself. The next result only recognises the same gap, as long as the earlier result is still on the device (three days, or longer when saved).
+- Its question does not travel to the next Discovery: the engine knows no next step for this kind of claim. All steps the app knows are asked in the run that finds the gap. A later result recognises the same gap as long as the earlier result is still on the device (three days, or longer when saved).
 - Other lists (GitHub, OSV.dev, distributions) are not compared.
 - Who matched on the short list (N10) and decided on it (N12) is not public. That stays the open question.

@@ -1,6 +1,7 @@
 // One checked finding, three ways to take it along: the summary to copy, the full report to read without the app
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
 import { deferredTasks, sameKind } from "./sil.groups";
+import { carriedLines } from "./sil.carried";
 import { goldLines, silentGaps } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
 import { z } from "zod";
@@ -214,6 +215,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     `${ALWAYS} Everything below is the evidence behind this summary.`,
     "",
     ...goldLines(finding),
+    ...carriedLines(finding),
     "### Full answer and scope",
     "",
     c ? c.sentence : finding.answer,
@@ -411,6 +413,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     external_sources: finding.external_sources ?? [],
     ...(finding.gold ? { gold: finding.gold } : {}),
     ...(finding.chains ? { chains: finding.chains } : {}),
+    ...(finding.carried ? { carried: finding.carried } : {}),
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
     ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
     evidence: finding.evidence.map((e) => ({
@@ -483,13 +486,14 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
   links.push(...(f.chains ?? []).flatMap((c) => c.stations.map((s) => s.url || null)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
+  links.push(...(f.carried?.asked ?? []).map((row) => row.url));
   links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));
   if (f.schema === "sil-explorer/finding/v3" && parsed.data.schema === REPORT_SCHEMA) {
     // The full audit projection cannot disagree with the authoritative embedded finding.
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }

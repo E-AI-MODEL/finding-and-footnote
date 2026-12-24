@@ -6,7 +6,8 @@ the chain (chain.py), not a pair of records. A chain holds a nugget only when al
 
   1. the change itself was seen, with a date, and the engine recorded a gap for it;
   2. the chain shows something that no station shows by itself: the change reached one step and stopped before another, a value
-     went back to what it was before, or a party nobody names stands at the start;
+     went back to what it was before, a party nobody names stands at the start, or a step leaves out what the steps around it
+     name (a silent gap, silence.py: there is no change, so condition 1 is the recorded gap alone);
   3. ordinary explanations are ruled out: the usual refresh time has passed, and it did not take its ordinary route;
   4. the engine planted a seed for the gap, and no pull request came back that may hold the reason;
   5. the engine's Blindspot review covered the record and ran a counter-check;
@@ -30,19 +31,22 @@ FAILED = re.compile(r"^Known check ([0-9a-f]{12}): search failed, ([a-z_]+)$")
 SEPARATE = " Whether anyone was misled or harmed is a separate question and is not established."
 WHY = {"break": "It shows between which two steps of the chain the change got stuck. No station says so itself.",
        "return": "It shows that the chain moved twice for one value. Each version by itself looks final.",
-       "party": "It shows a party that shaped the advisory and that the advisory does not name."}
+       "party": "It shows a party that shaped the advisory and that the advisory does not name.",
+       "omission": "It shows a step that leaves out what the steps around it name. No change points at it, so comparing versions cannot show it."}
 OTHERWISE = {"break": "The step can keep its own value on purpose, or still have the change in its queue.",
              "return": "The first change can have been a mistake that was put right.",
-             "party": "Both can have taken the reference from a third place, at different moments."}
+             "party": "Both can have taken the reference from a third place, at different moments.",
+             "omission": silence.OTHERWISE}
 NEXT = {"break": "Ask the owner of the step where it stopped whether that is meant, and look at the same chain again in a few days.",
         "return": "Look for the publisher's reason, and check whether a copy still holds the value in between.",
-        "party": "Compare the reasons that both records give, and check whether this party shaped other advisories too."}
+        "party": "Compare the reasons that both records give, and check whether this party shaped other advisories too.",
+        "omission": silence.NEXT}
 
 
 def kind_of(row):
     """What the chain shows that no station shows by itself, or None."""
     states = {s["state"] for s in row["stations"]}
-    return "party" if row["party"] else "break" if "followed" in states and states & {"stopped", "third_value"} else "return" if "return" in row["phenomena"] else None
+    return "omission" if "omission" in row["phenomena"] else "party" if row["party"] else "break" if "followed" in states and states & {"stopped", "third_value"} else "return" if "return" in row["phenomena"] else None
 
 
 def _missing(row):
@@ -74,6 +78,11 @@ def _query(row, state):
     return " ".join(f'"{t}"' for t in dict.fromkeys([name, *terms])) if all(terms) else None
 
 
+def _chains(state, comparisons, captures, reference):
+    """Every fact that changed, and every step that leaves something out without a change."""
+    return (chain.build(state, comparisons, captures, reference) + silence.chains(state, captures, reference))[:MAX_ROWS]
+
+
 def collect(p):
     """The counter-check: does anyone already name both sides? Asked as a seed of the gap itself, so it stands in its trail."""
     from ngbse import seeds
@@ -87,7 +96,7 @@ def collect(p):
     state = p.ledger.read()["state"]
     builder = Builder(p, final=False)
     checked = 0
-    for row in chain.build(state, builder.revisions() + builder.mentions(), builder.captures, p.window.reference.isoformat()):
+    for row in _chains(state, builder.revisions() + builder.mentions(), builder.captures, p.window.reference.isoformat()):
         query = _query(row, state)
         if _missing(row) or query is None or checked == MAX_CHECKS or not p.can_act(searches=True):
             continue
@@ -116,7 +125,8 @@ def _known(row, state, captures):
                 data = (Path(captures) / f"{m[3]}.bin").read_bytes()
                 if sha256(data) == m[3] and json.loads(data)["total_count"] == int(m[2]):
                     n = int(m[2])
-                    return ((f"{n} public {'issue or pull request names' if n == 1 else 'issues or pull requests name'} both sides already." if n else None),
+                    told = " the missing and the listed product, so others may know it." if kind_of(row) == "omission" else " both sides already."
+                    return ((f"{n} public {'issue or pull request names' if n == 1 else 'issues or pull requests name'}{told}" if n else None),
                             "No public GitHub issue or pull request that names both sides was found. Other places were not searched.", aid)
             except (OSError, ValueError, KeyError, TypeError):
                 pass
@@ -158,7 +168,7 @@ def _trail(row, state, check, review):
 def report(state, comparisons, captures, reference, reviews):
     """(nuggets, chains), from comparisons that passed validation and from the journal. Nothing is taken from the builder."""
     rows, chains = [], []
-    for row in chain.build(state, comparisons, captures, reference):
+    for row in _chains(state, comparisons, captures, reference):
         missing, known, check, kind = _missing(row), "", None, kind_of(row)
         if not missing:
             missing, known, check = _known(row, state, captures)
@@ -167,17 +177,13 @@ def report(state, comparisons, captures, reference, reviews):
         missing = missing or explained or (None if planned else "The engine planted no seed for it.") or (None if review else "The Blindspot review ran no counter-check for it.")
         cid = "k:" + row["key"]
         chains.append({"id": cid, "record": row["record"], "subject": row["subject"], "label": clean(row["label"], 80), "title": row["title"], "phenomena": row["phenomena"],
-                       "missing": clean(missing, 200) if missing else None, "stations": row["stations"], "comparison_ids": row["comparison_ids"]})
+                       "missing": clean(missing, 200) if missing else None, "stations": row["stations"], "comparison_ids": row["comparison_ids"],
+                       **({"follow_up": {"question": row["question"], "next": row["next"], "trail": trail}} if kind == "omission" else {})})
         if missing:
             continue
-        held = [s["publisher"] for s in row["stations"] if s["state"] == "stopped"]
+        held = [s["publisher"] for s in row["stations"] if s["state"] in {"stopped", "leaves_out"}]
         rows.append({"id": "g:" + row["key"], "chain": cid, "kind": kind, "record": row["record"], "title": row["title"], "why": WHY[kind] + SEPARATE,
                      "otherwise": OTHERWISE[kind], "known": known, "next": NEXT[kind], "stopped": len(held), "trail": trail})
-    # Silent gaps have no change to follow, so they never pass the conditions above and are shown for what they are.
-    for row in silence.chains(state, captures)[:MAX_ROWS - len(chains)]:
-        trail, _, _ = _trail(row, state, None, None) if row["gap"] else ([], None, False)
-        chains.append({"id": "k:" + row["key"], "record": row["record"], "subject": row["subject"], "label": row["label"], "title": row["title"], "phenomena": row["phenomena"],
-                       "missing": silence.NO_NUGGET, "stations": row["stations"], "comparison_ids": [], "follow_up": {"question": row["question"], "next": row["next"], "trail": trail}})
     return rows, chains
 
 

@@ -4,10 +4,11 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from world import World
 from ngbse.public_transport import ApiReply
-from sil_explorer import silence
+from sil_explorer import gold, silence
 from sil_explorer.interpret import interpret
 from sil_explorer.pipeline import QuestionPipeline
 from sil_explorer.public import build
@@ -23,10 +24,10 @@ FULL = [("ipados", "15.5"), ("iphone_os", "15.5"), ("tvos", "15.5"), ("watchos",
 
 
 class SilentWorld(World):
-    def __init__(self, *, record=APPLE, text=TEXT, listed=SHORT, ranges=FULL, euvd=("watchOS", "watchOS"), issue=None, reported=0, vendor="apple", fail=None):
+    def __init__(self, *, record=APPLE, text=TEXT, listed=SHORT, ranges=FULL, euvd=("watchOS", "watchOS"), issue=None, reported=0, known=0, changed="2022-05-26T19:26:34Z", vendor="apple", fail=None):
         super().__init__(issue_text="", fail=fail)
         self.name, self.text, self.listed, self.ranges, self.euvd, self.issue, self.reported, self.vendor = record, text, listed, ranges, euvd, issue, reported, vendor
-        self.queries = []
+        self.known, self.changed, self.queries = known, changed, []
 
     def rows(self, repo, number, body):
         return {"html_url": f"https://github.com/{repo}/issues/{number}", "title": f"Alert {self.name}", "body": body, "repository_url": f"https://api.github.com/repos/{repo}",
@@ -39,7 +40,7 @@ class SilentWorld(World):
             return ApiReply(self.fail[host])
         if host == "cveawg.mitre.org" or ("/CVEProject/cvelistV5/" in path and path.endswith(".json")):
             return self.ok({"cveMetadata": {"cveId": self.name, "state": "PUBLISHED", "assignerShortName": "apple", "datePublished": "2022-05-26T19:26:34Z", "dateUpdated": "2026-12-21T16:54:28Z"},
-                            "containers": {"cna": {"providerMetadata": {"shortName": "apple", "dateUpdated": "2022-05-26T19:26:34Z"}, "descriptions": [{"lang": "en", "value": self.text}],
+                            "containers": {"cna": {"providerMetadata": {"shortName": "apple", "dateUpdated": self.changed}, "descriptions": [{"lang": "en", "value": self.text}],
                                                    "affected": [{"vendor": self.vendor, "product": p, "versions": [{"version": "unspecified", "lessThan": v, "status": "affected"}]} for p, v in self.listed]}}})
         if host == "services.nvd.nist.gov" and path.endswith("/cves/2.0"):
             return self.ok({"vulnerabilities": [{"cve": {"id": self.name, "published": "2022-05-26T20:15:00.000", "lastModified": "2026-12-21T17:18:02.820", "vulnStatus": "Analyzed", "configurations": [
@@ -49,8 +50,14 @@ class SilentWorld(World):
                                        "enisaIdProduct": [{"id": str(i), "product": {"name": n}, "product_version": "x"} for i, n in enumerate(self.euvd)]}]})
         if path == "/search/issues":
             self.queries.append(q["q"])
+            if q.get("per_page") in (1, "1"):
+                return self.ok({"total_count": self.known, "items": []})
+            if self.reported and q["q"].startswith("repo:CVEProject/cvelistV5"):
+                return self.ok({"total_count": 1, "items": [self.rows("CVEProject/cvelistV5", 9, f"{self.name}: products are missing.")]})
             hit = self.issue if q["q"].startswith('"') else None
             return self.ok({"total_count": int(bool(hit)), "items": [self.rows("example/alerts", 7, hit)] if hit else []})
+        if path == "/repos/CVEProject/cvelistV5/issues/9":
+            return self.ok(self.rows("CVEProject/cvelistV5", 9, f"{self.name}: products are missing."))
         if path == "/repos/example/alerts/issues/7":
             return self.ok(self.rows("example/alerts", 7, self.issue))
         if host == "www.cisa.gov" or "kev-data" in path:
@@ -90,15 +97,14 @@ class MissedCaseTests(unittest.TestCase):
         self.assertEqual(states(c), {"CVE record, its text": "names", "CVE record, its product list": "leaves_out", "NVD, its own product list (CPE)": "names", "EUVD, its product list": "leaves_out"})
         self.assertIn("Lists only watchOS. The maker last changed its part on 26 May 2022", [s["value"] for s in c["stations"]])
         self.assertTrue(all(s["observation"] in state["observations"] for s in c["stations"]))
-        self.assertNotIn("gold", f)
         self.assertNotIn("loss", c["title"])
 
     def test_the_seed_is_weightless_and_asks_its_own_questions(self):
         world = SilentWorld()
         f, state = run(world)
         [c] = silent(f)
-        self.assertIn(f'"{APPLE}" "watchOS" is:issue', world.queries)
-        self.assertIn(f'repo:CVEProject/cvelistV5 "{APPLE}" is:issue', world.queries)
+        self.assertIn(f'"{APPLE}" "watchOS" is:issue -org:E-AI-MODEL', world.queries)
+        self.assertIn(f'repo:CVEProject/cvelistV5 "{APPLE}" is:issue -org:E-AI-MODEL', world.queries)
         trail = c["follow_up"]["trail"]
         self.assertEqual([t["step"] for t in trail[:2]], ["gap", "seed"])
         self.assertEqual(trail[1]["status"], "weightless")
@@ -147,12 +153,38 @@ class MissedCaseTests(unittest.TestCase):
     def test_a_question_about_named_publications_stays_with_those(self):
         world = SilentWorld()
         run(world, f"{APPLE} affected versions cve nvd")
-        self.assertEqual(world.queries, [])
+        # Only the counter-check of every chain is left: does anyone name both sides already?
+        self.assertEqual(world.queries, [f'"{APPLE}" "iPadOS" "watchOS" -org:E-AI-MODEL'])
 
     def test_the_builder_cannot_plant_or_hide_one(self):
         def spoil(raw):
             raw["chains"] = []
         self.assertEqual(len(silent(run(SilentWorld(), spoil=spoil)[0])), 1)
+
+
+class NuggetTests(unittest.TestCase):
+    """A silent gap is judged by the same conditions as every other row of the chain."""
+    REVIEW = {"id": "review:1", "counter_checks": ["The publisher's own record was read."]}
+
+    def judged(self, review=True, **kw):
+        with patch.object(gold, "_review", return_value=self.REVIEW if review else None):
+            f, _ = run(SilentWorld(**kw))
+        return silent(f)[0], f.get("gold", [])
+
+    def test_it_can_be_one_when_every_condition_holds(self):
+        c, [n] = self.judged()
+        self.assertIsNone(c["missing"])
+        self.assertEqual((n["kind"], n["chain"], n["stopped"]), ("omission", c["id"], 2))
+        self.assertEqual([t["step"] for t in n["trail"]], ["gap", "seed", "question", "question", "question", "blindspot", "counter_check"])
+        self.assertIn("not established", n["why"])
+        self.assertIn("on purpose", n["otherwise"])
+
+    def test_the_condition_that_it_misses_stands_with_it(self):
+        for kw, told in (({"review": False}, "Blindspot review"), ({"known": 2}, "2 public issues or pull requests name the missing and the listed product"),
+                         ({"changed": "2026-12-21T16:54:28Z"}, "less than 72 hours ago"), ({"reported": 1}, "names this record already")):
+            c, rows = self.judged(**kw)
+            self.assertIn(told, c["missing"])
+            self.assertEqual(rows, [])
 
 
 class NoFalseAlarmTests(unittest.TestCase):
