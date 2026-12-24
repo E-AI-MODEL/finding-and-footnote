@@ -30,7 +30,7 @@ So the research follows gaps without knowing what they lead to. Judging comes af
 
 Proposed by the assistant when checking the definition against the NGBSE canon; not yet decided by the owner.
 
-1. **Unexpected compared with what?** Used now: the alternatives of the Blindspot review (legitimate correction, usual refresh time, independent assessor, ordinary route) and what others already state in public issues.
+1. **Unexpected compared with what?** Answered by the owner on 24 December: compared with the chain. The yardstick is the analytical framework of dossier 3 (`experiments/sil-reproduction/Security-Information-Loss-evidence-v3.0 2.json` in NGBSE20.3): one fact or instruction, followed over the 17 functions and the hand-overs between them, with six things that can happen to it: loss, propagation, amplification, accumulation, persistence and recovery. **Not built yet.** The app still compares two records at a time.
 2. **Who decides?** The canon keeps proposer, gatekeeper and evaluator apart. The app proposes and checks; its review is a self-review. Used now: the app calls it a nugget by fixed conditions and says that the review is not independent.
 3. **How long is it one?** A nugget can become known, be repaired or be refuted. Used now: it holds for the date of the run.
 

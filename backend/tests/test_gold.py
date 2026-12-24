@@ -134,14 +134,14 @@ class ShapeTests(unittest.TestCase):
     def test_affected_versions_that_a_tool_on_nvd_misses(self):
         [n] = self.versions(ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED, ("2030-01-21T00:00:00.000", "Affected")])["gold"]
         self.assertEqual((n["shape"], n["subject"]), ("versions_left_behind", "versions"))
-        self.assertIn("calls these versions affected: 2.0.1 and later, before 2.0.5. NVD does not", n["title"])
-        self.assertIn("NVD leaves them out", n["why"])
-        self.assertIn("NVD took in the changed record on 21 January 2030, but left its own version data as it was", n["gap"])
+        self.assertIn("calls these versions affected: 2.0.1 and later, before 2.0.5. NVD's own product list (CPE) leaves this range out", n["title"])
+        self.assertIn("the list that tools match on leaves them out", n["why"])
+        self.assertIn("NVD took in the changed record on 21 January 2030, but the change did not reach its own product list", n["gap"])
 
     def test_a_fixed_version_that_nvd_still_calls_vulnerable(self):
         [n] = self.versions(ranges=[(None, "3.0")], nvd_events=[self.LOOKED])["gold"]
-        self.assertIn("gives 2.0.5 as a version with the fix. NVD still counts it as vulnerable", n["title"])
-        self.assertIn("NVD still calls it vulnerable", n["why"])
+        self.assertIn("gives 2.0.5 as a version with the fix. NVD's own product list (CPE) still counts it as vulnerable", n["title"])
+        self.assertIn("the list that tools match on calls it vulnerable", n["why"])
 
     def test_nvd_that_followed_or_looked_at_it_is_no_gap(self):
         self.assertEqual(self.versions(ranges=[(None, "1.2.3"), ("2.0.1", "2.0.5")], nvd_events=[self.LOOKED])["gold_scan"]["leads"], 0)

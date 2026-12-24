@@ -189,13 +189,13 @@ def _versions(c, state, captures):
     day, record = _day(c["panels"][1]["effective_at"]), c["record"]
     if missed:
         shown = ", ".join(f"{a} and later, before {b}" for a, b in missed[:3])
-        title = f"Since {day} the CVE record of {record} calls these versions affected: {shown}. NVD does not: its version data leaves {'this range' if len(missed) == 1 else 'these ranges'} out."
-        why, term = "The maker calls these versions vulnerable and NVD leaves them out. A tool that matches on NVD alone cannot see them.", missed[0][1]
+        title = f"Since {day} the CVE record of {record} calls these versions affected: {shown}. NVD's own product list (CPE) leaves {"this range" if len(missed) == 1 else "these ranges"} out."
+        why, term = "Two steps of the chain say something else: the CVE record calls these versions vulnerable, the list that tools match on leaves them out.", missed[0][1]
         value = "Affected: " + "; ".join(f"from {a} before {b}" for a, b in missed)
     else:
         shown = ", ".join(flagged[:3])
-        title = f"Since {day} the CVE record of {record} gives {shown} as {'a version' if len(flagged) == 1 else 'versions'} with the fix. NVD still counts {'it' if len(flagged) == 1 else 'them'} as vulnerable."
-        why, term = "The maker calls this version fixed and NVD still calls it vulnerable. A tool that matches on NVD alone cannot tell.", flagged[0]
+        title = f"Since {day} the CVE record of {record} gives {shown} as {'a version' if len(flagged) == 1 else 'versions'} with the fix. NVD's own product list (CPE) still counts {'it' if len(flagged) == 1 else 'them'} as vulnerable."
+        why, term = "Two steps of the chain say something else: the CVE record calls this version fixed, the list that tools match on calls it vulnerable.", flagged[0]
         value = "With the fix: " + "; ".join(flagged)
     changed = _when(c["panels"][1]["effective_at"])
     events = [o for o in obs.values() if o["record"] == record and o["field"].startswith("nvd_change:")]
@@ -207,7 +207,7 @@ def _versions(c, state, captures):
     stayed = {"role": "stayed", "publisher": "NVD", "record": record, "value": _readable(ranges), "version_at": o["version_at"],
               "url": f"https://nvd.nist.gov/vuln/detail/{record}", "observation": nvd, "sha256": _digest(o)}
     lead = _lead("versions_left_behind", c, {**_side("moved", c["panels"][1], state), "value": clean(value, 300)}, [stayed], gap_of(state, [old, new], "temporal_change"), title,
-                 f"NVD took in the changed record on {_day(taken['version_at'])}, but left its own version data as it was." if taken else "Neither record mentions the other.", [term, "NVD"], missing)
+                 f"NVD took in the changed record on {_day(taken['version_at'])}, but the change did not reach its own product list." if taken else "Neither record mentions the other.", [term, "NVD"], missing)
     return {**lead, "why": why, "rank": 0 if missed else 1}
 
 
