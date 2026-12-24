@@ -62,7 +62,7 @@ class SilentWorld(World):
 
 def run(world, question=None, spoil=None):
     with tempfile.TemporaryDirectory() as tmp:
-        p = QuestionPipeline(question if isinstance(question, dict) else interpret(world.name), Path(tmp) / "run", transport=world, reference=REF, sleep=lambda s: None)
+        p = QuestionPipeline(question if isinstance(question, dict) else interpret(question or world.name), Path(tmp) / "run", transport=world, reference=REF, sleep=lambda s: None)
         p.run()
         raw = build(p, final=True, run_id="a" * 32)
         if spoil:
@@ -133,6 +133,21 @@ class MissedCaseTests(unittest.TestCase):
         [q] = [i for i in f["inquiry"]["inquiries"] if i["origin"] == "silent_gap"]
         self.assertEqual((q["subject"], q["loss_claimed"]), (APPLE, False))
         self.assertTrue(q["seed_ids"])
+
+    def test_the_follow_up_that_the_app_offers_asks_on(self):
+        """Deeper search starts "<CVE> affected versions" from the open question; that run used to find the gap and ask nothing."""
+        world = SilentWorld(issue=f"{APPLE}: update watchOS.")
+        f, _ = run(world, f"{APPLE} affected versions")
+        [c] = silent(f)
+        self.assertEqual(f["scope"]["focus"], ["affected versions"])
+        self.assertEqual((states(c)["EUVD, its product list"], states(c)["example/alerts (GitHub issue #7)"]), ("leaves_out", "leaves_out"))
+        self.assertEqual(sum(t["step"] == "question" for t in c["follow_up"]["trail"]), 3)
+        self.assertEqual([s for s in f["external_sources"] if s["channel"] != "euvd"], [])
+
+    def test_a_question_about_named_publications_stays_with_those(self):
+        world = SilentWorld()
+        run(world, f"{APPLE} affected versions cve nvd")
+        self.assertEqual(world.queries, [])
 
     def test_the_builder_cannot_plant_or_hide_one(self):
         def spoil(raw):

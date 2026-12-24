@@ -151,6 +151,11 @@ def gap_of(state, record):
                  and any(state["claims"][b]["statement"].startswith(f"{PREFIX} The CVE record of {record} ") for b in g["basis"] if b in state["claims"])), None)
 
 
+def asked_about(scope):
+    """Whether the question is about affected versions, without a choice of publications that rules other places out."""
+    return "versions" in (scope.get("focus") or []) and not scope.get("publishers")
+
+
 def follow_up(record, listed, gap_id, basis):
     """What the seed asks next: who received the short list, and was it reported where CVE records are corrected?"""
     ask = {"kind": "search", "provider": "github-issues", "gap_id": gap_id, "basis": basis, "since": False, "priority": 1}

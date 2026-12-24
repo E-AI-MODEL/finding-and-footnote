@@ -203,7 +203,8 @@ class QuestionPipeline(P.Pipeline):
         if not told.startswith(silence.PREFIX):
             return super()._tasks_for(gap, s, basis)
         row = next((r for r in self.silences.values() if told == f"{silence.PREFIX} {silence.statement(r)}"), None)
-        if row is None or "issues" not in wanted_groups(self.scope):
+        # The app itself offers "<CVE> affected versions" as the follow-up of a silent gap, so that question has to ask on too.
+        if row is None or not ("issues" in wanted_groups(self.scope) or silence.asked_about(self.scope)):
             return []
         return silence.follow_up(row["record"], row["listed"][0], gap.id, basis)
 

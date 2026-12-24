@@ -21,6 +21,7 @@ Left alone: a list that says nothing ("n/a", "Multiple Products"), a list with o
 | Asked in the same run | Does a public alert name only the short list? Was it reported at `CVEProject/cvelistV5`? Does the list of EUVD have the same gap? |
 | Outcome | Each place is a station: names it, leaves it out, cannot be compared, not seen. |
 | Later | A next result on the same device says since when the gap was seen. |
+| Chosen by the reader | The open question starts a deeper search, "<CVE> affected versions". That run asks on in the same way. |
 
 It is a question. The maker can have a reason or use another name. It is no golden nugget: the definition in `golden-nugget.md` is the owner's and does not decide this. Loss is not claimed.
 

@@ -238,7 +238,10 @@ def collect(p):
     """Use only the CVEs already in the question/engine state, remaining native budget."""
     named_sources = set(p.scope.get("publishers", [])) & set(PUBLISHERS)
     if not named_sources and (p.scope.get("focus") or p.scope.get("publishers")):
-        return []  # scoped questions retain their explicit source set
+        from . import silence
+        if not (getattr(p, "silences", {}) and silence.asked_about(p.scope)):
+            return []  # scoped questions retain their explicit source set
+        named_sources = {"euvd"}        # the one list that the seed of a silent gap asks about
     named = [i for i in p.scope["identifiers"] if CVE.fullmatch(i)]
     ids = named[:3] or choose_records(p)
     checks = []
