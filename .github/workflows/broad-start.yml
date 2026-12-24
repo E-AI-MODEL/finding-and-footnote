@@ -1,0 +1,26 @@
+name: broad-start
+# Live, read-only measurement of experiments/broad-start/README.md. Public sources only; it runs on this branch alone.
+on:
+  push:
+    branches: [measure/broad-start]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sh backend/scripts/fetch_ngbse.sh
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+      - run: python experiments/broad-start/measure.py
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+          PYTHONPATH: backend
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
