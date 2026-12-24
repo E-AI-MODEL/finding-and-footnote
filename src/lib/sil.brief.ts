@@ -2,6 +2,7 @@
 // report both show this same text. It is put together from the checked finding by fixed rules; no model writes it.
 import { highAlerts } from "./sil.alert";
 import { formatMoment } from "./sil.format";
+import { silentGaps } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
 import type { Comparison, Finding } from "./sil.schema";
 import { fieldLabel, groupComparisons, keyFacts, publisherName, versionsComparisons, whitespaceOnly } from "./sil.summary";
@@ -158,6 +159,7 @@ export function brief(finding: Finding): Brief {
   const addresses = (finding.nuggets ?? []).filter((n) => n.kind === "nugget_email");
   const alarms = highAlerts(finding);
   const gold = finding.gold ?? [];
+  const silent = silentGaps(finding);
   // A list of possible explanations is no starting point for someone who opens the result.
   const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
   const loss = finding.conclusion?.loss;
@@ -166,6 +168,8 @@ export function brief(finding: Finding): Brief {
   const alarm = alarms[0];
   const found = [
     ...gold.map((n) => `Golden nugget: ${n.title}`),
+    ...silent.slice(0, 2).map((c) => `Silently missing: ${c.title}`),
+    ...(silent.length > 2 ? [`${plural(silent.length - 2, "more record leaves", "more records leave")} out products that their own text names.`] : []),
     ...urgent.map(exploitedLine),
     ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
     ...(alarm ? [`High alert: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
@@ -191,6 +195,7 @@ export function brief(finding: Finding): Brief {
   const severity = groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));
   const next = [
     ...(gold[0] ? [gold[0].next] : []),
+    ...(silent[0]?.follow_up ? [silent[0].follow_up.next] : []),
     ...(urgent.length > 0 ? [`Check whether you use a product that ${list(records)} ${records.length === 1 ? "affects" : "affect"}, and whether the fix is installed.`] : []),
     ...(alarm ? [alarm.next] : []),
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),

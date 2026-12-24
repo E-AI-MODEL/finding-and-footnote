@@ -58,6 +58,8 @@ if __name__ == "__main__":
     (OUT / "gold.json").write_text(json.dumps(checked(GoldWorld(nvd_due="2030-01-22"))[0], indent=1, ensure_ascii=False) + "\n")
     from test_origin import OriginWorld, run as origin_run
     (OUT / "origin.json").write_text(json.dumps(origin_run(OriginWorld(by="Third-Party-ADP"))[1], indent=1, ensure_ascii=False) + "\n")
+    from test_silence import SilentWorld, run as silent_run
+    (OUT / "silent.json").write_text(json.dumps(silent_run(SilentWorld())[0], indent=1, ensure_ascii=False) + "\n")
     from sil_explorer.agent_trace import trace
     example = (ROOT / "src/data/agent-trace-example.json").read_text()
     with tempfile.TemporaryDirectory() as tmp:

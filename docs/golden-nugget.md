@@ -62,6 +62,8 @@ One publisher can be two stations. NVD takes in the CVE record (N09) and keeps i
 
 The conditions stand at the top of that file. Every chain stays in the report, also without a nugget, with the condition it misses. A nugget that an earlier result on the same device already held says so.
 
+Something that is missing without any change is no chain of a changed fact. It is shown apart, as a silent gap: `silent-gaps.md`.
+
 ## What the app does not see yet
 
 - **N10 to N17.** Matching, decisions, action and verification are not public. The app says so under every chain.

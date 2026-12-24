@@ -7,7 +7,7 @@ export function ChainView({ chain }: { chain: Chain }) {
       <ol className="border-l-2 border-input">
         {chain.stations.map((s, i) => {
           const state = stationState(s);
-          const strong = s.state === "stopped" || s.state === "third_value" || s.state === "changed";
+          const strong = s.state === "stopped" || s.state === "third_value" || s.state === "changed" || s.state === "leaves_out";
           return (
             <li key={`${s.function}-${s.publisher}-${String(i)}`} className="relative pb-3 pl-6 text-sm last:pb-0">
               <span aria-hidden="true" className={`absolute top-0 -left-[11px] grid size-5 place-items-center rounded-full border bg-card text-xs font-semibold ${strong ? "border-signal text-signal" : "border-input"}`}>{state.sign}</span>

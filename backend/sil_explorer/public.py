@@ -673,6 +673,8 @@ class Builder:
                     note("relation", record, repo.group(1))
                 elif record and statement.startswith("[difference]"):
                     note("difference", record, None)
+                elif record and statement.startswith("[silence]"):
+                    note("silence", record, None, "versions")
                 elif record and statement.startswith("[consequence]"):
                     note("consequence", record, None)
                 continue
@@ -698,6 +700,7 @@ class Builder:
             text = {
                 "relation": lambda: f"{'Do' if many else 'Does'} {listed(items)} take {'their' if many else 'its'} data on {record} from this source? That is not proven.",
                 "difference": lambda: f"Why do the sources differ on {record}? No explanation was found.",
+                "silence": lambda: f"Why does the product list of the CVE record of {record} leave out products that its own text names, and who matches on that list?",
                 "consequence": lambda: f"Did the difference on {record} have consequences? That is not proven.",
                 "temporal_change": lambda: f"Why {'were' if many else 'was'} {listed(items)} of {record} changed? The source gives no reason.",
                 "version_conflict": lambda: f"{listed(items)} of {record} {'have' if many else 'has'} two values with the same timestamp. Which one applies is not known.",

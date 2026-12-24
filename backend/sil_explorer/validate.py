@@ -115,7 +115,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                     "places": arr({"publisher": text(160), "record": text(40), "url": text(600), "sha256": text(64), "version_at": optional(text(10))}, 4096),
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
-           **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N).items()},
+           **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N, optional).items()},
            "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,

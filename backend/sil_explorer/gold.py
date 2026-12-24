@@ -20,7 +20,7 @@ import json
 import re
 from pathlib import Path
 
-from . import chain
+from . import chain, silence
 from .chain import gap_of
 from .conclude import clean, sha256
 
@@ -133,7 +133,7 @@ def _review(row, reviews):
 def _trail(row, state, check, review):
     """The steps the engine took from this gap, each with its journal ID."""
     gap = state["gaps"][row["gap"]]
-    rows = [{"step": "gap", "id": row["gap"], "status": gap["type"], "text": clean(gap["question"] if "claim:" not in gap["question"] else "What explains the recorded difference between these two sources?", 600)}]
+    rows = [{"step": "gap", "id": row["gap"], "status": gap["type"], "text": clean(row.get("question") or (gap["question"] if "claim:" not in gap["question"] else "What explains the recorded difference between these two sources?"), 600)}]
     # The planner makes one candidate per source it could ask; the first stands for the seed of this gap.
     planned = [cid for cid, s in state["seed_candidates"].items() if s.get("origin") == "rule" and s["gap_id"] == row["gap"]]
     rows += [{"step": "seed", "id": cid, "status": "weightless", "text": clean(state["seed_candidates"][cid].get("expected") or "A dated record that explains or refutes the gap", 600)} for cid in planned[:1]]
@@ -173,6 +173,11 @@ def report(state, comparisons, captures, reference, reviews):
         held = [s["publisher"] for s in row["stations"] if s["state"] == "stopped"]
         rows.append({"id": "g:" + row["key"], "chain": cid, "kind": kind, "record": row["record"], "title": row["title"], "why": WHY[kind] + SEPARATE,
                      "otherwise": OTHERWISE[kind], "known": known, "next": NEXT[kind], "stopped": len(held), "trail": trail})
+    # Silent gaps have no change to follow, so they never pass the conditions above and are shown for what they are.
+    for row in silence.chains(state, captures)[:MAX_ROWS - len(chains)]:
+        trail, _, _ = _trail(row, state, None, None) if row["gap"] else ([], None, False)
+        chains.append({"id": "k:" + row["key"], "record": row["record"], "subject": row["subject"], "label": row["label"], "title": row["title"], "phenomena": row["phenomena"],
+                       "missing": silence.NO_NUGGET, "stations": row["stations"], "comparison_ids": [], "follow_up": {"question": row["question"], "next": row["next"], "trail": trail}})
     return rows, chains
 
 
@@ -190,11 +195,13 @@ def attach(finding, state, comparisons, captures, result, url_ok):
         finding["gold"] = rows
 
 
-def schema(text, arr, opt, number):
+def schema(text, arr, opt, number, optional):
     """The strict shape of both parts, mirrored in src/lib/sil.schema.ts."""
     station = {"function": text(3), "step": text(40), "publisher": text(160), "record": text(40), "state": text(20), "value": text(300), "version_at": opt(text(40)),
                "url": text(600), "observation": text(40), "sha256": text(64)}
+    trail = arr({"step": text(20), "id": text(100), "status": text(40), "text": text(600)}, 64)
     return {"chains": arr({"id": text(20), "record": text(40), "subject": text(20), "label": text(80), "title": text(400), "phenomena": arr(text(20), 6), "missing": opt(text(200)),
-                           "stations": arr(station, chain.MAX_STATIONS), "comparison_ids": arr(text(20), 64)}, MAX_ROWS),
+                           "stations": arr(station, chain.MAX_STATIONS), "comparison_ids": arr(text(20), 64),
+                           "follow_up": optional({"question": text(300), "next": text(300), "trail": trail})}, MAX_ROWS),
             "gold": arr({"id": text(20), "chain": text(20), "kind": text(10), "record": text(40), "title": text(400), "why": text(300), "otherwise": text(300), "known": text(300),
-                         "next": text(300), "stopped": number, "trail": arr({"step": text(20), "id": text(100), "status": text(40), "text": text(600)}, 64)}, MAX_ROWS)}
+                         "next": text(300), "stopped": number, "trail": trail}, MAX_ROWS)}
