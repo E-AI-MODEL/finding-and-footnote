@@ -1,0 +1,42 @@
+name: capability-trial
+# Live, read-only trial of experiments/capability-trial/PROTOCOL.md. Runs only for the pull request from this one branch,
+# when the trial itself changes. Public sources only; the token of the job can read this repository and nothing more.
+on:
+  pull_request:
+    paths: ["experiments/capability-trial/trial.py", ".github/workflows/capability-trial.yml"]
+permissions:
+  contents: read
+jobs:
+  trial:
+    if: github.head_ref == 'audit/capability-to-runtime'
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sh backend/scripts/fetch_ngbse.sh
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+      - name: Trial
+        run: python experiments/capability-trial/trial.py "$RUNNER_TEMP/out"
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+          PYTHONPATH: backend
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Print the results
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out"
+          tar -czf ../trial.tgz --exclude=captures --exclude=run-state.json .
+          sha256sum ../trial.tgz
+          echo "TRIAL-TGZ-BEGIN"; base64 -w 76 ../trial.tgz; echo "TRIAL-TGZ-END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capability-trial
+          path: ${{ runner.temp }}/out
+          retention-days: 90
