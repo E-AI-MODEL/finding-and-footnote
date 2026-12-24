@@ -65,6 +65,24 @@ class InquiryTests(unittest.TestCase):
             self.assertEqual(len({i["id"] for i in r["inquiries"]+r["deferred"]}), r["candidates"])
 
     def test_no_arbitrary_inquiry_window(self):
+        for days, hours in ((90, None), (1, None), (1, 6), (3, 12)):
+            with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+                QuestionPipeline(dict(interpret("recent changes"), mode="inquiry", window_days=days, window_hours=hours), Path(tmp)/"r", transport=World())
+
+    def test_twelve_hours_are_twelve_hours_in_every_request(self):
+        asked = []
+
+        class Watch(DiscoveryWorld):
+            def __call__(self, method, host, path, **kw):
+                asked.extend((k, v) for k, v in kw.get("params", ()) if k in {"since", "lastModStartDate"})
+                return super().__call__(method, host, path, **kw)
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(ValueError):
-                QuestionPipeline(dict(interpret("recent changes"), mode="inquiry", window_days=90), Path(tmp)/"r", transport=World())
+            p = QuestionPipeline(dict(interpret("recent changes"), mode="inquiry", keywords=[], window_days=1, window_hours=12),
+                                 Path(tmp)/"inquiry", transport=Watch(), reference=REF, sleep=lambda _: None)
+            p.run()
+            f, report = validate(p.dir, build(p, final=True, run_id="i"*32), p.cfg["lineage_edges"], final=True)
+            self.assertIsNotNone(f, report)
+            self.assertEqual((f["scope"]["window_days"], f["scope"]["window_hours"]), (1, 12))
+            self.assertIn("last 12 hours", f["conclusion"]["reach"])
+        self.assertTrue(any(k == "since" for k, _ in asked) and any(k == "lastModStartDate" for k, _ in asked))
+        self.assertEqual({v[:19] for _, v in asked}, {"2030-01-26T00:00:00"})       # the reference time is 12:00

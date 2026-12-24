@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { manifest } from "./engine/manifest";
 import { ALWAYS, brief } from "./sil.brief";
-import { formatMoment, panelLabel } from "./sil.format";
+import { formatMoment, panelLabel, periodText } from "./sil.format";
 import { RESULT, TERMINOLOGY } from "./sil.labels";
 import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
 import { staleText } from "./sil.stale";
@@ -39,7 +39,7 @@ export const COVERAGE: Record<Coverage["state"], { text: string }> = {
   not_found: { text: "Nothing found" },
 };
 
-type ScopeLike = { identifiers: readonly string[]; keywords: readonly string[]; focus: readonly string[]; publishers: readonly string[]; directed: boolean; window_days: number | null };
+type ScopeLike = { identifiers: readonly string[]; keywords: readonly string[]; focus: readonly string[]; publishers: readonly string[]; directed: boolean; window_days: number | null; window_hours?: number | undefined };
 
 /** The query as it was understood, in a few words: what, which field, which publications, which period. */
 export function scopeParts(scope: ScopeLike): string[] {
@@ -48,7 +48,7 @@ export function scopeParts(scope: ScopeLike): string[] {
     subject,
     scope.focus.join(", "),
     scope.publishers.join(scope.directed ? " → " : " and "),
-    scope.window_days !== null && scope.window_days !== 30 ? `last ${scope.window_days} days` : "",
+    periodText(scope),
   ].filter((part) => part !== "");
 }
 
@@ -231,7 +231,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     `- Query: ${scope.identifiers.length > 0 ? scope.identifiers.join(", ") : scope.keywords.length > 0 ? scope.keywords.join(" ") : "recent changes, no ID or product named"}`,
     `- Field asked: ${scope.focus.length > 0 ? scope.focus.join(", ") : "not limited to one field"}`,
     `- Sources named: ${scope.publishers.length > 0 ? scope.publishers.join(scope.directed ? " → " : ", ") : "none"}`,
-    `- Window: changes of the last ${scope.window_days} days`,
+    `- Window: changes of the ${periodText(scope) || `last ${scope.window_days} days`}`,
   );
   if (scope.examined_records.length > 0) lines.push(`- Records checked: ${scope.examined_records.join(", ")}`);
   if (scope.mode === "keyword" && scope.matched > scope.examined_records.length && scope.examined_records.length > 0) lines.push(`- The search matched ${scope.matched} records; records checked within the search limits: ${scope.examined_records.join(", ")}.`);

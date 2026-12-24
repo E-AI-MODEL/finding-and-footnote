@@ -171,10 +171,11 @@ const FIELD_WORD: Record<string, { word: string; label: string }> = {
   versions: { word: "affected versions", label: "Affected versions of" },
   instruction: { word: "required action", label: "Required action for" },
   status: { word: "status", label: "Status of" },
+  exploited: { word: "exploited now", label: "" },
 };
 // The field a focus label stands for. Results kept from before the switch to English still carry Dutch labels.
 const LABEL_FIELD: Record<string, string> = {
-  "remediation due date": "deadline", "required action": "instruction", "affected versions": "versions", severity: "severity", status: "status",
+  "remediation due date": "deadline", "required action": "instruction", "affected versions": "versions", severity: "severity", status: "status", "listed as exploited by CISA": "exploited",
   "de hersteltermijn": "deadline", "de deadline": "deadline", "de ernst": "severity", "getroffen versies": "versions", "kwetsbare versies": "versions",
   "de maatregelen": "instruction", "wat je moet doen": "instruction", "de status": "status",
 };
@@ -198,11 +199,17 @@ const PUBLISHER_WORD: Record<string, string> = {
   Metasploit: "metasploit",
 };
 
-type AskedScope = Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> & { fields?: readonly string[]; publishers?: readonly string[]; directed?: boolean; window_days?: number | null };
+type AskedScope = Pick<Finding["scope"], "identifiers" | "focus" | "keywords"> & { fields?: readonly string[]; publishers?: readonly string[]; directed?: boolean; window_days?: number | null; window_hours?: number | undefined };
 
 function askedFields(scope: Pick<AskedScope, "focus" | "fields">): string[] {
   const keys = scope.fields && scope.fields.length > 0 ? scope.fields : scope.focus.map((label) => LABEL_FIELD[label] ?? "");
   return keys.filter((key) => key in FIELD_WORD);
+}
+
+/** The period a check looked back, in words; empty for the usual 30 days. */
+export function periodText(scope: { window_days?: number | null; window_hours?: number | undefined }): string {
+  if (scope.window_hours) return `last ${scope.window_hours} hours`;
+  return scope.window_days && scope.window_days !== 30 ? `last ${scope.window_days} days` : "";
 }
 
 /**
@@ -213,11 +220,14 @@ export function scopeQuery(scope: AskedScope): string {
   const words = askedFields(scope).map((key) => FIELD_WORD[key]?.word ?? "");
   const named = (scope.publishers ?? []).map((name) => PUBLISHER_WORD[name]).filter((word): word is string => Boolean(word));
   const publishers = named.join(scope.directed ? " -> " : " ");
-  const period = scope.window_days && scope.window_days !== 30 ? `last ${scope.window_days} days` : "";
+  const period = periodText(scope);
   return [...scope.identifiers, ...scope.keywords, ...words, publishers, period].filter((part) => part !== "").join(" ");
 }
 
-export type Repeat = { question: string; inquiryDays?: 3 | 7 | 30 };
+/** How far a Discovery looks back, in days. Half a day is 12 hours, the shortest period. */
+export const DISCOVERY_DAYS = [0.5, 3, 7, 30] as const;
+export type DiscoveryDays = (typeof DISCOVERY_DAYS)[number];
+export type Repeat = { question: string; inquiryDays?: DiscoveryDays };
 
 /**
  * What starts the same check again. An Agent Discovery run has no query text, only its window: rebuilding a text
@@ -225,7 +235,7 @@ export type Repeat = { question: string; inquiryDays?: 3 | 7 | 30 };
  */
 export function repeatRun(scope: AskedScope & { mode?: string }): Repeat | null {
   if (scope.mode === "inquiry") {
-    const days = ([3, 7, 30] as const).find((n) => n === scope.window_days);
+    const days = scope.window_hours === 12 ? 0.5 : DISCOVERY_DAYS.find((n) => n === scope.window_days);
     return days ? { question: "", inquiryDays: days } : null;
   }
   const question = scopeQuery(scope);
@@ -259,7 +269,7 @@ export function followUps(scope: LeadScope): { label: string; query: string }[] 
     .slice(0, 2)
     .flatMap((id) =>
       Object.entries(FIELD_WORD)
-        .filter(([key]) => !asked.includes(key))
+        .filter(([key]) => key !== "exploited" && !asked.includes(key))
         .map(([, field]) => ({ label: `${field.label} ${id}`, query: `${id} ${field.word}` })),
     )
     .slice(0, 5);

@@ -90,7 +90,7 @@ EVIDENCE = {"ref": text(20), "observation": text(40), "publisher": text(160), "r
 FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20), "outcome": text(30), "evidence_status": text(40),
            "observed_at": text(40),
            "scope": {"mode": text(12), "identifiers": arr(text(40), 3), "focus": arr(text(40), 5), "keywords": arr(text(40), 3),
-                     "examined_records": arr(text(40), 2048), "window_days": N, "fields": arr(text(20), 5),
+                     "examined_records": arr(text(40), 2048), "window_days": N, "window_hours": optional(N), "fields": arr(text(20), 5),
                      "publishers": arr(text(40), 15), "directed": B, "records": arr(text(40), 8), "matched": N},
            "answer": text(1200), "conclusion": opt(CONCLUSION), "comparisons": arr(COMPARISON, MAX_COMPARISONS),
            "coverage": arr({"publisher": text(40), "state": text(20), "versions": N, "detail": text(200)}, 24),

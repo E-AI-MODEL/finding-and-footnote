@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 import time
+from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
@@ -42,6 +43,7 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
+INQUIRY_WINDOWS = {(1, 12), (3, None), (7, None), (30, None)}      # days, and hours when the period is shorter than a day
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
 NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time limit
 ORIGIN_LOOKUPS = 2       # advisories whose new references are looked up in the CVE record; three requests each
@@ -56,6 +58,7 @@ FOCUS_GROUPS = {"deadline": {"cisa", "nvd", "issues"}, "instruction": {"cisa", "
                 "versions": {"cve", "nvd", "github", "osv"}, "severity": {"cve", "nvd", "github", "osv", "epss"},
                 "status": {"cve", "nvd", "github", "osv", "cisa"}}
 ALL_GROUPS = {"cisa", "nvd", "cve", "github", "osv", "issues"}
+FOCUS_GROUPS["exploited"] = ALL_GROUPS      # about which records, not about one field of them
 
 
 def wanted_groups(scope):
@@ -85,6 +88,28 @@ def guarded_transport(method, host, path, **kw):
     return api_request(method, host, path, **kw)
 
 
+@dataclass(frozen=True)
+class HourWindow(F.Window):
+    """A period shorter than a day. The engine counts whole days; everything it reads goes through start."""
+    hours: int = 12
+
+    def __post_init__(self):
+        super().__post_init__()
+        if type(self.hours) is not int or not 1 <= self.hours < 24 or self.days != 1:
+            raise ValueError("Hours must lie inside one day")
+
+    @property
+    def start(self):
+        return self.reference - timedelta(hours=self.hours)
+
+    @property
+    def priority_start(self):
+        return self.start
+
+    def manifest(self):
+        return {**super().manifest(), "window_hours": self.hours}
+
+
 class Hooks:
     def phase(self, name, detail=None):
         pass
@@ -109,8 +134,8 @@ def build_config(scope, budgets=None):
     cfg["publisher_repos"] = [*cfg["publisher_repos"], "CVEProject/cvelistV5"]
     cfg["initial_searches"] = 4 if scope["mode"] == "inquiry" else 0
     if scope["mode"] == "inquiry":
-        if scope.get("window_days") not in {3, 7, 30}:
-            raise ValueError("Inquiry window must be 3, 7 or 30 days")
+        if (scope.get("window_days"), scope.get("window_hours")) not in INQUIRY_WINDOWS:
+            raise ValueError("Inquiry window must be 12 hours, or 3, 7 or 30 days")
         cfg["budgets"].update(INQUIRY_BUDGET)
     days = scope.get("window_days")
     if isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 90:
@@ -165,8 +190,12 @@ class QuestionPipeline(P.Pipeline):
     # ------------------------------------------------------------------ setup and control
     def _start(self, previous):
         cfg = self.cfg
+        hours = self.scope.get("window_hours")
+        if hours:
+            self.window = HourWindow(self.window.reference, 1, 1, hours)
+            self.since = self.window.start.date().isoformat()
         scope = (cfg["scope"] + " Frozen window " + self.window.start.isoformat() + " .. "
-                 + self.window.reference.isoformat() + f" ({self.window.days} d). Arm: {self.arm}.")
+                 + self.window.reference.isoformat() + f" ({f'{hours} h' if hours else f'{self.window.days} d'}). Arm: {self.arm}.")
         self.ledger.append("run", "run_started", {"question": cfg["question"], "scope": scope,
                                                   "max_calls": cfg["budgets"]["max_actions"], "mode": "live"})
         providers = sorted(set(cfg["allowed_categories"]) & (P.SEARCH_PROVIDERS | {"nvd-keyword"}))
@@ -307,6 +336,9 @@ class QuestionPipeline(P.Pipeline):
             if package or len(words) == 1:
                 tasks.append({"kind": "ghsa-for-package", "target": words[0], "ecosystem": (package or {}).get("ecosystem"),
                               "priority": 0, "reason": "GitHub advisories that affect the package named in the question"})
+        if "exploited" in focus:
+            tasks.append({"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0,
+                          "reason": "Recent dated additions to the official KEV feed"})
         if sc["mode"] == "topic":
             if not focus or focus & {"deadline", "instruction", "status"}:
                 tasks.append({"kind": "kev", "priority": 0, "target": "kev-history",
@@ -425,6 +457,9 @@ class QuestionPipeline(P.Pipeline):
                 doc = cap.json()
                 if kev:
                     rows = [v for v in doc.get("vulnerabilities", []) if isinstance(v, dict) and S.CVE.fullmatch(str(v.get("cveID", ""))) and self.window.start.date().isoformat() <= str(v.get("dateAdded", "")) <= self.window.reference.date().isoformat()]
+                    if self.scope["mode"] == "keyword":          # "Fortinet zero day" stays with that product
+                        words = self.scope["keywords"]
+                        rows = [v for v in rows if all(w in f"{v.get('vendorProject')} {v.get('product')} {v.get('vulnerabilityName')}".lower() for w in words)]
                     rows.sort(key=lambda v: (v["dateAdded"], v["cveID"]), reverse=True)
                     date = S.iso(doc.get("dateReleased"))
                     for row in rows[:6]:

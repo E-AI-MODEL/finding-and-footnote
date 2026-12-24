@@ -12,6 +12,7 @@ function changed(record: string, field: string, at: string): string {
   const [kind = "", place] = field.split(/:(.*)/s);
   if (kind === "commit_mention") return `${place ?? "A repository"} mentioned ${record} again on ${day(at)}. What changed there?`;
   if (kind.startsWith("issue_")) return `A public issue about ${record} changed on ${day(at)}. Why?`;
+  if (kind === "adp_containers") return `Another party than the maker changed its part of ${record} on ${day(at)}. What did it change?`;
   if (kind === "nvd_change") return `NVD changed ${record} on ${day(at)}. Why?`;
   if (kind === "references" || kind === "references_count") return `The links in ${record} changed on ${day(at)}. Where did that come from?`;
   return `The ${low(fieldLabel(field, field.replaceAll("_", " ")))} of ${record} changed on ${day(at)}. Why?`;

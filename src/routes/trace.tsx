@@ -102,7 +102,7 @@ function SignalTrace() {
   }
 
   // From the first tap on, the page shows one thing: that it is working.
-  if (starting) return <Working title="Getting ready" now={`Starting the check of ${trimmed}. The first time takes a little longer, because the research engine loads in your browser.`} />;
+  if (starting) return <Working title="Getting ready" now={`Starting: ${trimmed}. The first time takes a little longer, because the research engine loads in your browser.`} />;
   return (
     <div>
       <PageHero title="Signal Trace">

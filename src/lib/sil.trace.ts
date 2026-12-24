@@ -39,6 +39,22 @@ export const agentTraceSchema = z.strictObject({
   journal: z.strictObject({ events: count, head: digest, observations: count }),
   sha256: digest,
 });
+const several = (n: number, one: string, more: string): string => `${n} ${n === 1 ? one : more}`;
+/** What an Agent Trace came to, in a few lines that always stand there, also when a number is zero. */
+export function traceOutcome(trace: Pick<AgentTrace, "steps" | "questions">): { headline: string | null; rows: { label: string; text: string; found: boolean }[] } {
+  const inState = (wanted: TraceStep["state"]) => trace.steps.filter((s) => s.state === wanted).length;
+  const seen = inState("observed"), likely = inState("inferred"), written = inState("documented"), missing = inState("not_established"), asked = trace.questions.length;
+  return {
+    headline: trace.steps.find((s) => / left a trace in /.test(s.headline))?.headline ?? null,
+    rows: [
+      { label: "Observed", found: seen > 0, text: seen > 0 ? several(seen, "step stands in a source.", "steps stand in a source.") : "No step was seen in a source." },
+      ...(written > 0 ? [{ label: "Documented", found: true, text: several(written, "step is a published text. It does not show what happened.", "steps are published texts. They do not show what happened.") }] : []),
+      { label: "Likely", found: likely > 0, text: likely > 0 ? several(likely, "step points to an agent or an automatic run, but no source says so.", "steps point to an agent or an automatic run, but no source says so.") : "Nothing rests on a likely pattern." },
+      { label: "Missing", found: missing > 0, text: missing > 0 ? several(missing, "step could not be established.", "steps could not be established.") : "No step of this trace is marked as missing." },
+      { label: "Open", found: asked > 0, text: asked > 0 ? several(asked, "question is left.", "questions are left.") : "No question is left." },
+    ],
+  };
+}
 export type AgentTrace = z.infer<typeof agentTraceSchema>;
 export type TraceStep = AgentTrace["steps"][number];
 export type TraceQuestion = AgentTrace["questions"][number];
