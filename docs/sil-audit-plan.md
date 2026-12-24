@@ -95,7 +95,7 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 - **Order of the questions.** Are we the only ones who noticed? Why does it matter? What would make it harmless? What to do next.
 - **Every find is reported with its passage.** A weak or probably harmless find gets that status with the reason, and stays. Invisible characters are written as their code, such as `[U+200B]`.
 - **High alert.** A possible key, a private conversation, orders to an AI model and a download-and-run command stand at the top of the page and first in every export, with their status, unless that status is "probably harmless".
-- **Documentation of AI products.** Such pages describe tags, commands and prompts themselves, so those finds are probably harmless there. A key or a private chat on such a page still raises the alert.
+- **Documentation of AI products.** Such pages describe tags, commands and prompts themselves, so those finds are probably harmless there. A key or a private chat on such a page still raises the alert. A command that such a page publishes is also probably harmless where someone repeats it word for word; another command, or text for an AI model in someone else's issue, still raises the alert.
 - **Large public lists.** Of the Metasploit and Exploit-DB lists only the entries that name a checked record are read. The scan names both lists as not read in full.
 - **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found.
 - **Limits.** Found by form, never tried, run or opened. Attachments and comments under an issue are not retrieved. A passage over 20,000 characters shows its start and its full length.

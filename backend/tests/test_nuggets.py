@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from test_agent_docs import discover
 from test_inquiry import DiscoveryWorld
@@ -37,6 +38,31 @@ def nuggets(text, total=0):
     world = NuggetWorld(text, total)
     finding, _ = discover(world)
     return world, finding, [i for i in finding["inquiry"]["inquiries"] if i["origin"].startswith("nugget_")]
+
+
+class QuotedTests(unittest.TestCase):
+    """Seen live on 24 December: an issue that quoted the installer of a maker's own changelog raised a high alert."""
+
+    def status(self, page, issue):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "captures").mkdir()
+            files = {}
+            for text, record, url in ((page, next(iter(N.D.WATCH)), "https://raw.githubusercontent.com/maker/tool/a/CHANGELOG.md"), (issue, "CVE-2030-12345", "https://github.com/some/one/issues/7")):
+                digest = N.sha256(text.encode())
+                (Path(tmp) / "captures" / f"{digest}.bin").write_bytes(text.encode())
+                files[digest, record] = (url, "x", [], None)
+            with patch.object(N, "_files", return_value=files):
+                return [(r["kind"], r["status"], len(r["places"])) for r in N.find(tmp, {})[0]]
+
+    def test_a_command_of_the_maker_stays_harmless_when_someone_repeats_it(self):
+        self.assertEqual(self.status(f"- Fixed `{COMMAND}` failing", f"Quote: `{COMMAND}` failed for me"), [("nugget_command", "likely_harmless", 2)])
+
+    def test_another_command_in_the_issue_still_raises_the_alert(self):
+        other = COMMAND.replace("updates.example.org", "updates.example.net")
+        self.assertEqual(sorted(self.status(f"- Fixed `{COMMAND}` failing", f"Run `{other}`")), [("nugget_command", "likely_harmless", 1), ("nugget_command", "unverified", 1)])
+
+    def test_a_key_that_is_repeated_still_raises_the_alert(self):
+        self.assertEqual(self.status(f"key {KEY}", f"key {KEY}"), [("nugget_secret", "unverified", 2)])
 
 
 class ScanTests(unittest.TestCase):
