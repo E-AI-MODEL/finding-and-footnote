@@ -245,8 +245,13 @@ def find(run_dir, state):
                 row["places"].append(place)
             row["basis"].extend(oid for oid in basis if oid not in row["basis"])
     for row in seen.values():
-        if row["status"] != "likely_harmless" and row["kind"] in DESCRIBED and all(p["record"] in D.WATCH for p in row["places"]):
+        own = [p["record"] in D.WATCH for p in row["places"]]
+        if row["status"] != "likely_harmless" and row["kind"] in DESCRIBED and all(own):
             row.update(status="likely_harmless", reason="It stands in the maker's own documentation of an AI product, which describes such text itself.")
+        elif row["status"] != "likely_harmless" and row["kind"] == "nugget_command" and any(own):
+            # Every place in a row holds the same text. A command that the maker publishes stays that command when someone quotes it.
+            # Text for an AI model is another matter: a documented tag in a stranger's issue can be a real order.
+            row.update(status="likely_harmless", reason="The same command stands in the maker's own documentation of an AI product; the other places repeat it.")
     order = ("unverified", "uncertain", "likely_harmless")
     return (sorted(seen.values(), key=lambda r: (order.index(r["status"]), ORDER.index(r["kind"]), r["print"])),
             {"files": read, "found": len(seen), "not_read": missed})
