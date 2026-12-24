@@ -12,6 +12,7 @@ import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilit
 import { ComparisonView } from "./ComparisonView";
 import { scanText } from "@/lib/sil.alert";
 import { HighAlert } from "./HighAlert";
+import { CarriedView } from "./CarriedView";
 import { GoldView } from "./GoldView";
 import { Unusual } from "./Unusual";
 import { BriefView } from "./BriefView";
@@ -228,6 +229,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
       </section>
 
       <div className="mt-6"><GoldView finding={finding} /></div>
+      {finding.carried && <div className="mt-6"><CarriedView finding={finding} /></div>}
       <div className="panel mt-6 [&>details:last-child]:border-b-0">
         <div className="panel-head">
           <h2 className="text-[15px] font-semibold">Evidence behind this</h2>

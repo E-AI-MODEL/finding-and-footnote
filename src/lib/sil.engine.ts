@@ -2,6 +2,7 @@
 // Every status and finding is checked against the strict schema before it is kept or shown.
 import { z } from "zod";
 import { rememberInquiryFinding } from "./sil.inquiry";
+import { forgetCarry, openGaps, readCarry, writeCarry, type Kept } from "./engine/carry";
 import { manifest } from "./engine/manifest";
 import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
@@ -19,6 +20,7 @@ const fromWorker = z.union([
   z.object({ kind: z.literal("reply"), n: z.number(), ok: z.literal(true), value: z.string() }),
   z.object({ kind: z.literal("reply"), n: z.number(), ok: z.literal(false), reason: z.enum(["rejected", "failed"]) }),
   z.object({ kind: z.literal("status"), id: z.string(), status: z.string(), finding: z.string().nullable() }),
+  z.object({ kind: z.literal("carry"), id: z.string(), state: z.string(), journal: z.custom<Uint8Array>((v) => ArrayBuffer.isView(v)) }),
   z.object({ kind: z.literal("ended"), id: z.string() }),
   z.object({ kind: z.literal("note"), n: z.number(), text: z.string().max(300) }),
 ]);
@@ -56,6 +58,8 @@ let counter = 0;
 /** What waits for the running search to end, such as an Agent Trace. */
 const queue = new Set<() => void>();
 const live = new Map<string, RunRecord>();
+/** Open questions of a run that is about to end. Kept only once its final result has passed every check. */
+let handed: { id: string; state: string; journal: Uint8Array } | null = null;
 
 function fail(problem: BackendProblem): { ok: false; problem: BackendProblem } {
   return { ok: false, problem };
@@ -116,6 +120,10 @@ function onMessage(source: Engine, data: unknown) {
   if (source !== engine || active?.id !== message.id) return;
   const record = live.get(message.id);
   if (!record) return;
+  if (message.kind === "carry") {
+    handed = message;
+    return;
+  }
   if (message.kind === "ended") {
     release(message.id);
     if (record.status.state === "queued" || record.status.state === "running") save(ended(record, "failed"));
@@ -148,6 +156,11 @@ function onMessage(source: Engine, data: unknown) {
   // The list shows the number of comparisons the result itself holds, not the engine's running count.
   const progress = finding ? { ...status.data.progress, comparisons: finding.comparisons.length } : status.data.progress;
   save({ ...record, status: { ...status.data, progress, partial_available: status.data.partial_available && finding !== null }, finding });
+  if (finding?.inquiry && status.data.final_available && handed?.id === record.id) {
+    const kept: Kept = { run_id: record.id, observed_at: finding.observed_at, state: handed.state, journal: handed.journal };
+    handed = null;
+    void writeCarry(kept).catch((error: unknown) => console.error("Open questions not kept for the next Discovery", error));
+  }
   if (finding?.inquiry && status.data.final_available) void rememberInquiryFinding(finding).then(() => setSaved({data: {id: record.id, on: true}})).catch(error => console.error("Inquiry log could not be saved", error));
 }
 
@@ -236,7 +249,20 @@ export function warmEngine() {
   if (supported()) engine ??= boot();
 }
 
-export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: 3 | 7 | 30 } }): Promise<Reply<{ id: string; state: "queued" }>> {
+/** How many questions wait for the next Discovery, since when, and for which gaps. Null when there are none. */
+export async function waitingQuestions(): Promise<{ since: string; gaps: string[] } | null> {
+  const kept = supported() ? await readCarry() : null;
+  const gaps = kept ? openGaps(kept) : [];
+  return kept && gaps.length > 0 ? { since: kept.observed_at, gaps } : null;
+}
+
+/** Lets the next Discovery start without earlier questions. */
+export async function forgetQuestions(): Promise<void> {
+  if (supported()) await forgetCarry();
+}
+
+/** `gap` hands one open question of an earlier Discovery to a trace; a Discovery takes them all along. */
+export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: 3 | 7 | 30; gap?: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
   if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
@@ -248,6 +274,9 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");
   const scope = scopeSchema.safeParse(parseJson(answer.value));
   if (!scope.success || engine !== target) return fail("backend_unavailable");
+  const kept = data.inquiryDays !== undefined || data.gap ? await readCarry() : null;
+  const earlier = kept && (data.gap === undefined || openGaps(kept).includes(data.gap)) ? { state: kept.state, journal: kept.journal, only: data.gap ?? "" } : undefined;
+  if (engine !== target) return fail("backend_unavailable");
   if (active) return fail("busy");
   const id = crypto.randomUUID().replaceAll("-", "");
   const created = new Date().toISOString();
@@ -272,7 +301,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   active = { id, waitingForInquiryStart: isInquiry, timer: window.setTimeout(
     () => stop(id, "interrupted", true), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
   ) };
-  send(target, { kind: "run", id, scope: answer.value, created });
+  send(target, { kind: "run", id, scope: answer.value, created, ...(earlier ? { earlier } : {}) });
   return { ok: true, data: { id, state: "queued" } };
 }
 

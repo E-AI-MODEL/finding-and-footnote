@@ -1,0 +1,91 @@
+"""Questions that travel from one Discovery to the next.
+
+The rule is the engine's own (`_carry_in`, `carry_reassess` and `carry_out` in sil_pipeline.py, `docs/WEIGHTLESS.md` in
+NGBSE20.3): an open question is remembered without weight, asks its own next step once, and expires when it earns nothing.
+This module adds no rule. It hands the two files the engine needs from one run to the next, and tells a reader what became
+of the questions. Nothing here is evidence, and a source that was read is not an answer.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .conclude import clean
+
+STATE, JOURNAL = "carry.json", "journal.sqlite"
+MAX_BYTES = 24 * 1024 * 1024        # a longer journal is not kept; the next run then starts without earlier questions
+MAX_ROWS = 64                       # the engine itself takes 19 steps per run at most
+OUTCOME = {"observed": "read", "partial": "read", "no_result": "nothing"}
+
+
+def _steps(entry):
+    from .pipeline import P
+    return P.follow_up_steps(entry.get("inquiry"))
+
+
+def _open(state):
+    """Entries that can still ask something: not expired, and with a step nobody took."""
+    asked = {a["step"] for e in state["entries"] for a in e.get("asked", [])}
+    return [e for e in state["entries"] if not e.get("expired") and any(s["step"] not in asked for s in _steps(e))]
+
+
+def pack(run_dir):
+    """(state, journal) of a finished run for the next one, or None. The state also names the gaps that can still ask."""
+    state, journal = Path(run_dir) / STATE, Path(run_dir) / JOURNAL
+    if not state.is_file() or not journal.is_file():
+        return None
+    text, data = state.read_text(), journal.read_bytes()
+    if len(text.encode()) + len(data) > MAX_BYTES:
+        return None
+    return json.dumps({"carry": text, "open": sorted({e["origin_gap"] for e in _open(json.loads(text))})}), data
+
+
+def unpack(state, journal, where, only=None):
+    """Writes what pack() gave as a previous run directory. `only` keeps the one question that belongs to a gap."""
+    where = Path(where)
+    where.mkdir(parents=True)
+    carry = json.loads(json.loads(state)["carry"])
+    if only is not None:
+        carry["entries"] = [e for e in carry["entries"] if e.get("origin_gap") == only and not e.get("expired")]
+    (where / STATE).write_text(json.dumps(carry, ensure_ascii=False))
+    (where / JOURNAL).write_bytes(journal)          # as it was: the engine replays it and checks the recorded head
+    return where
+
+
+def report(run_dir, result):
+    """What became of the questions of earlier runs. Read from the files of the engine, never from the builder."""
+    unreadable = any(n.get("kind") == "carry_unavailable" for n in result["categories"]["negative_results"])
+    states = result["carry"]["reassessed"]
+    before = (result["carry"].get("previous") or {}).get("previous_run")
+    if not before and not unreadable:
+        return None
+    run_dir, rows = Path(run_dir), []
+    entries = {e["key"]: e for e in json.loads((run_dir / STATE).read_text())["entries"]} if states else {}
+    found = {f"{x['identifier']}@{x['version_at']}": x["explanations"] for x in result.get("carried_explanations") or []}
+    for key, state in states.items():
+        entry = entries.get(key)
+        if state not in {"reactivated", "first_asked"} or entry is None:
+            continue
+        q = entry.get("inquiry") or {}
+        here = {a["step"]: a["status"] for a in entry.get("asked", []) if a["run"] == run_dir.name}
+        steps = _steps(entry)
+        step = next((s for s in steps if s["step"] in here), None)
+        # The same reference, earlier in the CVE record. The engine keeps this as a hypothesis.
+        same = [x for r in q.get("records") or [] if q.get("versions") for x in found.get(f"{r}@{q['versions'][-1]}", [])][:1]
+        rows.append({"question": clean(f"Is there evidence for or against this recorded statement: “{clean(q['claim'], 380)}”?" if q.get("claim") else entry["question"], 600),
+                     "record": clean(next(iter(q.get("records") or []), None) or "", 40),
+                     "step": clean(step["reason"] if step else "", 300),
+                     "outcome": OUTCOME[here[step["step"]]] if step else "not_reached",
+                     "found": clean(f"{same[0]['record']} gained the same reference on {same[0]['version_at'][:10]}, before the advisory did. "
+                                    "That the advisory took it from there is not established.", 400) if same else None,
+                     "url": same[0]["url"] if same else None})
+    order = ["read", "nothing", "not_reached"]
+    rows.sort(key=lambda r: (r["found"] is None, order.index(r["outcome"]), r["record"], r["question"]))
+    return {"from_run": clean(before or "", 40), "readable": not unreadable, "total": len(states), "asked": rows[:MAX_ROWS],
+            "waiting": sum(s in {"dormant", "carried"} for s in states.values()), "expired": sum(s == "expired" for s in states.values())}
+
+
+def schema(text, arr, opt, number, boolean):
+    """The strict shape, mirrored in src/lib/sil.schema.ts."""
+    return {"from_run": text(40), "readable": boolean, "total": number, "waiting": number, "expired": number,
+            "asked": arr({"question": text(600), "record": text(40), "step": text(300), "outcome": text(20), "found": opt(text(400)), "url": opt(text(600))}, MAX_ROWS)}
