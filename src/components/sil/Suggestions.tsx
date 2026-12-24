@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, X } from "lucide-react";
 
 import { formatMoment } from "@/lib/sil.format";
-import { newestSchema, trendingSchema } from "@/lib/sil.themes";
+import { newestSchema, TOPICS, trendingSchema } from "@/lib/sil.themes";
 
 async function readCisa() {
   const reply = await fetch("/api/trending");
@@ -91,6 +91,16 @@ export function Suggestions({ disabled, onPick }: Actions) {
           </Dialog.Portal>
         </Dialog.Root>
       )}
+      <h2 id="sil-topics" className="mt-6 text-sm font-semibold">No CVE number? Pick a topic</h2>
+      <ul aria-labelledby="sil-topics" className="mt-2 flex flex-wrap gap-2">
+        {TOPICS.map(({ label, query }) => (
+          <li key={query}>
+            <button type="button" disabled={disabled} onClick={() => onPick(query)}
+              className="min-h-11 cursor-pointer rounded-lg border border-input bg-card px-3.5 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50">{label}</button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">“Exploited now” also answers “zero-day”. It checks what CISA lists as exploited; not every zero-day is on that list.</p>
     </section>
   );
 }

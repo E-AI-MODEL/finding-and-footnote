@@ -291,12 +291,13 @@ def conclude(finding, comps, removed):
     if not finding["final"]:
         limit.append("This is an interim result; the check is still running.")
     ids = scope.get("identifiers") or []
+    period = f"{scope['window_hours']} hours" if scope.get("window_hours") else f"{scope['window_days']} days"
     if ids:
         reach = "Checked: " + ", ".join(ids) + "."
     else:
         n = len(scope.get("examined_records") or [])
-        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}, searching changes of the last {scope['window_days']} days."
-                 if n else f"Searched changes of the last {scope['window_days']} days.")
+        reach = (f"Checked: {n} {'record' if n == 1 else 'records'}, searching changes of the last {period}."
+                 if n else f"Searched changes of the last {period}.")
     return {"outcome": answer, "relation": relation, "loss": loss, "sentence": clean(sentence, 500),
             "limit": clean(" ".join(limit), 900), "relation_text": relation_text, "relation_url": relation_url,
             "reach": clean(reach, 300), "trails": [c["id"] for c in picked]}

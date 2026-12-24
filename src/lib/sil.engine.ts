@@ -1,5 +1,6 @@
 // The app's only way to research: the real NGBSE engine, running in this browser (see engine/engine.worker.ts).
 // Every status and finding is checked against the strict schema before it is kept or shown.
+import type { DiscoveryDays } from "./sil.format";
 import { z } from "zod";
 import { inquiryStatus, readInquiryLog, rememberInquiryFinding } from "./sil.inquiry";
 import { forgetCarry, openQuestions, readCarry, without, writeCarry, type Kept, type Waiting } from "./engine/carry";
@@ -33,6 +34,7 @@ const scopeSchema = z.object({
   publisher_labels: z.array(z.string()).default([]),
   directed: z.boolean().default(false),
   window_days: z.number().int().nullable().default(null),
+  window_hours: z.number().int().nullish(),
 });
 type Scope = z.infer<typeof scopeSchema>;
 
@@ -46,6 +48,7 @@ function publicScope(scope: Scope) {
     publishers: scope.publisher_labels.slice(0, 15).map((v) => v.slice(0, 40)),
     directed: scope.directed,
     window_days: scope.window_days,
+    ...(scope.window_hours ? { window_hours: scope.window_hours } : {}),
   };
 }
 
@@ -274,7 +277,7 @@ export async function forgetQuestions(): Promise<void> {
 }
 
 /** `gap` hands one open question of an earlier Discovery to a trace; a Discovery takes them all along. */
-export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: 3 | 7 | 30; gap?: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
+export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: DiscoveryDays; gap?: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
   if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
@@ -282,7 +285,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   const target = engine;
   const answer = data.inquiryDays === undefined
     ? await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000)
-    : { ok: true, value: JSON.stringify({mode: "inquiry", identifiers: [], focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, window_days: data.inquiryDays, not_examined: []}) } as const;
+    : { ok: true, value: JSON.stringify({mode: "inquiry", identifiers: [], focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, ...(data.inquiryDays === 0.5 ? { window_days: 1, window_hours: 12 } : { window_days: data.inquiryDays }), not_examined: []}) } as const;
   if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");
   const scope = scopeSchema.safeParse(parseJson(answer.value));
   if (!scope.success || engine !== target) return fail("backend_unavailable");
@@ -351,6 +354,7 @@ export async function importFinding({ data }: { data: { finding: Finding; engine
       publishers: finding.scope.publishers,
       directed: finding.scope.directed,
       window_days: finding.scope.window_days,
+      ...(finding.scope.window_hours ? { window_hours: finding.scope.window_hours } : {}),
     },
     progress: { requests: 0, round: 0, records: finding.scope.examined_records.length, comparisons: finding.comparisons.length },
     partial_available: !finding.final,

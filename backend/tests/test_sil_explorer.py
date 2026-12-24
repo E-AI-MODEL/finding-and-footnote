@@ -322,7 +322,25 @@ class QuestionTests(Base):
         self.assertEqual((loose["mode"], loose["focus"], loose["publishers"], loose["directed"], loose["keywords"]),
                          ("topic", ["deadline"], ["cisa", "nvd"], False, []))
         self.assertEqual(interpret("log4j past 2 weeks")["window_days"], 14)
-        self.assertEqual(interpret("log4j last 900 days")["window_days"], 90)       # bounded, whatever is asked
+        long = interpret("log4j last 900 days")
+        self.assertEqual(long["window_days"], 30)       # bounded by what the engine accepts, and said so
+        self.assertIn("longest period is 30 days", " ".join(long["not_examined"]))
+        self.assertEqual([(r["window_days"], r["window_hours"]) for r in map(interpret, ("last 12 hours", "log4j last 3 hours", "last 72 hours"))], [(1, 12), (1, 12), (3, None)])
+
+    def test_zero_day_words_ask_what_cisa_lists_as_exploited(self):
+        for text in ("zero day", "zero-day", "0-day", "zeroday", "exploited now", "exploited in the wild"):
+            r = interpret(text)
+            self.assertEqual((r["mode"], r["focus"], r["keywords"]), ("topic", ["exploited"], []), text)
+        self.assertEqual(interpret("Fortinet zero day")["keywords"], ["fortinet"])
+        self.assertEqual(interpret("CVE-2021-44228 exploited")["focus"], [])      # one record is checked in full
+        for text, found in (("exploited now", 1), ("example zero day", 1), ("fortinet zero day", 0)):
+            with tempfile.TemporaryDirectory() as tmp:
+                p = QuestionPipeline(interpret(text), Path(tmp) / "r", transport=World(), reference=REF, sleep=lambda s: None)
+                p.run()
+                self.assertEqual([bool(t["observations"]) for t in p.trace if t["task"] == "inquiry-kev"], [bool(found)], text)
+                f, report = validate(p.dir, build(p, final=True, run_id="a" * 32), p.cfg["lineage_edges"], final=True)
+                self.assertIsNotNone(f, report)
+                self.assertEqual(f["scope"]["fields"], ["exploited"])
 
     def test_one_field_and_two_publications_start_only_their_routes(self):
         world = World(kev_old="2030-02-01")

@@ -10,7 +10,7 @@ import { Working } from "@/components/sil/Working";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
-import { compactLog, cveId, EXAMPLE, fromLog, insideRepo, ofRead, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
+import { compactLog, cveId, EXAMPLE, fromLog, insideRepo, ofRead, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceOutcome, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
 import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
 
 const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) => id), ...PAGES.map(([id]) => id)]);
@@ -94,8 +94,22 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
   const name = `sil-explorer-agent-trace${trace.example ? `-example-${trace.example}` : ""}-${trace.created_at.slice(0, 10)}`;
   const save = (body: string, type: string, ending: string) =>
     void deliverFile(new Blob([body], { type: `${type};charset=utf-8` }), `${name}.${ending}`).catch(() => toast.error("The export did not work"));
+  const outcome = traceOutcome(trace);
+  const [first] = trace.questions;
   return (
     <>
+      <Panel id="outcome-title" title="What came out" aside={trace.inputs.length === 1 ? trace.inputs[0]?.name : `${trace.inputs.length} sources`}>
+        {outcome.headline && <p className="mb-3 text-lg leading-snug font-semibold break-words">{outcome.headline}</p>}
+        <dl>
+          {outcome.rows.map((line) => (
+            <div key={line.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t py-2.5 text-[15px] leading-snug">
+              <dt className="font-semibold">{line.label}</dt>
+              <dd className={`break-words ${line.found ? "" : "text-muted-foreground"}`}>{line.text}</dd>
+            </div>
+          ))}
+        </dl>
+        {first && <p className="border-t pt-3 text-[15px] leading-relaxed break-words"><span className="font-semibold">Start here: </span>{first.question} <span className="text-muted-foreground">{first.next}</span></p>}
+      </Panel>
       {v && (
         <Panel id="both-title" title="What can both be true">
           <p className="max-w-2xl text-[17px] leading-relaxed break-words">{v.both}</p>
@@ -180,9 +194,7 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
           ...(trace.steps.some(fromLog) ? [{ title: "Make the log shorter", hint: `One line per step (.csv)${trace.unplaced.length > 0 ? `, without ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} that had no place` : ""}. Keep the original as evidence.`, run: () => save(compactLog(trace), "text/csv", "csv") }] : []),
         ]}
         note="An export holds values as the log gives them, so read it before you share it. This trace is not saved: it stays while this tab is open."
-      >
-        {asked.size > 0 && <p className="text-[15px] leading-relaxed"><span className="font-semibold">Start here: </span>{trace.questions[0]?.question} <span className="text-muted-foreground">{trace.questions[0]?.next}</span></p>}
-      </WhatNow>
+      />
     </>
   );
 }
@@ -223,11 +235,12 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. No log? The metadata still talks. We show you what points to an agent, and how sure that is.</p>
+        {!made && <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. No log? The metadata still talks. We show you what points to an agent, and how sure that is.</p>}
       </PageHero>
       {problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{problem}</p>}
       <div className="page-panels">
-        <Panel id="trace-start-title" title="Sources">
+        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} />}
+        <Panel id="trace-start-title" title={made ? "Start another trace" : "Sources"}>
           <div className="sm:grid sm:grid-cols-2 sm:gap-x-8">
             <div>
               <p className="text-sm leading-6 font-medium">Your log <span className="font-normal text-muted-foreground">(recorded activity)</span></p>
@@ -276,7 +289,6 @@ function AgentTracePage() {
             </div>
           </Disclosure>
         </Panel>
-        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} />}
       </div>
     </div>
   );

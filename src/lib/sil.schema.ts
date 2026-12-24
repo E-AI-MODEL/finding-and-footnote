@@ -231,6 +231,8 @@ export const findingSchema = z.strictObject({
     keywords: z.array(text(40)).max(3),
     examined_records: z.array(text(40)).max(2048),
     window_days: z.number().int(),
+    // Only for a period shorter than a day; window_days is then 1.
+    window_hours: z.number().int().min(1).max(23).optional(),
     // The question as it was understood: field keys, named publications in their order, the records it is about.
     fields: z.array(text(20)).max(5).default([]),
     publishers: z.array(text(40)).max(15).default([]),
@@ -371,6 +373,7 @@ export const statusSchema = z.strictObject({
     publishers: z.array(text(40)).max(15).default([]),
     directed: z.boolean().default(false),
     window_days: z.number().int().nullable().default(null),
+    window_hours: z.number().int().min(1).max(23).optional(),
   }),
   progress: z.strictObject({
     requests: z.number().int(),

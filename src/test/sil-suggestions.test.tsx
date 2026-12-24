@@ -35,12 +35,11 @@ afterEach(() => {
 });
 
 describe("direct Signal Trace suggestions", () => {
-  it("shows three records, and clicking one passes its exact ID without a topic picker", async () => {
+  it("shows three records, and clicking one passes its exact ID next to the topics", async () => {
     const pick = show();
     const item = await screen.findByRole("button", { name: /Example Library/ });
     const first = screen.getByRole("list", { name: "Recent vulnerability records" });
     expect(within(first).getAllByRole("button")).toHaveLength(3);
-    expect(screen.queryByText("Pick a topic")).not.toBeInTheDocument();
     fireEvent.click(item);
     expect(pick).toHaveBeenCalledExactlyOnceWith("CVE-2099-10004");
   });
@@ -66,5 +65,14 @@ describe("direct Signal Trace suggestions", () => {
     show(false, true);
     expect(await screen.findByText("No recent records available. You can still search above.")).toBeVisible();
     expect(screen.queryByRole("list", { name: "Recent vulnerability records" })).not.toBeInTheDocument();
+  });
+
+  it("starts a topic with one tap, also when no feed answers", async () => {
+    const pick = show(false, true);
+    const topics = screen.getByRole("list", { name: /pick a topic/i });
+    expect(within(topics).getAllByRole("button")).toHaveLength(8);
+    fireEvent.click(within(topics).getByRole("button", { name: "Exploited now" }));
+    expect(pick).toHaveBeenCalledExactlyOnceWith("exploited now");
+    expect(screen.getByText(/not every zero-day is on that list/)).toBeVisible();
   });
 });

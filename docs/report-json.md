@@ -9,7 +9,7 @@ Invented examples (every value is made up): [`example-report.json`](./example-re
 | `schema` | Version of this file: `sil-explorer/report/v3`. Files with `v1` and `v2` still open without invented audit completeness. |
 | `engine` | Research engine (`name`, `repository`, `commit`) and the rule version of the finding (`rules`). |
 | `status`, `outcome`, `checked_at` | `final` or `interim`, the run outcome (`completed`, `partial`, ...) and the moment of the check. |
-| `title`, `scope` | The vulnerability name or query, and the query as it was understood: `identifiers`, `keywords`, `fields`, `publishers` (in the order asked), `directed`, `window_days`, `records`, `examined_records`, `matched`. |
+| `title`, `scope` | The vulnerability name or query, and the query as it was understood: `identifiers`, `keywords`, `fields`, `publishers` (in the order asked), `directed`, `window_days` (with `window_hours` when the period is shorter than a day), `records`, `examined_records`, `matched`. |
 | `conclusion` | Three separate outcomes: `outcome` (the value asked about), `relation` (evidence for the source relation, with `relation_url`) and `sentence` with `limit`. `loss` is `not_claimed`, `normal_delay` or `candidate`; never "proven". `trails` names the claims that carry the answer. |
 | `key_facts[]` | Severity, exploitation, due date, status and so on: `label`, `value`, `source`, `url`, `sources_agree`. |
 | `publication_timeline[]` | When each source first published, in order of time. Order only; not a propagation path. |

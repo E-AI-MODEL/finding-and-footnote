@@ -61,7 +61,8 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
                 "versions": {"cna_affected", "affected", "affected_events", "cpe_ranges", "cpe_criteria", "affected_db_specific"},
                 "severity": {"severity", "cvss_v3_vector", "cvss_v4_vector", "epss_percentage", "cwes", "cna_cvssv3_1_vector",
                              "cna_cvssv3_0_vector", "cna_cvssv4_0_vector", "nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector"},
-                "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"}}
+                "status": {"withdrawn_at", "state", "listed", "ransomware_use", "vuln_status", "date_added", "cisa_exploit_add"},
+                "exploited": set()}          # about which records, so no field of them is left out
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
 # The channels whose older versions are read, and the part of the address that tells them apart in the journal.
 REVISION_CHANNELS = {"advisory-db-git": "/github/advisory-database/", "kev-git": "/cisagov/kev-data/", "cvelist-git": "/CVEProject/cvelistV5/"}
@@ -594,7 +595,7 @@ class Builder:
                        "outcome": outcome, "evidence_status": "none", "observed_at": p.window.reference.isoformat(),
                        "scope": {"mode": p.scope["mode"], "identifiers": p.scope["identifiers"], "focus": p.scope["focus_labels"],
                                  "keywords": p.scope["keywords"], "examined_records": self.examined(comps),
-                                 "window_days": p.window.days, "fields": list(p.scope["focus"]),
+                                 "window_days": p.window.days, **({"window_hours": h} if (h := getattr(p.window, "hours", None)) else {}), "fields": list(p.scope["focus"]),
                                  "publishers": [GROUP_LABEL[g] for g in self.named_groups], "directed": bool(p.scope.get("directed")),
                                  "records": sorted(self.asked)[:8], "matched": int(getattr(p, "matched", 0) or 0)},
                        "answer": "", "conclusion": None, "comparisons": comps, "records": [], "links": [], "sources": sources,

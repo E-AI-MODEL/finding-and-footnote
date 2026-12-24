@@ -2,6 +2,7 @@
 // report both show this same text. It is put together from the checked finding by fixed rules; no model writes it.
 import { highAlerts } from "./sil.alert";
 import { formatMoment } from "./sil.format";
+import { plainQuestion } from "./sil.plain";
 import { silentGaps } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
 import type { Comparison, Finding } from "./sil.schema";
@@ -184,6 +185,7 @@ export function brief(finding: Finding): Brief {
 
   const uncertain = [
     ...(silent.length > 0 ? ["Why a product is silently missing is not known. The maker can have a reason, and whether anyone missed it is not established."] : []),
+    ...(finding.scope.fields.includes("exploited") ? ["Nobody keeps a full list of zero-days. This check starts from what CISA lists as exploited; a vulnerability that is not listed there, or has no CVE number yet, is not in it."] : []),
     ...(finding.final ? [] : ["The check is still running, so this can change."]),
     ...(warnings.length > 0 ? [`${list(warnings.length > 3 ? [...warnings.slice(0, 2).map((w) => w.source), `${warnings.length - 2} other sources`] : warnings.map((w) => w.source))} ${warnings.length === 1 ? "was" : "were"} not fully checked. Something may have been missed there.`] : []),
     ...(loss === "candidate" ? ["This may be information loss, but the cause is not established."]
@@ -204,7 +206,7 @@ export function brief(finding: Finding): Brief {
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),
     ...(listed && recordName ? [`Check whether you use the affected product${versionsComparisons(finding).length > 0 ? ", and compare your version with the ranges under Affected versions" : ""}.`] : []),
     ...(severity ? ["When you use a severity score, name the source and read its reasons. Do not mix two scores."] : []),
-    ...(first ? [`Start with this open question: ${first.open_question}`] : []),
+    ...(first ? [`Start with this open question: ${plainQuestion(first.open_question, first.subject)}`] : []),
     ...(warnings.length > 0 ? ["Run the check again later for the sources that did not answer fully."] : []),
     ...(groups.discrepancies.length > 0 && !severity ? ["Open both sources below and compare their version dates before you rely on either value."] : []),
     ...(groups.discrepancies.length === 0 && groups.changes.length > 0 && !onlySmall(groups.changes) && !first ? ["Read the changed values below and decide whether your own copy needs the same change."] : []),

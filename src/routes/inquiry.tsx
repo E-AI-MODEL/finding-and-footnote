@@ -1,3 +1,4 @@
+import { DISCOVERY_DAYS, type DiscoveryDays } from "@/lib/sil.format";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -114,7 +115,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
 function InquiryBoard() {
   const client = useQueryClient();
   const search = useStartSearch();
-  const [days, setDays] = useState<3 | 7 | 30>(3);
+  const [days, setDays] = useState<DiscoveryDays>(3);
   const [starting, setStarting] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [wholeBoard, setWholeBoard] = useState(false);
@@ -185,9 +186,10 @@ function InquiryBoard() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <fieldset className="w-full min-w-0 sm:w-auto">
           <legend className="mb-2 text-xs font-medium text-muted-foreground">Time period</legend>
-          <div className="grid grid-cols-3 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
-            {([3, 7, 30] as const).map(n => <button key={n} type="button" aria-pressed={days === n} disabled={starting || Boolean(busy)} onClick={() => setDays(n)} className={`min-h-12 px-1 text-sm font-medium transition-colors sm:px-4 disabled:opacity-65 ${days === n ? "bg-brand text-brand-foreground" : "hover:bg-accent"}`}>{n === 3 ? "72 hours" : `${n} days`}</button>)}
+          <div className="grid grid-cols-4 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
+            {DISCOVERY_DAYS.map(n => <button key={n} type="button" aria-pressed={days === n} disabled={starting || Boolean(busy)} onClick={() => setDays(n)} className={`min-h-12 px-1 text-sm font-medium transition-colors sm:px-4 disabled:opacity-65 ${days === n ? "bg-brand text-brand-foreground" : "hover:bg-accent"}`}>{n < 7 ? `${n * 24} hours` : `${n} days`}</button>)}
           </div>
+          {days === 0.5 && <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">Shows what is new. Whether NVD lags behind can only be judged after 72 hours. CISA gives a day without a time, so its list is read per day.</p>}
         </fieldset>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <button type="button" disabled={starting || Boolean(busy)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65 sm:flex-none" onClick={() => {void start()}}>

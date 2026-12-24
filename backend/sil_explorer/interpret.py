@@ -40,9 +40,12 @@ FOCUS = {
                  "fixed", "patched"),
     "severity": ("severity", "cvss", "score", "vector", "critical", "epss", "cwe", "weakness"),
     "status": ("withdrawn", "rejected", "status", "ransomware"),
+    # No publisher keeps a list of zero-days. What CISA lists as exploited is the closest dated public record.
+    "exploited": ("zero day", "zero-day", "zeroday", "0 day", "0-day", "0day", "exploited in the wild", "in the wild",
+                  "actively exploited", "known exploited", "exploited"),
 }
 FOCUS_LABEL = {"deadline": "remediation due date", "instruction": "required action", "versions": "affected versions",
-               "severity": "severity", "status": "status"}
+               "severity": "severity", "status": "status", "exploited": "listed as exploited by CISA"}
 # The publications a question can name, in the words people use for them. The order in which a question
 # names them is kept: "CISA -> NVD" and "NVD -> CISA" are different questions.
 PUBLISHERS = {
@@ -63,8 +66,9 @@ PUBLISHERS = {
     "osv": ("OSV.dev", ("osv.dev", "osv")),
     "epss": ("FIRST EPSS", ("first epss", "first.org")),
 }
-PERIOD = re.compile(r"\b(?:last|past|previous)\s+(?:(\d{1,3})\s+)?(day|days|week|weeks|month|months)\b")
-MAX_WINDOW_DAYS = 90
+PERIOD = re.compile(r"\b(?:last|past|previous)\s+(?:(\d{1,3})\s+)?(hour|hours|day|days|week|weeks|month|months)\b")
+MAX_WINDOW_DAYS = 30     # the engine refuses a longer window
+MIN_HOURS = 12           # the shortest period a run looks back
 STOP = set("""a an and or of in on to is are was were be been being that this these those also for with as at by from into
 about did do does done has have had same other others source sources publication publications publisher publishers changed
 change changes revised revision revisions reach reached downstream upstream between describe describes security information
@@ -119,10 +123,14 @@ def _named(folded):
 def _period(folded):
     m = PERIOD.search(folded)
     if not m:
-        return None, folded
-    unit = m.group(2)
-    days = int(m.group(1) or 1) * (1 if unit.startswith("day") else 7 if unit.startswith("week") else 30)
-    return max(1, min(MAX_WINDOW_DAYS, days)), folded[:m.start()] + " " * (m.end() - m.start()) + folded[m.end():]
+        return None, None, False, folded
+    unit, hours = m.group(2), None
+    if unit.startswith("hour"):
+        asked = int(m.group(1) or 1)
+        days, hours = -(-asked // 24), max(MIN_HOURS, asked) if asked < 24 else None
+    else:
+        days = int(m.group(1) or 1) * (1 if unit.startswith("day") else 7 if unit.startswith("week") else 30)
+    return max(1, min(MAX_WINDOW_DAYS, days)), hours, days > MAX_WINDOW_DAYS, folded[:m.start()] + " " * (m.end() - m.start()) + folded[m.end():]
 
 
 def _package(text):
@@ -178,8 +186,10 @@ def interpret(question):
     folded = _fold(without_package.replace("→", " -> ").replace("⇒", " -> "))
     blank = lambda m: " " * len(m.group())  # noqa: E731
     publishers, directed, plain = _named(CVE.sub(blank, GHSA.sub(blank, folded)))
-    window_days, plain = _period(plain)
+    window_days, window_hours, too_long, plain = _period(plain)
     focus, plain = _focus(plain)
+    if identifiers:
+        focus = [f for f in focus if f != "exploited"]      # one record is checked in full, its CISA entry included
     if "cisa" in publishers and "kev" in folded and not focus and not identifiers and len(publishers) == 1:
         focus = ["deadline"]          # "kev" on its own asks about the catalogue's deadlines, as before
     keywords = []
@@ -198,6 +208,7 @@ def interpret(question):
             "keywords": keywords if mode == "keyword" else [],
             "package": package if mode == "keyword" else None,
             "publishers": publishers, "publisher_labels": [PUBLISHERS[k][0] for k in publishers], "directed": directed,
-            "window_days": window_days,
+            "window_days": window_days, "window_hours": window_hours,
             "not_examined": ([f"You named more than {MAX_IDENTIFIERS} IDs. Not checked: {', '.join(dropped)}"] if dropped else [])
-            + ([f"This link was not opened because the site is not on the source list: {h}" for h in sorted(set(ignored_urls))][:3])}
+            + ([f"This link was not opened because the site is not on the source list: {h}" for h in sorted(set(ignored_urls))][:3])
+            + ([f"The longest period is {MAX_WINDOW_DAYS} days. Older changes were not searched for."] if too_long else [])}

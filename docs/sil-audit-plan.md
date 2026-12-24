@@ -46,7 +46,7 @@ No omitted or rejected comparisons, no unavailable full values. The lodash refer
 
 ## Agent Discovery
 
-The existing question-driven workflow is labeled **Signal Trace**. **Agent Discovery** (route `/inquiry`, schema `sil-explorer/inquiry/v1`) opens a 3-, 7- or 30-day native NGBSE research run, using the existing pipeline, native gap and seed planning, and the same journal/capture validator. An inquiry is not a finding. No archived dossier case, model call, popularity score or new upstream lineage claim is used.
+The existing question-driven workflow is labeled **Signal Trace**. **Agent Discovery** (route `/inquiry`, schema `sil-explorer/inquiry/v1`) opens a 12-hour or 3-, 7- or 30-day native NGBSE research run, using the existing pipeline, native gap and seed planning, and the same journal/capture validator. An inquiry is not a finding. No archived dossier case, model call, popularity score or new upstream lineage claim is used.
 
 - A single run shares 180 requests and a 360-second native runtime budget. No new transport request starts after the deadline; an in-flight browser request and final verification can finish before the 480-second browser watchdog. A cancellation or interruption never delivers a final verified report.
 - The first round includes native public discovery routes, the bounded recent KEV feed and an NVD modification sample. Exact dated EPSS and KEV checks are scheduled for selected observed CVEs, not a population-wide EPSS sweep. Newly listed KEV, NVD updates, EPSS increases with a recorded non-listing, and exact public metadata matches are leads, not evidence of exploitation or a missing listing. CISA ICS and all additional publisher adapters remain available within the native budget.
