@@ -275,14 +275,14 @@ export const findingSchema = z.strictObject({
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
-  // Golden nuggets: gaps between dated records that no source mentions, with the trail of the engine. Never a conclusion.
+  // Golden nuggets: what following a gap taught beyond any single source, with the trail of the engine. See docs/golden-nugget.md.
   gold: z.array(z.strictObject({
-    id: text(20), shape: z.enum(["copy_left_behind", "issue_left_behind", "removal_left_behind", "versions_left_behind"]), record: text(40),
-    subject: z.enum(["deadline", "instruction", "versions", "severity", "listing"]), title: text(400), gap: text(300), why: text(300), otherwise: text(300), known: text(300), next: text(300),
+    id: text(20), shape: z.enum(["other_party", "copy_left_behind", "issue_left_behind", "removal_left_behind", "versions_left_behind"]), record: text(40),
+    subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin"]), title: text(400), gap: text(300), why: text(300), otherwise: text(300), known: text(300), next: text(300),
     comparison_ids: z.array(text(20)).max(64),
-    sides: z.array(z.strictObject({ role: z.enum(["moved", "stayed"]), publisher: text(160), record: text(40), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
+    sides: z.array(z.strictObject({ role: z.enum(["moved", "stayed", "first", "later"]), publisher: text(160), record: text(40), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
       sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(2).max(24),
-    trail: z.array(z.strictObject({ step: z.enum(["gap", "seed", "question", "counter_check"]), id: text(100), status: text(40), text: text(600) })).min(3).max(64),
+    trail: z.array(z.strictObject({ step: z.enum(["gap", "seed", "question", "blindspot", "counter_check"]), id: text(100), status: text(40), text: text(600) })).min(3).max(64),
   })).max(64).optional(),
   // How many gaps were looked at, and which condition each of the others missed.
   gold_scan: z.strictObject({ leads: z.number().int(), found: z.number().int(), near: z.array(z.strictObject({ record: text(40), title: text(400), missing: text(200) })).max(256) }).optional(),

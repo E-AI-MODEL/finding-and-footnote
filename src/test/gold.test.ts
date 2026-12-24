@@ -29,7 +29,7 @@ describe("golden nuggets", () => {
     const text = findingToMarkdown(finding);
     for (const part of ["### Golden nuggets", "- Moved on: CISA KEV", "- Stayed behind: NVD", "- Gap: ", "- Seed: ", "- Does anyone know: Does a public issue", "journal gap:"]) expect(text).toContain(part);
     expect(text.indexOf("### Golden nuggets")).toBeLessThan(text.indexOf("### Unusual text"));
-    expect(findingForAssistant(finding)).toContain("It stays a candidate");
+    expect(findingForAssistant(finding)).toContain("Loss, harm or effect on people is a separate claim");
     expect(passagesOf(finding, "r").some((p) => p.kind === "Golden nugget" && p.text.startsWith(title))).toBe(true);
   });
 
@@ -53,8 +53,9 @@ describe("golden nuggets", () => {
 describe("a possible origin", () => {
   it("is named with its date and its limit in the report and the JSON", () => {
     const finding = findingSchema.parse(rawOrigin);
-    expect(findingToMarkdown(finding)).toMatch(/- Possible origin: CVE-2030-12345 gained the same reference in its CVE record on .+ added by ex, before the advisory did\. That the advisory took it from there is not proven\./);
+    expect(findingToMarkdown(finding)).toMatch(/- Possible origin: CVE-2030-12345 gained the same reference in its CVE record on .+ added by Third-Party-ADP, before the advisory did\. That the advisory took it from there is not proven\./);
     expect(JSON.stringify(findingToExport(finding))).toContain("possible_origin");
+    expect(findingToMarkdown(finding)).toContain("- Clarifies a gap: an overlooked relationship.");
   });
 });
 

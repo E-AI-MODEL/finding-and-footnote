@@ -80,20 +80,13 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 
 ### Golden nuggets
 
-A golden nugget is a gap that no single source tells about itself. NGBSE's canon calls a gap a feature: what stayed the same while its source moved on is a signal to investigate. `backend/sil_explorer/gold.py` promotes a lead only when every condition holds. There is no score.
+The definition, the reference case and the shapes the app recognises stand in [golden-nugget.md](golden-nugget.md). The conditions stand at the top of `backend/sil_explorer/gold.py`.
 
-1. It starts from a gap that the engine recorded (`claim_evidence` or `temporal_change`), not from a pattern in a text.
-2. It is visible only between dated records of different publications.
-3. It lasted longer than the usual refresh time of the copy.
-4. It touches something people act on: a date, an instruction, a severity, a listing, or a version that two records call differently. For versions this is worked out from both ranges. Versions that are not plain numbers are not guessed at.
-5. The engine planted a seed for it, and no pull request came back that may hold the reason.
-6. A counter-check, asked as a seed of the same gap, found no public GitHub issue or pull request that names both sides. A failed or missing check is not read as "nobody knows".
-
-A lead that misses a condition stands under "Gaps that miss a condition" with the condition. Finding none is a normal outcome and is said plainly. A nugget keeps its trail of journal IDs, both sides with date and hash, another explanation and a next step. It stays a candidate, never a conclusion. `validate.py` reads all of it again from the journal and the captures; the builder cannot plant one.
-
-The four shapes are `copy_left_behind`, `issue_left_behind`, `removal_left_behind` and `versions_left_behind`. Discovery looks for the last one on purpose: NVD's own change list names records whose affected versions it took in more than 72 hours ago, and three of them are followed.
-
-**Never a nugget:** a changed page or changelog of an AI product, a new entry in a catalogue, an e-mail address, a command or a key in a text.
+- Nothing hunts for nuggets. The research follows gaps as before, every finding stays in the report, and `gold.py` looks afterwards at what stands out. A test compares the requests with and without it.
+- A lead that misses a condition stands under "Gaps that miss a condition" with that condition. Finding none is a normal outcome and is said plainly. There is no score.
+- A failed or missing counter-check is not read as "nobody knows".
+- A nugget keeps its trail of journal IDs, its sides with date and hash, another explanation and a next step. Loss, harm and effect are never part of it.
+- `validate.py` reads all of it again from the journal and the captures; the builder cannot plant one.
 
 ### Unusual text and high alerts
 

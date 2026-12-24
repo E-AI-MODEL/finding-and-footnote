@@ -1,19 +1,21 @@
-"""Golden nuggets: gaps that no single source tells about itself, followed through the engine to the end.
+"""Golden nuggets: what the run really learned by following a gap in the security information chain.
 
-The canon calls a gap a feature: what stayed the same while its source moved on is a signal to investigate. A lead
-becomes a golden nugget only when every condition holds, and each one is read back from the journal:
+The definition is the owner's, in docs/golden-nugget.md. Nothing here steers the research: NGBSE follows gaps without knowing
+what they lead to, every finding stays in the report, and this module only looks afterwards at what stands out above the rest.
+A lead is promoted only when every condition holds, each read back from the journal and the run result:
 
   1. it starts from a gap that the engine recorded, not from a pattern in a text;
-  2. the gap is visible only between dated records of different publications;
-  3. the difference lasted longer than the usual refresh time of the copy;
-  4. it touches something people act on: a date, an instruction, a severity, a listing, or a version that the two
-     records call differently (worked out from the ranges, never guessed);
+  2. it takes dated records of different parties in the chain to see it;
+  3. it matters for understanding the chain: a date, an instruction, a severity, a listing, a version that two records call
+     differently (worked out from the ranges, never guessed), or a party that nobody names as the origin of a change;
+  4. ordinary explanations are ruled out: the usual refresh time has passed, and the change did not take its ordinary route;
   5. the engine planted a seed for it, and what it asked brought back no pull request that may hold the reason;
-  6. a counter-check, asked as a seed of the same gap, found nobody in public GitHub issues who names both sides.
+  6. the Blindspot review of the engine covered the record and ran at least one counter-check;
+  7. a counter-check, asked as a seed of the same gap, found nobody in public GitHub issues who names both sides.
 
 A lead that misses one condition is not shown as a nugget; the scan names it with what is missing. There is no score.
-A nugget is a candidate, never a conclusion (docs/CANON.md in NGBSE20.3). An ordinary fact that a source publishes
-itself, such as a new catalogue entry or a changed page of an AI product, is not a gap and cannot become one.
+Loss, harm and effect on a reader are separate claims, never part of a nugget. A signal that a source publishes itself, such
+as a new catalogue entry or a changed page of an AI product, is no nugget.
 """
 from __future__ import annotations
 
@@ -25,25 +27,27 @@ from pathlib import Path
 from .conclude import clean, effective, en_date, low, sha256, who
 
 MAX_CHECKS, MAX_ROWS, MAX_NEAR = 3, 64, 256
-LISTED, FOLLOWED = 1000, 3        # changes read from NVD's list in one request, and records followed from it
 LAG = timedelta(hours=72)       # the engine's own allowance for NVD (edges E4 and E5 in sil-config.json)
 KNOWN = re.compile(r"^Known check ([0-9a-f]{12}): (\d+) public GitHub issues or pull requests, capture ([0-9a-f]{64})$")
 FAILED = re.compile(r"^Known check ([0-9a-f]{12}): search failed, ([a-z_]+)$")
-SHAPES = ("copy_left_behind", "issue_left_behind", "removal_left_behind", "versions_left_behind")
+SHAPES = ("other_party", "copy_left_behind", "issue_left_behind", "removal_left_behind", "versions_left_behind")
 
 SUBJECT = {"due_date": "deadline", "cisa_action_due": "deadline", "required_action": "instruction", "cisa_required_action": "instruction",
            "cna_affected": "versions", "severity": "severity", "cvss_v3_vector": "severity", "cvss_v4_vector": "severity",
            "cna_cvssv3_1_vector": "severity", "listed": "listing", "withdrawn_at": "listing", "ransomware_use": "listing"}
-WHY = {"deadline": "Someone who plans from the copy works towards another date than the source now gives.",
-       "instruction": "Someone who follows the copy carries out another instruction than the source now gives.",
-       "versions": "Tools that match on the copy can miss a version that the source now calls affected or fixed.",
-       "severity": "Someone who sorts by the copy gives this vulnerability another place than the source does.",
-       "listing": "Someone who reads the copy still sees a status that the source has withdrawn or changed."}
-OTHERWISE = {"copy_left_behind": "The copy can hold its own assessment on purpose, or read the source at another moment.",
+WHY = {"deadline": "The chain now holds two dates for one obligation: the revision did not reach this representation.",
+       "instruction": "The chain now holds two instructions for one vulnerability: the revision did not reach this representation.",
+       "severity": "The chain now holds two assessments where one is taken from the other.",
+       "listing": "The chain now holds two statuses for one record: the withdrawal or change did not reach this representation.",
+       "origin": "It shows a party that shaped the advisory and that the advisory does not name: a dependency that stays out of sight."}
+SEPARATE = " Whether anyone was misled or harmed is a separate question and is not established."
+OTHERWISE = {"other_party": "Both can have taken the reference from a third place, at different moments.",
+             "copy_left_behind": "The copy can hold its own assessment on purpose, or read the source at another moment.",
              "issue_left_behind": "The issue can be abandoned, or kept as a record of what was known then.",
              "removal_left_behind": "The other source can keep the entry on purpose, as history.",
              "versions_left_behind": "NVD can still have the record in its queue: a changed record is not always analysed again."}
-NEXT = {"copy_left_behind": "Ask the owner of the copy whether the difference is meant. Check the same two records again in a few days.",
+NEXT = {"other_party": "Compare the reasons that both records give for the change, and check whether this party shaped other advisories too.",
+        "copy_left_behind": "Ask the owner of the copy whether the difference is meant. Check the same two records again in a few days.",
         "issue_left_behind": "Tell the owner of the issue that the source has changed, and check whether tools read from it.",
         "removal_left_behind": "Look for a dated reason from CISA, then ask the owner of the copy whether it follows removals.",
         "versions_left_behind": "Compare both version lists by hand, then report the difference to NVD if it is not meant."}
@@ -77,7 +81,7 @@ def _side(role, panel, state):
             "url": panel["url"], "observation": oid or "", "sha256": _digest(state["observations"][oid]) if oid else ""}
 
 
-def _gap(state, observations, kind):
+def gap_of(state, observations, kind):
     """The recorded gap that rests on these observations. The newest engine record wins when the basis grew."""
     want = {o for o in observations if o}
     found = [gid for gid, g in state["gaps"].items() if want and g.get("type") == kind and want <= set(g["basis"])]
@@ -87,7 +91,7 @@ def _gap(state, observations, kind):
 
 
 def _lead(shape, c, moved, stayed, gap, title, said, terms, missing=None):
-    subject = SUBJECT[c["field"]]
+    subject = "origin" if shape == "other_party" else SUBJECT[c["field"]]
     return {"shape": shape, "record": c["record"], "subject": subject, "field_label": c["field_label"], "title": clean(title, 400), "gap": gap,
             "sides": [moved, *stayed], "comparison_ids": [c["id"]], "said": said, "terms": terms, "missing": missing}
 
@@ -186,12 +190,12 @@ def _versions(c, state, captures):
     if missed:
         shown = ", ".join(f"{a} and later, before {b}" for a, b in missed[:3])
         title = f"Since {day} the CVE record of {record} calls these versions affected: {shown}. NVD does not: its version data leaves {'this range' if len(missed) == 1 else 'these ranges'} out."
-        why, term = "A tool that matches on NVD misses these versions, while the maker calls them vulnerable.", missed[0][1]
+        why, term = "The maker calls these versions vulnerable and NVD leaves them out. A tool that matches on NVD alone cannot see them.", missed[0][1]
         value = "Affected: " + "; ".join(f"from {a} before {b}" for a, b in missed)
     else:
         shown = ", ".join(flagged[:3])
         title = f"Since {day} the CVE record of {record} gives {shown} as {'a version' if len(flagged) == 1 else 'versions'} with the fix. NVD still counts {'it' if len(flagged) == 1 else 'them'} as vulnerable."
-        why, term = "A tool that matches on NVD keeps raising an alarm for a version that has the fix.", flagged[0]
+        why, term = "The maker calls this version fixed and NVD still calls it vulnerable. A tool that matches on NVD alone cannot tell.", flagged[0]
         value = "With the fix: " + "; ".join(flagged)
     changed = _when(c["panels"][1]["effective_at"])
     events = [o for o in obs.values() if o["record"] == record and o["field"].startswith("nvd_change:")]
@@ -202,9 +206,29 @@ def _versions(c, state, captures):
     o = obs[nvd]
     stayed = {"role": "stayed", "publisher": "NVD", "record": record, "value": _readable(ranges), "version_at": o["version_at"],
               "url": f"https://nvd.nist.gov/vuln/detail/{record}", "observation": nvd, "sha256": _digest(o)}
-    lead = _lead("versions_left_behind", c, {**_side("moved", c["panels"][1], state), "value": clean(value, 300)}, [stayed], _gap(state, [old, new], "temporal_change"), title,
+    lead = _lead("versions_left_behind", c, {**_side("moved", c["panels"][1], state), "value": clean(value, 300)}, [stayed], gap_of(state, [old, new], "temporal_change"), title,
                  f"NVD took in the changed record on {_day(taken['version_at'])}, but left its own version data as it was." if taken else "Neither record mentions the other.", [term, "NVD"], missing)
-    return {**lead, "why": why}
+    return {**lead, "why": why, "rank": 0 if missed else 1}
+
+
+def _origin(c, state):
+    """An advisory gained a reference that another party had put in the CVE record first: a relation that neither record names."""
+    o, obs = c["origin"], state["observations"]
+    seen = {x["field"]: oid for oid, x in obs.items() if x["record"] == o["record"] and x["version_at"] == o["version_at"] and _digest(x) == o["captures"][1]}
+    maker = str(obs[seen["assigner"]]["value"]) if "assigner" in seen else ""
+    others = [name for name in o["containers"] if name.lower() != maker.lower()]
+    by, many = ", ".join(others or o["containers"]) or "an unknown party", len(o["added"]) > 1
+    first = seen.get("adp_containers") or seen.get("cna_updated_at") or seen.get("assigner")
+    if first is None:
+        return None
+    moved = {"role": "first", "publisher": "CVE Program", "record": o["record"], "value": clean(f"Added by {by}: " + ", ".join(o["added"]), 300), "version_at": o["version_at"],
+             "url": o["url"], "observation": first, "sha256": o["captures"][1]}
+    later = {**_side("later", c["panels"][1], state), "value": clean("Added: " + ", ".join(o["added"]), 300)}
+    missing = (None if others and maker and len(others) == len(o["containers"]) else
+               "This is the ordinary route: the maker of the CVE record added it there itself." if maker else "Who made the CVE record is not recorded.")
+    return _lead("other_party", c, moved, [later], gap_of(state, [_obs(state, p["evidence_ref"]) for p in c["panels"]], "temporal_change"),
+                 f"{by} added {'references' if many else 'a reference'} to the CVE record of {o['record']} on {_day(o['version_at'])}. The advisory {c['record']} showed the same {'ones' if many else 'one'} later.",
+                 "The advisory does not name this party, and that it took the reference from there is not proven.", [c["record"], _term(o["added"][0])], missing)
 
 
 def leads(state, comparisons, captures, reference):
@@ -220,7 +244,7 @@ def leads(state, comparisons, captures, reference):
         if not lead["gap"] and not lead["missing"]:
             lead["missing"] = "The engine recorded no gap for it."
         moved = _when(lead["sides"][0]["version_at"])
-        if not lead["missing"] and lead["shape"] != "copy_left_behind" and not (moved and now and now - moved > LAG):
+        if not lead["missing"] and lead["shape"] not in {"copy_left_behind", "other_party"} and not (moved and now and now - moved > LAG):
             lead["missing"] = "It is still within the usual refresh time."
         if not lead["missing"] and key in noticed:
             lead["missing"] = "A public issue already names both sides."
@@ -232,20 +256,22 @@ def leads(state, comparisons, captures, reference):
             out[key]["comparison_ids"] += [i for i in lead["comparison_ids"] if i not in out[key]["comparison_ids"]]
 
     for c in sorted(comparisons, key=lambda c: (c["kind"], c["record"], c["field"], c["id"])):
+        if "origin" in c:
+            add(_origin(c, state))
         if c["field"] not in SUBJECT:
             continue
         a, b = c["panels"][0], c["panels"][1]
         if c["kind"] == "lineage" and effective(c) == "different":
             timing = (c["analysis"] or {}).get("timing")
             pair = [_obs(state, p["evidence_ref"]) for p in (a, b)]
-            add(_lead("copy_left_behind", c, _side("moved", a, state), [_side("stayed", b, state)], _gap(state, pair, "claim_evidence"),
+            add(_lead("copy_left_behind", c, _side("moved", a, state), [_side("stayed", b, state)], gap_of(state, pair, "claim_evidence"),
                       f"{who(a)} gives “{clean(en_date(a['value']), 90)}” as {low(c['field_label'])} of {c['record']}. {who(b)}, which takes it from there, shows “{clean(en_date(b['value']), 90)}”.",
                       "Neither record says that the other differs.", [_term(a["value"]), _term(b["value"])],
                       None if timing in {"persistence_candidate", "differs_after_refresh"} else
                       "It is still within the usual refresh time." if timing == "within_expected_refresh" else "Which of the two came first cannot be told."))
         elif c["kind"] == "mention" and c["result"] == "earlier_value_shown" and c["analysis"].get("issue_state") == "open":
             old, new = c["analysis"]["old_value"], c["analysis"]["new_value"]
-            add(_lead("issue_left_behind", c, _side("moved", a, state), [_side("stayed", b, state)], _gap(state, [_obs(state, a["evidence_ref"])], "temporal_change"),
+            add(_lead("issue_left_behind", c, _side("moved", a, state), [_side("stayed", b, state)], gap_of(state, [_obs(state, a["evidence_ref"])], "temporal_change"),
                       f"{who(a)} moved the {low(c['field_label'])} of {c['record']} from {en_date(old)} to {en_date(new)}. An open public issue still shows only {en_date(old)}.",
                       "The issue does not mention the change.", [_term(old), _term(new)]))
         elif c["kind"] == "revision" and c["field"] == "listed" and b["value"] == "false":
@@ -255,7 +281,7 @@ def leads(state, comparisons, captures, reference):
                 o = obs[kept[-1]]
                 stayed = {"role": "stayed", "publisher": "NVD", "record": c["record"], "value": clean("Added to the CISA list on " + _day(o["value"]), 300),
                           "version_at": o["version_at"], "url": f"https://nvd.nist.gov/vuln/detail/{c['record']}", "observation": kept[-1], "sha256": _digest(o)}
-                add(_lead("removal_left_behind", c, _side("moved", b, state), [stayed], _gap(state, [_obs(state, p["evidence_ref"]) for p in (a, b)], "temporal_change"),
+                add(_lead("removal_left_behind", c, _side("moved", b, state), [stayed], gap_of(state, [_obs(state, p["evidence_ref"]) for p in (a, b)], "temporal_change"),
                           f"CISA took {c['record']} off its list of exploited vulnerabilities on {_day(b['effective_at'])}. NVD still shows it as listed.",
                           "NVD does not mention the removal.", ["removed", "KEV"]))
         elif c["kind"] == "revision" and c["field"] == "cna_affected" and b["channel"] == "cvelist-git" and all(p["evidence_ref"] for p in (a, b)):
@@ -263,7 +289,7 @@ def leads(state, comparisons, captures, reference):
     for lead in out.values():
         lead["key"] = sha256(f"{lead['record']}|{lead['subject']}|{lead['sides'][0]['value']}|{lead['sides'][1]['value']}".encode())[:12]
     # Within one shape, what a reader misses comes before what a reader is told too much.
-    return sorted(out.values(), key=lambda x: (bool(x["missing"]), SHAPES.index(x["shape"]), "misses" not in (x.get("why") or ""), x["record"], x["subject"]))
+    return sorted(out.values(), key=lambda x: (bool(x["missing"]), SHAPES.index(x["shape"]), x.get("rank", 0), x["record"], x["subject"]))
 
 
 def _query(lead, state):
@@ -282,6 +308,7 @@ def collect(p):
         return
     p.detect_revisions()
     p.compare()
+    p.explain()
     seeds.plan(p.ledger, allowed_sources=(), max_new_calls=0)       # records the gaps of the last round too
     state = p.ledger.read()["state"]
     build = Builder(p, final=False)
@@ -301,49 +328,6 @@ def collect(p):
                 f"search failed, {cap.status if cap.status != 'observed' else 'unreadable'}")
         seed = p.seed_for(lead["gap"], f"Does a public issue or pull request already name both sides? {query}", source)
         p.finish(p.reserve(source, f"Known check {lead['key']}: {told}", seed), "no_result", [])
-
-
-def left_behind(p):
-    """Discovery looks for gaps on purpose: affected versions that NVD took in from the CVE record more than 72 hours ago.
-
-    NVD's own change list names those records with a date. Three are followed, the oldest CVE years first (those NVD has
-    most likely analysed before) and one per maker, each into four dated records. The rest is named as not examined."""
-    import sil_sources as S
-    end = p.window.reference - LAG
-    start = end - timedelta(days=p.window.days)
-    stamp = "%Y-%m-%dT%H:%M:%S.000+00:00"
-    source = p.source("https://services.nvd.nist.gov/rest/json/cvehistory/2.0#eventName=CVE%20Modified", "NVD CVE Change History API", "nvd-history")
-    cap, rows, total = None, {}, 0
-    try:
-        cap = p.fetcher.get("services.nvd.nist.gov", "/rest/json/cvehistory/2.0",
-                            [("changeStartDate", start.strftime(stamp)), ("changeEndDate", end.strftime(stamp)), ("eventName", "CVE Modified"), ("resultsPerPage", LISTED)])
-        if cap.status == "observed":
-            doc = cap.json()
-            total = doc.get("totalResults") or 0
-            for row in doc.get("cveChanges") or []:
-                change = row.get("change") or {}
-                cve, at = str(change.get("cveId", "")), S.nvd_time(change.get("created"))
-                if S.CVE.fullmatch(cve) and at and any((d or {}).get("type") == "Affected" for d in change.get("details") or []):
-                    rows[cve] = (int(cve.split("-")[1]), at, cve, str(change.get("sourceIdentifier")))
-    except (ValueError, KeyError, TypeError, AttributeError):
-        cap, rows = None, {}
-    chosen, makers = [], set()
-    for year, at, cve, maker in sorted(rows.values()):
-        if maker not in makers and len(chosen) < FOLLOWED:
-            makers.add(maker)
-            chosen.append((cve, at))
-    aid = p.reserve(source, "Changed affected versions that NVD took in: " + (", ".join(cve for cve, _ in chosen) or "none listed"))
-    status, _ = p.finish(aid, ("no_result" if cap.status == "observed" else cap.status) if cap else "error", [])
-    p.trace.append({"round": p.round, "task": "lookup", "route": "nvd-history", "target": "changes that NVD took in", "attempt": aid, "status": "observed" if chosen else status,
-                    "observations": 0, "reason": "Did the version data of NVD follow a change that it took in?"})
-    for cve, at in chosen:
-        p.track(cve, "changed affected versions, taken in by NVD")
-        for route, target in (("cve-history", f"{cve}@{at}"), ("nvd", cve), ("nvd-history", cve), ("cve", cve)):
-            p.pending.append({"kind": "lookup", "route": route, "target": target, "priority": 0, "reason": "Did the version data of NVD follow this change of the CVE record?"})
-    if total > len(chosen):
-        p.negatives.append({"kind": "discovery_sample_limit", "identifier": "NVD change list",
-                            "detail": f"NVD lists {total} changes between {start.date()} and {end.date()}; {len(rows)} read ones changed the affected versions and {len(chosen)} of those were followed"})
-    return "observed" if chosen else status
 
 
 def _known(lead, state, captures):
@@ -366,7 +350,13 @@ def _known(lead, state, captures):
     return "Whether others know it was not checked: there was no room left, or no exact words to search for.", "", None
 
 
-def _trail(lead, state, check):
+def _review(lead, reviews):
+    """The engine's own Blindspot review of one of the records, when it ran a counter-check."""
+    names = {lead["record"], *(s["record"] for s in lead["sides"])}
+    return next((r for r in reviews if r["record"] in names and r["counter_checks"]), None)
+
+
+def _trail(lead, state, check, review):
     """The steps the engine took from this gap, each with its journal ID."""
     gap = state["gaps"][lead["gap"]]
     rows = [{"step": "gap", "id": lead["gap"], "status": gap["type"], "text": clean(gap["question"] if "claim:" not in gap["question"] else "What explains the recorded difference between these two sources?", 600)}]
@@ -383,27 +373,30 @@ def _trail(lead, state, check):
             rows.append({"step": "question", "id": sid, "status": s["status"], "text": clean(f"Search {s['provider'].replace('-', ' ')} for {s['query']}: {hits} found", 600)})
             if s["provider"] == "github-prs" and hits:
                 explained = "A pull request names this advisory and may hold the reason."
+    if review:
+        rows.append({"step": "blindspot", "id": review["id"], "status": "self_review", "text": clean("; ".join(review["counter_checks"]), 600)})
     if check:
         a = state["attempts"][check]
         rows.append({"step": "counter_check", "id": check, "status": a["status"], "text": clean(state["seeds"][a["seed_id"]]["question"], 600)})
     return rows[:64], explained, bool(planned)
 
 
-def report(state, comparisons, captures, reference):
+def report(state, comparisons, captures, reference, reviews):
     """(nuggets, scan), from comparisons that passed validation and from the journal. Nothing is taken from the builder."""
     rows, near = [], []
     found = leads(state, comparisons, captures, reference)
     for lead in found:
         missing, known, check = (lead["missing"], "", None) if lead["missing"] else _known(lead, state, captures)
-        trail, explained, planned = _trail(lead, state, check) if lead["gap"] else ([], None, False)
-        missing = missing or explained or (None if planned else "The engine planted no seed for it.")
+        review = _review(lead, reviews)
+        trail, explained, planned = _trail(lead, state, check, review) if lead["gap"] else ([], None, False)
+        missing = missing or explained or (None if planned else "The engine planted no seed for it.") or (None if review else "The Blindspot review ran no counter-check for it.")
         if not missing and any(not s["observation"] or not s["sha256"] for s in lead["sides"][:2]):
             missing = "One side has no recorded value."
         if missing:
             near.append({"record": lead["record"], "title": lead["title"], "missing": clean(missing, 200)})
             continue
         rows.append({"id": "g:" + lead["key"], "shape": lead["shape"], "record": lead["record"], "subject": lead["subject"], "title": lead["title"],
-                     "gap": clean(f"{lead['said']} It shows only when the records are laid side by side.", 300), "why": lead.get("why") or WHY[lead["subject"]], "otherwise": OTHERWISE[lead["shape"]],
+                     "gap": clean(f"{lead['said']} It shows only when the records are laid side by side.", 300), "why": (lead.get("why") or WHY[lead["subject"]]) + SEPARATE, "otherwise": OTHERWISE[lead["shape"]],
                      "known": known, "next": NEXT[lead["shape"]], "sides": [s for s in lead["sides"] if s["observation"]][:24], "comparison_ids": lead["comparison_ids"][:64], "trail": trail})
     return rows[:MAX_ROWS], {"leads": len(found), "found": len(rows), "near": near[:MAX_NEAR]}
 
@@ -415,7 +408,7 @@ def attach(finding, state, comparisons, captures, result, url_ok):
     finding.pop("gold_scan", None)
     if result is None:
         return
-    rows, scan = report(state, comparisons, captures, result["window"]["reference_utc"])
+    rows, scan = report(state, comparisons, captures, result["window"]["reference_utc"], (finding.get("review") or {}).get("blindspots", []))
     if rows := [r for r in rows if all(url_ok(s["url"]) for s in r["sides"])]:
         finding["gold"] = rows
     finding["gold_scan"] = {**scan, "found": len(rows)}

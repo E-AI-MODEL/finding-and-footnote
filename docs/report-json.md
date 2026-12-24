@@ -52,7 +52,7 @@ The **Agent or platform** field filters text in saved inquiry cards on the curre
 
 Three optional parts were added to `sil-explorer/finding/v3`. Older reports stay readable.
 
-- `gold`: gaps between dated records that no source mentions. Each has `shape`, `subject`, `title`, `sides` (what moved on and what stayed behind, with date, address, observation and SHA-256), `known` (the counter-check), `otherwise` (another explanation) and `trail` (journal IDs from gap to seed to counter-check). Absent when there are none.
+- `gold`: golden nuggets as defined in [golden-nugget.md](golden-nugget.md). Each has `shape`, `subject`, `title`, `sides` (what moved on or came first, and what stayed behind or came later, with date, address, observation and SHA-256), `known` (the counter-check), `otherwise` (another explanation) and `trail` (journal IDs from gap to seed to counter-check). Absent when there are none.
 - `gold_scan`: `leads` looked at, `found`, and `near`: each lead that missed a condition, with that condition. Only a finished run has it.
 - `origin` on a comparison of new references: the CVE record version that gained the same reference first. In the exported claims it is `possible_origin`. Not a proven transfer.
 

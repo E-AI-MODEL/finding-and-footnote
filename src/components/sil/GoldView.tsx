@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { GOLD_INTRO, goldText, stepName, stepStatus } from "@/lib/sil.gold";
+import { GOLD_INTRO, goldKind, goldText, sideName, stepName, stepStatus } from "@/lib/sil.gold";
 import type { Finding } from "@/lib/sil.schema";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
@@ -18,12 +18,13 @@ export function GoldView({ finding, research = false }: { finding: Pick<Finding,
         <ul className="mt-4 space-y-4">
           {rows.map((n) => (
             <li key={n.id} className="rounded-lg border border-brand/40 p-4">
-              <p className="text-base leading-snug font-semibold break-words">{n.title}</p>
+              <p className="text-xs text-muted-foreground">{goldKind(n)}</p>
+              <p className="mt-1 text-base leading-snug font-semibold break-words">{n.title}</p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{n.gap}</p>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {n.sides.map((s) => (
                   <li key={`${s.observation}-${s.url}`} className="tile text-sm break-words">
-                    <span className="block text-xs text-muted-foreground">{s.role === "moved" ? "Moved on" : "Stayed behind"}</span>
+                    <span className="block text-xs text-muted-foreground">{sideName(s)}</span>
                     <span className="block font-medium">{s.publisher}</span>
                     <span className="mt-1 block font-mono text-[13px]">{s.value}</span>
                     <a href={s.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block underline underline-offset-2">

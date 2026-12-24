@@ -201,8 +201,7 @@ class QuestionPipeline(P.Pipeline):
                     or key in self.origins_asked or len(self.origins_asked) == ORIGIN_LOOKUPS):
                 continue
             self.origins_asked.add(key)
-            gap = next((gid for gid, g in self.ledger.read()["state"]["gaps"].items() if g.get("type") == "temporal_change" and set(g["basis"]) & set(rev["observations"])), None)
-            self.pending.append({"kind": "lookup", "route": "cve-history", "target": f"{cve}@{rev['version_at']}", "priority": 1, "gap_id": gap,
+            self.pending.append({"kind": "lookup", "route": "cve-history", "target": f"{cve}@{rev['version_at']}", "priority": 1, "explains": rev["observations"],
                                  "reason": "Did the CVE record gain the same reference before the advisory did?"})
 
     def _linked_records(self, ident, added_refs, date, obs_ids):
@@ -223,7 +222,7 @@ class QuestionPipeline(P.Pipeline):
                                 "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
         if not self.was_cancelled:
             self.external_checks = X.collect(self)
-            gold.collect(self)          # first: a gap between records goes before unusual text
+            gold.collect(self)          # judged after the research, so it never steers it
             nuggets.collect(self)
         self.hooks.phase("checking")
         return super().finalize()
@@ -233,7 +232,6 @@ class QuestionPipeline(P.Pipeline):
         sc, tasks = self.scope, []
         if sc["mode"] == "inquiry":
             return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
-                    {"kind": "inquiry-left-behind", "target": "changes-nvd-took-in", "priority": 0, "reason": "Changed affected versions that NVD took in more than 72 hours ago"},
                     {"kind": "inquiry-cve", "target": "newest-identifiers", "priority": 0, "reason": "Identifiers the CVE Program published or changed last"},
                     {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
                     {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
@@ -294,13 +292,16 @@ class QuestionPipeline(P.Pipeline):
 
     def execute(self, task):
         kind = task["kind"]
+        if "explains" in task:
+            # The gap of this change is recorded only now, at the start of the next round: the question is asked as its seed.
+            state = self.ledger.read()["state"]
+            refs = [o for o in task["explains"] if state["observations"].get(o, {}).get("field") == "references"]
+            task = {**task, "gap_id": gold.gap_of(state, refs, "temporal_change")}
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
         if kind == "inquiry-cve":
             return self.newest_identifiers()
         if kind in {"inquiry-kev", "inquiry-nvd"}:
             return self.inquiry_listing(kind)
-        if kind == "inquiry-left-behind":
-            return gold.left_behind(self) if self.can_act() else None
         if kind == D.GROUP:
             return D.collect(self) if not self.agent_pages else None
         if kind == "kev-entry":

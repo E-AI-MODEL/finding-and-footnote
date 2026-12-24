@@ -5,10 +5,12 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from test_agent_docs import AFTER, BEFORE, AgentWorld, discover
 from world import CVE, NEW, OLD, World
 from ngbse.public_transport import ApiReply
+from sil_explorer import gold as G
 from sil_explorer.interpret import interpret
 from sil_explorer.pipeline import QuestionPipeline
 from sil_explorer.public import build
@@ -102,8 +104,10 @@ class ConditionTests(unittest.TestCase):
         f, _ = checked(GoldWorld(nvd_due="2030-01-22"), reference=SOON)
         self.assertEqual(self.missing(f), ["It is still within the usual refresh time."])
 
-    def test_an_open_issue_that_was_left_behind(self):
+    def test_the_reference_case_a_revised_deadline_and_an_alert_with_the_earlier_one(self):
         f, _ = checked(GoldWorld())
+        self.assertIn("moved the remediation due date", f["gold"][0]["title"])
+        self.assertTrue(f["gold"][0]["why"].endswith("Whether anyone was misled or harmed is a separate question and is not established."))
         self.assertEqual([(n["shape"], n["sides"][1]["url"]) for n in f["gold"]], [("issue_left_behind", "https://github.com/example/alerts/issues/7")])
 
     def test_equal_records_give_nothing(self):
@@ -131,13 +135,13 @@ class ShapeTests(unittest.TestCase):
         [n] = self.versions(ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED, ("2030-01-21T00:00:00.000", "Affected")])["gold"]
         self.assertEqual((n["shape"], n["subject"]), ("versions_left_behind", "versions"))
         self.assertIn("calls these versions affected: 2.0.1 and later, before 2.0.5. NVD does not", n["title"])
-        self.assertIn("misses these versions", n["why"])
+        self.assertIn("NVD leaves them out", n["why"])
         self.assertIn("NVD took in the changed record on 21 January 2030, but left its own version data as it was", n["gap"])
 
     def test_a_fixed_version_that_nvd_still_calls_vulnerable(self):
         [n] = self.versions(ranges=[(None, "3.0")], nvd_events=[self.LOOKED])["gold"]
         self.assertIn("gives 2.0.5 as a version with the fix. NVD still counts it as vulnerable", n["title"])
-        self.assertIn("keeps raising an alarm", n["why"])
+        self.assertIn("NVD still calls it vulnerable", n["why"])
 
     def test_nvd_that_followed_or_looked_at_it_is_no_gap(self):
         self.assertEqual(self.versions(ranges=[(None, "1.2.3"), ("2.0.1", "2.0.5")], nvd_events=[self.LOOKED])["gold_scan"]["leads"], 0)
@@ -156,27 +160,29 @@ class ShapeTests(unittest.TestCase):
         self.assertIn("NVD still shows it as listed", f["gold"][0]["title"])
 
 
-class DiscoveryTests(unittest.TestCase):
-    def test_discovery_looks_for_versions_left_behind(self):
-        class Listed(GoldWorld):
-            def __call__(w, method, host, path, *, params=(), **kw):
-                q = dict(params)
-                if path.endswith("/cvehistory/2.0") and "changeStartDate" in q:
-                    w.window = (q["changeStartDate"][:10], q["changeEndDate"][:10])
-                    rows = [(CVE, "Affected", "cna@example.org"), ("CVE-2030-20001", "Affected", "cna@example.org"), ("CVE-2029-20002", "Reference", "x@example.org")]
-                    return w.ok({"totalResults": 40, "cveChanges": [{"change": {"cveId": c, "created": "2030-01-20T01:00:00.000", "sourceIdentifier": who, "details": [{"type": kind}]}} for c, kind, who in rows]})
-                return super().__call__(method, host, path, params=params, **kw)
-        world = Listed(issue_text="Nothing.", affected=([("0", "1.2.3")], [("0", "1.2.3"), ("2.0.1", "2.0.5")]), ranges=[(None, "1.2.3")], nvd_events=[("2030-01-10T00:00:00.000", "CPE Configuration")])
-        with tempfile.TemporaryDirectory() as tmp:
-            scope = dict(interpret("recent changes"), mode="inquiry", keywords=[], window_days=7)
-            p = QuestionPipeline(scope, Path(tmp) / "r", transport=world, reference=LATER, sleep=lambda _: None)
-            p.run()
-            f, report = validate(p.dir, build(p, final=True, run_id="a" * 32), p.cfg["lineage_edges"], final=True)
-        self.assertIsNotNone(f, report)
-        self.assertEqual(world.window, ("2030-01-20", "2030-01-27"))        # nothing younger than 72 hours can be called left behind
-        self.assertEqual([(n["shape"], n["record"]) for n in f["gold"]], [("versions_left_behind", CVE)])
-        self.assertFalse(any("20001" in path for _, _, path in world.calls))      # one record per maker
-        self.assertIn("NVD lists 40 changes", json.dumps(f["inquiry"]["deferred_tasks"]))
+class StrategyTests(unittest.TestCase):
+    def test_the_research_is_the_same_whether_or_not_nuggets_are_judged(self):
+        """NGBSE follows gaps; it does not hunt. Judging afterwards adds counter-checks and changes no other request."""
+        def calls(judge):
+            world = GoldWorld(nvd_due="2030-01-22")
+            with patch.object(G, "collect", G.collect if judge else lambda p: None):
+                checked(world)
+            return [c for c in world.calls if c[2] != "/search/issues"], len(world.asked)
+        with_it, without = calls(True), calls(False)
+        self.assertEqual(with_it[0], without[0])
+        self.assertGreater(with_it[1], 0)
+
+    def test_every_finding_stays_in_the_report_next_to_a_nugget(self):
+        f, _ = checked(GoldWorld(nvd_due="2030-01-22"))
+        self.assertGreater(len(f["comparisons"]), len(f["gold"]))
+        self.assertTrue(set(f["gold"][0]["comparison_ids"]) <= {c["id"] for c in f["comparisons"]})
+
+    def test_the_blindspot_review_stands_in_the_trail_and_without_one_there_is_no_nugget(self):
+        f, _ = checked(GoldWorld(nvd_due="2030-01-22"))
+        self.assertIn("blindspot", [t["step"] for t in f["gold"][0]["trail"]])
+        with patch.object(G, "_review", return_value=None):
+            f, _ = checked(GoldWorld(nvd_due="2030-01-22"))
+        self.assertEqual([n["missing"] for n in f["gold_scan"]["near"]], ["The Blindspot review ran no counter-check for it."])
 
 
 class OrdinaryNewsTests(unittest.TestCase):

@@ -22,9 +22,9 @@ BASE = "https://vendor.example.org/advisory/1"
 class OriginWorld(World):
     """An advisory that gained a reference at 10:00; the CVE record gained the same one at `cve_at`."""
 
-    def __init__(self, cve_at="2030-01-24T08:00:00Z", half=False):
+    def __init__(self, cve_at="2030-01-24T08:00:00Z", half=False, by=None, known=0):
         super().__init__(issue_text="Nothing.")
-        self.cve_at, self.half = cve_at, half
+        self.cve_at, self.half, self.by, self.known = cve_at, half, by, known
 
     def advisory(self, later):
         return {"schema_version": "1.4.0", "id": GHSA, "aliases": [CVE], "modified": "2030-01-24T10:00:00Z" if later else "2030-01-10T10:00:00Z", "published": "2030-01-05T00:00:00Z",
@@ -33,13 +33,16 @@ class OriginWorld(World):
 
     def record(self, later):
         return {"cveMetadata": {"cveId": CVE, "state": "PUBLISHED", "assignerShortName": "ex", "datePublished": "2030-01-01T00:00:00Z", "dateUpdated": self.cve_at if later else "2030-01-02T00:00:00Z"},
-                "containers": {"cna": {"providerMetadata": {"shortName": "ex"}, "affected": [], "references": [{"url": u} for u in ([BASE, LINK] if later else [BASE])]}}}
+                "containers": {"cna": {"providerMetadata": {"shortName": "ex"}, "affected": [], "references": [{"url": u} for u in ([BASE, LINK] if later and not self.by else [BASE])]},
+                               **({"adp": [{"providerMetadata": {"shortName": self.by}, "references": [{"url": LINK}]}]} if later and self.by else {})}}
 
     def __call__(self, method, host, path, *, params=(), **kw):
         q = dict(params)
 
         def commits(*rows):
             return self.ok([{"sha": sha, "commit": {"committer": {"date": at}, "message": "update"}} for sha, at in rows if at <= q.get("until", "9")])
+        if path == "/search/issues" and q.get("per_page") == 1:
+            return self.ok({"total_count": self.known, "items": []})
         if path == "/advisories":
             return self.ok([{"ghsa_id": GHSA, "cve_id": CVE, "type": "reviewed", "severity": "high", "published_at": "2030-01-05T00:00:00Z", "updated_at": "2030-01-24T10:00:00Z",
                              "html_url": f"https://github.com/advisories/{GHSA}", "vulnerabilities": [], "references": [BASE, LINK], "summary": "Widget flaw", "identifiers": []}])
@@ -103,6 +106,28 @@ class OriginTests(unittest.TestCase):
     def test_a_question_about_one_field_spends_nothing_on_it(self):
         p, _, _ = run(OriginWorld(), question=f"{CVE} severity")
         self.assertFalse(p.origins_asked)
+
+
+class RelationTests(unittest.TestCase):
+    """A dependency that neither record names is a discovery; the ordinary route is not."""
+
+    def test_a_reference_that_another_party_brought_in(self):
+        [n] = run(OriginWorld(by="Third-Party-ADP"))[1]["gold"]
+        self.assertEqual((n["shape"], n["subject"], n["record"]), ("other_party", "origin", GHSA))
+        self.assertEqual([(s["role"], s["record"]) for s in n["sides"]], [("first", CVE), ("later", GHSA)])
+        self.assertIn("Third-Party-ADP added a reference", n["title"])
+        self.assertIn("not proven", n["gap"])
+        # The engine asked for it as a seed of the gap in the advisory, and the trail holds that question.
+        self.assertEqual([t["step"] for t in n["trail"]][:2], ["gap", "seed"])
+        self.assertTrue(any(t["step"] == "question" and "cve-history" in t["text"] for t in n["trail"]))
+
+    def test_the_maker_of_the_cve_record_is_the_ordinary_route(self):
+        f = run(OriginWorld())[1]
+        self.assertNotIn("gold", f)
+        self.assertIn("This is the ordinary route: the maker of the CVE record added it there itself.", [n["missing"] for n in f["gold_scan"]["near"]])
+
+    def test_a_relation_that_others_already_name(self):
+        self.assertNotIn("gold", run(OriginWorld(by="Third-Party-ADP", known=1))[1])
 
 
 class CoverageTests(unittest.TestCase):
