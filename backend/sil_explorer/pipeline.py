@@ -21,6 +21,7 @@ from datetime import timedelta
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import gold
 from . import nuggets
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
@@ -41,6 +42,7 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
 NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time limit
+ORIGIN_LOOKUPS = 2       # advisories whose new references are looked up in the CVE record; three requests each
 MAX_BISECT = 9
 # Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
 # longer walk is kept for questions about status or about CISA itself.
@@ -127,6 +129,7 @@ class QuestionPipeline(P.Pipeline):
         self.external_checks = []
         self.agent_pages = {}
         self.inquiry_subjects = set()
+        self.origins_asked = set()
         self.matched = 0        # how many records a product or package search matched at the sources
         request = transport or guarded_transport
         if scope["mode"] == "inquiry":
@@ -178,7 +181,29 @@ class QuestionPipeline(P.Pipeline):
 
     def detect_revisions(self):
         self.hooks.phase("comparing")
-        return super().detect_revisions()
+        for key, versions in self.obs.items():
+            if key[1] in P.REVISION_CHANNELS:
+                # Two routes can read the same file version. Counted twice, the two newest versions look equal and a change is lost.
+                once = {}
+                for v in versions:
+                    once.setdefault((v.get("version_at"), (v.get("meta") or {}).get("commit")), v)
+                versions[:] = once.values()
+        super().detect_revisions()
+        self.ask_origin()
+
+    def ask_origin(self):
+        """An advisory gained a reference: did the CVE record gain the same one shortly before? explain() reads the answer."""
+        if self.scope["focus"] or "cve" not in wanted_groups(self.scope):
+            return
+        for key, rev in self.revisions.items():
+            cve = self.alias.get(rev["identifier"])
+            if (rev.get("channel") != "advisory-db-git" or not rev.get("added_references") or not cve or not S.CVE.fullmatch(cve)
+                    or key in self.origins_asked or len(self.origins_asked) == ORIGIN_LOOKUPS):
+                continue
+            self.origins_asked.add(key)
+            gap = next((gid for gid, g in self.ledger.read()["state"]["gaps"].items() if g.get("type") == "temporal_change" and set(g["basis"]) & set(rev["observations"])), None)
+            self.pending.append({"kind": "lookup", "route": "cve-history", "target": f"{cve}@{rev['version_at']}", "priority": 1, "gap_id": gap,
+                                 "reason": "Did the CVE record gain the same reference before the advisory did?"})
 
     def _linked_records(self, ident, added_refs, date, obs_ids):
         # Reference URLs are untrusted source content. Upstream assumes https:// here; anything else is
@@ -198,6 +223,7 @@ class QuestionPipeline(P.Pipeline):
                                 "request_budget" if st["requests_used"] >= st["requests_max"] else "action_budget")
         if not self.was_cancelled:
             self.external_checks = X.collect(self)
+            gold.collect(self)          # first: a gap between records goes before unusual text
             nuggets.collect(self)
         self.hooks.phase("checking")
         return super().finalize()
@@ -207,6 +233,7 @@ class QuestionPipeline(P.Pipeline):
         sc, tasks = self.scope, []
         if sc["mode"] == "inquiry":
             return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
+                    {"kind": "inquiry-left-behind", "target": "changes-nvd-took-in", "priority": 0, "reason": "Changed affected versions that NVD took in more than 72 hours ago"},
                     {"kind": "inquiry-cve", "target": "newest-identifiers", "priority": 0, "reason": "Identifiers the CVE Program published or changed last"},
                     {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
                     {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
@@ -272,6 +299,8 @@ class QuestionPipeline(P.Pipeline):
             return self.newest_identifiers()
         if kind in {"inquiry-kev", "inquiry-nvd"}:
             return self.inquiry_listing(kind)
+        if kind == "inquiry-left-behind":
+            return gold.left_behind(self) if self.can_act() else None
         if kind == D.GROUP:
             return D.collect(self) if not self.agent_pages else None
         if kind == "kev-entry":

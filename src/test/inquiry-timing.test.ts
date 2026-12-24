@@ -65,4 +65,16 @@ describe("Inquiry browser timers", () => {
     expect(await getRunStatus({ data: { id: started.data.id } })).toMatchObject({ ok: true,
       data: { state: "interrupted", phase: "queued", outcome: "timeout", final_available: false } });
   });
+
+  it("calls a check of one record that took too long a time limit, not a fault", async () => {
+    const { startRun, getRunStatus } = await import("@/lib/sil.engine");
+    const pending = startRun({ data: { question: "CVE-2030-12345" } });
+    await vi.advanceTimersByTimeAsync(0);
+    const scope = { mode: "identifier", identifiers: ["CVE-2030-12345"], keywords: [] };
+    WorkerDouble.latest.dispatchEvent(new MessageEvent("message", { data: { kind: "reply", n: 1, ok: true, value: JSON.stringify(scope) } }));
+    const started = await pending;
+    if (!started.ok) throw new Error(started.problem);
+    await vi.advanceTimersByTimeAsync(330_000);
+    expect(await getRunStatus({ data: { id: started.data.id } })).toMatchObject({ ok: true, data: { state: "interrupted", outcome: "timeout" } });
+  });
 });

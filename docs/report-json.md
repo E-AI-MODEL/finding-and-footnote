@@ -48,13 +48,23 @@ The Agent Discovery page allows up to 120 seconds for its Python runtime to star
 
 The **Agent or platform** field filters text in saved inquiry cards on the current device. It does not change the research plan, contact a source, verify agent activity or filter the exported inquiry log.
 
+### Golden nuggets and possible origins
+
+Three optional parts were added to `sil-explorer/finding/v3`. Older reports stay readable.
+
+- `gold`: gaps between dated records that no source mentions. Each has `shape`, `subject`, `title`, `sides` (what moved on and what stayed behind, with date, address, observation and SHA-256), `known` (the counter-check), `otherwise` (another explanation) and `trail` (journal IDs from gap to seed to counter-check). Absent when there are none.
+- `gold_scan`: `leads` looked at, `found`, and `near`: each lead that missed a condition, with that condition. Only a finished run has it.
+- `origin` on a comparison of new references: the CVE record version that gained the same reference first. In the exported claims it is `possible_origin`. Not a proven transfer.
+
+`nuggets` and `nugget_scan` hold unusual text. The app calls it that; the field names did not change.
+
 ### What a report no longer leaves out
 
 - Every step between the versions that were read is a comparison of kind `revision`, not only the newest one. A value that changed and went back shows both steps. The validator checks an older step against the journal: two versions that follow each other, with the recorded values.
 - Two CVSS vectors of different versions are a `plain` comparison with result `not_directly_comparable`. They never count as a difference.
 - `open_questions` names every field, `scope.examined_records` holds every record that was asked for, compared or read (at most 2048), and `not_established` or the inquiry's `deferred_tasks` gives the recorded reason for each step that was not followed.
 - A new sentence on an agent page that does not name a form of control is an inquiry with origin `agent_statement_added`, read last.
-- `nugget_secret` also covers passwords and JWTs, `nugget_personal` also Dutch mobile numbers and Telegram exports. `nugget_email` is an e-mail address inside a text. Every address is listed, also one that fills a data field or stands in the credit line of a commit; its status says so. It gives no high alert and is not searched for.
+- `nugget_secret` also covers passwords and JWTs, `nugget_personal` also Dutch mobile numbers and Telegram exports. `nugget_email` is an e-mail address inside a text. Every address in a file that was read is listed, also one that fills a data field or stands in the credit line of a commit; its status says so. Of the Metasploit and Exploit-DB lists only the entries of the checked records are read, and `nugget_scan.not_read` says so. It gives no high alert and is not searched for.
 
 Older reports stay readable.
 

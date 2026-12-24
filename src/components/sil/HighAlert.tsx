@@ -19,7 +19,7 @@ export function HighAlert({ finding, className = "" }: { finding: Finding; class
           </li>
         ))}
       </ul>
-      <p className="border-t py-2.5 text-xs text-muted-foreground sm:px-5">{others > 0 ? `${others} other ${others === 1 ? "find stands" : "finds stand"} under Golden nuggets, with the passage and the status.` : "No other findings in this run."}</p>
+      <p className="border-t py-2.5 text-xs text-muted-foreground sm:px-5">{others > 0 ? `${others} other ${others === 1 ? "find stands" : "finds stand"} under Unusual text, with the passage and the status.` : "No other unusual text in this run."}</p>
     </section>
   );
 }

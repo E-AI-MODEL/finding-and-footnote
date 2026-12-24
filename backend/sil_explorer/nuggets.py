@@ -1,4 +1,4 @@
-"""Golden nuggets: unusual text inside the captured source files, turned into questions.
+"""Unusual text inside the captured source files, turned into questions. (Golden nuggets, the gaps between records, are in gold.py.)
 
 A run reads text that others wrote. Now and then it holds something nobody was looking for: a command that
 downloads and runs a file, text aimed at an AI model, a key, a pasted chat. Each find is asked in a fixed order:
@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from . import agent_docs as D
+from . import external_sources as X
 from . import use_ngbse
 from .conclude import clean, sha256
 
@@ -27,6 +28,8 @@ MAX_ROWS, MAX_CHECKS, MAX_PASSAGE, CONTEXT = 2048, 3, 20_000, 200
 STATUS = {"unverified", "uncertain", "likely_harmless"}
 CHECK = re.compile(r"^Attention check ([0-9a-f]{16}): (\d+) public GitHub issues, capture ([0-9a-f]{64})$")
 FAILED = re.compile(r"^Attention check ([0-9a-f]{16}): search failed, ([a-z_]+)$")
+# What the documentation of an AI product is about, so it is no find when it stands there. A key or a private chat still is.
+DESCRIBED = {"nugget_ai_instruction", "nugget_command", "nugget_code", "nugget_encoded", "nugget_email"}
 ORDER = ("nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code", "nugget_email")
 
 COMMAND = re.compile(r"(?:\b(?:curl|wget)\b[^\n|;&]{4,200}\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b"
@@ -44,7 +47,7 @@ FAKE = re.compile(r"(?i)example|dummy|redacted|placeholder|x{6,}|0{8,}|1234567|\
 # A password only counts with a value that holds letters and digits; documentation is full of `password: string`.
 PASSWORD = re.compile(r"(?<![\w-])(?:password|passwd|pwd|passphrase|wachtwoord)[\"'`]?\s{0,3}(?:=>|[:=])\s{0,3}[\"'`]?(?=[^\s\"'`]{0,63}\d)(?=[^\s\"'`]{0,63}[a-z])"
                       r"[^\s\"'`,;<>(){}$\[\]\\|&%]{8,64}(?=[\"'`\s,;&]|$)"
-                      r"|\b[a-z][a-z0-9+.-]{1,12}://[^\s/:@\"'<>${}]{1,60}:(?!\d{2,5}%)[^\s/@\"'<>${}*]{6,60}@[\w.-]+", re.I)
+                      r"|\b[a-z][a-z0-9+.-]{1,12}://[^\s/:@\"'<>${}]{1,60}:(?!\d{2,5}%)[^\s/@\"'<>${}*\\]{6,60}@[\w.-]+", re.I)
 FAKE_PASSWORD = re.compile(r"(?i)secret|password\d|passw[o0]rd!|admin|test|demo|change.?me|reset|qwerty|hunter2|abc123|p[a@]ss")
 EMAIL = re.compile(r"(?<![\w.+/:@%-])[A-Za-z0-9][\w.+-]{0,63}@(?:[A-Za-z0-9-]{1,63}\.){1,5}[A-Za-z]{2,24}(?![\w@-])")
 ROLE = re.compile(r"(?i)^(?:security|secure|psirt|cve|cna|cert|abuse|support|info|contact|admin|noreply|no-reply|git|oss|vuln\w*|disclosure)\b|noreply|@(?:[\w-]+\.)*(?:example|evil|attacker|test|invalid|localhost)\b")
@@ -182,6 +185,9 @@ def _scan_file(digest, data, url, record):
         if len(_SCANNED) > 512:
             _SCANNED.clear()
         rows = _SCANNED[key] = []
+        entries = X.index_entries(url, record, data)
+        if entries is not None:
+            data = json.dumps(entries, ensure_ascii=False).encode()
         for whole, at, name in _texts(data, url, record):
             for kind, text, a, b, status, reason in scan(whole):
                 passage, note = passage_of(kind, whole, a, b)
@@ -220,13 +226,16 @@ def _files(run_dir, state):
 
 def find(run_dir, state):
     """(every nugget, what was read). From bytes that still match their hash. The same text is one row with every place it stands."""
-    seen, read, missed = {}, 0, []
+    seen, read, missed, opened = {}, 0, [], set()
     for (digest, record), (url, publisher, basis, dated) in sorted(_files(run_dir, state).items(), key=lambda x: (not x[1][2], x[0][1], x[1][0], x[0][0])):
         blob = Path(run_dir) / "captures" / f"{digest}.bin"
         if not blob.is_file() or sha256(data := blob.read_bytes()) != digest:
             missed.append({"url": clean(url, 600), "reason": "The captured file is missing or does not match its hash."})
             continue
-        read += 1
+        read += digest not in opened
+        opened.add(digest)
+        if X.index_entries(url, "", b"") is not None and url not in {m["url"] for m in missed}:
+            missed.append({"url": clean(url, 600), "reason": "A list of the whole field. Only the entries that name a checked record were read."})
         for kind, text, passage, status, reason, at, name in _scan_file(digest, data, url, record):
             mark = fingerprint(kind, text)
             row = seen.setdefault((kind, mark), {"kind": kind, "print": mark, "text": text, "passage": passage, "status": status, "reason": reason, "basis": [], "places": []})
@@ -235,6 +244,9 @@ def find(run_dir, state):
             if place not in row["places"]:
                 row["places"].append(place)
             row["basis"].extend(oid for oid in basis if oid not in row["basis"])
+    for row in seen.values():
+        if row["status"] != "likely_harmless" and row["kind"] in DESCRIBED and all(p["record"] in D.WATCH for p in row["places"]):
+            row.update(status="likely_harmless", reason="It stands in the maker's own documentation of an AI product, which describes such text itself.")
     order = ("unverified", "uncertain", "likely_harmless")
     return (sorted(seen.values(), key=lambda r: (order.index(r["status"]), ORDER.index(r["kind"]), r["print"])),
             {"files": read, "found": len(seen), "not_read": missed})

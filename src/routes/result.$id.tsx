@@ -12,7 +12,7 @@ import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
 import { deeperGain } from "@/lib/deep-search";
 import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
 import { repeatRun } from "@/lib/sil.format";
-import { isActive, OUTCOME, runStateText, runTitle, statusPill, type Pill } from "@/lib/sil.labels";
+import { endedText, isActive, runStateText, runTitle, statusPill, type Pill } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/result/$id")({
   validateSearch: z.object({ ref: z.string().optional(), proof: z.boolean().optional() }),
@@ -144,9 +144,10 @@ function RunPage() {
 
   const failed = run.outcome === "backend_error";
   const invalidResult = result.data && !result.data.ok;
-  const ended = OUTCOME[run.outcome ?? "cancelled"];
+  const ended = endedText(run);
+  const cutOff = !active && run.state === "interrupted";
   // One status at a time: a running check is in progress, whatever interim result it already shows.
-  const pill = statusPill(active ? null : (run.outcome ?? "cancelled"), active);
+  const pill: Pill = cutOff ? { text: ended.title, tone: "warn" } : statusPill(active ? null : (run.outcome ?? "cancelled"), active);
   const rerun = repeatRun(finding ? finding.scope : run.scope);
 
   return (
@@ -187,7 +188,7 @@ function RunPage() {
         <div>
           {!active && failed && (
             <p role="alert" className="mt-4 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
-              Something went wrong before the check finished. You see what was found until then.
+              {cutOff ? ended.text : "Something went wrong before the check finished."} You see what was found until then.
             </p>
           )}
           {parentId && (

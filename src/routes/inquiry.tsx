@@ -6,6 +6,7 @@ import { NuggetBody } from "@/components/sil/NuggetBody";
 import type { Nugget } from "@/lib/sil.alert";
 import { LiveRun } from "@/components/sil/LiveRun";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
+import { GoldView } from "@/components/sil/GoldView";
 import { HighAlert } from "@/components/sil/HighAlert";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { CredentialCheck } from "@/components/sil/CredentialCheck";
@@ -15,7 +16,7 @@ import { toast } from "sonner";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { cancelRun, getRunResult, listRuns, startRun } from "@/lib/sil.engine";
 import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, readInquiryLog, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
-import { isActive, PROBLEM } from "@/lib/sil.labels";
+import { endedText, isActive, PROBLEM } from "@/lib/sil.labels";
 import { verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding } from "@/lib/sil.schema";
 import { deliverFile } from "@/lib/sil.actions";
@@ -29,6 +30,7 @@ const statusTone: Record<InquiryStatus, string> = {
   deferred: "border-input bg-secondary text-muted-foreground",
 };
 const isNugget = (origin: string) => origin.startsWith("nugget_");
+const isAgent = (origin: string) => origin.startsWith("agent_");
 /** The engine writes these three parts in this fixed order: attention from others first, then the reason, then the harmless explanation. */
 const nuggetParts = (text: string): [string, string][] | null => {
   const m = /Others: (.+) Why it matters: (.+) Harmless if: (.+)$/s.exec(text);
@@ -55,7 +57,7 @@ function InquiryCard({ entry, runs, evidence, found, refresh }: { entry: Inquiry
     finally { setSaving(false); }
   }
   const review = inquiryStatus(entry);
-  const agentPage = q.origin.startsWith("agent_");
+  const agentPage = isAgent(q.origin);
   const versions = agentPage ? evidence.filter(e => q.evidence_refs.includes(e.ref)).toSorted((a, b) => (a.version_at ?? "").localeCompare(b.version_at ?? "")) : [];
   const nugget = isNugget(q.origin) ? nuggetParts(q.hypothesis) : null;
   return <article className="min-w-0 overflow-clip rounded-lg border border-input/70 bg-card">
@@ -119,7 +121,8 @@ function InquiryBoard() {
   const agentMatches = board.entries.filter(e => matchesInquiryAgent(e.item, agent));
   const filtered = agentMatches.filter(e => filter === "all" || inquiryStatus(e) === filter);
   const nuggets = filtered.filter(e => isNugget(e.item.origin));
-  const questions = filtered.filter(e => !isNugget(e.item.origin));
+  const aboutAgents = filtered.filter(e => isAgent(e.item.origin));
+  const questions = filtered.filter(e => !isNugget(e.item.origin) && !isAgent(e.item.origin));
   const kinds = sameKind(questions, e => e.item);
   const recent = board.findings.filter(f => f.inquiry).toSorted((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
   // A high alert shows as soon as the interim result holds it, not only when the run is done.
@@ -189,11 +192,12 @@ function InquiryBoard() {
         {(latest.state === "failed" || latest.state === "interrupted") && <p role="alert" className="mt-2 text-sm text-muted-foreground">
           {latest.outcome === "timeout"
             ? latest.phase === "queued" ? "The browser engine did not finish starting in time. " : "The run exceeded the browser time limit. "
-            : "The run did not finish. "}
+            : latest.state === "interrupted" ? `${endedText(latest).text} ` : "The run did not finish. "}
           When the run stopped: {latest.phase_label}, {latest.progress.requests} requests, {latest.progress.comparisons} comparisons. {latest.partial_available ? "Only an interim result is available." : "No interim result is available."}
         </p>}
       </div>}
     </Panel>
+    {recent && !running && <GoldView finding={recent} research />}
     {recent?.inquiry && <Disclosure label="Latest saved run details" className="panel p-1.5">
       <div className="px-2 pb-2">
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -204,10 +208,6 @@ function InquiryBoard() {
       <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>
     </Disclosure>}
-    {nuggets.length > 0 && <Panel id="nuggets-title" title="Golden nuggets" aside={`${nuggets.length} found`}>
-      <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Unusual text inside a source that nobody asked for, such as a command, a key or text aimed at an AI model. First: did others notice it? Then: why does it matter? A nugget is a reason to look, not proof of an attack or a leak.</p>
-      <div className="space-y-4">{sameKind(nuggets, e => e.item).map(group)}</div>
-    </Panel>}
     <Panel id="inquiry-board-title" title="Open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
       {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="tile !p-1">
@@ -237,6 +237,18 @@ function InquiryBoard() {
       {!showAll && kinds.length > 10 && <button className="min-h-11 rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
       </div>
     </Panel>
+    {aboutAgents.length > 0 && <Disclosure label={`Changed pages about AI products (${aboutAgents.length})`} className="panel p-1.5">
+      <div className="px-2 pb-2">
+        <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">New or changed sentences on the public pages of AI makers, such as a changelog. Ordinary news of the maker, not a gap between security records.</p>
+        <div className="space-y-4">{sameKind(aboutAgents, e => e.item).map(group)}</div>
+      </div>
+    </Disclosure>}
+    {nuggets.length > 0 && <Disclosure label={`Unusual text in the sources (${nuggets.length})`} className="panel p-1.5">
+      <div className="px-2 pb-2">
+        <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">Text that nobody asked for, such as a command, a key or an e-mail address. A reason to look, not proof of an attack or a leak.</p>
+        <div className="space-y-4">{sameKind(nuggets, e => e.item).map(group)}</div>
+      </div>
+    </Disclosure>}
     <CredentialCheck />
     <ExportPage name="inquiry" disabled={log.isError || !board.findings.length} onExport={() => {void exportBoard()}}/>
     </div>

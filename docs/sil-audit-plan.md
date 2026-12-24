@@ -78,16 +78,38 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 
 **Export → For your AI assistant (.md)** puts a fixed guide (SIL, NGBSE evidence rules, Blindspot check, first questions to the person) before the unchanged Markdown report. The JSON audit export holds no instructions.
 
-### Golden nuggets and high alerts
+### Golden nuggets
 
-`backend/sil_explorer/nuggets.py` reads the free text of the captured files (GitHub issues, advisories, CVE and NVD descriptions, the watched agent pages) and looks for text that nobody asked for: a key, a pasted chat or list of phone numbers, text aimed at an AI model, a command that downloads and runs code, invisible characters, encoded text, active code. It works in Signal Trace and in Agent Discovery.
+A golden nugget is a gap that no single source tells about itself. NGBSE's canon calls a gap a feature: what stayed the same while its source moved on is a signal to investigate. `backend/sil_explorer/gold.py` promotes a lead only when every condition holds. There is no score.
+
+1. It starts from a gap that the engine recorded (`claim_evidence` or `temporal_change`), not from a pattern in a text.
+2. It is visible only between dated records of different publications.
+3. It lasted longer than the usual refresh time of the copy.
+4. It touches something people act on: a date, an instruction, a severity, a listing, or a version that two records call differently. For versions this is worked out from both ranges. Versions that are not plain numbers are not guessed at.
+5. The engine planted a seed for it, and no pull request came back that may hold the reason.
+6. A counter-check, asked as a seed of the same gap, found no public GitHub issue or pull request that names both sides. A failed or missing check is not read as "nobody knows".
+
+A lead that misses a condition stands under "Gaps that miss a condition" with the condition. Finding none is a normal outcome and is said plainly. A nugget keeps its trail of journal IDs, both sides with date and hash, another explanation and a next step. It stays a candidate, never a conclusion. `validate.py` reads all of it again from the journal and the captures; the builder cannot plant one.
+
+The four shapes are `copy_left_behind`, `issue_left_behind`, `removal_left_behind` and `versions_left_behind`. Discovery looks for the last one on purpose: NVD's own change list names records whose affected versions it took in more than 72 hours ago, and three of them are followed.
+
+**Never a nugget:** a changed page or changelog of an AI product, a new entry in a catalogue, an e-mail address, a command or a key in a text.
+
+### Unusual text and high alerts
+
+`backend/sil_explorer/nuggets.py` reads the free text of the captured files (GitHub issues, advisories, CVE and NVD descriptions, the watched agent pages) and looks for text that nobody asked for: a key, a pasted chat or list of phone numbers, text aimed at an AI model, a command that downloads and runs code, invisible characters, encoded text, active code. The field names keep their old name, `nuggets`, so saved reports stay readable.
 
 - **Order of the questions.** Are we the only ones who noticed? Why does it matter? What would make it harmless? What to do next.
-- **Every find is reported with its passage.** The kind never decides whether a passage is shown. A weak or probably harmless find gets that status with the reason, and stays. Invisible characters are written as their code, such as `[U+200B]`.
-- **High alert.** A possible key, a private conversation, orders to an AI model and a download-and-run command always stand in red at the top of the page and first in every export, with their status, also when that is "probably harmless". The alert names how many other finds there are.
-- **Everything captured is read,** also search answers and lists around a record. The report says how many files were read, also when nothing was found.
-- **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found, also a key, a name, a phone number or a line of a chat. The request runs through the app server and the GitHub connection.
+- **Every find is reported with its passage.** A weak or probably harmless find gets that status with the reason, and stays. Invisible characters are written as their code, such as `[U+200B]`.
+- **High alert.** A possible key, a private conversation, orders to an AI model and a download-and-run command stand at the top of the page and first in every export, with their status, unless that status is "probably harmless".
+- **Documentation of AI products.** Such pages describe tags, commands and prompts themselves, so those finds are probably harmless there. A key or a private chat on such a page still raises the alert.
+- **Large public lists.** Of the Metasploit and Exploit-DB lists only the entries that name a checked record are read. The scan names both lists as not read in full.
+- **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found.
 - **Limits.** Found by form, never tried, run or opened. Attachments and comments under an issue are not retrieved. A passage over 20,000 characters shows its start and its full length.
+
+### Possible origin of a new reference
+
+When a GitHub advisory gained a reference, the engine reads the CVE record up to that date. If the CVE record gained the same address first, the comparison carries an `origin`: record, date, who added it and the commit. `backend/sil_explorer/origin.py` checks it against both captured versions. It is a possible origin; that the advisory took the reference from there is not proven. At most two advisories per run, and none when the question is about one field.
 
 ## Agent Trace
 

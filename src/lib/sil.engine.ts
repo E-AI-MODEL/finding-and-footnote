@@ -270,7 +270,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
   const isInquiry = data.inquiryDays !== undefined;
   active = { id, waitingForInquiryStart: isInquiry, timer: window.setTimeout(
-    () => stop(id, "interrupted", isInquiry), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
+    () => stop(id, "interrupted", true), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
   ) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };

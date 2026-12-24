@@ -122,6 +122,9 @@ export const comparisonSchema = z.strictObject({
     .nullable(),
   // What this comparison shows, in one sentence. Results kept from before this field existed have none.
   statement: text(500).default(""),
+  // The dated CVE record version that gained the same reference before the advisory did. A possible origin, not a proven one.
+  origin: z.strictObject({ record: text(40), added: z.array(text(600)).min(1).max(20), containers: z.array(text(80)).max(8), previous_version_at: text(40),
+    version_at: text(40), url: text(600), captures: z.array(z.string().regex(/^[0-9a-f]{64}$/)).length(2) }).optional(),
   sil_classification: silClassificationSchema.optional(),
 });
 
@@ -272,6 +275,17 @@ export const findingSchema = z.strictObject({
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
+  // Golden nuggets: gaps between dated records that no source mentions, with the trail of the engine. Never a conclusion.
+  gold: z.array(z.strictObject({
+    id: text(20), shape: z.enum(["copy_left_behind", "issue_left_behind", "removal_left_behind", "versions_left_behind"]), record: text(40),
+    subject: z.enum(["deadline", "instruction", "versions", "severity", "listing"]), title: text(400), gap: text(300), why: text(300), otherwise: text(300), known: text(300), next: text(300),
+    comparison_ids: z.array(text(20)).max(64),
+    sides: z.array(z.strictObject({ role: z.enum(["moved", "stayed"]), publisher: text(160), record: text(40), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
+      sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(2).max(24),
+    trail: z.array(z.strictObject({ step: z.enum(["gap", "seed", "question", "counter_check"]), id: text(100), status: text(40), text: text(600) })).min(3).max(64),
+  })).max(64).optional(),
+  // How many gaps were looked at, and which condition each of the others missed.
+  gold_scan: z.strictObject({ leads: z.number().int(), found: z.number().int(), near: z.array(z.strictObject({ record: text(40), title: text(400), missing: text(200) })).max(256) }).optional(),
   // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
   nuggets: z.array(z.strictObject({
     kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code", "nugget_email"]),
@@ -295,7 +309,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.gold_scan || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const i = f.integrity;

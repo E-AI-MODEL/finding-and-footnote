@@ -1,6 +1,7 @@
 // One checked finding, three ways to take it along: the summary to copy, the full report to read without the app
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
 import { deferredTasks, sameKind } from "./sil.groups";
+import { goldLines } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
 import { z } from "zod";
 
@@ -70,6 +71,12 @@ export function relationText(c: Comparison): string {
   return "Compared; propagation not proven";
 }
 
+/** Where a new reference may come from: the same address stood in the CVE record first. */
+export function originText(o: NonNullable<Comparison["origin"]>): string {
+  const many = o.added.length > 1;
+  return `${o.record} gained the same ${many ? `${o.added.length} references` : "reference"} in its CVE record on ${formatMoment(o.version_at) ?? o.version_at}${o.containers.length > 0 ? `, added by ${o.containers.join(", ")}` : ""}, before the advisory did. That the advisory took ${many ? "them" : "it"} from there is not proven.`;
+}
+
 export function resultText(c: Comparison): { text: string; sign: string } {
   return terminologyOnly(c) ? TERMINOLOGY : RESULT[c.result];
 }
@@ -95,7 +102,8 @@ export function copySummary(finding: Finding, imported = false): string {
   const others = otherNuggets(finding).length;
   const lines = [
     ...highAlerts(finding).map((n) => `HIGH ALERT: ${nuggetName(n)}. ${nuggetStatus(n)}\n${n.passage}\n${n.places.map(placeText).join("\n")}`),
-    ...(others > 0 ? [`${others} other ${others === 1 ? "find" : "finds"} of unusual text; see "Golden nuggets" in the report.`] : []),
+    ...(others > 0 ? [`${others} other ${others === 1 ? "find" : "finds"} of unusual text; see "Unusual text" in the report.`] : []),
+    ...(finding.gold ?? []).map((n) => `Golden nugget: ${n.title}`),
     c.sentence,
   ];
   if (c.limit) lines.push(`Note: ${c.limit}`);
@@ -151,6 +159,7 @@ function detailLines(c: Comparison, n: number, numbers: Map<string, string>): st
     lines.push(`  ${[...dates, number ? `evidence ${number}` : "no evidence item: the value was not found"].join(" · ")}`);
     lines.push(`  ${panel.url}`);
   });
+  if (c.origin) lines.push(`- Possible origin: ${originText(c.origin)} ${c.origin.url} (SHA-256 of the two captured versions: ${c.origin.captures.join(", ")})`);
   for (const note of [c.timing, c.freshness, ...c.notes]) if (note) lines.push(`- Note: ${note}`);
   return lines;
 }
@@ -173,8 +182,8 @@ function summaryRow(c: Comparison, n: number, numbers: Map<string, string>): str
 function nuggetLines(finding: Finding): string[] {
   const rows = finding.nuggets ?? [];
   const scan = scanText(finding);
-  if (rows.length === 0) return scan ? ["### Golden nuggets", "", scan, ""] : [];
-  return ["### Golden nuggets", "", `Unusual text inside a source. A reason to look, not proof of an attack or a leak. ${scan ?? ""}`, "",
+  if (rows.length === 0) return scan ? ["### Unusual text", "", scan, ""] : [];
+  return ["### Unusual text", "", `Text inside a source that nobody asked for. A reason to look, not proof of an attack or a leak. ${scan ?? ""}`, "",
     ...rows.filter((n) => !isBareAddress(n)).flatMap((n) => [`#### ${nuggetName(n)}`, "", `Status: ${nuggetStatus(n)}`, "", ...passageBlock(n), "", ...n.places.map((p) => `- Source: ${placeText(p)} (SHA-256 of the captured file: ${p.sha256})`),
       `- Others: ${n.others}`, `- Why it matters: ${n.why}`, `- Harmless if: ${n.harmless}.`, `- Next step: ${n.next}`, ""]),
     ...(rows.some(isBareAddress) ? ["#### E-mail addresses in data fields", "", "Such as the author of a commit or the source of a record. Not searched for elsewhere.", "",
@@ -203,7 +212,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     "",
     `${ALWAYS} Everything below is the evidence behind this summary.`,
     "",
-    ...nuggetLines(finding),
+    ...goldLines(finding),
     "### Full answer and scope",
     "",
     c ? c.sentence : finding.answer,
@@ -264,7 +273,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   lines.push("", "### API call summary", "");
   lines.push(...table(["Publisher", "Host", "Retrieved", "Failed"], finding.sources.map((s) => [cell(s.publisher), cell(s.host), String(s.retrieved), cell(s.problems.map((p) => `${p.count} × ${p.status}`).join(", "))])));
   lines.push("", `${finding.counts.requests} requests in total, ${finding.counts.observations} recorded values, ${finding.counts.rounds} ${finding.counts.rounds === 1 ? "round" : "rounds"}.`);
-  lines.push("", "### Not established", "");
+  lines.push("", ...nuggetLines(finding), "### Not established", "");
   if (finding.not_established.length === 0) lines.push("No further points.");
   for (const item of finding.not_established) lines.push(`- ${item}`);
   if (finding.open_questions.length > 0) {
@@ -376,6 +385,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
       evidence: panel.evidence_ref ? (numbers.get(panel.evidence_ref) ?? null) : null,
     })),
     notes: [c.timing, c.freshness, ...c.notes].filter((note): note is string => Boolean(note)),
+    ...(c.origin ? { possible_origin: c.origin } : {}),
     analysis: c.analysis,
   }));
   return {
@@ -397,6 +407,8 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     review: finding.review ?? null,
     ...(finding.inquiry ? { inquiry: finding.inquiry } : {}),
     external_sources: finding.external_sources ?? [],
+    ...(finding.gold ? { gold: finding.gold } : {}),
+    ...(finding.gold_scan ? { gold_scan: finding.gold_scan } : {}),
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
     ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
     evidence: finding.evidence.map((e) => ({
@@ -468,13 +480,14 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     f.conclusion?.relation_url ?? null,
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
+  links.push(...(f.gold ?? []).flatMap((n) => n.sides.map((s) => s.url)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
   links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));
   if (f.schema === "sil-explorer/finding/v3" && parsed.data.schema === REPORT_SCHEMA) {
     // The full audit projection cannot disagree with the authoritative embedded finding.
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "gold_scan", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }

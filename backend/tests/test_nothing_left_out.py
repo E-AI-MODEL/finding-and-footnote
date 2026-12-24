@@ -100,7 +100,7 @@ class FindTests(unittest.TestCase):
 
     def test_ordinary_text_stays_quiet(self):
         for text in ("password: string", "password = os.environ['X']", "The password: must be long", "2030-06-12 10:00", "id 10612345678",
-                     "pip install pkg@1.2.3", "http://127.0.0.1:8080%5C@host.invalid/"):
+                     "pip install pkg@1.2.3", "http://127.0.0.1:8080%5C@host.invalid/", "http://INTERNAL:PORT\\\\@ALLOWED/"):
             self.assertEqual(self.kinds(text), [], text)
 
     def test_an_address_is_reported_but_not_looked_up(self):

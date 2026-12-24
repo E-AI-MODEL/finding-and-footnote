@@ -39,6 +39,17 @@ export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
   backend_error: { title: "Failed", text: "Something went wrong on our side. Run the query again." },
 };
 
+/** A run that was cut off is not a fault of the check: the page went away, or it took too long. */
+const CUT_OFF = { title: "Interrupted", text: "This check stopped halfway, because the page was closed, reloaded or put away by the browser. A phone can do that when another app is in front. Run it again and keep this page open." };
+const TOO_LONG = { title: "Time limit reached", text: "The check took too long and stopped before there was a result. Run it again, or ask about one source or one field." };
+
+/** What a finished run says about itself. Without a result, a text may not point to one. */
+export function endedText(run: Pick<RunStatus, "state" | "outcome" | "partial_available" | "final_available">): { title: string; text: string } {
+  if (run.state === "interrupted" && run.outcome === "backend_error") return CUT_OFF;
+  if (run.outcome === "timeout" && !run.partial_available && !run.final_available) return TOO_LONG;
+  return OUTCOME[run.outcome ?? "cancelled"];
+}
+
 export type Pill = { text: string; tone: "ok" | "warn" | "busy" | "muted" };
 
 /** The one status a run or result shows. A running check is never also called completed. */
@@ -91,7 +102,7 @@ export function isActive(run: RunStatus): boolean {
 export function runStateText(run: RunStatus): string {
   if (run.state === "queued") return "Queued";
   if (run.state === "running") return run.cancel_requested ? "Stopping" : (STEPS.find(([key]) => key === run.phase)?.[1] ?? "In progress");
-  return OUTCOME[run.outcome ?? "cancelled"].title;
+  return endedText(run).title;
 }
 
 export function runTitle(scope: Pick<RunStatus["scope"], "identifiers" | "keywords"> & {mode?: string}): string {

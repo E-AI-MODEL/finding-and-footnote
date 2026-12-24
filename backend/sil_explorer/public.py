@@ -285,6 +285,9 @@ class Builder:
                     t["none"] += 1
                 else:
                     t["bad"][status] = t["bad"].get(status, 0) + 1
+                if entry.get("incomplete"):         # it answered, but one of the files it needed did not come
+                    why = str(entry["incomplete"])
+                    t["bad"][why] = t["bad"].get(why, 0) + 1
         for check in getattr(p, "external_checks", []):
             t = tried.setdefault(check["channel"], {"ok": 0, "none": 0, "bad": {}})
             status = check["status"]
@@ -353,12 +356,19 @@ class Builder:
                             "relation": {"type": "same_record", "directed": True, "label": "Later version of the same record",
                                          "documentation": None, "edge": None},
                             "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
-                            "notes": notes, "analysis": None})
+                            "notes": notes, "analysis": None,
+                            **({"origin": origin} if name == "references" and (origin := self.origin(rev)) else {})})
         for (ident, channel), versions in sorted(self.p.obs.items()):
             if channel in REVISION_CHANNELS:
                 dated = {v["version_at"]: v for v in versions if v.get("version_at")}
                 out.extend(self.earlier_steps(ident, channel, [dated[at] for at in sorted(dated)][:-1]))
         return out
+
+    def origin(self, rev):
+        """The dated CVE record version that gained the same reference first. A possible origin, never a proven one."""
+        found = next(iter(self.p.explanations.get(f"{rev['identifier']}@{rev['version_at']}") or []), None)
+        return found and {"record": found["record"], "added": [clean(u, 600) for u in found["added"][:20]], "containers": [clean(c, 80) for c in found["containers"][:8]],
+                          "previous_version_at": found["previous_version_at"], "version_at": found["version_at"], "url": clean(found["url"], 600), "captures": found["captures"]}
 
     def earlier_steps(self, ident, channel, versions):
         """What changed between the older versions that were read, so a value that changed and went back is visible."""

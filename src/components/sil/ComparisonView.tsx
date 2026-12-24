@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { copyText } from "@/lib/sil.actions";
 import { diffParts, findIdentifiers, formatMoment, panelLabel, wordDiff, type DiffPart } from "@/lib/sil.format";
 import { readable, type Readable } from "@/lib/sil.readable";
-import { relationText, resultText } from "@/lib/sil.report";
+import { originText, relationText, resultText } from "@/lib/sil.report";
 import type { Comparison, Evidence, Panel } from "@/lib/sil.schema";
 import { staleText } from "@/lib/sil.stale";
 import { fieldLabel, isDigest, referenceChanges, referenceLinks } from "@/lib/sil.summary";
@@ -352,6 +352,12 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
           />
         ))}
       </div>
+      {c.origin && (
+        <p className="mt-3 rounded-xl border bg-background p-3 text-[13px] leading-relaxed">
+          <span className="font-semibold">Possible origin: </span>{originText(c.origin)}{" "}
+          <a href={c.origin.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open the change<span className="sr-only"> (opens in a new window)</span></a>
+        </p>
+      )}
       {notes.length > 0 && (
         <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-muted-foreground">
           {notes.map((note) => (
