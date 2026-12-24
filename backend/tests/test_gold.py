@@ -1,4 +1,4 @@
-"""Golden nuggets: gaps between records, followed through the engine. What becomes one, what does not, and why. No network."""
+"""One fact over the whole chain, and what stands out there: golden nuggets. No network."""
 import copy
 import json
 import tempfile
@@ -60,9 +60,9 @@ class GoldWorld(World):
         return super().__call__(method, host, path, params=params, **kw)
 
 
-def checked(world, reference=LATER, spoil=None, final=True):
+def checked(world, reference=LATER, spoil=None, final=True, pipeline=QuestionPipeline):
     with tempfile.TemporaryDirectory() as tmp:
-        p = QuestionPipeline(interpret(CVE), Path(tmp) / "run", transport=world, reference=reference, sleep=lambda s: None)
+        p = pipeline(interpret(CVE), Path(tmp) / "run", transport=world, reference=reference, sleep=lambda s: None)
         p.run()
         raw = build(p, final=final, run_id="a" * 32)
         if spoil:
@@ -72,92 +72,135 @@ def checked(world, reference=LATER, spoil=None, final=True):
         return f, p.ledger.read()["state"]
 
 
+def chain_of(f, subject):
+    return next(c for c in f["chains"] if c["subject"] == subject)
+
+
+def states(c):
+    return {s["publisher"]: s["state"] for s in c["stations"]}
+
+
+class ChainTests(unittest.TestCase):
+    """One fact over all stations the run saw: changed, followed, stopped, waiting or not seen."""
+
+    def test_the_reference_case_over_the_whole_chain(self):
+        f, state = checked(GoldWorld())
+        c = chain_of(f, "deadline")
+        self.assertEqual(states(c), {"CISA KEV (GitHub mirror)": "changed", "CISA KEV feed (cisa.gov)": "followed", "CISA KEV as CSV": "followed", "NVD": "followed",
+                                     "example/alerts (GitHub issue #7)": "stopped"})
+        self.assertEqual([s["function"] for s in c["stations"]], ["N08", "N08", "N08", "N07", "N09"])
+        self.assertEqual(c["phenomena"], ["propagation", "persistence"])
+        self.assertTrue(c["title"].endswith("and NVD. It did not reach 1 public issue."), c["title"])
+        self.assertTrue(all(s["observation"] in state["observations"] for s in c["stations"]))
+        self.assertEqual([(n["kind"], n["chain"]) for n in f["gold"]], [("break", c["id"])])
+
+    def test_two_places_where_one_change_stopped(self):
+        c = chain_of(checked(GoldWorld(nvd_due="2030-01-22"))[0], "deadline")
+        self.assertEqual(c["phenomena"], ["propagation", "persistence", "amplification"])
+        self.assertIn("It did not reach NVD and 1 public issue", c["title"])
+
+    def test_a_third_value_is_not_the_former_one(self):
+        c = chain_of(checked(GoldWorld(nvd_due="2030-01-19"))[0], "deadline")
+        self.assertEqual(states(c)["NVD"], "third_value")
+        self.assertIn("accumulation", c["phenomena"])
+
+    def test_a_station_that_was_not_read_stays_visible_as_a_gap(self):
+        c = chain_of(checked(GoldWorld(fail={"services.nvd.nist.gov": "unreachable"}))[0], "deadline")
+        self.assertEqual(states(c)["NVD"], "not_seen")
+
+    def test_a_value_that_went_back_to_what_it_was(self):
+        class Older(QuestionPipeline):
+            def finalize(p):
+                raw, record, _ = p._kev_at({"sha": "c" * 40}, CVE)
+                rep = p._kev_rep(CVE, {"sha": "c" * 40, "date": "2030-01-02T08:00:00Z", "message": "Add"}, raw, record)
+                p.finish(p.reserve(p.source(rep.reference, rep.publisher, rep.origin), "older version"), "observed", [rep])
+                return super().finalize()
+        world = GoldWorld(issue_text="Nothing.")
+        world.kev["c" * 40] = world.kev[NEW]
+        f, _ = checked(world, pipeline=Older)
+        c = chain_of(f, "deadline")
+        self.assertIn("return", c["phenomena"])
+        self.assertIn("the value it had before an earlier change", c["title"])
+        self.assertEqual([n["kind"] for n in f["gold"]], ["return"])
+
+    def test_a_removal(self):
+        c = chain_of(checked(GoldWorld(issue_text="Nothing.", removed=True))[0], "listing")
+        self.assertEqual(states(c)["NVD"], "stopped")
+        self.assertIn("took CVE-2030-12345 off its list", c["title"])
+
+
+class VersionTests(unittest.TestCase):
+    """The CVE record names a new affected branch, 2.0.1 up to 2.0.5. NVD takes the record in and keeps its own product list: two steps."""
+    LOOKED, TAKEN = ("2030-01-10T00:00:00.000", "CPE Configuration"), ("2030-01-21T00:00:00.000", "Affected")
+    INTAKE, OWN = "NVD, copy of the CVE record", "NVD, its own product list (CPE)"
+
+    def versions(self, affected=([("0", "1.2.3")], [("0", "1.2.3"), ("2.0.1", "2.0.5")]), **kw):
+        return checked(GoldWorld(issue_text=f"{CVE} is due 2030-02-01.", affected=affected, **kw))[0]
+
+    def test_a_break_inside_one_publisher(self):
+        f = self.versions(ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED, self.TAKEN])
+        c = chain_of(f, "versions")
+        self.assertEqual((states(c)[self.INTAKE], states(c)[self.OWN]), ("followed", "stopped"))
+        self.assertIn("It reached NVD, copy of the CVE record. It did not reach NVD, its own product list (CPE), which leaves out 2.0.1 up to 2.0.5.", c["title"])
+        self.assertEqual([n["chain"] for n in f["gold"]], [c["id"]])
+
+    def test_a_fixed_version_that_the_list_still_calls_vulnerable(self):
+        c = chain_of(self.versions(ranges=[(None, "3.0")], nvd_events=[self.LOOKED, self.TAKEN]), "versions")
+        self.assertIn("still counts 2.0.5 as vulnerable", c["title"])
+
+    def test_without_a_step_that_took_it_over_the_break_has_no_place(self):
+        f = self.versions(ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED])
+        self.assertNotIn("gold", f)
+        self.assertEqual(chain_of(f, "versions")["missing"], "No step was seen that took the change over, so where it stopped cannot be told.")
+
+    def test_a_list_that_followed_or_was_changed_afterwards(self):
+        c = chain_of(self.versions(ranges=[(None, "1.2.3"), ("2.0.1", "2.0.5")], nvd_events=[self.LOOKED, self.TAKEN]), "versions")
+        self.assertEqual((states(c)[self.OWN], c["missing"]), ("followed", "Every step that was seen followed."))
+        c = chain_of(self.versions(ranges=[(None, "1.2.3")], nvd_events=[self.TAKEN, ("2030-01-22T00:00:00.000", "CPE Configuration")]), "versions")
+        self.assertEqual(c["missing"], "The step looked at it after the change and chose another value.")
+
+    def test_versions_that_cannot_be_compared_are_not_guessed_at(self):
+        f = self.versions(affected=([("0", "1.2.3")], [("0", "1.2.3a6")]), ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED])
+        self.assertFalse([c for c in f["chains"] if c["subject"] == "versions"])
+
+    def test_a_record_that_nvd_never_analysed(self):
+        c = chain_of(self.versions(nvd_events=[self.TAKEN]), "versions")
+        self.assertEqual(states(c)[self.OWN], "not_comparable")
+        self.assertNotIn("persistence", c["phenomena"])
+
+
 class ConditionTests(unittest.TestCase):
     def missing(self, f):
         self.assertNotIn("gold", f)
-        return [n["missing"] for n in f["gold_scan"]["near"]]
+        return chain_of(f, "deadline")["missing"]
 
-    def test_a_gap_that_stayed_becomes_a_nugget_with_its_whole_trail(self):
+    def test_a_nugget_has_its_whole_trail(self):
         world = GoldWorld(nvd_due="2030-01-22")
         f, state = checked(world)
         [n] = f["gold"]
-        self.assertEqual((n["shape"], n["record"], n["subject"]), ("copy_left_behind", CVE, "deadline"))
-        self.assertEqual([s["value"] for s in n["sides"][:2]], ["2030-02-01", "2030-01-22"])
-        self.assertEqual(world.asked[0], f'"{CVE}" "2030-02-01" "2030-01-22"')
+        self.assertEqual(world.asked[0], f'"{CVE}" "2030-01-22" "2030-02-01"')
         # Every step is an event of the engine's own journal: gap, seed, counter-check on a seed of that same gap.
         steps = {t["step"]: t["id"] for t in n["trail"]}
         self.assertIn(steps["gap"], state["gaps"])
         self.assertEqual(state["seed_candidates"][steps["seed"]]["gap_id"], steps["gap"])
         self.assertEqual(state["seeds"][state["attempts"][steps["counter_check"]]["seed_id"]]["gap_id"], steps["gap"])
-        self.assertTrue(all(s["observation"] in state["observations"] for s in n["sides"]))
         self.assertIn("Other places were not searched", n["known"])
+        self.assertTrue(n["why"].endswith("Whether anyone was misled or harmed is a separate question and is not established."))
 
-    def test_what_is_already_known_is_no_nugget(self):
-        f, _ = checked(GoldWorld(nvd_due="2030-01-22", known=2))
-        self.assertEqual(self.missing(f), ["2 public issues or pull requests name both sides already."])
-
-    def test_a_counter_check_that_failed_is_not_read_as_unknown_to_others(self):
-        f, _ = checked(GoldWorld(nvd_due="2030-01-22", known=None))
-        self.assertEqual(self.missing(f), ["Whether others know it could not be checked (rate limited)."])
-
-    def test_a_copy_within_its_refresh_time_is_no_nugget(self):
-        f, _ = checked(GoldWorld(nvd_due="2030-01-22"), reference=SOON)
-        self.assertEqual(self.missing(f), ["It is still within the usual refresh time."])
-
-    def test_the_reference_case_a_revised_deadline_and_an_alert_with_the_earlier_one(self):
-        f, _ = checked(GoldWorld())
-        self.assertIn("moved the remediation due date", f["gold"][0]["title"])
-        self.assertTrue(f["gold"][0]["why"].endswith("Whether anyone was misled or harmed is a separate question and is not established."))
-        self.assertEqual([(n["shape"], n["sides"][1]["url"]) for n in f["gold"]], [("issue_left_behind", "https://github.com/example/alerts/issues/7")])
-
-    def test_equal_records_give_nothing(self):
-        f, _ = checked(GoldWorld(issue_text=f"{CVE} is due 2030-02-01."))
-        self.assertEqual((f.get("gold"), f["gold_scan"]), (None, {"leads": 0, "found": 0, "near": []}))
+    def test_each_condition_is_named_when_it_is_missed(self):
+        self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22", known=2))[0]), "2 public issues or pull requests name both sides already.")
+        self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22", known=None))[0]), "Whether others know it could not be checked (rate limited).")
+        self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22"), reference=SOON)[0]), "It is still within the usual refresh time.")
+        self.assertEqual(self.missing(checked(GoldWorld(issue_text=f"{CVE} is due 2030-02-01."))[0]), "Every step that was seen followed.")
 
     def test_the_builder_cannot_plant_one(self):
         def spoil(raw):
-            raw["gold_scan"] = {"leads": 9, "found": 9, "near": []}
+            raw["chains"] = []
         f, _ = checked(GoldWorld(issue_text=f"{CVE} is due 2030-02-01."), spoil=spoil)
-        self.assertEqual(f["gold_scan"]["leads"], 0)
+        self.assertTrue(f["chains"])
 
     def test_an_interim_result_names_none(self):
-        self.assertNotIn("gold_scan", checked(GoldWorld(nvd_due="2030-01-22"), final=False)[0])
-
-
-class ShapeTests(unittest.TestCase):
-    """The CVE record moves its fix from 1.2.3 to 1.2.9 and names a new affected branch, 2.0.1 up to 2.0.5."""
-
-    def versions(self, affected=([("0", "1.2.3")], [("0", "1.2.3"), ("2.0.1", "2.0.5")]), **kw):
-        return checked(GoldWorld(issue_text=f"{CVE} is due 2030-02-01.", affected=affected, **kw))[0]
-    LOOKED = ("2030-01-10T00:00:00.000", "CPE Configuration")
-
-    def test_affected_versions_that_a_tool_on_nvd_misses(self):
-        [n] = self.versions(ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED, ("2030-01-21T00:00:00.000", "Affected")])["gold"]
-        self.assertEqual((n["shape"], n["subject"]), ("versions_left_behind", "versions"))
-        self.assertIn("calls these versions affected: 2.0.1 and later, before 2.0.5. NVD's own product list (CPE) leaves this range out", n["title"])
-        self.assertIn("the list that tools match on leaves them out", n["why"])
-        self.assertIn("NVD took in the changed record on 21 January 2030, but the change did not reach its own product list", n["gap"])
-
-    def test_a_fixed_version_that_nvd_still_calls_vulnerable(self):
-        [n] = self.versions(ranges=[(None, "3.0")], nvd_events=[self.LOOKED])["gold"]
-        self.assertIn("gives 2.0.5 as a version with the fix. NVD's own product list (CPE) still counts it as vulnerable", n["title"])
-        self.assertIn("the list that tools match on calls it vulnerable", n["why"])
-
-    def test_nvd_that_followed_or_looked_at_it_is_no_gap(self):
-        self.assertEqual(self.versions(ranges=[(None, "1.2.3"), ("2.0.1", "2.0.5")], nvd_events=[self.LOOKED])["gold_scan"]["leads"], 0)
-        near = self.versions(ranges=[(None, "1.2.3")], nvd_events=[("2030-01-22T00:00:00.000", "CPE Configuration")])["gold_scan"]["near"]
-        self.assertEqual([n["missing"] for n in near], ["NVD changed its version data after this change, so it did look at it."])
-
-    def test_versions_that_cannot_be_compared_are_not_guessed_at(self):
-        self.assertEqual(self.versions(affected=([("0", "1.2.3")], [("0", "1.2.3a6")]), ranges=[(None, "1.2.3")], nvd_events=[self.LOOKED])["gold_scan"]["leads"], 0)
-
-    def test_a_record_that_nvd_never_analysed_is_the_known_queue_and_no_nugget(self):
-        self.assertEqual(self.versions()["gold_scan"]["leads"], 0)
-
-    def test_a_removal_that_nvd_does_not_show(self):
-        f, _ = checked(GoldWorld(issue_text="Nothing.", removed=True))
-        self.assertEqual([(n["shape"], n["subject"]) for n in f["gold"]], [("removal_left_behind", "listing")])
-        self.assertIn("NVD still shows it as listed", f["gold"][0]["title"])
+        self.assertNotIn("chains", checked(GoldWorld(nvd_due="2030-01-22"), final=False)[0])
 
 
 class StrategyTests(unittest.TestCase):
@@ -175,14 +218,14 @@ class StrategyTests(unittest.TestCase):
     def test_every_finding_stays_in_the_report_next_to_a_nugget(self):
         f, _ = checked(GoldWorld(nvd_due="2030-01-22"))
         self.assertGreater(len(f["comparisons"]), len(f["gold"]))
-        self.assertTrue(set(f["gold"][0]["comparison_ids"]) <= {c["id"] for c in f["comparisons"]})
+        self.assertTrue(all(set(c["comparison_ids"]) <= {x["id"] for x in f["comparisons"]} for c in f["chains"]))
 
     def test_the_blindspot_review_stands_in_the_trail_and_without_one_there_is_no_nugget(self):
         f, _ = checked(GoldWorld(nvd_due="2030-01-22"))
         self.assertIn("blindspot", [t["step"] for t in f["gold"][0]["trail"]])
         with patch.object(G, "_review", return_value=None):
             f, _ = checked(GoldWorld(nvd_due="2030-01-22"))
-        self.assertEqual([n["missing"] for n in f["gold_scan"]["near"]], ["The Blindspot review ran no counter-check for it."])
+        self.assertEqual(chain_of(f, "deadline")["missing"], "The Blindspot review ran no counter-check for it.")
 
 
 class OrdinaryNewsTests(unittest.TestCase):

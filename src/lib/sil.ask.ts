@@ -47,7 +47,8 @@ export function passagesOf(finding: Finding, run: string): Passage[] {
   else add("Answer", finding.answer, "", finding.scope.identifiers[0] ?? "");
   for (const c of finding.comparisons) add("Comparison", c.statement || c.panels.map((p) => `${p.publisher}: ${p.value}`).join(". "), `${c.field_label} ${c.record}`, c.record);
   for (const e of finding.evidence) add("Source value", `${e.field_label}: ${e.value_full ?? e.value_display ?? e.recorded_value}`, `${e.publisher} ${e.record}`, e.record, e.source_url, `${e.publisher}, ${e.version_at ? `version of ${e.version_at.slice(0, 10)}` : "version date not stated"}`);
-  for (const n of finding.gold ?? []) add("Golden nugget", `${n.title} ${n.gap} ${n.why}`, `${n.record} ${n.sides.map((s) => s.publisher).join(" ")}`, n.record, n.sides[1]?.url ?? null);
+  for (const n of finding.gold ?? []) add("Golden nugget", `${n.title} ${n.why}`, n.record, n.record);
+  for (const c of finding.chains ?? []) add("Fact over the chain", c.title, `${c.record} ${c.stations.map((s) => s.publisher).join(" ")}`, c.record, c.stations[0]?.url || null);
   for (const n of finding.nuggets ?? []) add("Unusual text", `${n.what}. ${n.passage}`, `${n.record} ${n.places.map((p) => p.publisher).join(" ")}`, n.record, n.places[0]?.url ?? null);
   for (const q of finding.open_questions) add("Open question", q.text, q.subject ?? "", q.record);
   for (const i of finding.inquiry?.inquiries ?? []) add("Open question", i.open_question, `${i.subject ?? ""} ${i.hypothesis}`, i.subject ?? "");

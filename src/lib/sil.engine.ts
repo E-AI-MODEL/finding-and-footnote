@@ -384,6 +384,17 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
   return record ? { ok: true, data: record.status } : fail("not_found");
 }
 
+/** Golden nuggets in earlier results on this device, with the first date: a nugget is measured against what was seen before. */
+export async function goldHistory(before: string): Promise<Record<string, string>> {
+  if (!supported()) return {};
+  const first: Record<string, string> = {};
+  for (const { finding } of await readRuns().catch((): RunRecord[] => [])) {
+    if (!finding || finding.observed_at >= before) continue;
+    for (const n of finding.gold ?? []) if (!first[n.id] || finding.observed_at < (first[n.id] ?? "")) first[n.id] = finding.observed_at;
+  }
+  return first;
+}
+
 /** The result this deeper search started from, and every search already done from the same first result. */
 export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[]; imported: boolean; report_engine?: ReportEngine | null | undefined }> {
   if (!supported()) return { parent: null, explored: [], imported: false };

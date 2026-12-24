@@ -27,7 +27,7 @@ describe("golden nuggets", () => {
     expect(brief(finding).found[0]).toBe(`Golden nugget: ${title}`);
     expect(copySummary(finding)).toContain(`Golden nugget: ${title}`);
     const text = findingToMarkdown(finding);
-    for (const part of ["### Golden nuggets", "- Moved on: CISA KEV", "- Stayed behind: NVD", "- Gap: ", "- Seed: ", "- Does anyone know: Does a public issue", "journal gap:"]) expect(text).toContain(part);
+    for (const part of ["### Golden nuggets", "- A change that stopped along the way.", "- N08 Threat and severity, CISA KEV (GitHub mirror): Changed here.", "- N07 Enrichment, NVD: Stopped here", "- Amplification: one change stopped at more than one place.", "(N10 to N17): not seen", "- Gap: ", "- Seed: ", "- Does anyone know: Does a public issue", "journal gap:"]) expect(text).toContain(part);
     expect(text.indexOf("### Golden nuggets")).toBeLessThan(text.indexOf("### Unusual text"));
     expect(findingForAssistant(finding)).toContain("Loss, harm or effect on people is a separate claim");
     expect(passagesOf(finding, "r").some((p) => p.kind === "Golden nugget" && p.text.startsWith(title))).toBe(true);
@@ -38,6 +38,15 @@ describe("golden nuggets", () => {
     expect(readReport(bundle)?.gold).toEqual(finding.gold);
     const planted = JSON.stringify({ ...findingToExport(finding), gold: [{ ...finding.gold?.[0], title: "Something else" }] });
     expect(readReport(planted)).toBeNull();
+    // A nugget without its chain is refused, and so is a chain that claims one that is not there.
+    expect(findingSchema.safeParse({ ...finding, chains: [] }).success).toBe(false);
+    expect(findingSchema.safeParse({ ...finding, gold: undefined }).success).toBe(false);
+  });
+
+  it("show the other facts that were followed, with the reason they are none", () => {
+    const text = findingToMarkdown(findingSchema.parse(rawFull));
+    expect(text).toContain("### Other facts followed over the chain");
+    expect(text).toMatch(/- No golden nugget: .+/);
   });
 
   it("are not made from unusual text, a catalogue entry or a changed page", () => {
@@ -55,7 +64,7 @@ describe("a possible origin", () => {
     const finding = findingSchema.parse(rawOrigin);
     expect(findingToMarkdown(finding)).toMatch(/- Possible origin: CVE-2030-12345 gained the same reference in its CVE record on .+ added by Third-Party-ADP, before the advisory did\. That the advisory took it from there is not proven\./);
     expect(JSON.stringify(findingToExport(finding))).toContain("possible_origin");
-    expect(findingToMarkdown(finding)).toContain("- Clarifies a gap: an overlooked relationship.");
+    expect(findingToMarkdown(finding)).toContain("- A party that nobody names.");
   });
 });
 

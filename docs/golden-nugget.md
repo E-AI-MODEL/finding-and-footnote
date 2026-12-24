@@ -30,24 +30,41 @@ So the research follows gaps without knowing what they lead to. Judging comes af
 
 Proposed by the assistant when checking the definition against the NGBSE canon; not yet decided by the owner.
 
-1. **Unexpected compared with what?** Answered by the owner on 24 December: compared with the chain. The yardstick is the analytical framework of dossier 3 (`experiments/sil-reproduction/Security-Information-Loss-evidence-v3.0 2.json` in NGBSE20.3): one fact or instruction, followed over the 17 functions and the hand-overs between them, with six things that can happen to it: loss, propagation, amplification, accumulation, persistence and recovery. **Not built yet.** The app still compares two records at a time.
+1. **Unexpected compared with what?** Answered by the owner: compared with the chain. See below.
 2. **Who decides?** The canon keeps proposer, gatekeeper and evaluator apart. The app proposes and checks; its review is a self-review. Used now: the app calls it a nugget by fixed conditions and says that the review is not independent.
 3. **How long is it one?** A nugget can become known, be repaired or be refuted. Used now: it holds for the date of the run.
 
-## How the app applies it
+## The chain is the yardstick
 
-`backend/sil_explorer/gold.py` judges what the run found. It can recognise five shapes. The conditions stand at the top of that file.
+From the analytical framework of dossier 3 (`experiments/sil-reproduction/Security-Information-Loss-evidence-v3.0 2.json` in NGBSE20.3). The unit is one fact or instruction with a source version, followed over the 17 functions and the hand-overs between them. `backend/sil_explorer/chain.py` lays out every station the run saw for each fact that changed.
 
-| Shape | What it shows | Part of the definition |
-|---|---|---|
-| `issue_left_behind` | A public alert still shows only the former KEV deadline | Reference case |
-| `copy_left_behind` | A documented copy still holds another value after its refresh time | Discrepancy |
-| `removal_left_behind` | NVD still shows a KEV listing that CISA withdrew | Discrepancy |
-| `versions_left_behind` | NVD calls a version differently than the CVE record, after taking in the change | Discrepancy |
-| `other_party` | A reference in an advisory was put in the CVE record first by a party that is not its maker | Overlooked relationship |
+| State of a station | Meaning |
+|---|---|
+| Changed | The change itself, with its date |
+| Followed | Shows the new value |
+| Stopped | Still shows the former value after its usual refresh time |
+| Another value | Shows neither the former nor the new value |
+| Waiting | Not yet, within the usual refresh time |
+| Not comparable | Read, but the values cannot be compared without guessing |
+| Not seen | Not read in this run: a gap, not a sign of anything |
 
-## What it does not recognise yet
+Read from the stations: propagation, persistence, amplification, accumulation, recovery, and a value that went back to what it was. **Loss** is a separate claim and is not named.
 
-- Agents that interpret the information, and the eventual recipient. A changed page of an AI product is a signal. What an agent or a person made of it is not observed.
-- An explanation found in free text, such as a reason in a pull request. The app names the pull request and leaves the reading to a person.
-- A discovery that fits none of the five shapes. The open questions are the place to look for those; a person can promote one, the app does not.
+One publisher can be two stations. NVD takes in the CVE record (N09) and keeps its own product list (N07). On 24 December a comparison of two records said that NVD left a change out; the chain showed that NVD had taken it in and that its own list had not followed.
+
+## What stands out
+
+`backend/sil_explorer/gold.py` looks at the finished chains. Three things can stand out, because no station shows them by itself:
+
+- **A break:** the change reached one step and stopped before another.
+- **A return:** a value went back to what it was before.
+- **A party:** someone nobody names stands at the start of the chain.
+
+The conditions stand at the top of that file. Every chain stays in the report, also without a nugget, with the condition it misses. A nugget that an earlier result on the same device already held says so.
+
+## What the app does not see yet
+
+- **N10 to N17.** Matching, decisions, action and verification are not public. The app says so under every chain.
+- **N01 to N04, and N14.** Discovery, reporting, validation, the fix and its delivery are not followed.
+- **More copies.** Affected versions at GitHub, OSV.dev and Linux distributions are read, but not placed in the chain.
+- **An explanation in free text,** such as a reason in a pull request. The app names the pull request and leaves the reading to a person.

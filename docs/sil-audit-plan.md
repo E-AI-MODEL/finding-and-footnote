@@ -80,12 +80,12 @@ The start page lists the identifiers from the CVE Program's own update list (`cv
 
 ### Golden nuggets
 
-The definition, the reference case and the shapes the app recognises stand in [golden-nugget.md](golden-nugget.md). The conditions stand at the top of `backend/sil_explorer/gold.py`.
+The definition, the reference case and the chain as yardstick stand in [golden-nugget.md](golden-nugget.md). `chain.py` follows each changed fact over its stations; `gold.py` looks at the finished chains.
 
 - Nothing hunts for nuggets. The research follows gaps as before, every finding stays in the report, and `gold.py` looks afterwards at what stands out. A test compares the requests with and without it.
-- A lead that misses a condition stands under "Gaps that miss a condition" with that condition. Finding none is a normal outcome and is said plainly. There is no score.
+- Every followed fact stands in the report with its stations. One that holds no nugget names the condition it misses. Finding none is a normal outcome and is said plainly. There is no score.
 - A failed or missing counter-check is not read as "nobody knows".
-- A nugget keeps its trail of journal IDs, its sides with date and hash, another explanation and a next step. Loss, harm and effect are never part of it.
+- A nugget keeps its trail of journal IDs, its stations with date and hash, another explanation and a next step. Loss, harm and effect are never part of it.
 - `validate.py` reads all of it again from the journal and the captures; the builder cannot plant one.
 
 ### Unusual text and high alerts

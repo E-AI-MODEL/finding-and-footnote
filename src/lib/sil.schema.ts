@@ -275,17 +275,23 @@ export const findingSchema = z.strictObject({
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(24).optional(),
-  // Golden nuggets: what following a gap taught beyond any single source, with the trail of the engine. See docs/golden-nugget.md.
-  gold: z.array(z.strictObject({
-    id: text(20), shape: z.enum(["other_party", "copy_left_behind", "issue_left_behind", "removal_left_behind", "versions_left_behind"]), record: text(40),
-    subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin"]), title: text(400), gap: text(300), why: text(300), otherwise: text(300), known: text(300), next: text(300),
+  // One fact per row, followed over the 17 functions of the chain: every station the run saw, and the ones it did not see.
+  chains: z.array(z.strictObject({
+    id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin"]), label: text(80), title: text(400),
+    phenomena: z.array(z.enum(["propagation", "persistence", "amplification", "accumulation", "recovery", "return"])).max(6),
+    // Why this chain holds no golden nugget, or null when it does.
+    missing: opt(200),
+    stations: z.array(z.strictObject({ function: z.string().regex(/^N(?:0[1-9]|1[0-7])$/), step: text(40), publisher: text(160), record: text(40),
+      state: z.enum(["changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen"]), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
+      sha256: z.string().regex(/^(?:[0-9a-f]{64})?$/) })).min(1).max(32),
     comparison_ids: z.array(text(20)).max(64),
-    sides: z.array(z.strictObject({ role: z.enum(["moved", "stayed", "first", "later"]), publisher: text(160), record: text(40), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
-      sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(2).max(24),
+  })).max(64).optional(),
+  // Golden nuggets: what stands out once a fact is followed over the chain, with the trail of the engine. See docs/golden-nugget.md.
+  gold: z.array(z.strictObject({
+    id: text(20), chain: text(20), kind: z.enum(["break", "return", "party"]), record: text(40), title: text(400), why: text(300), otherwise: text(300), known: text(300), next: text(300),
+    stopped: z.number().int().nonnegative(),
     trail: z.array(z.strictObject({ step: z.enum(["gap", "seed", "question", "blindspot", "counter_check"]), id: text(100), status: text(40), text: text(600) })).min(3).max(64),
   })).max(64).optional(),
-  // How many gaps were looked at, and which condition each of the others missed.
-  gold_scan: z.strictObject({ leads: z.number().int(), found: z.number().int(), near: z.array(z.strictObject({ record: text(40), title: text(400), missing: text(200) })).max(256) }).optional(),
   // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
   nuggets: z.array(z.strictObject({
     kind: z.enum(["nugget_secret", "nugget_personal", "nugget_ai_instruction", "nugget_hidden", "nugget_command", "nugget_encoded", "nugget_code", "nugget_email"]),
@@ -309,9 +315,11 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.gold_scan || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
+  const chains = new Set((f.chains ?? []).filter((c) => c.missing === null).map((c) => c.id));
+  if ((f.gold ?? []).length !== chains.size || (f.gold ?? []).some((n) => !chains.has(n.chain))) ctx.addIssue({ code: "custom", message: "A golden nugget without its chain" });
   const i = f.integrity;
   const ids = new Set(f.comparisons.map(c => c.id));
   const refs = new Set(f.evidence.map(e => e.ref));

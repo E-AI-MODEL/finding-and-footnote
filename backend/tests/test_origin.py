@@ -111,20 +111,22 @@ class OriginTests(unittest.TestCase):
 class RelationTests(unittest.TestCase):
     """A dependency that neither record names is a discovery; the ordinary route is not."""
 
+    def chain(self, f):
+        return next(c for c in f["chains"] if c["subject"] == "origin")
+
     def test_a_reference_that_another_party_brought_in(self):
-        [n] = run(OriginWorld(by="Third-Party-ADP"))[1]["gold"]
-        self.assertEqual((n["shape"], n["subject"], n["record"]), ("other_party", "origin", GHSA))
-        self.assertEqual([(s["role"], s["record"]) for s in n["sides"]], [("first", CVE), ("later", GHSA)])
+        f = run(OriginWorld(by="Third-Party-ADP"))[1]
+        [n], c = f["gold"], self.chain(f)
+        self.assertEqual((n["kind"], n["chain"], n["record"]), ("party", c["id"], GHSA))
+        self.assertEqual([(s["function"], s["record"], s["state"]) for s in c["stations"]], [("N07", CVE, "changed"), ("N06", GHSA, "followed")])
         self.assertIn("Third-Party-ADP added a reference", n["title"])
-        self.assertIn("not proven", n["gap"])
         # The engine asked for it as a seed of the gap in the advisory, and the trail holds that question.
-        self.assertEqual([t["step"] for t in n["trail"]][:2], ["gap", "seed"])
         self.assertTrue(any(t["step"] == "question" and "cve-history" in t["text"] for t in n["trail"]))
 
     def test_the_maker_of_the_cve_record_is_the_ordinary_route(self):
         f = run(OriginWorld())[1]
         self.assertNotIn("gold", f)
-        self.assertIn("This is the ordinary route: the maker of the CVE record added it there itself.", [n["missing"] for n in f["gold_scan"]["near"]])
+        self.assertEqual(self.chain(f)["missing"], "This is the ordinary route: the maker of the CVE record added it there itself.")
 
     def test_a_relation_that_others_already_name(self):
         self.assertNotIn("gold", run(OriginWorld(by="Third-Party-ADP", known=1))[1])

@@ -408,7 +408,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     ...(finding.inquiry ? { inquiry: finding.inquiry } : {}),
     external_sources: finding.external_sources ?? [],
     ...(finding.gold ? { gold: finding.gold } : {}),
-    ...(finding.gold_scan ? { gold_scan: finding.gold_scan } : {}),
+    ...(finding.chains ? { chains: finding.chains } : {}),
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
     ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
     evidence: finding.evidence.map((e) => ({
@@ -480,14 +480,14 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     f.conclusion?.relation_url ?? null,
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
-  links.push(...(f.gold ?? []).flatMap((n) => n.sides.map((s) => s.url)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
+  links.push(...(f.chains ?? []).flatMap((c) => c.stations.map((s) => s.url || null)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
   links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));
   if (f.schema === "sil-explorer/finding/v3" && parsed.data.schema === REPORT_SCHEMA) {
     // The full audit projection cannot disagree with the authoritative embedded finding.
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "gold_scan", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }
