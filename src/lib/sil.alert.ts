@@ -1,6 +1,7 @@
 // A high alert: a source holds something that can do harm as it stands. It is shown before anything else, on the
 // screen and in every export, in the words of the source. The kind decides the colour, never whether a passage is shown:
 // the finds that raise no alarm stand in the same report with their passage, and the alert says how many there are.
+// A find that is probably harmless, such as the documentation of an AI product that describes its own tags, is no alarm.
 import type { Finding } from "./sil.schema";
 
 export type Nugget = NonNullable<Finding["nuggets"]>[number];
@@ -29,11 +30,11 @@ export const placeText = (p: Nugget["places"][number]): string => [p.publisher, 
 export function scanText(finding: Pick<Finding, "nugget_scan">): string | null {
   const s = finding.nugget_scan;
   if (!s) return null;
-  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} files could not be read` : ""}. Attachments and comments under an issue are not retrieved.`;
+  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} ${s.not_read.length === 1 ? "file was" : "files were"} not read in full` : ""}. Attachments and comments under an issue are not retrieved.`;
 }
 
 export const nuggetName = (n: Nugget): string => NAME[n.kind];
-export const highAlerts = (finding: { nuggets?: Finding["nuggets"] }): Nugget[] => (finding.nuggets ?? []).filter((n) => HIGH.has(n.kind));
+export const highAlerts = (finding: { nuggets?: Finding["nuggets"] }): Nugget[] => (finding.nuggets ?? []).filter((n) => HIGH.has(n.kind) && n.status !== "likely_harmless");
 export const otherNuggets = (finding: { nuggets?: Finding["nuggets"] }): Nugget[] => {
   const alerts = new Set(highAlerts(finding));
   return (finding.nuggets ?? []).filter((n) => !alerts.has(n));
@@ -62,7 +63,7 @@ export function alertLines(finding: Finding): string[] {
       `> - Do now: ${n.next}`,
     ]),
     ">",
-    ...(otherNuggets(finding).length > 0 ? [`> ${otherNuggets(finding).length} other ${otherNuggets(finding).length === 1 ? "find stands" : "finds stand"} under "Golden nuggets".`] : []),
+    ...(otherNuggets(finding).length > 0 ? [`> ${otherNuggets(finding).length} other ${otherNuggets(finding).length === 1 ? "find stands" : "finds stand"} under "Unusual text".`] : []),
     "",
   ];
 }

@@ -4,12 +4,17 @@ export type EngineManifest = { repository: string; commit: string; engine: Engin
 
 export const manifest: EngineManifest = {
   "repository": "E-AI-MODEL/NGBSE20.3",
-  "commit": "abe9474f46ad8dbd976ba674055d6fdd9c93deb5",
+  "commit": "bfc7a2e143d97da1e0447cfd7c7be091e4584be5",
   "engine": [
     {
       "path": "ngbse/__init__.py",
       "sha256": "4ddf445afcf04886a640d2a6fb2497493ad1bce31588eec8d8e1b1ca516b8036",
       "size": 33
+    },
+    {
+      "path": "ngbse/archive.py",
+      "sha256": "64dcc61679b10c62e0d3bf40b1fc90b89bb7682f27b90e92398ad587445317c2",
+      "size": 10905
     },
     {
       "path": "ngbse/ballm.py",
@@ -33,13 +38,13 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/discovery.py",
-      "sha256": "2ee03b1b9384aeb8c8668237711876dbef9cf5ed39eeaa8c67eae305bcef589f",
-      "size": 4873
+      "sha256": "8c6eff91f05966cb17c4bdb8efa9e03cac38146ff39a150e3b459c9bb2a9599d",
+      "size": 6224
     },
     {
       "path": "ngbse/discovery_adapters.py",
-      "sha256": "93c0accc12a51e70d3945e8f6ebc65ce0aa491035da70ce386c78829e2ab19e3",
-      "size": 7858
+      "sha256": "860e5b76f6cf5bebadf1a6ef1ada274e13335aaa9c79e6f291721c228a0ac6b2",
+      "size": 11908
     },
     {
       "path": "ngbse/discovery_contract.py",
@@ -63,8 +68,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/documents.py",
-      "sha256": "f30315aee60c7dffe5b2f27c120bfbc84570e69fcd4e7d219388edcad2872186",
-      "size": 11212
+      "sha256": "2f40ea1f14d6a8ddeaeb4e181e54cd80875b5972a19c2220e2e4b7eb843ac3cd",
+      "size": 11294
     },
     {
       "path": "ngbse/engine.py",
@@ -73,8 +78,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/explore.py",
-      "sha256": "fbeebf130ebfcef5fd5b8bc86eeb568f47f94aca9862366efae1fd6124719486",
-      "size": 4546
+      "sha256": "ed0f39714cf080b4977e525fb1d377a4275ae53e06e7f503fa91ecd4378fd974",
+      "size": 8682
     },
     {
       "path": "ngbse/gaps.py",
@@ -128,13 +133,18 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/orchestrator.py",
-      "sha256": "6d958d965f2b98ee0a435252e229b230a75673dcac659c309b9719ea3b379a70",
-      "size": 31408
+      "sha256": "4dc8b6a5ee2dd4e67b9df3f56456bba7ca1e78c428e172d71313de96456b1704",
+      "size": 31935
     },
     {
       "path": "ngbse/orchestrator_smoke.py",
       "sha256": "78abf8c37325e8fbd6cdb576fd893ed92b382a048916440cd65113f5576b2cea",
       "size": 1718
+    },
+    {
+      "path": "ngbse/osint_smoke.py",
+      "sha256": "6bbd05109a007af822afed9427d253a6251cfdc3b9ccb12e426cac44420a3a70",
+      "size": 3245
     },
     {
       "path": "ngbse/productive.py",
@@ -163,8 +173,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/public_transport.py",
-      "sha256": "c78c5fe69928f6d02efc20b71c65db12f9efc961fc76b9d49f01c32e2a809611",
-      "size": 18201
+      "sha256": "345952dd4d5d127314fa8bb8e05f30ab1909114b56ef3280390ce369e1ec49b4",
+      "size": 23725
     },
     {
       "path": "ngbse/research.py",
@@ -202,19 +212,29 @@ export const manifest: EngineManifest = {
       "size": 17017
     },
     {
+      "path": "experiments/sil-reproduction/sil_csaf_smoke.py",
+      "sha256": "60bceca86bc5b95a07b7e4fa38bce19a0c63eefaa46f3b403ee456c2e90dfb0e",
+      "size": 5668
+    },
+    {
+      "path": "experiments/sil-reproduction/sil_followup_compare.py",
+      "sha256": "849941e2d6a88bd91deaa497531567a30c8f48db82fac9f6b6d181ee1f30c282",
+      "size": 10587
+    },
+    {
       "path": "experiments/sil-reproduction/sil_freshness.py",
       "sha256": "3bf390a3173577044a788a4ea6bc17281768c78de0dfb1f2f9adb57a20a8f051",
       "size": 4462
     },
     {
       "path": "experiments/sil-reproduction/sil_pipeline.py",
-      "sha256": "c90645fc945e50e79fdf215035d6982273f51dd1cb8856dee6b035783e929593",
-      "size": 125184
+      "sha256": "c2f9e9b917dd8f6a42c2654750e0a7b702e7e396885eafccab467f9b4f1e9c18",
+      "size": 155321
     },
     {
       "path": "experiments/sil-reproduction/sil_readable.py",
-      "sha256": "ff598c81aee0d9553aea17efd03ae2c55287b5b33f24c3792612fe5792171be7",
-      "size": 29162
+      "sha256": "ff5d8671ee095a635601d5c43ff33dcfa073055df8add6f758ebc0a042ad4110",
+      "size": 31155
     },
     {
       "path": "experiments/sil-reproduction/sil_readable_v1.py",
@@ -232,19 +252,24 @@ export const manifest: EngineManifest = {
       "size": 4717
     },
     {
+      "path": "experiments/sil-reproduction/sil_seed_lives.py",
+      "sha256": "9275aca141698e815327dca222d186b857b902cab818cd31ba1cfe38ca70925d",
+      "size": 7452
+    },
+    {
       "path": "experiments/sil-reproduction/sil_sources.py",
-      "sha256": "b1025f4d3aaccfdc4d835af84cda7b2584db31832379b9691930e01239c3b244",
-      "size": 44659
+      "sha256": "a4840459a3cc15931b436e10497d55c7daaa8708e543127ad33f3ad73f9742ea",
+      "size": 55986
     },
     {
       "path": "experiments/sil-reproduction/sil_verify.py",
-      "sha256": "3813bb0a30b225a7aebcefc2707a54c5383e5b9b5e9d97e29f1a82d8bbd8c376",
-      "size": 4880
+      "sha256": "eb42aef026283104c331c566a9df69fb588142a32ecbefb3b6dbd8fbf1a45e19",
+      "size": 5754
     },
     {
       "path": "experiments/sil-reproduction/sil-config.json",
-      "sha256": "23923114e79b0cf12ed22480003fd2ffed1a3361ab9e69334d726b7176af7caa",
-      "size": 11259
+      "sha256": "0c383ffc0c4189e671b31fcc51b0e4759ab5f553e5fad83e55710a9a3bd38662",
+      "size": 11466
     }
   ],
   "history": [

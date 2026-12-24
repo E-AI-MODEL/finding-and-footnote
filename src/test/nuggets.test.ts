@@ -7,7 +7,7 @@ import { copySummary, findingToExport, findingToMarkdown, readReport } from "@/l
 import { findingSchema } from "@/lib/sil.schema";
 import raw from "./fixtures/nugget.json";
 
-describe("golden nuggets", () => {
+describe("unusual text", () => {
   const finding = findingSchema.parse(raw);
   const nugget = finding.inquiry?.inquiries.find((q) => q.origin.startsWith("nugget_"));
 
@@ -21,9 +21,9 @@ describe("golden nuggets", () => {
     const key = /ghp_\w+/.exec(finding.nuggets?.[0]?.passage ?? "")?.[0] ?? "";
     expect(key).toHaveLength(40);
     expect(brief(finding).found[0]).toMatch(/^Exploited according to CISA: CVE-2030-12345 .*Due date for US federal agencies/);
-    expect(brief(finding).found[1]).toContain("Golden nugget: something that looks like a working key");
+    expect(brief(finding).found[1]).toContain("High alert: something that looks like a working key");
     for (const text of [findingToMarkdown(finding), findingForAssistant(finding), JSON.stringify(findingToExport(finding))]) expect(text).toContain(key);
-    expect(findingToMarkdown(finding)).toContain("### Golden nuggets");
+    expect(findingToMarkdown(finding)).toContain("### Unusual text");
   });
 
   it("raise a high alert as the first thing in every export", () => {
@@ -35,8 +35,9 @@ describe("golden nuggets", () => {
 
   it("name the finds that raise no alarm, and show their passage", () => {
     const calm = { ...finding, nuggets: finding.nuggets?.map((n) => ({ ...n, status: "likely_harmless" as const, status_reason: "It holds “example”." })) };
-    // One of the four alarm kinds stays red, whatever its status; the status stands with it.
-    expect(highAlerts(calm)).toHaveLength(finding.nuggets?.length ?? 0);
+    // A find that is probably harmless is named with its passage, but it is no alarm. A doubtful one still is.
+    expect(highAlerts(calm)).toEqual([]);
+    expect(highAlerts({ nuggets: finding.nuggets?.map((n) => ({ ...n, status: "uncertain" as const })) })).toHaveLength(finding.nuggets?.length ?? 0);
     const code = { ...calm, nuggets: calm.nuggets?.map((n) => ({ ...n, kind: "nugget_code" as const })) };
     expect(highAlerts(code)).toEqual([]);
     expect(findingToMarkdown(calm)).toContain("Status: Probably harmless. It holds “example”.");

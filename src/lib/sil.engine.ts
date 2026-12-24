@@ -270,7 +270,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
   const isInquiry = data.inquiryDays !== undefined;
   active = { id, waitingForInquiryStart: isInquiry, timer: window.setTimeout(
-    () => stop(id, "interrupted", isInquiry), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
+    () => stop(id, "interrupted", true), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
   ) };
   send(target, { kind: "run", id, scope: answer.value, created });
   return { ok: true, data: { id, state: "queued" } };
@@ -382,6 +382,17 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
   if (!supported()) return fail("backend_unavailable");
   const record = await find(data.id);
   return record ? { ok: true, data: record.status } : fail("not_found");
+}
+
+/** Golden nuggets in earlier results on this device, with the first date: a nugget is measured against what was seen before. */
+export async function goldHistory(before: string): Promise<Record<string, string>> {
+  if (!supported()) return {};
+  const first: Record<string, string> = {};
+  for (const { finding } of await readRuns().catch((): RunRecord[] => [])) {
+    if (!finding || finding.observed_at >= before) continue;
+    for (const n of finding.gold ?? []) if (!first[n.id] || finding.observed_at < (first[n.id] ?? "")) first[n.id] = finding.observed_at;
+  }
+  return first;
 }
 
 /** The result this deeper search started from, and every search already done from the same first result. */

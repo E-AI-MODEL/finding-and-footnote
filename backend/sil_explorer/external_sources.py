@@ -161,6 +161,17 @@ def extract(channel, ident, raw):
     return None
 
 
+def index_entries(url, ident, raw):
+    """The rows of a large public list that name this record, as text; None when the address is not such a list."""
+    if url not in {f"https://{host}{path}" for host, path in INDEX_PATHS}:
+        return None
+    if not ident:
+        return []
+    if url.endswith(".csv"):
+        return [r for r in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))) if exact(r.get("codes"), ident)]
+    return [r for r in json.loads(raw).values() if isinstance(r, dict) and ident in (r.get("references") or [])]
+
+
 # CISA moved its ICS advisories between sites; older records still carry the earlier addresses.
 ICS_LINK = re.compile(r"https?://(?:www\.cisa\.gov|us-cert\.cisa\.gov|www\.us-cert\.gov|ics-cert\.us-cert\.gov)/\S*?"
                       r"\b(icsm?a-(\d{2})-\d{3}-\d{2})(?![\d])", re.I)

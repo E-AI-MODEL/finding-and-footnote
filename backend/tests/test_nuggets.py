@@ -80,7 +80,9 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(q["hypothesis"].startswith("Status: unverified. "))
         self.assertIn("No public GitHub issue with the same words was found. That does not prove", q["hypothesis"])
         self.assertEqual((q["loss_form"], q["loss_claimed"]), (None, False))
-        self.assertEqual(f["inquiry"]["inquiries"][0]["id"], q["id"])
+        # Unusual text is asked about, but it never stands above a gap between security records.
+        origins = [i["origin"] for i in f["inquiry"]["inquiries"]]
+        self.assertGreater(origins.index("nugget_command"), 0)
         self.assertEqual(len(world.searched), 1)
         self.assertFalse(any("updates.example.org" in host for _, host, _ in world.calls))      # never opened
 

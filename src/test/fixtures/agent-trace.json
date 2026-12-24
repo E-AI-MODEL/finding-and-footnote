@@ -352,8 +352,8 @@
  ],
  "journal": {
   "events": 60,
-  "head": "3d96c0cbc9fa97980ea615fa083387fd52a683dda215c523bc4a1c7d1a4a9740",
+  "head": "70ecca7bb50f7b6af6cf2af63bc61665cf8da655a87f736c1c40ba8aec9b580e",
   "observations": 39
  },
- "sha256": "24e11d997f225fb9f25664268b6e93378f8795723604ccdce031b245e5197ebd"
+ "sha256": "61eae2bd7df33b6ecfc1a7ebff63c35bae6daf3f885f7eeb6d35fd773aae4f66"
 }

@@ -15,7 +15,9 @@ from urllib.parse import urlsplit
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import gold
 from . import nuggets
+from . import origin
 from .inquiry import report as inquiry_report
 from .conclude import derive
 from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
@@ -67,6 +69,7 @@ COMPARISON = {"id": text(20), "kind": text(20), "result": text(30), "field": tex
                                           "edge": opt(text(8))},
               "panels": arr(PANEL, 8), "timing": opt(text(300)), "freshness": opt(text(120)), "notes": arr(text(400), 6),
               "analysis": opt(("any", 6000)), "statement": text(500),
+              "origin": optional(origin.schema(text, arr)),
               "sil_classification": optional({"observed_difference": B, "suspected_loss_type": opt(text(40)),
                                              "loss_established": B, "evidence_strength": text(20),
                                              "cvss_base_comparison": opt(text(40)), "loss_form": optional(opt(text(40))),
@@ -112,6 +115,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                     "places": arr({"publisher": text(160), "record": text(40), "url": text(600), "sha256": text(64), "version_at": optional(text(10))}, 4096),
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
+           **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N).items()},
            "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
@@ -462,7 +466,7 @@ def downgrade(c):
 
 def validate(run_dir, finding, edges, *, final):
     """Return (finding_or_None, report). The finding has failing comparisons removed."""
-    report = {"schema_problems": [], "removed": [], "downgraded": [], "run_checks": None}
+    report = {"schema_problems": [], "removed": [], "downgraded": [], "origins_removed": [], "run_checks": None}
     report["schema_problems"] = check_schema(finding, FINDING)
     if (report["schema_problems"] or finding["schema"] != SCHEMA_ID or finding["outcome"] not in OUTCOMES
             or finding["evidence_status"] not in STATUSES or finding["origin"] != "live_research"):
@@ -532,6 +536,10 @@ def validate(run_dir, finding, edges, *, final):
                 continue
         if not problem and c["kind"] == "revision":
             problem = v.revision_problem(c, result)
+        if not problem and "origin" in c and (wrong := origin.problem(v, c, evidence)):
+            # The change itself stands; only the statement about where it may come from goes.
+            report["origins_removed"].append({"id": c["id"], "problem": wrong})
+            c = {k: x for k, x in c.items() if k != "origin"}
         if problem:
             report["removed"].append({"id": c["id"], "kind": c["kind"], "problem": problem})
         else:
@@ -584,6 +592,7 @@ def validate(run_dir, finding, edges, *, final):
     if rows:
         # An address outside the source list is no link, but the find stays.
         finding["nuggets"] = [{**row, "places": [{**p, "url": p["url"] if url_ok(p["url"]) else ""} for p in row["places"]]} for row in rows]
+    gold.attach(finding, v.snapshot["state"], comparisons, v.captures, result, url_ok)
     if final and finding["scope"]["mode"] == "inquiry":
         finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
     report["schema_problems"] = check_schema(finding, FINDING)

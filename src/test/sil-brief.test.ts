@@ -53,7 +53,7 @@ describe("the first screen of a result", () => {
     const q = f.inquiry?.inquiries[0];
     if (!f.inquiry || !q) throw new Error("Missing question");
     const coverage = ["A", "B", "C", "D"].map((publisher) => ({ publisher, state: "not_examined" as const, versions: 0, detail: "Unreachable" }));
-    const b = brief({ ...f, comparisons: [], coverage, inquiry: { ...f.inquiry, inquiries: [{ ...q, origin: "agent_rule_changed" }] } });
+    const b = brief({ ...f, nuggets: undefined, comparisons: [], coverage, inquiry: { ...f.inquiry, inquiries: [{ ...q, origin: "agent_rule_changed" }] } });
     expect(b.uncertain).toEqual(["A, B and 2 other sources were not fully checked. Something may have been missed there.", "A changed text does not show whether the product changed, or how an agent behaves."]);
     expect(b.next[0]).toContain("Start with this open question");
   });

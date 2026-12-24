@@ -1,5 +1,6 @@
 // The first screen of a result: what was found, what is uncertain, what someone can do. The page and the Markdown
 // report both show this same text. It is put together from the checked finding by fixed rules; no model writes it.
+import { highAlerts } from "./sil.alert";
 import { formatMoment } from "./sil.format";
 import { sourceWarnings } from "./sil.labels";
 import type { Comparison, Finding } from "./sil.schema";
@@ -155,19 +156,21 @@ export function brief(finding: Finding): Brief {
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
   // Addresses are counted apart, so an ordinary contact address never leads the summary.
   const addresses = (finding.nuggets ?? []).filter((n) => n.kind === "nugget_email");
-  const nuggets = (finding.nuggets ?? []).filter((n) => n.kind !== "nugget_email");
+  const alarms = highAlerts(finding);
+  const gold = finding.gold ?? [];
   // A list of possible explanations is no starting point for someone who opens the result.
   const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
   const loss = finding.conclusion?.loss;
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
-  const nugget = nuggets[0];
+  const alarm = alarms[0];
   const found = [
+    ...gold.map((n) => `Golden nugget: ${n.title}`),
     ...urgent.map(exploitedLine),
     ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
-    ...(nugget ? [`Golden nugget: ${nugget.what}, in ${nugget.places[0]?.publisher ?? "a source"}${nugget.record ? `, ${nugget.record}` : ""}.${nuggets.length > 1 ? ` There ${nuggets.length === 2 ? "is 1 more" : `are ${nuggets.length - 1} more`}.` : ""}`] : []),
+    ...(alarm ? [`High alert: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
     ...values(top, title),
-    ...(addresses.length > 0 ? [`${plural(addresses.length, "e-mail address", "e-mail addresses")} found in the sources, listed under Golden nuggets.`] : []),
+    ...(addresses.length > 0 ? [`${plural(addresses.length, "e-mail address", "e-mail addresses")} found in the sources, listed under Unusual text.`] : []),
     ...(urgent.length === 0 && listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
     ...counted(finding),
@@ -187,8 +190,9 @@ export function brief(finding: Finding): Brief {
 
   const severity = groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));
   const next = [
+    ...(gold[0] ? [gold[0].next] : []),
     ...(urgent.length > 0 ? [`Check whether you use a product that ${list(records)} ${records.length === 1 ? "affects" : "affect"}, and whether the fix is installed.`] : []),
-    ...(nugget ? [nugget.next] : []),
+    ...(alarm ? [alarm.next] : []),
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),
     ...(listed && recordName ? [`Check whether you use the affected product${versionsComparisons(finding).length > 0 ? ", and compare your version with the ranges under Affected versions" : ""}.`] : []),
     ...(severity ? ["When you use a severity score, name the source and read its reasons. Do not mix two scores."] : []),

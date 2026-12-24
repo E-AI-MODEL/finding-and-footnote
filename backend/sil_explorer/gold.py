@@ -1,0 +1,200 @@
+"""Golden nuggets: what stands out once a fact is followed over the whole chain.
+
+The definition is the owner's, in docs/golden-nugget.md. Nothing here steers the research: NGBSE follows gaps without knowing
+what they lead to, every finding and every chain stays in the report, and this module only looks afterwards. The yardstick is
+the chain (chain.py), not a pair of records. A chain holds a nugget only when all of this is so, read back from the journal:
+
+  1. the change itself was seen, with a date, and the engine recorded a gap for it;
+  2. the chain shows something that no station shows by itself: the change reached one step and stopped before another, a value
+     went back to what it was before, or a party nobody names stands at the start;
+  3. ordinary explanations are ruled out: the usual refresh time has passed, and it did not take its ordinary route;
+  4. the engine planted a seed for the gap, and no pull request came back that may hold the reason;
+  5. the engine's Blindspot review covered the record and ran a counter-check;
+  6. a counter-check, asked as a seed of the same gap, found nobody in public GitHub issues who names both sides.
+
+A chain that misses one condition says which. There is no score. Loss, harm and effect are separate claims.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from . import chain
+from .chain import gap_of
+from .conclude import clean, sha256
+
+MAX_CHECKS, MAX_ROWS = 3, chain.MAX_CHAINS
+KNOWN = re.compile(r"^Known check ([0-9a-f]{12}): (\d+) public GitHub issues or pull requests, capture ([0-9a-f]{64})$")
+FAILED = re.compile(r"^Known check ([0-9a-f]{12}): search failed, ([a-z_]+)$")
+SEPARATE = " Whether anyone was misled or harmed is a separate question and is not established."
+WHY = {"break": "It shows between which two steps of the chain the change got stuck. No station says so itself.",
+       "return": "It shows that the chain moved twice for one value. Each version by itself looks final.",
+       "party": "It shows a party that shaped the advisory and that the advisory does not name."}
+OTHERWISE = {"break": "The step can keep its own value on purpose, or still have the change in its queue.",
+             "return": "The first change can have been a mistake that was put right.",
+             "party": "Both can have taken the reference from a third place, at different moments."}
+NEXT = {"break": "Ask the owner of the step where it stopped whether that is meant, and look at the same chain again in a few days.",
+        "return": "Look for the publisher's reason, and check whether a copy still holds the value in between.",
+        "party": "Compare the reasons that both records give, and check whether this party shaped other advisories too."}
+
+
+def kind_of(row):
+    """What the chain shows that no station shows by itself, or None."""
+    states = {s["state"] for s in row["stations"]}
+    return "party" if row["party"] else "break" if "followed" in states and states & {"stopped", "third_value"} else "return" if "return" in row["phenomena"] else None
+
+
+def _missing(row):
+    """The first condition a chain misses before anyone is asked anything."""
+    states = {s["state"] for s in row["stations"]}
+    if row["ordinary"]:
+        return row["ordinary"]
+    if kind_of(row) is None:
+        return ("It is still within the usual refresh time." if "waiting" in states else
+                "No step was seen that took the change over, so where it stopped cannot be told." if states & {"stopped", "third_value"} else
+                "Every step that was seen followed." if "followed" in states else "No later step of the chain could be compared.")
+    if kind_of(row) == "break" and "stopped" not in states:
+        return "The step looked at it after the change and chose another value."
+    return None if row["gap"] else "The engine recorded no gap for it."
+
+
+def _term(value):
+    """A value as an exact phrase for a search: its longest part without quotes, or None when it says too little."""
+    parts = re.split(r"[\"'\\<>|`\n]+", str(value or ""))
+    best = max((re.sub(r"\s+", " ", p).strip() for p in parts), key=len, default="")[:70].strip()
+    return best if len(best) >= 2 and best not in {"absent", "null", "true", "false", "empty"} else None
+
+
+def _query(row, state):
+    """Both sides in one exact search, under the CVE number when an advisory gives it."""
+    name, terms = row["record"], [_term(t) for t in row["terms"]]
+    if name.startswith("GHSA-"):
+        name = next((v for o in state["observations"].values() if o["record"] == name and o["field"] == "cve_id" and re.fullmatch(r"CVE-\d{4}-\d{4,}", v := str(o["value"]))), name)
+    return " ".join(f'"{t}"' for t in dict.fromkeys([name, *terms])) if all(terms) else None
+
+
+def collect(p):
+    """The counter-check: does anyone already name both sides? Asked as a seed of the gap itself, so it stands in its trail."""
+    from ngbse import seeds
+    from .public import Builder
+    if not p.can_act(searches=True):
+        return
+    p.detect_revisions()
+    p.compare()
+    p.explain()
+    seeds.plan(p.ledger, allowed_sources=(), max_new_calls=0)       # records the gaps of the last round too
+    state = p.ledger.read()["state"]
+    builder = Builder(p, final=False)
+    checked = 0
+    for row in chain.build(state, builder.revisions() + builder.mentions(), builder.captures, p.window.reference.isoformat()):
+        query = _query(row, state)
+        if _missing(row) or query is None or checked == MAX_CHECKS or not p.can_act(searches=True):
+            continue
+        checked += 1
+        cap = p.fetcher.get("api.github.com", "/search/issues", [("q", query), ("per_page", 1)])
+        try:
+            total = cap.json()["total_count"] if cap.status == "observed" else None
+        except (ValueError, KeyError, TypeError):
+            total = None
+        source = p.source("https://api.github.com/search/issues", "GitHub issue search", "github-search")
+        told = (f"{total} public GitHub issues or pull requests, capture {cap.sha256}" if type(total) is int else
+                f"search failed, {cap.status if cap.status != 'observed' else 'unreadable'}")
+        seed = p.seed_for(row["gap"], f"Does a public issue or pull request already name both sides? {query}", source)
+        p.finish(p.reserve(source, f"Known check {row['key']}: {told}", seed), "no_result", [])
+
+
+def _known(row, state, captures):
+    """(condition missed or None, text, attempt). The count is read again from the captured answer."""
+    for aid, a in state["attempts"].items():
+        if not a["seed_id"] or state["seeds"][a["seed_id"]]["gap_id"] != row["gap"]:
+            continue
+        if (m := FAILED.match(str(a["query"]))) and m[1] == row["key"]:
+            return f"Whether others know it could not be checked ({m[2].replace('_', ' ')}).", "", aid
+        if (m := KNOWN.match(str(a["query"]))) and m[1] == row["key"]:
+            try:
+                data = (Path(captures) / f"{m[3]}.bin").read_bytes()
+                if sha256(data) == m[3] and json.loads(data)["total_count"] == int(m[2]):
+                    n = int(m[2])
+                    return ((f"{n} public {'issue or pull request names' if n == 1 else 'issues or pull requests name'} both sides already." if n else None),
+                            "No public GitHub issue or pull request that names both sides was found. Other places were not searched.", aid)
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            return "The recorded search answer does not match its hash.", "", aid
+    return "Whether others know it was not checked: there was no room left, or no exact words to search for.", "", None
+
+
+def _review(row, reviews):
+    """The engine's own Blindspot review of one of the records, when it ran a counter-check."""
+    names = {row["record"], *(s["record"] for s in row["stations"])}
+    return next((r for r in reviews if r["record"] in names and r["counter_checks"]), None)
+
+
+def _trail(row, state, check, review):
+    """The steps the engine took from this gap, each with its journal ID."""
+    gap = state["gaps"][row["gap"]]
+    rows = [{"step": "gap", "id": row["gap"], "status": gap["type"], "text": clean(gap["question"] if "claim:" not in gap["question"] else "What explains the recorded difference between these two sources?", 600)}]
+    # The planner makes one candidate per source it could ask; the first stands for the seed of this gap.
+    planned = [cid for cid, s in state["seed_candidates"].items() if s.get("origin") == "rule" and s["gap_id"] == row["gap"]]
+    rows += [{"step": "seed", "id": cid, "status": "weightless", "text": clean(state["seed_candidates"][cid].get("expected") or "A dated record that explains or refutes the gap", 600)} for cid in planned[:1]]
+    explained = None
+    for aid, a in state["attempts"].items():
+        if aid != check and a["seed_id"] and state["seeds"][a["seed_id"]]["gap_id"] == row["gap"]:
+            rows.append({"step": "question", "id": aid, "status": a["status"] or "not_finished", "text": clean(state["seeds"][a["seed_id"]]["question"], 600)})
+    for sid, s in state["discovery_searches"].items():
+        if row["gap"] in s["basis"]:
+            hits = len(s.get("hits") or [])
+            rows.append({"step": "question", "id": sid, "status": s["status"], "text": clean(f"Search {s['provider'].replace('-', ' ')} for {s['query']}: {hits} found", 600)})
+    if any(s["provider"] == "github-prs" and row["record"] in s["query"] and s.get("hits") for s in state["discovery_searches"].values()):
+        explained = "A pull request names this record and may hold the reason."
+    if review:
+        rows.append({"step": "blindspot", "id": review["id"], "status": "self_review", "text": clean("; ".join(review["counter_checks"]), 600)})
+    if check:
+        a = state["attempts"][check]
+        rows.append({"step": "counter_check", "id": check, "status": a["status"], "text": clean(state["seeds"][a["seed_id"]]["question"], 600)})
+    return rows[:64], explained, bool(planned)
+
+
+def report(state, comparisons, captures, reference, reviews):
+    """(nuggets, chains), from comparisons that passed validation and from the journal. Nothing is taken from the builder."""
+    rows, chains = [], []
+    for row in chain.build(state, comparisons, captures, reference):
+        missing, known, check, kind = _missing(row), "", None, kind_of(row)
+        if not missing:
+            missing, known, check = _known(row, state, captures)
+        review = _review(row, reviews)
+        trail, explained, planned = _trail(row, state, check, review) if row["gap"] else ([], None, False)
+        missing = missing or explained or (None if planned else "The engine planted no seed for it.") or (None if review else "The Blindspot review ran no counter-check for it.")
+        cid = "k:" + row["key"]
+        chains.append({"id": cid, "record": row["record"], "subject": row["subject"], "label": clean(row["label"], 80), "title": row["title"], "phenomena": row["phenomena"],
+                       "missing": clean(missing, 200) if missing else None, "stations": row["stations"], "comparison_ids": row["comparison_ids"]})
+        if missing:
+            continue
+        held = [s["publisher"] for s in row["stations"] if s["state"] == "stopped"]
+        rows.append({"id": "g:" + row["key"], "chain": cid, "kind": kind, "record": row["record"], "title": row["title"], "why": WHY[kind] + SEPARATE,
+                     "otherwise": OTHERWISE[kind], "known": known, "next": NEXT[kind], "stopped": len(held), "trail": trail})
+    return rows, chains
+
+
+def attach(finding, state, comparisons, captures, result, url_ok):
+    """Put chains and nuggets in the finding, whatever the builder wrote there. Only a finished run has asked its counter-check,
+    so an interim result names none."""
+    finding.pop("gold", None)
+    finding.pop("chains", None)
+    if result is None:
+        return
+    rows, chains = report(state, comparisons, captures, result["window"]["reference_utc"], (finding.get("review") or {}).get("blindspots", []))
+    # An address outside the source list is no link, but the station stays.
+    finding["chains"] = [{**c, "stations": [{**s, "url": s["url"] if url_ok(s["url"]) else ""} for s in c["stations"]]} for c in chains]
+    if rows:
+        finding["gold"] = rows
+
+
+def schema(text, arr, opt, number):
+    """The strict shape of both parts, mirrored in src/lib/sil.schema.ts."""
+    station = {"function": text(3), "step": text(40), "publisher": text(160), "record": text(40), "state": text(20), "value": text(300), "version_at": opt(text(40)),
+               "url": text(600), "observation": text(40), "sha256": text(64)}
+    return {"chains": arr({"id": text(20), "record": text(40), "subject": text(20), "label": text(80), "title": text(400), "phenomena": arr(text(20), 6), "missing": opt(text(200)),
+                           "stations": arr(station, chain.MAX_STATIONS), "comparison_ids": arr(text(20), 64)}, MAX_ROWS),
+            "gold": arr({"id": text(20), "chain": text(20), "kind": text(10), "record": text(40), "title": text(400), "why": text(300), "otherwise": text(300), "known": text(300),
+                         "next": text(300), "stopped": number, "trail": arr({"step": text(20), "id": text(100), "status": text(40), "text": text(600)}, 64)}, MAX_ROWS)}
