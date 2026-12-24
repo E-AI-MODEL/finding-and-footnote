@@ -18,7 +18,7 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 export function carriedText(c: Carried): string {
   if (!c.readable) return "The questions of the earlier Discovery could not be read, so this run started without them.";
   if (c.total === 0) return "The earlier Discovery left no question open.";
-  const rest = [c.waiting > 0 ? `${many(c.waiting, "waits", "wait")} for a new sign of their subject` : "", c.no_step > 0 ? `${many(c.no_step, "has", "have")} no source that could answer` : "", c.expired > 0 ? `${many(c.expired, "expired", "expired")} after three runs without one` : ""].filter(Boolean);
+  const rest = [c.waiting > 0 ? `${many(c.waiting, "waits", "wait")} for a new sign of their subject` : "", c.no_step > 0 ? `${many(c.no_step, "has", "have")} no next step` : "", c.expired > 0 ? `${many(c.expired, "expired", "expired")} after three runs without one` : ""].filter(Boolean);
   return `${many(c.total, "question", "questions")} came along and ${many(c.asked.length, "was", "were")} asked again.${rest.length > 0 ? ` ${rest.join("; ")}.` : ""}`;
 }
 

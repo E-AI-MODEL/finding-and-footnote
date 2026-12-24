@@ -54,13 +54,16 @@ One publisher can be two stations. NVD takes in the CVE record (N09) and keeps i
 
 ## What stands out
 
-`backend/sil_explorer/gold.py` looks at the finished chains. Three things can stand out, because no station shows them by itself:
+`backend/sil_explorer/gold.py` looks at the finished chains. Four things can stand out, because no station shows them by itself:
 
 - **A break:** the change reached one step and stopped before another.
 - **A return:** a value went back to what it was before.
 - **A party:** someone nobody names stands at the start of the chain.
+- **An omission:** a step leaves out what the steps around it name, without any change.
 
 The conditions stand at the top of that file. Every chain stays in the report, also without a nugget, with the condition it misses. A nugget that an earlier result on the same device already held says so.
+
+Something can also be missing without any change: a step leaves out what the steps around it name. That is a row of the chain too (`silent-gaps.md`), judged by the same conditions; instead of a change it needs a gap that the engine recorded.
 
 ## What the app does not see yet
 

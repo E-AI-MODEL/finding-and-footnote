@@ -2,6 +2,7 @@
 // report both show this same text. It is put together from the checked finding by fixed rules; no model writes it.
 import { highAlerts } from "./sil.alert";
 import { formatMoment } from "./sil.format";
+import { silentGaps } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
 import type { Comparison, Finding } from "./sil.schema";
 import { fieldLabel, groupComparisons, keyFacts, publisherName, versionsComparisons, whitespaceOnly } from "./sil.summary";
@@ -142,16 +143,19 @@ export function brief(finding: Finding): Brief {
   const records = urgent.flatMap((e) => e.records);
   const added = [...new Set((finding.inquiry?.inquiries ?? []).flatMap((q) => (q.origin === "new_kev" && q.subject && !records.includes(q.subject) ? [q.subject] : [])))];
   const passed = urgent.filter((e) => e.passed).flatMap((e) => e.records).length;
+  const groups = groupComparisons(finding.comparisons);
+  const silent = silentGaps(finding);
+  // "Same value" above a gap that nothing points at would hide it: then the gap is the headline.
+  const quiet = groups.discrepancies.length === 0 && (groups.changes.length === 0 || onlySmall(groups.changes)) && (finding.gold ?? []).length === 0;
   const title = urgent.length > 0
     ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}.`
-    : headline(finding, top);
+    : quiet && silent[0] ? silent[0].title : headline(finding, top);
   const facts = new Map(keyFacts(finding).map((f) => [f.key, f]));
   const exploited = facts.get("exploited");
   const due = facts.get("due");
   const listed = exploited?.value.startsWith("Yes") ?? false;
   const gone = finding.comparisons.find((c) => c.kind === "revision" && c.field === "listed" && c.panels.at(-1)?.value === "false");
   const warnings = finding.final ? sourceWarnings(finding) : [];
-  const groups = groupComparisons(finding.comparisons);
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
   // Addresses are counted apart, so an ordinary contact address never leads the summary.
@@ -166,6 +170,8 @@ export function brief(finding: Finding): Brief {
   const alarm = alarms[0];
   const found = [
     ...gold.map((n) => `Golden nugget: ${n.title}`),
+    ...silent.slice(0, 2).map((c) => `Silently missing: ${c.title}`),
+    ...(silent.length > 2 ? [`${plural(silent.length - 2, "more record leaves", "more records leave")} out products that their own text names.`] : []),
     ...urgent.map(exploitedLine),
     ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
     ...(alarm ? [`High alert: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
@@ -177,6 +183,7 @@ export function brief(finding: Finding): Brief {
   ];
 
   const uncertain = [
+    ...(silent.length > 0 ? ["Why a product is silently missing is not known. The maker can have a reason, and whether anyone missed it is not established."] : []),
     ...(finding.final ? [] : ["The check is still running, so this can change."]),
     ...(warnings.length > 0 ? [`${list(warnings.length > 3 ? [...warnings.slice(0, 2).map((w) => w.source), `${warnings.length - 2} other sources`] : warnings.map((w) => w.source))} ${warnings.length === 1 ? "was" : "were"} not fully checked. Something may have been missed there.`] : []),
     ...(loss === "candidate" ? ["This may be information loss, but the cause is not established."]
@@ -191,6 +198,7 @@ export function brief(finding: Finding): Brief {
   const severity = groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));
   const next = [
     ...(gold[0] ? [gold[0].next] : []),
+    ...(silent[0]?.follow_up ? [silent[0].follow_up.next] : []),
     ...(urgent.length > 0 ? [`Check whether you use a product that ${list(records)} ${records.length === 1 ? "affects" : "affect"}, and whether the fix is installed.`] : []),
     ...(alarm ? [alarm.next] : []),
     ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),

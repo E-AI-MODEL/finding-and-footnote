@@ -216,7 +216,9 @@ def choose_records(p, limit=3):
             listed, last = seen.get(ident, (False, ""))
             dates = [str(v.get("version_at") or "") for v in versions]
             seen[ident] = (listed or channel.startswith("kev"), max([last, *dates]))
-    return sorted(seen, key=lambda i: (seen[i][0], seen[i][1], i), reverse=True)[:limit]
+    # A record with a silent gap comes first: its seed asks whether another list took the gap over.
+    silent = getattr(p, "silences", {})
+    return sorted(seen, key=lambda i: (i in silent, seen[i][0], seen[i][1], i), reverse=True)[:limit]
 
 
 def plans(ident, refs):
@@ -236,7 +238,10 @@ def collect(p):
     """Use only the CVEs already in the question/engine state, remaining native budget."""
     named_sources = set(p.scope.get("publishers", [])) & set(PUBLISHERS)
     if not named_sources and (p.scope.get("focus") or p.scope.get("publishers")):
-        return []  # scoped questions retain their explicit source set
+        from . import silence
+        if not (getattr(p, "silences", {}) and silence.asked_about(p.scope)):
+            return []  # scoped questions retain their explicit source set
+        named_sources = {"euvd"}        # the one list that the seed of a silent gap asks about
     named = [i for i in p.scope["identifiers"] if CVE.fullmatch(i)]
     ids = named[:3] or choose_records(p)
     checks = []
@@ -271,7 +276,13 @@ def collect(p):
                     state.update(status="undated", detail="Exact record found without a usable version date")
                     continue
                 source = p.source(cap.url, PUBLISHERS[channel], channel)
-                aid = p.reserve(source, f"{PUBLISHERS[channel]} record for {ident}")
+                seed = None
+                if channel == "euvd" and ident in getattr(p, "silences", {}):
+                    from . import silence
+                    from ngbse import seeds
+                    seeds.plan(p.ledger, allowed_sources=(), max_new_calls=0)      # records the gap when the last round found it
+                    seed = p.seed_for(silence.gap_of(p.ledger.read()["state"], ident), f"Does the product list of EUVD leave out the same products for {ident}?", source)
+                aid = p.reserve(source, f"{PUBLISHERS[channel]} record for {ident}", seed)
                 rep = S.Representation(ident, channel, channel, cap.url, PUBLISHERS[channel], version, fields,
                                        cap.sha256, cap.url, published_at=published, meta={"pointer": ident})
                 status, observations = p.finish(aid, cap.status, [rep])

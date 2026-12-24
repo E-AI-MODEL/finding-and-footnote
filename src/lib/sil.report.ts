@@ -2,7 +2,7 @@
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
 import { deferredTasks, sameKind } from "./sil.groups";
 import { carriedLines } from "./sil.carried";
-import { goldLines } from "./sil.gold";
+import { goldLines, silentGaps } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
 import { z } from "zod";
 
@@ -105,6 +105,7 @@ export function copySummary(finding: Finding, imported = false): string {
     ...highAlerts(finding).map((n) => `HIGH ALERT: ${nuggetName(n)}. ${nuggetStatus(n)}\n${n.passage}\n${n.places.map(placeText).join("\n")}`),
     ...(others > 0 ? [`${others} other ${others === 1 ? "find" : "finds"} of unusual text; see "Unusual text" in the report.`] : []),
     ...(finding.gold ?? []).map((n) => `Golden nugget: ${n.title}`),
+    ...silentGaps(finding).slice(0, 3).map((c) => `Silently missing: ${c.title}`),
     c.sentence,
   ];
   if (c.limit) lines.push(`Note: ${c.limit}`);
@@ -218,6 +219,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     "### Full answer and scope",
     "",
     c ? c.sentence : finding.answer,
+    ...silentGaps(finding).slice(0, 3).flatMap((g) => ["", `Silently missing: ${g.title}`]),
   ];
   if (c) {
     lines.push("", `Note: ${c.limit || "none beyond the checked scope."}`);

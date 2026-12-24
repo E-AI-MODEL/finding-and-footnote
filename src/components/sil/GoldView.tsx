@@ -3,13 +3,49 @@ import { Link } from "@tanstack/react-router";
 
 import { goldHistory } from "@/lib/sil.engine";
 import { formatMoment } from "@/lib/sil.format";
-import { CHAIN_INTRO, chainOf, GOLD_INTRO, goldKind, goldText, stepName, stepStatus, type Gold } from "@/lib/sil.gold";
+import { CHAIN_INTRO, chainOf, GOLD_INTRO, goldKind, goldText, isSilent, SILENT_INTRO, otherChains, silentGaps, stepName, stepStatus, type Chain, type Gold } from "@/lib/sil.gold";
 import type { Finding } from "@/lib/sil.schema";
 import { ChainView } from "./ChainView";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
 
 type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id">;
+
+function Trail({ steps }: { steps: Gold["trail"] }) {
+  return (
+    <Disclosure label="How the engine got here" className="mt-3 border-t pt-1 text-sm">
+      <ol className="mt-1 space-y-2">
+        {steps.map((t) => (
+          <li key={t.id}>
+            <span className="font-medium">{stepName(t)}{stepName(t).endsWith("?") ? " " : ": "}</span>{t.text} <span className="text-muted-foreground">({stepStatus(t)})</span>
+            <span className="block font-mono text-xs break-all text-muted-foreground">{t.id}</span>
+          </li>
+        ))}
+      </ol>
+    </Disclosure>
+  );
+}
+
+/** A fact of the chain without a nugget, with the condition it misses. A silent gap also has its own seed. */
+function Followed({ c, before }: { c: Chain; before: string | undefined }) {
+  return (
+    <li>
+      {isSilent(c) && <p className="text-xs font-medium text-signal">Silently missing{before && `. Still open: seen before on this device, on ${formatMoment(before) ?? before}`}</p>}
+      <p className="font-medium leading-snug break-words">{c.title}</p>
+      <p className="mt-0.5 mb-3 text-xs text-muted-foreground">No golden nugget: {c.missing}</p>
+      <div className="pl-2.5"><ChainView chain={c} /></div>
+      {c.follow_up && (
+        <>
+          <dl className="mt-3 space-y-2 leading-relaxed">
+            <div><dt className="inline font-semibold">Still open: </dt><dd className="inline">{c.follow_up.question}</dd></div>
+            <div><dt className="inline font-semibold">Next step: </dt><dd className="inline">{c.follow_up.next}</dd></div>
+          </dl>
+          {c.follow_up.trail.length > 0 && <Trail steps={c.follow_up.trail} />}
+        </>
+      )}
+    </li>
+  );
+}
 
 function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; before: string | undefined; research: boolean }) {
   const chain = chainOf(finding, n);
@@ -24,16 +60,7 @@ function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; bef
         ))}
       </dl>
       {research && <Link to="/trace" search={{ q: n.record }} className="mt-3 inline-flex min-h-10 items-center font-medium text-brand underline underline-offset-4">Research {n.record}</Link>}
-      <Disclosure label="How the engine got here" className="mt-3 border-t pt-1 text-sm">
-        <ol className="mt-1 space-y-2">
-          {n.trail.map((t) => (
-            <li key={t.id}>
-              <span className="font-medium">{stepName(t)}{stepName(t).endsWith("?") ? " " : ": "}</span>{t.text} <span className="text-muted-foreground">({stepStatus(t)})</span>
-              <span className="block font-mono text-xs break-all text-muted-foreground">{t.id}</span>
-            </li>
-          ))}
-        </ol>
-      </Disclosure>
+      <Trail steps={n.trail} />
     </li>
   );
 }
@@ -41,24 +68,20 @@ function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; bef
 /** What stands out over the chain, and below it every other fact that was followed. */
 export function GoldView({ finding, research = false }: { finding: Shown; research?: boolean }) {
   const rows = finding.gold ?? [];
-  const history = useQuery({ queryKey: ["gold-history", finding.run_id], queryFn: () => goldHistory(finding.observed_at), enabled: rows.length > 0 });
+  const silent = silentGaps(finding);
+  const history = useQuery({ queryKey: ["gold-history", finding.run_id], queryFn: () => goldHistory(finding.observed_at), enabled: rows.length > 0 || silent.length > 0 });
   if (!finding.chains) return null;
-  const rest = finding.chains.filter((c) => c.missing !== null);
+  const rest = otherChains(finding);
   return (
     <Panel id="gold" title="Golden nuggets" aside={rows.length > 0 ? `${rows.length} found` : "None in this run"}>
       <p className="text-sm leading-relaxed text-muted-foreground">{goldText(finding) ?? GOLD_INTRO}</p>
       {rows.length > 0 && <ul className="mt-4 space-y-4">{rows.map((n) => <Nugget key={n.id} finding={finding} n={n} before={history.data?.[n.id]} research={research} />)}</ul>}
       {rest.length > 0 && (
-        <Disclosure label={`${rows.length > 0 ? "Other facts" : "Facts"} followed over the chain (${rest.length})`} className="mt-4 text-sm">
-          <p className="mt-1 text-muted-foreground">{CHAIN_INTRO}</p>
+        <Disclosure label={`${rows.length > 0 ? "Other facts" : "Facts"} followed over the chain (${rest.length})`} open={silent.length > 0 || undefined} className="mt-4 text-sm">
+          {rest.length > silent.length && <p className="mt-1 text-muted-foreground">{CHAIN_INTRO}</p>}
+          {silent.length > 0 && <p className="mt-2 text-muted-foreground">{SILENT_INTRO}</p>}
           <ul className="mt-3 space-y-5">
-            {rest.map((c) => (
-              <li key={c.id}>
-                <p className="font-medium leading-snug break-words">{c.title}</p>
-                <p className="mt-0.5 mb-3 text-xs text-muted-foreground">No golden nugget: {c.missing}</p>
-                <div className="pl-2.5"><ChainView chain={c} /></div>
-              </li>
-            ))}
+            {rest.map((c) => <Followed key={c.id} c={c} before={history.data?.[c.id]} />)}
           </ul>
         </Disclosure>
       )}

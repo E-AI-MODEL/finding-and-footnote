@@ -24,6 +24,7 @@ from . import agent_docs as D
 from . import external_sources as X
 from . import gold
 from . import nuggets
+from . import silence
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
 ROOT, SIL = use_ngbse()
@@ -139,6 +140,7 @@ class QuestionPipeline(P.Pipeline):
         self.agent_pages = {}
         self.inquiry_subjects = set()
         self.origins_asked = set()
+        self.silences = {}      # CVE record -> what its product list leaves out without any change
         self.matched = 0        # how many records a product or package search matched at the sources
         request = transport or guarded_transport
         if scope["mode"] == "inquiry":
@@ -222,6 +224,21 @@ class QuestionPipeline(P.Pipeline):
                 versions[:] = once.values()
         super().detect_revisions()
         self.ask_origin()
+
+    def compare(self):
+        super().compare()
+        silence.note(self)
+
+    def _tasks_for(self, gap, s, basis):
+        """A silent gap asks its own questions; every other gap keeps the engine's."""
+        told = next((s["claims"][r]["statement"] for r in gap.basis if r in s["claims"]), "") if gap.type == "claim_evidence" else ""
+        if not told.startswith(silence.PREFIX):
+            return super()._tasks_for(gap, s, basis)
+        row = next((r for r in self.silences.values() if told == f"{silence.PREFIX} {silence.statement(r)}"), None)
+        # The app itself offers "<CVE> affected versions" as the follow-up of a silent gap, so that question has to ask on too.
+        if row is None or not ("issues" in wanted_groups(self.scope) or silence.asked_about(self.scope)):
+            return []
+        return silence.follow_up(row["record"], row["listed"][0], gap.id, basis)
 
     def ask_origin(self):
         """An advisory gained a reference: did the CVE record gain the same one shortly before? explain() reads the answer."""

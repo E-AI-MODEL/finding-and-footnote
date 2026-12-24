@@ -18,7 +18,7 @@ from pathlib import Path
 from .conclude import SEVERITY_LEVEL, clean, en_date, low, sha256, who
 
 MAX_CHAINS, MAX_STATIONS = 64, 32
-STATES = ("changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen")
+STATES = ("changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen", "names", "leaves_out")
 FUNCTION = {"N05": "Registration", "N06": "Publication", "N07": "Enrichment", "N08": "Threat and severity", "N09": "Distribution and ingestion"}
 LAG = timedelta(hours=72)       # the engine's own allowance for NVD (edges E4 and E5 in sil-config.json)
 # Which copy takes a fact from where, and how long that may take: the engine's documented lineage edges (sil-config.json).
@@ -30,7 +30,7 @@ ROUTES = {**{("kev-git", f): (KEV, s) for f, s in (("due_date", "deadline"), ("r
 NVD_FIELD = {"cisa_due_date": "cisa_action_due"}
 PLACE = (("/cisagov/kev-data/", ".csv", "kev-csv"), ("/cisagov/kev-data/", "", "kev-git"), ("https://www.cisa.gov/", "", "kev-feed"), ("services.nvd.nist.gov/rest/json/cves/", "", "nvd-api"),
          ("cveawg.mitre.org", "", "cve-services"), ("/CVEProject/cvelistV5/", "", "cvelist-git"), ("api.osv.dev", "", "osv-api"), ("api.github.com/advisories", "", "github-api"),
-         ("/github/advisory-database/", "", "advisory-db-git"))
+         ("/github/advisory-database/", "", "advisory-db-git"), ("euvdservices.enisa.europa.eu/", "", "euvd"))
 PAGE = {"nvd-api": "https://nvd.nist.gov/vuln/detail/{0}", "osv-api": "https://osv.dev/vulnerability/{0}", "github-api": "https://github.com/advisories/{0}",
         "cve-services": "https://www.cve.org/CVERecord?id={0}", "kev-feed": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"}
 NUMERIC = re.compile(r"\d+(?:\.\d+){1,3}")

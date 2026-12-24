@@ -83,6 +83,16 @@ class CarriedTests(unittest.TestCase):
         self.assertIn("not established", row["found"])
         self.assertTrue(row["url"].startswith("https://github.com/CVEProject/cvelistV5/commit/"))
 
+    def test_an_origin_is_told_too_when_the_change_is_seen_again(self):
+        """Seen live on 24 December: three origins came up, and the questions behind them only said that the source was read."""
+        with patch.object(PL, "ORIGIN_LOOKUPS", 0):
+            _, kept = self.go(TravelWorld())
+            f, _ = self.go(TravelWorld(), kept)
+        rows = [r for r in f["carried"]["asked"] if " / references between " in r["question"]]
+        self.assertEqual(len(rows), 1)          # the list and its number are one question
+        self.assertIn("gained the same reference on 2030-01-24", rows[0]["found"])
+        self.assertFalse(any("references_count" in r["question"] for r in f["carried"]["asked"]))
+
     def test_a_step_without_an_answer_is_told_as_nothing_and_one_that_failed_stays_open(self):
         _, kept = self.go(TravelWorld())
         for status, outcome, still_open in (("no_result", "nothing", False), ("unreachable", "not_reached", True)):

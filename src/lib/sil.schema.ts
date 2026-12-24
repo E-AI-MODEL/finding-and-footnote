@@ -61,6 +61,7 @@ export const integritySchema = z.strictObject({
     report_reproduced: z.boolean().nullable(),
   }),
 });
+const trailStep = z.strictObject({ step: z.enum(["gap", "seed", "question", "blindspot", "counter_check"]), id: text(100), status: text(40), text: text(600) });
 const openQuestionSchema = z.strictObject({ text: text(4000), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "status"]).nullable() });
 export const reviewSchema = z.strictObject({
   state: z.enum(["completed", "pending"]),
@@ -277,20 +278,22 @@ export const findingSchema = z.strictObject({
   external_sources: z.array(externalSourceSchema).max(24).optional(),
   // One fact per row, followed over the 17 functions of the chain: every station the run saw, and the ones it did not see.
   chains: z.array(z.strictObject({
-    id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin"]), label: text(80), title: text(400),
-    phenomena: z.array(z.enum(["propagation", "persistence", "amplification", "accumulation", "recovery", "return"])).max(6),
+    id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin", "products"]), label: text(80), title: text(400),
+    phenomena: z.array(z.enum(["propagation", "persistence", "amplification", "accumulation", "recovery", "return", "omission"])).max(6),
     // Why this chain holds no golden nugget, or null when it does.
     missing: opt(200),
     stations: z.array(z.strictObject({ function: z.string().regex(/^N(?:0[1-9]|1[0-7])$/), step: text(40), publisher: text(160), record: text(40),
-      state: z.enum(["changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen"]), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
+      state: z.enum(["changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen", "names", "leaves_out"]), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
       sha256: z.string().regex(/^(?:[0-9a-f]{64})?$/) })).min(1).max(32),
     comparison_ids: z.array(text(20)).max(64),
+    // Only for a silent gap: what its seed asked in this run, and what stays open.
+    follow_up: z.strictObject({ question: text(300), next: text(300), trail: z.array(trailStep).max(64) }).optional(),
   })).max(64).optional(),
   // Golden nuggets: what stands out once a fact is followed over the chain, with the trail of the engine. See docs/golden-nugget.md.
   gold: z.array(z.strictObject({
-    id: text(20), chain: text(20), kind: z.enum(["break", "return", "party"]), record: text(40), title: text(400), why: text(300), otherwise: text(300), known: text(300), next: text(300),
+    id: text(20), chain: text(20), kind: z.enum(["break", "return", "party", "omission"]), record: text(40), title: text(400), why: text(300), otherwise: text(300), known: text(300), next: text(300),
     stopped: z.number().int().nonnegative(),
-    trail: z.array(z.strictObject({ step: z.enum(["gap", "seed", "question", "blindspot", "counter_check"]), id: text(100), status: text(40), text: text(600) })).min(3).max(64),
+    trail: z.array(trailStep).min(3).max(64),
   })).max(64).optional(),
   // Unusual text in a source: a key, a command, text for an AI model. Every find, with its passage. Nothing is masked.
   nuggets: z.array(z.strictObject({
