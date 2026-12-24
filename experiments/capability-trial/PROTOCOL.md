@@ -50,3 +50,14 @@ Counts of sources, gaps or seeds are no measure of success.
 - Sources can change or refuse between two arms. The order of A and B alternates per question.
 - It runs in CPython on GitHub Actions with a read-only token, not in a browser.
 - The maker of the app chose the measures. Nobody else judged whether a finding matters.
+
+## Amendment before run 2 (24 December 2026)
+
+Run 1 ([51620253603](https://github.com/E-AI-MODEL/finding-and-footnote/actions/runs/51620253603), result in `run-1/result.json`) could not decide the question. GitHub refused many requests after the first run, so that `start` and A differed as much as A and B, although they are the same configuration. Its outcomes are kept and are not used as an effect. Fixed before run 2:
+
+1. **Same answers for every arm.** A source answer is fetched once and given to every later arm that asks for exactly the same. A refused request is repeated after a wait and is never shared.
+2. **No limit on time, in any arm.** A shared answer is faster, which would favour the later arm. Requests, actions, searches and rounds keep the limits of the app; a shared answer counts as a request.
+3. **`CVEProject/cvelistV5` counts as a publisher, in every arm.** In run 1 a carried question about that repository read one bulk commit as 694 changes and took 64 minutes.
+4. **One question is added:** Discovery over 30 days, the widest choice the app offers, because the engine's own runs use 30 days. B-old runs for both Discovery questions.
+5. **Stricter:** an answer candidate of A that B misses now also counts as missed.
+6. The interpreter no longer counts function calls, because that slowed run 1; its counts stand in `run-1/calls.json`.

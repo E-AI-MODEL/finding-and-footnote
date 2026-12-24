@@ -1,0 +1,2671 @@
+{
+ "reference": "2026-12-24T16:00:57+00:00",
+ "cna_sources": [
+  "cna@python.org"
+ ],
+ "pilot": "20261221T040143Z-ngbse",
+ "questions": {
+  "discovery": {
+   "arms": {
+    "start": {
+     "stop_reason": "round_budget",
+     "seconds": 314,
+     "requests": 120,
+     "budget": 180,
+     "refused": {
+      "unreachable": 2
+     },
+     "gaps": 51,
+     "gap_types": {
+      "temporal_change": 18,
+      "claim_evidence": 22,
+      "expected_temporal": 8,
+      "source_access": 2,
+      "version_conflict": 1
+     },
+     "questions_asked": 9,
+     "questions_answered_or_nothing": 7,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "side_by_side|CVE-2019-0866|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2019-0867|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu"
+     ],
+     "comparisons": 80,
+     "validated": true,
+     "negatives": {
+      "discovery_budget_deferred": 9,
+      "discovery_sample_limit": 2,
+      "relation_claim_cap": 482,
+      "metadata_only_update": 1,
+      "kev_history_not_available": 5
+     },
+     "tasks": {
+      "kev:kev-history": 1,
+      "agent-docs:docs-openai": 2,
+      "agent-docs:docs-claude": 1,
+      "agent-docs:docs-gemini": 2,
+      "agent-docs:docs-grok": 2,
+      "agent-docs:docs-entra": 2,
+      "agent-docs:docs-copilot": 2,
+      "agent-docs:docs-mistral": 2,
+      "agent-docs:docs-mcp": 2,
+      "lookup:cve": 13,
+      "inquiry-nvd:nvd": 1,
+      "inquiry-kev:kev-feed": 1,
+      "search:github-advisories": 1,
+      "search:github-advisory-repo": 1,
+      "lookup:history": 10,
+      "search:github-issues": 8,
+      "read_issue:": 8,
+      "kev:kev-entry": 8,
+      "kev:kev-csv": 6,
+      "kev:kev-feed": 6,
+      "lookup:ghsa-for-cve": 2,
+      "lookup:nvd": 3,
+      "lookup:nvd-history": 3,
+      "lookup:osv": 3,
+      "search:github-commits": 6
+     },
+     "deferred": 75,
+     "journal_head": {
+      "count": 1944,
+      "digest": "a12acd8cee4e7276d7731b29c346c617be87fe9b20a2d1e2152c9230caa0ee4c"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "A": {
+     "stop_reason": "no_new_observations",
+     "seconds": 124,
+     "requests": 73,
+     "budget": 180,
+     "refused": {
+      "rate_limited": 10,
+      "unreachable": 2
+     },
+     "gaps": 26,
+     "gap_types": {
+      "source_access": 10,
+      "temporal_change": 10,
+      "expected_temporal": 6
+     },
+     "questions_asked": 0,
+     "questions_answered_or_nothing": 0,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "side_by_side|CVE-2019-0866|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2019-0867|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu"
+     ],
+     "comparisons": 2,
+     "validated": true,
+     "negatives": {
+      "discovery_budget_deferred": 9,
+      "discovery_sample_limit": 1,
+      "skipped_rate_limited": 15,
+      "metadata_only_update": 1
+     },
+     "tasks": {
+      "kev:kev-history": 1,
+      "agent-docs:docs-openai": 2,
+      "agent-docs:docs-claude": 1,
+      "agent-docs:docs-gemini": 2,
+      "agent-docs:docs-grok": 2,
+      "agent-docs:docs-entra": 2,
+      "agent-docs:docs-copilot": 2,
+      "agent-docs:docs-mistral": 2,
+      "agent-docs:docs-mcp": 2,
+      "lookup:cve": 10,
+      "inquiry-nvd:nvd": 1,
+      "inquiry-kev:kev-feed": 1,
+      "search:github-advisories": 1,
+      "search:github-advisory-repo": 1,
+      "lookup:history": 2,
+      "search:github-issues": 4,
+      "kev:kev-entry": 8,
+      "lookup:ghsa-for-cve": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1
+     },
+     "deferred": 45,
+     "journal_head": {
+      "count": 572,
+      "digest": "f0f2a9201f1f5e13c8e879791d6d7cf10352bb21fcdd89502985fc7bac61adac"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "B": {
+     "stop_reason": "round_budget",
+     "seconds": 326,
+     "requests": 116,
+     "budget": 180,
+     "refused": {
+      "rate_limited": 10,
+      "unreachable": 2
+     },
+     "gaps": 113,
+     "gap_types": {
+      "carried_seed": 43,
+      "source_access": 10,
+      "temporal_change": 29,
+      "claim_evidence": 24,
+      "expected_temporal": 6,
+      "version_conflict": 1
+     },
+     "questions_asked": 13,
+     "questions_answered_or_nothing": 12,
+     "carried_in": 43,
+     "carried_asked": 9,
+     "carried_answered_or_nothing": 8,
+     "carry_states": {
+      "dormant": 33,
+      "reactivated": 10
+     },
+     "carried_steps": [
+      {
+       "question": "What explains the recorded change in GHSA-f5ch-73j8-9vvx / references between 2026-08-31T18:31:30+00:00 and 2026-12-24T15:31:16+00:00?",
+       "step": "cve-history:CVE-2026-82802@2026-12-24T15:31:16+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-cqwv-xc73-gjpv / references_count between 2026-12-23T21:31:17+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "cve-history:CVE-2026-159080@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-cqwv-xc73-gjpv / references between 2026-12-23T21:31:17+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "reason:GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-vvr4-4jjm-86rw / references_count between 2026-12-24T03:31:36+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "cve-history:CVE-2026-159194@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-f5ch-73j8-9vvx / references_count between 2026-08-31T18:31:30+00:00 and 2026-12-24T15:31:16+00:00?",
+       "step": "reason:GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-vvr4-4jjm-86rw / references between 2026-12-24T03:31:36+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "reason:GHSA-vvr4-4jjm-86rw@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:65aba4b05d881722816aef3e?",
+       "step": "ingestion:geekdojo/rasputin-os",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:fcd09251fc507da75176681d?",
+       "step": "ingestion:wsams/agentbox",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded observation can meet expectation expect:GHSA-wm65-64rq-rh8r: GHSA-wm65-64rq-rh8r / severity?",
+       "step": "history:GHSA-wm65-64rq-rh8r",
+       "state": "reactivated",
+       "statuses": []
+      },
+      {
+       "question": "What recorded observation can meet expectation expect:GHSA-ppj6-m59w-vr92: GHSA-ppj6-m59w-vr92 / severity?",
+       "step": "history:GHSA-ppj6-m59w-vr92",
+       "state": "reactivated",
+       "statuses": [
+        "rate_limited"
+       ]
+      }
+     ],
+     "explanations": [
+      {
+       "about": "GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00",
+       "record": "CVE-2026-159080",
+       "added": [
+        "https://security.snyk.io/vuln/SNYK-JS-MONGOOSE-24720895"
+       ],
+       "version_at": "2026-12-24T15:12:51.564000+00:00"
+      },
+      {
+       "about": "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00",
+       "record": "CVE-2026-82802",
+       "added": [
+        "https://github.com/nasa/earthdata-search/pull/2136",
+        "https://github.com/nasa/earthdata-search/releases/tag/v26.2.8-5"
+       ],
+       "version_at": "2026-12-24T15:10:09.348000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+       "missing": "It is still within the usual refresh time.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N05",
+         "CVE Program",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD",
+         "waiting"
+        ]
+       ]
+      },
+      {
+       "title": "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+       "missing": "Whether others know it was not checked: there was no room left, or no exact words to search for.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N07",
+         "CVE, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      },
+      {
+       "title": "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "VulDB, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+      "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ],
+     "ruled_out": [
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "revision|CVE-2026-82802|cna_affected|changed|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"1.0.0\\|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"26.2.7",
+      "revision|CVE-2026-82802|cna_cvssv3_0_vector|changed|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "revision|CVE-2026-82802|cna_cvssv3_1_vector|changed|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "side_by_side|CVE-2019-0866|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2019-0867|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu"
+     ],
+     "comparisons": 17,
+     "validated": true,
+     "negatives": {
+      "discovery_budget_deferred": 9,
+      "discovery_sample_limit": 1,
+      "relation_claim_cap": 458,
+      "metadata_only_update": 3,
+      "skipped_rate_limited": 10
+     },
+     "tasks": {
+      "kev:kev-history": 1,
+      "agent-docs:docs-openai": 2,
+      "agent-docs:docs-claude": 1,
+      "agent-docs:docs-gemini": 2,
+      "agent-docs:docs-grok": 2,
+      "agent-docs:docs-entra": 2,
+      "agent-docs:docs-copilot": 2,
+      "agent-docs:docs-mistral": 2,
+      "agent-docs:docs-mcp": 2,
+      "cna:nvd-by-source": 1,
+      "lookup:cve": 13,
+      "inquiry-nvd:nvd": 1,
+      "inquiry-kev:kev-feed": 1,
+      "search:github-advisories": 1,
+      "search:github-advisory-repo": 1,
+      "lookup:history": 5,
+      "search:github-issues": 6,
+      "read_issue:": 3,
+      "lookup:cve-history": 3,
+      "search:github-commits": 5,
+      "search:github-prs": 3,
+      "kev:kev-entry": 8,
+      "lookup:ghsa-for-cve": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1,
+      "lookup:nvd": 3,
+      "lookup:nvd-history": 3,
+      "lookup:osv": 3
+     },
+     "deferred": 76,
+     "journal_head": {
+      "count": 1855,
+      "digest": "328e70865bce509c8194c1073f1255d32c60f875143710610e0ae1deda8c7af8"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+      "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+      "GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00<-CVE-2026-159080",
+      "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00<-CVE-2026-82802",
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ]
+    },
+    "B-carry": {
+     "stop_reason": "round_budget",
+     "seconds": 302,
+     "requests": 115,
+     "budget": 180,
+     "refused": {
+      "rate_limited": 10,
+      "unreachable": 2
+     },
+     "gaps": 113,
+     "gap_types": {
+      "carried_seed": 43,
+      "source_access": 10,
+      "temporal_change": 29,
+      "claim_evidence": 24,
+      "expected_temporal": 6,
+      "version_conflict": 1
+     },
+     "questions_asked": 13,
+     "questions_answered_or_nothing": 12,
+     "carried_in": 43,
+     "carried_asked": 9,
+     "carried_answered_or_nothing": 8,
+     "carry_states": {
+      "dormant": 33,
+      "reactivated": 10
+     },
+     "carried_steps": [
+      {
+       "question": "What explains the recorded change in GHSA-f5ch-73j8-9vvx / references between 2026-08-31T18:31:30+00:00 and 2026-12-24T15:31:16+00:00?",
+       "step": "cve-history:CVE-2026-82802@2026-12-24T15:31:16+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-cqwv-xc73-gjpv / references_count between 2026-12-23T21:31:17+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "cve-history:CVE-2026-159080@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-cqwv-xc73-gjpv / references between 2026-12-23T21:31:17+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "reason:GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-vvr4-4jjm-86rw / references_count between 2026-12-24T03:31:36+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "cve-history:CVE-2026-159194@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-f5ch-73j8-9vvx / references_count between 2026-08-31T18:31:30+00:00 and 2026-12-24T15:31:16+00:00?",
+       "step": "reason:GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-vvr4-4jjm-86rw / references between 2026-12-24T03:31:36+00:00 and 2026-12-24T15:31:23+00:00?",
+       "step": "reason:GHSA-vvr4-4jjm-86rw@2026-12-24T15:31:23+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:65aba4b05d881722816aef3e?",
+       "step": "ingestion:geekdojo/rasputin-os",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:fcd09251fc507da75176681d?",
+       "step": "ingestion:wsams/agentbox",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded observation can meet expectation expect:GHSA-wm65-64rq-rh8r: GHSA-wm65-64rq-rh8r / severity?",
+       "step": "history:GHSA-wm65-64rq-rh8r",
+       "state": "reactivated",
+       "statuses": []
+      },
+      {
+       "question": "What recorded observation can meet expectation expect:GHSA-ppj6-m59w-vr92: GHSA-ppj6-m59w-vr92 / severity?",
+       "step": "history:GHSA-ppj6-m59w-vr92",
+       "state": "reactivated",
+       "statuses": [
+        "rate_limited"
+       ]
+      }
+     ],
+     "explanations": [
+      {
+       "about": "GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00",
+       "record": "CVE-2026-159080",
+       "added": [
+        "https://security.snyk.io/vuln/SNYK-JS-MONGOOSE-24720895"
+       ],
+       "version_at": "2026-12-24T15:12:51.564000+00:00"
+      },
+      {
+       "about": "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00",
+       "record": "CVE-2026-82802",
+       "added": [
+        "https://github.com/nasa/earthdata-search/pull/2136",
+        "https://github.com/nasa/earthdata-search/releases/tag/v26.2.8-5"
+       ],
+       "version_at": "2026-12-24T15:10:09.348000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+       "missing": "It is still within the usual refresh time.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N05",
+         "CVE Program",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD",
+         "waiting"
+        ]
+       ]
+      },
+      {
+       "title": "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+       "missing": "Whether others know it was not checked: there was no room left, or no exact words to search for.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N07",
+         "CVE, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      },
+      {
+       "title": "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "VulDB, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+      "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ],
+     "ruled_out": [
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "revision|CVE-2026-82802|cna_affected|changed|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"1.0.0\\|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"26.2.7",
+      "revision|CVE-2026-82802|cna_cvssv3_0_vector|changed|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "revision|CVE-2026-82802|cna_cvssv3_1_vector|changed|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "side_by_side|CVE-2019-0866|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2019-0867|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu"
+     ],
+     "comparisons": 17,
+     "validated": true,
+     "negatives": {
+      "discovery_budget_deferred": 9,
+      "discovery_sample_limit": 1,
+      "relation_claim_cap": 458,
+      "metadata_only_update": 3,
+      "skipped_rate_limited": 10
+     },
+     "tasks": {
+      "kev:kev-history": 1,
+      "agent-docs:docs-openai": 2,
+      "agent-docs:docs-claude": 1,
+      "agent-docs:docs-gemini": 2,
+      "agent-docs:docs-grok": 2,
+      "agent-docs:docs-entra": 2,
+      "agent-docs:docs-copilot": 2,
+      "agent-docs:docs-mistral": 2,
+      "agent-docs:docs-mcp": 2,
+      "lookup:cve": 13,
+      "inquiry-nvd:nvd": 1,
+      "inquiry-kev:kev-feed": 1,
+      "search:github-advisories": 1,
+      "search:github-advisory-repo": 1,
+      "lookup:history": 5,
+      "search:github-issues": 6,
+      "read_issue:": 3,
+      "lookup:cve-history": 3,
+      "search:github-commits": 5,
+      "search:github-prs": 3,
+      "kev:kev-entry": 8,
+      "lookup:ghsa-for-cve": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1,
+      "lookup:nvd": 3,
+      "lookup:nvd-history": 3,
+      "lookup:osv": 3
+     },
+     "deferred": 70,
+     "journal_head": {
+      "count": 1780,
+      "digest": "4094172010140013ff56e584d55607c3e0635224a06bf8c12e39c80b57422fc8"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+      "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+      "GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00<-CVE-2026-159080",
+      "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00<-CVE-2026-82802",
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ]
+    },
+    "B-cna": {
+     "stop_reason": "no_eligible_tasks",
+     "seconds": 113,
+     "requests": 66,
+     "budget": 180,
+     "refused": {
+      "rate_limited": 11,
+      "unreachable": 1
+     },
+     "gaps": 19,
+     "gap_types": {
+      "temporal_change": 10,
+      "source_access": 9
+     },
+     "questions_asked": 0,
+     "questions_answered_or_nothing": 0,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "side_by_side|CVE-2019-0866|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2019-0867|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu"
+     ],
+     "comparisons": 2,
+     "validated": true,
+     "negatives": {
+      "discovery_budget_deferred": 9,
+      "discovery_sample_limit": 1,
+      "skipped_rate_limited": 9
+     },
+     "tasks": {
+      "kev:kev-history": 1,
+      "agent-docs:docs-openai": 2,
+      "agent-docs:docs-claude": 1,
+      "agent-docs:docs-gemini": 2,
+      "agent-docs:docs-grok": 2,
+      "agent-docs:docs-entra": 2,
+      "agent-docs:docs-copilot": 2,
+      "agent-docs:docs-mistral": 2,
+      "agent-docs:docs-mcp": 2,
+      "cna:nvd-by-source": 1,
+      "lookup:cve": 10,
+      "inquiry-nvd:nvd": 1,
+      "inquiry-kev:kev-feed": 1,
+      "search:github-advisories": 1,
+      "search:github-advisory-repo": 1,
+      "search:github-issues": 4,
+      "kev:kev-entry": 8,
+      "lookup:ghsa-for-cve": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1
+     },
+     "deferred": 43,
+     "journal_head": {
+      "count": 503,
+      "digest": "2192b86b9537ebd701b49f12633cc46ccf471bce25bb6a47b0815b4dacfc64cb"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "B-old": {
+     "stop_reason": "no_eligible_tasks",
+     "seconds": 167,
+     "requests": 44,
+     "budget": 180,
+     "refused": {
+      "rate_limited": 25,
+      "unreachable": 2
+     },
+     "gaps": 204,
+     "gap_types": {
+      "carried_seed": 181,
+      "source_access": 23
+     },
+     "questions_asked": 6,
+     "questions_answered_or_nothing": 6,
+     "carried_in": 181,
+     "carried_asked": 6,
+     "carried_answered_or_nothing": 6,
+     "carry_states": {
+      "dormant": 160,
+      "first_asked": 19,
+      "expired": 2
+     },
+     "carried_steps": [
+      {
+       "question": "What explains the recorded change in GHSA-23r2-6gqr-3m38 / references between 2026-10-03T12:31:03+00:00 and 2026-12-21T00:30:28+00:00?",
+       "step": "cve-history:CVE-2026-72463@2026-12-21T00:30:28+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-8579-rgg5-ph2m / references_count between 2026-07-20T21:23:11+00:00 and 2026-12-19T01:23:10+00:00?",
+       "step": "cve-history:CVE-2026-56832@2026-12-19T01:23:10+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-28cj-v8rj-mq63 / references between 2026-11-30T12:30:26+00:00 and 2026-12-21T00:30:29+00:00?",
+       "step": "cve-history:CVE-2026-80580@2026-12-21T00:30:29+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-q92j-grw3-h492 / references between 2025-11-03T21:33:11+00:00 and 2026-12-20T21:30:25+00:00?",
+       "step": "cve-history:CVE-2025-27407@2026-12-20T21:30:25+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-xrxg-rjqm-5pr4 / references_count between 2026-10-21T15:40:52+00:00 and 2026-12-21T00:30:27+00:00?",
+       "step": "cve-history:CVE-2026-72397@2026-12-21T00:30:27+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-vmf9-xx9w-86wx / references between 2026-07-20T21:23:59+00:00 and 2026-12-19T01:21:47+00:00?",
+       "step": "cve-history:CVE-2026-57112@2026-12-19T01:21:47+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-xrf5-hv85-5f65 / references_count between 2026-10-21T15:39:56+00:00 and 2026-12-20T21:30:23+00:00?",
+       "step": "cve-history:CVE-2024-56544@2026-12-20T21:30:23+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-f5p7-fm92-q7hr / references_count between 2026-12-11T12:30:32+00:00 and 2026-12-20T21:30:26+00:00?",
+       "step": "cve-history:CVE-2026-107176@2026-12-20T21:30:26+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-pc2w-7g9p-pr43 / references_count between 2026-12-18T06:30:43+00:00 and 2026-12-20T21:30:28+00:00?",
+       "step": "cve-history:CVE-2026-120194@2026-12-20T21:30:28+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-3mg7-wf33-wpf5 / references between 2026-12-18T06:30:49+00:00 and 2026-12-20T21:30:29+00:00?",
+       "step": "cve-history:CVE-2026-133879@2026-12-20T21:30:29+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-jc8g-4mch-vjcv / references_count between 2026-02-03T15:30:20+00:00 and 2026-12-20T21:30:23+00:00?",
+       "step": "cve-history:CVE-2025-39965@2026-12-20T21:30:23+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-q6gm-wm39-84ch / references_count between 2025-11-14T18:31:21+00:00 and 2026-12-20T21:30:23+00:00?",
+       "step": "cve-history:CVE-2025-38039@2026-12-20T21:30:23+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-6wrv-26wj-mm4c / references between 2026-11-30T15:32:21+00:00 and 2026-12-20T21:30:30+00:00?",
+       "step": "cve-history:CVE-2026-139194@2026-12-20T21:30:30+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:5cd828719be625bb0c0d43e3?",
+       "step": "ingestion:bowoheru37-crypto/MungilEngine",
+       "state": "first_asked",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:50a4406819cf4dda4b63ecae?",
+       "step": "ingestion:NetWatch-team/Telnet-AttackPod",
+       "state": "first_asked",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:4f1d3a3a508fa680824add03?",
+       "step": "osv:GHSA-3mg7-wf33-wpf5",
+       "state": "first_asked",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:d71a66cbed13430888e65b01?",
+       "step": "osv:GHSA-f5p7-fm92-q7hr",
+       "state": "first_asked",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:805c87a56692ab150df8f2fb?",
+       "step": "ingestion:HuggerHustle/ai-radar",
+       "state": "first_asked",
+       "statuses": [
+        "no_result"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:b69a01b4419249f8f0e947f6?",
+       "step": "osv:GHSA-pc2w-7g9p-pr43",
+       "state": "first_asked",
+       "statuses": [
+        "no_result"
+       ]
+      }
+     ],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 2,
+     "gold": [],
+     "findings": [
+      "side_by_side|CVE-2019-0866|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2019-0867|affected_versions|not_directly_comparable|[[\"Microsoft\",\"Azure DevOps Server\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":|[[\"cpe:2.3:a:microsoft:azure_devops_server:2019:-:*:*:*:*:*:*\",null,null,null,nu",
+      "side_by_side|CVE-2026-144980|affected_versions|not_directly_comparable|[[\"Six Apart Ltd.\",\"Movable Type Advanced\",null,[\"{\\\"status\\\":\\\"unaffected\\\",\\\"v|[[\"cpe:2.3:a:sixapart:movable_type:*:*:*:*:-:*:*:*\",\"9.0.0\",null,null,\"9.0.13\",t"
+     ],
+     "comparisons": 3,
+     "validated": true,
+     "negatives": {
+      "discovery_sample_limit": 1,
+      "discovery_budget_deferred": 6,
+      "skipped_rate_limited": 23
+     },
+     "tasks": {
+      "kev:kev-history": 1,
+      "agent-docs:docs-openai": 2,
+      "agent-docs:docs-claude": 1,
+      "agent-docs:docs-gemini": 2,
+      "agent-docs:docs-grok": 2,
+      "agent-docs:docs-entra": 2,
+      "agent-docs:docs-copilot": 2,
+      "agent-docs:docs-mistral": 2,
+      "agent-docs:docs-mcp": 2,
+      "lookup:cve": 8,
+      "inquiry-nvd:nvd": 1,
+      "inquiry-kev:kev-feed": 1,
+      "search:github-advisories": 1,
+      "search:github-advisory-repo": 1,
+      "search:github-issues": 4,
+      "search:github-commits": 3,
+      "lookup:osv": 3,
+      "kev:kev-entry": 6,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:nvd": 4
+     },
+     "deferred": 22,
+     "journal_head": {
+      "count": 770,
+      "digest": "7a6986d2aa3137ee6fae9a467adcd352725aee06abe669361f6f27d2435a76e7"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    }
+   },
+   "against_A": {
+    "B": {
+     "outcome": "better",
+     "only_in_this_arm": {
+      "candidates": [
+       "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+       "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+       "GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00<-CVE-2026-159080",
+       "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00<-CVE-2026-82802",
+       "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+      ],
+      "findings": [
+       "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+       "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+       "revision|CVE-2026-82802|cna_affected|changed|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"1.0.0\\|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"26.2.7",
+       "revision|CVE-2026-82802|cna_cvssv3_0_vector|changed|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+       "revision|CVE-2026-82802|cna_cvssv3_1_vector|changed|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C"
+      ]
+     },
+     "only_in_A": {
+      "candidates": [],
+      "findings": []
+     }
+    },
+    "B-carry": {
+     "outcome": "better",
+     "only_in_this_arm": {
+      "candidates": [
+       "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+       "CVE added a reference to the CVE record of CVE-2026-159080 on 24 December 2026. The advisory GHSA-cqwv-xc73-gjpv showed the same one later.",
+       "GHSA-cqwv-xc73-gjpv@2026-12-24T15:31:23+00:00<-CVE-2026-159080",
+       "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00<-CVE-2026-82802",
+       "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+      ],
+      "findings": [
+       "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+       "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+       "revision|CVE-2026-82802|cna_affected|changed|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"1.0.0\\|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"26.2.7",
+       "revision|CVE-2026-82802|cna_cvssv3_0_vector|changed|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+       "revision|CVE-2026-82802|cna_cvssv3_1_vector|changed|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C"
+      ]
+     },
+     "only_in_A": {
+      "candidates": [],
+      "findings": []
+     }
+    },
+    "B-cna": {
+     "outcome": "no difference",
+     "only_in_this_arm": {
+      "candidates": [],
+      "findings": []
+     },
+     "only_in_A": {
+      "candidates": [],
+      "findings": []
+     }
+    },
+    "B-old": {
+     "outcome": "better",
+     "only_in_this_arm": {
+      "candidates": [],
+      "findings": [
+       "side_by_side|CVE-2026-144980|affected_versions|not_directly_comparable|[[\"Six Apart Ltd.\",\"Movable Type Advanced\",null,[\"{\\\"status\\\":\\\"unaffected\\\",\\\"v|[[\"cpe:2.3:a:sixapart:movable_type:*:*:*:*:-:*:*:*\",\"9.0.0\",null,null,\"9.0.13\",t"
+      ]
+     },
+     "only_in_A": {
+      "candidates": [],
+      "findings": []
+     }
+    }
+   }
+  },
+  "cve-2026-138442": {
+   "arms": {
+    "start": {
+     "stop_reason": "no_new_observations",
+     "seconds": 84,
+     "requests": 42,
+     "budget": 110,
+     "refused": {
+      "unreachable": 1
+     },
+     "gaps": 28,
+     "gap_types": {
+      "temporal_change": 6,
+      "claim_evidence": 22
+     },
+     "questions_asked": 3,
+     "questions_answered_or_nothing": 3,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [
+      {
+       "about": "GHSA-26g2-vxj6-5fh6@2026-12-22T21:31:46+00:00",
+       "record": "CVE-2026-138442",
+       "added": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-138442"
+       ],
+       "version_at": "2026-12-22T18:43:11.684000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API.",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub advisory API",
+         "followed"
+        ],
+        [
+         "N07",
+         "OSV.dev",
+         "not_seen"
+        ]
+       ]
+      },
+      {
+       "title": "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+       "missing": null,
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N07",
+         "CISA-ADP, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+      "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API."
+     ],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [
+      "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later."
+     ],
+     "findings": [
+      "revision|GHSA-26g2-vxj6-5fh6|cvss_v3_vector|changed|absent|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+     ],
+     "comparisons": 22,
+     "validated": true,
+     "negatives": {
+      "kev_history_not_available": 1,
+      "relation_claim_cap": 23,
+      "metadata_only_update": 1
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1,
+      "lookup:history": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:cve-history": 2,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 2,
+      "search:github-issues": 3,
+      "read_issue:": 4,
+      "search:github-commits": 3
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 497,
+      "digest": "df200b7fee5063c88b65642c640738f7e54a677a03a4b44fced9e689d0a95b86"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+      "GHSA-26g2-vxj6-5fh6@2026-12-22T21:31:46+00:00<-CVE-2026-138442",
+      "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API."
+     ]
+    },
+    "B": {
+     "stop_reason": "round_budget",
+     "seconds": 103,
+     "requests": 38,
+     "budget": 110,
+     "refused": {
+      "rate_limited": 1
+     },
+     "gaps": 63,
+     "gap_types": {
+      "carried_seed": 28,
+      "source_access": 1,
+      "temporal_change": 13,
+      "claim_evidence": 21
+     },
+     "questions_asked": 5,
+     "questions_answered_or_nothing": 5,
+     "carried_in": 28,
+     "carried_asked": 1,
+     "carried_answered_or_nothing": 1,
+     "carry_states": {
+      "dormant": 27,
+      "reactivated": 1
+     },
+     "carried_steps": [
+      {
+       "question": "What explains the recorded change in GHSA-26g2-vxj6-5fh6 / references_count between 2026-12-17T21:34:57+00:00 and 2026-12-22T21:31:46+00:00?",
+       "step": "reason:GHSA-26g2-vxj6-5fh6@2026-12-22T21:31:46+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "no_result"
+       ]
+      }
+     ],
+     "explanations": [],
+     "chains": [
+      {
+       "title": "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API.",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub advisory API",
+         "followed"
+        ],
+        [
+         "N07",
+         "OSV.dev",
+         "not_seen"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API."
+     ],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "revision|GHSA-26g2-vxj6-5fh6|cvss_v3_vector|changed|absent|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+     ],
+     "comparisons": 22,
+     "validated": true,
+     "negatives": {
+      "kev_history_not_available": 1,
+      "skipped_rate_limited": 6,
+      "metadata_only_update": 1,
+      "relation_claim_cap": 159
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1,
+      "lookup:history": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:cve-history": 1,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 2,
+      "search:github-issues": 3,
+      "read_issue:": 1,
+      "search:github-prs": 1,
+      "search:github-commits": 5
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 607,
+      "digest": "5058adaafb67a85edc3032850e2eaab5a22cb4d2fdcf8361e59c3250d6bd8af6"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API."
+     ]
+    },
+    "A": {
+     "stop_reason": "no_new_observations",
+     "seconds": 77,
+     "requests": 42,
+     "budget": 110,
+     "refused": {
+      "rate_limited": 1,
+      "unreachable": 1
+     },
+     "gaps": 29,
+     "gap_types": {
+      "temporal_change": 6,
+      "claim_evidence": 22,
+      "source_access": 1
+     },
+     "questions_asked": 3,
+     "questions_answered_or_nothing": 3,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [
+      {
+       "about": "GHSA-26g2-vxj6-5fh6@2026-12-22T21:31:46+00:00",
+       "record": "CVE-2026-138442",
+       "added": [
+        "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-138442"
+       ],
+       "version_at": "2026-12-22T18:43:11.684000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API.",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub advisory API",
+         "followed"
+        ],
+        [
+         "N07",
+         "OSV.dev",
+         "not_seen"
+        ]
+       ]
+      },
+      {
+       "title": "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+       "missing": null,
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N07",
+         "CISA-ADP, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+      "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API."
+     ],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [
+      "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later."
+     ],
+     "findings": [
+      "revision|GHSA-26g2-vxj6-5fh6|cvss_v3_vector|changed|absent|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"
+     ],
+     "comparisons": 22,
+     "validated": true,
+     "negatives": {
+      "kev_history_not_available": 1,
+      "relation_claim_cap": 22,
+      "metadata_only_update": 1
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "kev:kev-csv": 1,
+      "kev:kev-feed": 1,
+      "lookup:history": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:cve-history": 2,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 2,
+      "search:github-issues": 3,
+      "read_issue:": 4,
+      "search:github-commits": 3
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 496,
+      "digest": "028cd663b70c9eb577f51d50c845311697d878f015270bdff2ec6f9ccd3ff8a5"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+      "GHSA-26g2-vxj6-5fh6@2026-12-22T21:31:46+00:00<-CVE-2026-138442",
+      "GitHub Advisory changed the CVSS v3 vector of GHSA-26g2-vxj6-5fh6 from “Not listed” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H” on 22 December 2026. It reached GitHub advisory API."
+     ]
+    }
+   },
+   "against_A": {
+    "B": {
+     "outcome": "no difference",
+     "only_in_this_arm": {
+      "candidates": [],
+      "findings": []
+     },
+     "only_in_A": {
+      "candidates": [
+       "CISA-ADP added a reference to the CVE record of CVE-2026-138442 on 22 December 2026. The advisory GHSA-26g2-vxj6-5fh6 showed the same one later.",
+       "GHSA-26g2-vxj6-5fh6@2026-12-22T21:31:46+00:00<-CVE-2026-138442"
+      ],
+      "findings": []
+     }
+    }
+   }
+  },
+  "cve-2026-82802": {
+   "arms": {
+    "start": {
+     "stop_reason": "round_budget",
+     "seconds": 41,
+     "requests": 16,
+     "budget": 110,
+     "refused": {
+      "rate_limited": 2
+     },
+     "gaps": 11,
+     "gap_types": {
+      "version_conflict": 1,
+      "source_access": 2,
+      "claim_evidence": 8
+     },
+     "questions_asked": 2,
+     "questions_answered_or_nothing": 2,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+     ],
+     "comparisons": 1,
+     "validated": true,
+     "negatives": {
+      "skipped_rate_limited": 4
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 1,
+      "search:github-issues": 2,
+      "search:github-commits": 2
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 122,
+      "digest": "c2c5a072c64aca20014842384860cfadd39b9f440cdae25ae696d9210c04b832"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "A": {
+     "stop_reason": "round_budget",
+     "seconds": 51,
+     "requests": 17,
+     "budget": 110,
+     "refused": {
+      "rate_limited": 2,
+      "unreachable": 1
+     },
+     "gaps": 11,
+     "gap_types": {
+      "version_conflict": 1,
+      "source_access": 2,
+      "claim_evidence": 8
+     },
+     "questions_asked": 2,
+     "questions_answered_or_nothing": 2,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"
+     ],
+     "comparisons": 1,
+     "validated": true,
+     "negatives": {
+      "skipped_rate_limited": 4
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 1,
+      "search:github-issues": 2,
+      "search:github-commits": 2
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 122,
+      "digest": "8b70238cfc2fea649f4d9b68b9e567b3f17f87596d847225091e3e3087441495"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "B": {
+     "stop_reason": "no_new_observations",
+     "seconds": 84,
+     "requests": 36,
+     "budget": 110,
+     "refused": {
+      "unreachable": 1
+     },
+     "gaps": 41,
+     "gap_types": {
+      "carried_seed": 9,
+      "version_conflict": 1,
+      "temporal_change": 7,
+      "claim_evidence": 24
+     },
+     "questions_asked": 4,
+     "questions_answered_or_nothing": 4,
+     "carried_in": 9,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {
+      "dormant": 9
+     },
+     "carried_steps": [],
+     "explanations": [
+      {
+       "about": "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00",
+       "record": "CVE-2026-82802",
+       "added": [
+        "https://github.com/nasa/earthdata-search/pull/2136",
+        "https://github.com/nasa/earthdata-search/releases/tag/v26.2.8-5"
+       ],
+       "version_at": "2026-12-24T15:10:09.348000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+       "missing": "It is still within the usual refresh time.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N05",
+         "CVE Program",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD",
+         "waiting"
+        ]
+       ]
+      },
+      {
+       "title": "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "VulDB, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ],
+     "ruled_out": [
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|CVE-2026-82802|cna_cvssv3_1_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "lineage|GHSA-f5ch-73j8-9vvx|severity|different|medium|moderate",
+      "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "revision|CVE-2026-82802|cna_affected|changed|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"1.0.0\\|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"26.2.7",
+      "revision|CVE-2026-82802|cna_cvssv3_0_vector|changed|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+      "revision|CVE-2026-82802|cna_cvssv3_1_vector|changed|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C"
+     ],
+     "comparisons": 13,
+     "validated": true,
+     "negatives": {
+      "relation_claim_cap": 14
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "lookup:history": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:cve-history": 2,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 2,
+      "search:github-issues": 3,
+      "read_issue:": 2,
+      "search:github-commits": 3,
+      "search:github-prs": 1
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 446,
+      "digest": "34e6e0e8ea2151eb9d1e3735a401c474fc7c5c07f3e230e332981d186f5a33a4"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+      "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00<-CVE-2026-82802",
+      "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+     ]
+    }
+   },
+   "against_A": {
+    "B": {
+     "outcome": "better",
+     "only_in_this_arm": {
+      "candidates": [
+       "CVE Program changed the CVSS v3.1 vector of CVE-2026-82802 from “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R” to “CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C” on 24 December 2026. It reached CVE Program.",
+       "GHSA-f5ch-73j8-9vvx@2026-12-24T15:31:16+00:00<-CVE-2026-82802",
+       "VulDB added a reference to the CVE record of CVE-2026-82802 on 24 December 2026. The advisory GHSA-f5ch-73j8-9vvx showed the same one later."
+      ],
+      "findings": [
+       "lineage|GHSA-f5ch-73j8-9vvx|severity|different|medium|moderate",
+       "plain|CVE-2026-82802|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+       "revision|CVE-2026-82802|cna_affected|changed|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"1.0.0\\|[[\"NASA\",\"earthdata-search\",null,[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"26.2.7",
+       "revision|CVE-2026-82802|cna_cvssv3_0_vector|changed|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C",
+       "revision|CVE-2026-82802|cna_cvssv3_1_vector|changed|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:X/RC:R|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N/E:P/RL:O/RC:C"
+      ]
+     },
+     "only_in_A": {
+      "candidates": [],
+      "findings": []
+     }
+    }
+   }
+  },
+  "cve-2025-39965": {
+   "arms": {
+    "start": {
+     "stop_reason": "no_new_observations",
+     "seconds": 57,
+     "requests": 16,
+     "budget": 110,
+     "refused": {
+      "rate_limited": 2,
+      "unreachable": 1
+     },
+     "gaps": 23,
+     "gap_types": {
+      "version_conflict": 1,
+      "source_access": 2,
+      "claim_evidence": 20
+     },
+     "questions_asked": 1,
+     "questions_answered_or_nothing": 1,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "plain|CVE-2025-39965|cvss_v3_vector|different|CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H|CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "side_by_side|CVE-2025-39965|affected_versions|not_directly_comparable|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814|[[\"cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*\",\"6.12.43\",null,null,\"6.12.50\",t|[[\"Linux\",\"Kernel\",[\"{\\\"fixed\\\":\\\"6.1.196\\\"}\",\"{\\\"fixed\\\":\\\"6.12.50\\\"}\",\"{\\\"fixe"
+     ],
+     "comparisons": 3,
+     "validated": true,
+     "negatives": {
+      "skipped_rate_limited": 4,
+      "relation_claim_cap": 347
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 1,
+      "search:github-issues": 2,
+      "search:github-commits": 1
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 562,
+      "digest": "e757a8b2c16079212305ef2479d457b019d5aec62b2c2fc01e57ab907005e87a"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "B": {
+     "stop_reason": "round_budget",
+     "seconds": 3826,
+     "requests": 39,
+     "budget": 110,
+     "refused": {
+      "rate_limited": 2
+     },
+     "gaps": 739,
+     "gap_types": {
+      "carried_seed": 21,
+      "version_conflict": 1,
+      "source_access": 2,
+      "temporal_change": 695,
+      "claim_evidence": 20
+     },
+     "questions_asked": 33,
+     "questions_answered_or_nothing": 33,
+     "carried_in": 21,
+     "carried_asked": 2,
+     "carried_answered_or_nothing": 2,
+     "carry_states": {
+      "dormant": 19,
+      "first_asked": 2
+     },
+     "carried_steps": [
+      {
+       "question": "What recorded evidence would support or refute claim claim:25db443018610ee5aa7a1e7b?",
+       "step": "ingestion:CVEProject/cvelistV5",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:082ab16af079e8feb2b01984?",
+       "step": "ingestion:securezeron/cve_reports",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      }
+     ],
+     "explanations": [],
+     "chains": [],
+     "chains_judged": [],
+     "ruled_out": [],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "side_by_side|CVE-2025-39965|affected_versions|not_directly_comparable|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814|[[\"cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*\",\"6.12.43\",null,null,\"6.12.50\",t|[[\"Linux\",\"Kernel\",[\"{\\\"fixed\\\":\\\"6.1.196\\\"}\",\"{\\\"fixed\\\":\\\"6.12.50\\\"}\",\"{\\\"fixe"
+     ],
+     "comparisons": 2,
+     "validated": true,
+     "negatives": {
+      "skipped_rate_limited": 4,
+      "relation_claim_cap": 1753
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 32,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 1,
+      "search:github-issues": 1,
+      "search:github-commits": 2
+     },
+     "deferred": 5409,
+     "journal_head": {
+      "count": 4395,
+      "digest": "b911c7ccfa47a4baec615e28f1d321f2b64d0a78edabfa87e7df042f56004cb0"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": []
+    },
+    "A": {
+     "stop_reason": "no_new_observations",
+     "seconds": 123,
+     "requests": 35,
+     "budget": 110,
+     "refused": {},
+     "gaps": 27,
+     "gap_types": {
+      "version_conflict": 1,
+      "temporal_change": 4,
+      "claim_evidence": 22
+     },
+     "questions_asked": 2,
+     "questions_answered_or_nothing": 2,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [
+      {
+       "about": "GHSA-jc8g-4mch-vjcv@2026-12-20T21:30:23+00:00",
+       "record": "CVE-2025-39965",
+       "added": [
+        "https://git.kernel.org/stable/c/5d3d52e48f311f04e3236254cf45048991b58860"
+       ],
+       "version_at": "2026-12-19T12:57:06.114000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "The CVE record of CVE-2025-39965 changed its versions on 19 December 2026: affected from 6.1.191 and before 6.1.196. It reached NVD, copy of the CVE record. It did not reach NVD, its own product list (CPE), which leaves out 6.1.191 up to 6.1.196.",
+       "missing": null,
+       "phenomena": [
+        "propagation",
+        "persistence"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "stopped"
+        ]
+       ]
+      },
+      {
+       "title": "Linux added a reference to the CVE record of CVE-2025-39965 on 19 December 2026. The advisory GHSA-jc8g-4mch-vjcv showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "Linux, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "Linux added a reference to the CVE record of CVE-2025-39965 on 19 December 2026. The advisory GHSA-jc8g-4mch-vjcv showed the same one later.",
+      "The CVE record of CVE-2025-39965 changed its versions on 19 December 2026: affected from 6.1.191 and before 6.1.196. It reached NVD, copy of the CVE record. It did not reach NVD, its own product list (CPE), which leaves out 6.1.191 up to 6.1.196."
+     ],
+     "ruled_out": [
+      "Linux added a reference to the CVE record of CVE-2025-39965 on 19 December 2026. The advisory GHSA-jc8g-4mch-vjcv showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [
+      "The CVE record of CVE-2025-39965 changed its versions on 19 December 2026: affected from 6.1.191 and before 6.1.196. It reached NVD, copy of the CVE record. It did not reach NVD, its own product list (CPE), which leaves out 6.1.191 up to 6.1.196."
+     ],
+     "findings": [
+      "plain|CVE-2025-39965|cvss_v3_vector|different|CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H|CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+      "revision|CVE-2025-39965|cna_affected|changed|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814",
+      "side_by_side|CVE-2025-39965|affected_versions|not_directly_comparable|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814|[[\"cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*\",\"6.12.43\",null,null,\"6.12.50\",t|[[\"Linux\",\"Kernel\",[\"{\\\"fixed\\\":\\\"6.1.196\\\"}\",\"{\\\"fixed\\\":\\\"6.12.50\\\"}\",\"{\\\"fixe"
+     ],
+     "comparisons": 13,
+     "validated": true,
+     "negatives": {
+      "relation_claim_cap": 814
+     },
+     "tasks": {
+      "kev:kev-entry": 1,
+      "lookup:history": 1,
+      "lookup:ghsa-for-cve": 1,
+      "lookup:cve": 1,
+      "lookup:cve-history": 2,
+      "lookup:nvd": 1,
+      "lookup:nvd-history": 1,
+      "lookup:osv": 2,
+      "search:github-issues": 3,
+      "read_issue:": 3,
+      "search:github-commits": 2
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 2130,
+      "digest": "72e7c3c3967dc884501ea44266ad2a377b3814556f545aaa94c6e176e638a459"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "GHSA-jc8g-4mch-vjcv@2026-12-20T21:30:23+00:00<-CVE-2025-39965",
+      "Linux added a reference to the CVE record of CVE-2025-39965 on 19 December 2026. The advisory GHSA-jc8g-4mch-vjcv showed the same one later.",
+      "The CVE record of CVE-2025-39965 changed its versions on 19 December 2026: affected from 6.1.191 and before 6.1.196. It reached NVD, copy of the CVE record. It did not reach NVD, its own product list (CPE), which leaves out 6.1.191 up to 6.1.196."
+     ]
+    }
+   },
+   "against_A": {
+    "B": {
+     "outcome": "worse",
+     "only_in_this_arm": {
+      "candidates": [],
+      "findings": []
+     },
+     "only_in_A": {
+      "candidates": [
+       "GHSA-jc8g-4mch-vjcv@2026-12-20T21:30:23+00:00<-CVE-2025-39965",
+       "Linux added a reference to the CVE record of CVE-2025-39965 on 19 December 2026. The advisory GHSA-jc8g-4mch-vjcv showed the same one later.",
+       "The CVE record of CVE-2025-39965 changed its versions on 19 December 2026: affected from 6.1.191 and before 6.1.196. It reached NVD, copy of the CVE record. It did not reach NVD, its own product list (CPE), which leaves out 6.1.191 up to 6.1.196."
+      ],
+      "findings": [
+       "plain|CVE-2025-39965|cvss_v3_vector|different|CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H|CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+       "revision|CVE-2025-39965|cna_affected|changed|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814|[[\"Linux\",\"Linux\",null,[\"{\\\"lessThan\\\":\\\"0baf92d0b1590b903c1f4ead75e61715e50e814"
+      ]
+     }
+    }
+   }
+  },
+  "lodash": {
+   "arms": {
+    "start": {
+     "stop_reason": "round_budget",
+     "seconds": 289,
+     "requests": 79,
+     "budget": 110,
+     "refused": {
+      "unreachable": 2
+     },
+     "gaps": 55,
+     "gap_types": {
+      "expected_temporal": 3,
+      "temporal_change": 26,
+      "claim_evidence": 23,
+      "version_conflict": 3
+     },
+     "questions_asked": 7,
+     "questions_answered_or_nothing": 7,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [
+      {
+       "about": "GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00",
+       "record": "CVE-2026-2950",
+       "added": [
+        "https://cna.openjsf.org/security-advisories.html"
+       ],
+       "version_at": "2026-10-15T06:44:37.552000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "followed"
+        ]
+       ]
+      },
+      {
+       "title": "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "not_comparable"
+        ]
+       ]
+      },
+      {
+       "title": "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "openjs, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+      "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ],
+     "ruled_out": [
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|GHSA-f23m-r3pf-42rh|severity|different|medium|moderate",
+      "lineage|GHSA-xxjr-mmjv-4gpg|severity|different|medium|moderate",
+      "plain|CVE-2026-2950|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+      "plain|CVE-2026-4800|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "revision|CVE-2025-13465|cna_affected|changed|[[\"Lodash\",\"Lodash\",\"lodash\",[\"{\\\"lessThanOrEqual\\\":\\\"4.17.22\\\",\\\"status\\\":\\\"aff|[[\"Lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.17.23\\\",\\\"status\\\":\\\"affected\\\",\\\"v",
+      "revision|CVE-2026-2950|cna_affected|changed|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.0\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve",
+      "revision|GHSA-f23m-r3pf-42rh|affected_db_specific|changed|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.23\\\"}]\",\"[\\\"lodas|[]",
+      "revision|GHSA-f23m-r3pf-42rh|affected_events|changed|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.0\\\"}\",\"{\\\"introduced\\\":\\\"0\\\"}\"]],[\"npm\",\"lo|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.1\\\"}\",\"{\\\"introduced\\\":\\\"4.17.23\\\"}\"]],[\"np",
+      "revision|GHSA-f23m-r3pf-42rh|summary|changed|lodash vulnerable to Prototype Pollution via array path bypass in `_.unset` and |lodash vulnerable to prototype pollution via array-path bypass in `_.unset`, `_.",
+      "revision|GHSA-xxjr-mmjv-4gpg|affected_db_specific|changed|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.22\\\"}]\",\"[\\\"lodas|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.22\\\"}]\",\"[\\\"lodas",
+      "revision|GHSA-xxjr-mmjv-4gpg|affected_events|changed|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm",
+      "revision|GHSA-xxjr-mmjv-4gpg|summary|changed|Lodash has Prototype Pollution Vulnerability in `_.unset` and `_.omit` functions|Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pull",
+      "side_by_side|CVE-2025-13465|affected_versions|not_directly_comparable|[[\"Lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.17.23\\\",\\\"status\\\":\\\"affected\\\",\\\"v|[[\"cpe:2.3:a:lodash:lodash:*:*:*:*:*:node.js:*:*\",\"4.0.0\",null,null,\"4.17.23\",tr|[[\"npm\",\"lodash\",\">= 4.0.0, <= 4.17.22\",\"4.17.23\"],[\"npm\",\"lodash-amd\",\">= 4.0.0|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm",
+      "side_by_side|CVE-2026-2950|affected_versions|not_directly_comparable|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"cpe:2.3:a:lodash:lodash-amd:*:*:*:*:*:node.js:*:*\",\"4.17.23\",null,null,\"4.18.|[[\"npm\",\"lodash\",\"= 4.17.23\",\"4.18.1\"],[\"npm\",\"lodash-amd\",\"= 4.17.23\",\"4.18.1\"]|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.1\\\"}\",\"{\\\"introduced\\\":\\\"4.17.23\\\"}\"]],[\"np",
+      "side_by_side|CVE-2026-4800|affected_versions|not_directly_comparable|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"cpe:2.3:a:lodash:lodash-amd:*:*:*:*:*:node.js:*:*\",\"4.0.0\",null,null,\"4.18.0\"|[[\"npm\",\"lodash\",\">= 4.0.0, <= 4.17.23\",\"4.18.0\"],[\"npm\",\"lodash-amd\",\">= 4.0.0,|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.0\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm\""
+     ],
+     "comparisons": 63,
+     "validated": true,
+     "negatives": {
+      "linked_record_not_addressable": 80,
+      "metadata_only_update": 1,
+      "relation_claim_cap": 674
+     },
+     "tasks": {
+      "search:nvd-keyword": 1,
+      "lookup:ghsa-for-cve": 2,
+      "lookup:history": 4,
+      "kev:kev-entry": 1,
+      "lookup:cve": 4,
+      "lookup:cve-history": 3,
+      "lookup:nvd": 3,
+      "lookup:nvd-history": 3,
+      "lookup:osv": 5,
+      "search:github-issues": 5,
+      "search:github-commits": 4,
+      "read_issue:": 8
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 2869,
+      "digest": "04de9fedb1d26730278fb9030982870788f1ee47b5981af8a7d1ec097fd54802"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00<-CVE-2026-2950",
+      "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+      "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ]
+    },
+    "A": {
+     "stop_reason": "round_budget",
+     "seconds": 290,
+     "requests": 80,
+     "budget": 110,
+     "refused": {
+      "unreachable": 2
+     },
+     "gaps": 55,
+     "gap_types": {
+      "expected_temporal": 3,
+      "temporal_change": 26,
+      "claim_evidence": 23,
+      "version_conflict": 3
+     },
+     "questions_asked": 7,
+     "questions_answered_or_nothing": 7,
+     "carried_in": 0,
+     "carried_asked": 0,
+     "carried_answered_or_nothing": 0,
+     "carry_states": {},
+     "carried_steps": [],
+     "explanations": [
+      {
+       "about": "GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00",
+       "record": "CVE-2026-2950",
+       "added": [
+        "https://cna.openjsf.org/security-advisories.html"
+       ],
+       "version_at": "2026-10-15T06:44:37.552000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "followed"
+        ]
+       ]
+      },
+      {
+       "title": "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "not_comparable"
+        ]
+       ]
+      },
+      {
+       "title": "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "openjs, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+      "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ],
+     "ruled_out": [
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|GHSA-f23m-r3pf-42rh|severity|different|medium|moderate",
+      "lineage|GHSA-xxjr-mmjv-4gpg|severity|different|medium|moderate",
+      "plain|CVE-2026-2950|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+      "plain|CVE-2026-4800|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "revision|CVE-2025-13465|cna_affected|changed|[[\"Lodash\",\"Lodash\",\"lodash\",[\"{\\\"lessThanOrEqual\\\":\\\"4.17.22\\\",\\\"status\\\":\\\"aff|[[\"Lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.17.23\\\",\\\"status\\\":\\\"affected\\\",\\\"v",
+      "revision|CVE-2026-2950|cna_affected|changed|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.0\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve",
+      "revision|GHSA-f23m-r3pf-42rh|affected_db_specific|changed|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.23\\\"}]\",\"[\\\"lodas|[]",
+      "revision|GHSA-f23m-r3pf-42rh|affected_events|changed|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.0\\\"}\",\"{\\\"introduced\\\":\\\"0\\\"}\"]],[\"npm\",\"lo|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.1\\\"}\",\"{\\\"introduced\\\":\\\"4.17.23\\\"}\"]],[\"np",
+      "revision|GHSA-f23m-r3pf-42rh|summary|changed|lodash vulnerable to Prototype Pollution via array path bypass in `_.unset` and |lodash vulnerable to prototype pollution via array-path bypass in `_.unset`, `_.",
+      "revision|GHSA-xxjr-mmjv-4gpg|affected_db_specific|changed|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.22\\\"}]\",\"[\\\"lodas|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.22\\\"}]\",\"[\\\"lodas",
+      "revision|GHSA-xxjr-mmjv-4gpg|affected_events|changed|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm",
+      "revision|GHSA-xxjr-mmjv-4gpg|summary|changed|Lodash has Prototype Pollution Vulnerability in `_.unset` and `_.omit` functions|Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pull",
+      "side_by_side|CVE-2025-13465|affected_versions|not_directly_comparable|[[\"Lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.17.23\\\",\\\"status\\\":\\\"affected\\\",\\\"v|[[\"cpe:2.3:a:lodash:lodash:*:*:*:*:*:node.js:*:*\",\"4.0.0\",null,null,\"4.17.23\",tr|[[\"npm\",\"lodash\",\">= 4.0.0, <= 4.17.22\",\"4.17.23\"],[\"npm\",\"lodash-amd\",\">= 4.0.0|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm",
+      "side_by_side|CVE-2026-2950|affected_versions|not_directly_comparable|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"cpe:2.3:a:lodash:lodash-amd:*:*:*:*:*:node.js:*:*\",\"4.17.23\",null,null,\"4.18.|[[\"npm\",\"lodash\",\"= 4.17.23\",\"4.18.1\"],[\"npm\",\"lodash-amd\",\"= 4.17.23\",\"4.18.1\"]|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.1\\\"}\",\"{\\\"introduced\\\":\\\"4.17.23\\\"}\"]],[\"np",
+      "side_by_side|CVE-2026-4800|affected_versions|not_directly_comparable|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"cpe:2.3:a:lodash:lodash-amd:*:*:*:*:*:node.js:*:*\",\"4.0.0\",null,null,\"4.18.0\"|[[\"npm\",\"lodash\",\">= 4.0.0, <= 4.17.23\",\"4.18.0\"],[\"npm\",\"lodash-amd\",\">= 4.0.0,|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.0\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm\""
+     ],
+     "comparisons": 63,
+     "validated": true,
+     "negatives": {
+      "linked_record_not_addressable": 80,
+      "metadata_only_update": 1,
+      "relation_claim_cap": 674
+     },
+     "tasks": {
+      "search:nvd-keyword": 1,
+      "lookup:ghsa-for-cve": 2,
+      "lookup:history": 4,
+      "kev:kev-entry": 1,
+      "lookup:cve": 4,
+      "lookup:cve-history": 3,
+      "lookup:nvd": 3,
+      "lookup:nvd-history": 3,
+      "lookup:osv": 5,
+      "search:github-issues": 5,
+      "search:github-commits": 4,
+      "read_issue:": 8
+     },
+     "deferred": 0,
+     "journal_head": {
+      "count": 2869,
+      "digest": "bd129c2c417ac7f0278087add354ccce74f7f9dc25ba7aee73077ec31f84339f"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00<-CVE-2026-2950",
+      "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+      "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ]
+    },
+    "B": {
+     "stop_reason": "round_budget",
+     "seconds": 227,
+     "requests": 74,
+     "budget": 110,
+     "refused": {
+      "unreachable": 2
+     },
+     "gaps": 110,
+     "gap_types": {
+      "carried_seed": 52,
+      "temporal_change": 27,
+      "claim_evidence": 23,
+      "expected_temporal": 3,
+      "version_conflict": 5
+     },
+     "questions_asked": 17,
+     "questions_answered_or_nothing": 17,
+     "carried_in": 52,
+     "carried_asked": 9,
+     "carried_answered_or_nothing": 9,
+     "carry_states": {
+      "dormant": 38,
+      "first_asked": 10,
+      "reactivated": 4
+     },
+     "carried_steps": [
+      {
+       "question": "What explains the recorded change in GHSA-f23m-r3pf-42rh / affected_events between 2026-04-01T23:50:27+00:00 and 2026-11-03T15:37:10+00:00?",
+       "step": "reason:GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-f23m-r3pf-42rh / severity between 2026-11-03T15:37:10+00:00 and 2026-11-03T15:37:13+00:00?",
+       "step": "reason:GHSA-f23m-r3pf-42rh@2026-11-03T15:37:13+00:00",
+       "state": "reactivated",
+       "statuses": [
+        "observed",
+        "observed",
+        "observed"
+       ]
+      },
+      {
+       "question": "What explains the recorded change in GHSA-xxjr-mmjv-4gpg / affected_events between 2026-06-09T10:56:34+00:00 and 2026-11-04T03:08:55+00:00?",
+       "step": "reason:GHSA-xxjr-mmjv-4gpg@2026-11-04T03:08:55+00:00",
+       "state": "first_asked",
+       "statuses": []
+      },
+      {
+       "question": "What explains the recorded change in GHSA-xxjr-mmjv-4gpg / severity between 2026-11-04T03:08:55+00:00 and 2026-11-04T03:08:57+00:00?",
+       "step": "reason:GHSA-xxjr-mmjv-4gpg@2026-11-04T03:08:57+00:00",
+       "state": "reactivated",
+       "statuses": []
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:ff98881cd4ae510efc369afa?",
+       "step": "ingestion:daxelrod/jowl",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:94162e5f890e153f8fb8886e?",
+       "step": "ingestion:google/nomulus",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:07d6810bdb7ccf6ef7eb7123?",
+       "step": "ingestion:ctrliq/advisories",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:7d6bf71c841224ebaf363520?",
+       "step": "ingestion:nuxeo/nuxeo-cli",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:b48de6ee30058e9ae403e654?",
+       "step": "reason:GHSA-f23m-r3pf-42rh#b48de6ee3005",
+       "state": "reactivated",
+       "statuses": []
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:7f4aa7bed7b526076e928683?",
+       "step": "ingestion:aiagent2046-coder/shipit",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:cbb5e8e1a5d30ed8c68bd1ae?",
+       "step": "ingestion:dibbla-agents/dibbla-public-templates",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:8b4cbce015578aa19c0f0ef7?",
+       "step": "ingestion:ibm-messaging/kafka-java-vertx-starter",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:188971878ce1b08e0cc6a28d?",
+       "step": "ingestion:mongodb-industry-solutions/leafy-smart-meters",
+       "state": "first_asked",
+       "statuses": [
+        "observed"
+       ]
+      },
+      {
+       "question": "What recorded evidence would support or refute claim claim:3bdc5476690fbb78272d4960?",
+       "step": "reason:GHSA-xxjr-mmjv-4gpg#3bdc5476690f",
+       "state": "reactivated",
+       "statuses": []
+      }
+     ],
+     "explanations": [
+      {
+       "about": "GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00",
+       "record": "CVE-2026-2950",
+       "added": [
+        "https://cna.openjsf.org/security-advisories.html"
+       ],
+       "version_at": "2026-10-15T06:44:37.552000+00:00"
+      }
+     ],
+     "chains": [
+      {
+       "title": "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "followed"
+        ]
+       ]
+      },
+      {
+       "title": "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+       "missing": "Every step that was seen followed.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "CVE Program (Archive)",
+         "changed"
+        ],
+        [
+         "N09",
+         "NVD, copy of the CVE record",
+         "followed"
+        ],
+        [
+         "N07",
+         "NVD, its own product list (CPE)",
+         "not_comparable"
+        ]
+       ]
+      },
+      {
+       "title": "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later.",
+       "missing": "This is the ordinary route: the maker of the CVE record added it there itself.",
+       "phenomena": [
+        "propagation"
+       ],
+       "stations": [
+        [
+         "N05",
+         "openjs, in the CVE record",
+         "changed"
+        ],
+        [
+         "N06",
+         "GitHub Advisory (Archive)",
+         "followed"
+        ]
+       ]
+      }
+     ],
+     "chains_judged": [
+      "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+      "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ],
+     "ruled_out": [
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ],
+     "dismissed": 0,
+     "gold": [],
+     "findings": [
+      "lineage|GHSA-f23m-r3pf-42rh|severity|different|medium|moderate",
+      "lineage|GHSA-xxjr-mmjv-4gpg|severity|different|medium|moderate",
+      "plain|CVE-2026-2950|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+      "plain|CVE-2026-4800|cvss_v3_vector|different|CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H|CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "revision|CVE-2025-13465|cna_affected|changed|[[\"Lodash\",\"Lodash\",\"lodash\",[\"{\\\"lessThanOrEqual\\\":\\\"4.17.22\\\",\\\"status\\\":\\\"aff|[[\"Lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.17.23\\\",\\\"status\\\":\\\"affected\\\",\\\"v",
+      "revision|CVE-2026-2950|cna_affected|changed|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.0\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve",
+      "revision|GHSA-f23m-r3pf-42rh|affected_db_specific|changed|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.23\\\"}]\",\"[\\\"lodas|[]",
+      "revision|GHSA-f23m-r3pf-42rh|affected_events|changed|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.0\\\"}\",\"{\\\"introduced\\\":\\\"0\\\"}\"]],[\"npm\",\"lo|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.1\\\"}\",\"{\\\"introduced\\\":\\\"4.17.23\\\"}\"]],[\"np",
+      "revision|GHSA-f23m-r3pf-42rh|summary|changed|lodash vulnerable to Prototype Pollution via array path bypass in `_.unset` and |lodash vulnerable to prototype pollution via array-path bypass in `_.unset`, `_.",
+      "revision|GHSA-xxjr-mmjv-4gpg|affected_db_specific|changed|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.22\\\"}]\",\"[\\\"lodas|[\"[\\\"lodash\\\",{\\\"last_known_affected_version_range\\\":\\\"<= 4.17.22\\\"}]\",\"[\\\"lodas",
+      "revision|GHSA-xxjr-mmjv-4gpg|affected_events|changed|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm",
+      "revision|GHSA-xxjr-mmjv-4gpg|summary|changed|Lodash has Prototype Pollution Vulnerability in `_.unset` and `_.omit` functions|Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pull",
+      "side_by_side|CVE-2025-13465|affected_versions|not_directly_comparable|[[\"Lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.17.23\\\",\\\"status\\\":\\\"affected\\\",\\\"v|[[\"cpe:2.3:a:lodash:lodash:*:*:*:*:*:node.js:*:*\",\"4.0.0\",null,null,\"4.17.23\",tr|[[\"npm\",\"lodash\",\">= 4.0.0, <= 4.17.22\",\"4.17.23\"],[\"npm\",\"lodash-amd\",\">= 4.0.0|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.17.23\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm",
+      "side_by_side|CVE-2026-2950|affected_versions|not_directly_comparable|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"cpe:2.3:a:lodash:lodash-amd:*:*:*:*:*:node.js:*:*\",\"4.17.23\",null,null,\"4.18.|[[\"npm\",\"lodash\",\"= 4.17.23\",\"4.18.1\"],[\"npm\",\"lodash-amd\",\"= 4.17.23\",\"4.18.1\"]|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.1\\\"}\",\"{\\\"introduced\\\":\\\"4.17.23\\\"}\"]],[\"np",
+      "side_by_side|CVE-2026-4800|affected_versions|not_directly_comparable|[[\"lodash\",\"lodash\",null,[\"{\\\"lessThan\\\":\\\"4.18.1\\\",\\\"status\\\":\\\"affected\\\",\\\"ve|[[\"cpe:2.3:a:lodash:lodash-amd:*:*:*:*:*:node.js:*:*\",\"4.0.0\",null,null,\"4.18.0\"|[[\"npm\",\"lodash\",\">= 4.0.0, <= 4.17.23\",\"4.18.0\"],[\"npm\",\"lodash-amd\",\">= 4.0.0,|[[\"npm\",\"lodash\",[\"{\\\"fixed\\\":\\\"4.18.0\\\"}\",\"{\\\"introduced\\\":\\\"4.0.0\\\"}\"]],[\"npm\""
+     ],
+     "comparisons": 63,
+     "validated": true,
+     "negatives": {
+      "relation_claim_cap": 4,
+      "linked_record_not_addressable": 80,
+      "metadata_only_update": 1
+     },
+     "tasks": {
+      "search:nvd-keyword": 1,
+      "lookup:ghsa-for-cve": 2,
+      "search:github-commits": 8,
+      "search:github-prs": 1,
+      "read_issue:": 2,
+      "lookup:history": 4,
+      "kev:kev-entry": 1,
+      "lookup:cve": 4,
+      "lookup:cve-history": 3,
+      "lookup:nvd": 3,
+      "lookup:nvd-history": 4,
+      "lookup:osv": 5
+     },
+     "deferred": 10,
+     "journal_head": {
+      "count": 979,
+      "digest": "bd7f57a723f8129bdadb88d0d1a7a842f27466997c2389418466edf05d9b7f9e"
+     },
+     "model_log": [
+      {
+       "round": 2,
+       "called": false,
+       "status": "not_configured",
+       "detail": "no model is configured for SIL Explorer runs; nothing was substituted"
+      }
+     ],
+     "candidates": [
+      "GHSA-f23m-r3pf-42rh@2026-11-03T15:37:10+00:00<-CVE-2026-2950",
+      "The CVE record of CVE-2025-13465 changed its versions on 15 October 2026: affected from 4.0.0 and before 4.17.23; affected from 4.0.0 and before 4.18.0. It reached NVD, copy of the CVE record and NVD, its own product list (CPE).",
+      "The CVE record of CVE-2026-2950 changed its versions on 15 October 2026: affected from 4.17.23 and before 4.18.1. It reached NVD, copy of the CVE record.",
+      "openjs added a reference to the CVE record of CVE-2026-2950 on 15 October 2026. The advisory GHSA-f23m-r3pf-42rh showed the same one later."
+     ]
+    }
+   },
+   "against_A": {
+    "B": {
+     "outcome": "no difference",
+     "only_in_this_arm": {
+      "candidates": [],
+      "findings": []
+     },
+     "only_in_A": {
+      "candidates": [],
+      "findings": []
+     }
+    }
+   }
+  }
+ }
+}

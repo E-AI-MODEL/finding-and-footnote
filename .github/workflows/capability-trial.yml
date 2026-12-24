@@ -10,7 +10,7 @@ jobs:
   trial:
     if: github.head_ref == 'audit/capability-to-runtime'
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,7 +22,7 @@ jobs:
         env:
           NGBSE_ROOT: ${{ runner.temp }}/ngbse
       - name: Trial
-        run: python experiments/capability-trial/trial.py "$RUNNER_TEMP/out"
+        run: timeout 230m python experiments/capability-trial/trial.py "$RUNNER_TEMP/out"
         env:
           NGBSE_ROOT: ${{ runner.temp }}/ngbse
           PYTHONPATH: backend
