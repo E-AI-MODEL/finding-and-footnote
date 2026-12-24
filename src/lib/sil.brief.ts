@@ -143,23 +143,25 @@ export function brief(finding: Finding): Brief {
   const records = urgent.flatMap((e) => e.records);
   const added = [...new Set((finding.inquiry?.inquiries ?? []).flatMap((q) => (q.origin === "new_kev" && q.subject && !records.includes(q.subject) ? [q.subject] : [])))];
   const passed = urgent.filter((e) => e.passed).flatMap((e) => e.records).length;
+  const groups = groupComparisons(finding.comparisons);
+  const silent = silentGaps(finding);
+  // "Same value" above a gap that nothing points at would hide it: then the gap is the headline.
+  const quiet = groups.discrepancies.length === 0 && (groups.changes.length === 0 || onlySmall(groups.changes)) && (finding.gold ?? []).length === 0;
   const title = urgent.length > 0
     ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}.`
-    : headline(finding, top);
+    : quiet && silent[0] ? silent[0].title : headline(finding, top);
   const facts = new Map(keyFacts(finding).map((f) => [f.key, f]));
   const exploited = facts.get("exploited");
   const due = facts.get("due");
   const listed = exploited?.value.startsWith("Yes") ?? false;
   const gone = finding.comparisons.find((c) => c.kind === "revision" && c.field === "listed" && c.panels.at(-1)?.value === "false");
   const warnings = finding.final ? sourceWarnings(finding) : [];
-  const groups = groupComparisons(finding.comparisons);
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
   // Addresses are counted apart, so an ordinary contact address never leads the summary.
   const addresses = (finding.nuggets ?? []).filter((n) => n.kind === "nugget_email");
   const alarms = highAlerts(finding);
   const gold = finding.gold ?? [];
-  const silent = silentGaps(finding);
   // A list of possible explanations is no starting point for someone who opens the result.
   const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
   const loss = finding.conclusion?.loss;
@@ -181,6 +183,7 @@ export function brief(finding: Finding): Brief {
   ];
 
   const uncertain = [
+    ...(silent.length > 0 ? ["Why a product is silently missing is not known. The maker can have a reason, and whether anyone missed it is not established."] : []),
     ...(finding.final ? [] : ["The check is still running, so this can change."]),
     ...(warnings.length > 0 ? [`${list(warnings.length > 3 ? [...warnings.slice(0, 2).map((w) => w.source), `${warnings.length - 2} other sources`] : warnings.map((w) => w.source))} ${warnings.length === 1 ? "was" : "were"} not fully checked. Something may have been missed there.`] : []),
     ...(loss === "candidate" ? ["This may be information loss, but the cause is not established."]

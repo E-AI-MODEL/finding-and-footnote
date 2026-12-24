@@ -217,6 +217,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     "### Full answer and scope",
     "",
     c ? c.sentence : finding.answer,
+    ...silentGaps(finding).slice(0, 3).flatMap((g) => ["", `Silently missing: ${g.title}`]),
   ];
   if (c) {
     lines.push("", `Note: ${c.limit || "none beyond the checked scope."}`);

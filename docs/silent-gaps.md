@@ -41,6 +41,6 @@ It is a question. The maker can have a reason or use another name. It is no gold
 ## Not done
 
 - No live run in a browser with this version.
-- A seed does not travel to a next run by itself. The next result only recognises the same gap.
+- A seed does not travel to a next run by itself. The next result only recognises the same gap, as long as the earlier result is still on the device (three days, or longer when saved).
 - Other lists (GitHub, OSV.dev, distributions) are not compared.
 - Who matched on the short list (N10) and decided on it (N12) is not public. That stays the open question.

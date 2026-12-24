@@ -13,6 +13,7 @@ describe("a silent gap", () => {
 
   it("stands in the summary and every export, although nothing changed", () => {
     expect(silentGaps(finding).map((c) => c.title)).toEqual([title]);
+    expect(brief(finding).headline).toBe(title);
     expect(brief(finding).found).toContain(`Silently missing: ${title}`);
     expect(copySummary(finding)).toContain(`Silently missing: ${title}`);
     const text = findingToMarkdown(finding);
@@ -24,6 +25,12 @@ describe("a silent gap", () => {
     expect(finding.gold).toBeUndefined();
     expect(goldText(finding)).toContain("No changed fact could be followed");
     expect(findingToMarkdown(finding)).not.toContain(`- No golden nugget: ${silentGaps(finding)[0]?.missing ?? "?"}`);
+  });
+
+  it("leads neither above a real difference nor when there is none", () => {
+    const full = findingSchema.parse(rawFull);
+    expect(brief({ ...full, chains: finding.chains }).headline).toBe(brief(full).headline);
+    expect(brief(full).uncertain.join(" ")).not.toContain("silently missing");
   });
 
   it("is absent when nothing is missing", () => {
