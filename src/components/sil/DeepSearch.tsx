@@ -32,11 +32,12 @@ export function DeepSearch({ finding, id, search, explored }: Props) {
         type="button"
         disabled={busy}
         onClick={() => selection.mutate(input)}
-        className="press inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+        className="press inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
-        <span aria-live="polite">{selection.isPending ? "Choosing a follow-up…" : starting ? "Starting the check…" : "Deep search"}</span>
+        <span aria-live="polite">{selection.isPending ? "Choosing a follow-up…" : starting ? "Starting the check…" : "Look further (Deep search)"}</span>
       </button>
+      <p className="mt-1.5 text-sm text-muted-foreground">Follows up one open question of this result and shows what is new. An AI model may choose which one; it does not write the answer.</p>
       {problem && (
         <p role="alert" className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
           {problem}

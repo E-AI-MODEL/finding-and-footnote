@@ -1,10 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { NuggetBody } from "@/components/sil/NuggetBody";
 import type { Nugget } from "@/lib/sil.alert";
-import { LiveRun } from "@/components/sil/LiveRun";
+import { useStartSearch } from "@/components/sil/Leads";
+import { exportChoices } from "@/components/sil/ExportMenu";
+import { Outcome } from "@/components/sil/Outcome";
+import { Working } from "@/components/sil/Working";
+import { RunProgress } from "@/components/sil/RunProgress";
+import { WhatNow } from "@/components/sil/WhatNow";
+import { plainQuestion, topQuestions } from "@/lib/sil.plain";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { CarriedView } from "@/components/sil/CarriedView";
 import { GoldView } from "@/components/sil/GoldView";
@@ -12,7 +18,6 @@ import { HighAlert } from "@/components/sil/HighAlert";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { CredentialCheck } from "@/components/sil/CredentialCheck";
 import { Disclosure } from "@/components/sil/Disclosure";
-import { ResearchRounds } from "@/components/sil/ResearchRounds";
 import { toast } from "sonner";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { cancelRun, forgetQuestions, getRunResult, listRuns, startRun, waitingQuestions } from "@/lib/sil.engine";
@@ -42,7 +47,7 @@ const labels = { temporal_loss: "Temporal loss", semantic_loss: "Semantic loss",
 /** The readable page of a pinned raw file on GitHub. */
 const pageUrl = (url: string) => url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([0-9a-f]{40})\//, "https://github.com/$1/blob/$2/");
 
-function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: InquiryEntry; waits: string | undefined; found: Nugget | undefined; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
+function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refresh }: { blocked: boolean; look: (subject: string, gap?: string) => void; entry: InquiryEntry; waits: string | undefined; found: Nugget | undefined; evidence: Finding["evidence"]; runs: {id: string; label: string}[]; refresh: () => Promise<unknown> }) {
   const q = entry.item;
   const [status, setStatus] = useState<InquiryStatus>(inquiryStatus(entry));
   const [note, setNote] = useState("");
@@ -61,23 +66,26 @@ function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: 
   const agentPage = isAgent(q.origin);
   const versions = agentPage ? evidence.filter(e => q.evidence_refs.includes(e.ref)).toSorted((a, b) => (a.version_at ?? "").localeCompare(b.version_at ?? "")) : [];
   const nugget = isNugget(q.origin) ? nuggetParts(q.hypothesis) : null;
+  const plain = plainQuestion(q.open_question, q.subject);
   return <article className="min-w-0 overflow-clip rounded-lg border border-input/70 bg-card">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-secondary px-4 py-2.5">
       <h3 className="min-w-0 break-words font-mono text-sm font-medium text-brand">{q.subject ?? "Source or method question"}</h3>
       <span className={`rounded-lg border px-2.5 py-1 text-xs font-medium capitalize ${statusTone[review]}`}>{review}</span>
     </div>
     <div className="space-y-4 p-4">
-    <p className="break-words text-base font-medium leading-snug">{q.open_question}</p>
+    <p className="break-words text-base font-medium leading-snug">{plain}</p>
     {found && <NuggetBody nugget={found} />}
-    <dl className="space-y-3 break-words text-sm leading-relaxed">
-      {nugget ? <div className="grid gap-2 sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</div> : <div><dt className="font-medium">Hypothesis</dt><dd className="mt-1 text-muted-foreground">{q.hypothesis}</dd></div>}
-      <div className="rounded-lg border border-primary/25 bg-brand-soft px-3 py-3"><dt className="font-semibold">Next verification step</dt><dd className="mt-1">{q.next_step}</dd></div>
-    </dl>
-    <div className="flex flex-wrap gap-2 border-t pt-3 text-sm font-medium text-brand">{q.subject && !agentPage && <Link to="/trace" search={waits ? {q: q.subject, gap: waits} : {q: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">{waits ? "Trace this question" : "Trace this record"} <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
-      {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
-      {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}
-      <Link to="/result/$id" params={{id: entry.run_id}} className="inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">Open the run result <ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
-    <Disclosure label="Evidence and review history" className="border-t pt-1 text-sm text-muted-foreground">
+    {nugget && <dl className="grid gap-2 text-sm leading-relaxed break-words sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</dl>}
+    <div className="flex flex-wrap gap-2 text-sm font-medium text-brand">{q.subject && !agentPage && <button type="button" disabled={blocked} onClick={() => {if (q.subject) look(q.subject, waits)}} className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-primary-foreground hover:bg-primary/90 disabled:opacity-60">Look into this <ArrowRight className="size-3.5" aria-hidden="true" /></button>}
+      {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+      {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}</div>
+    <Disclosure label="Why this question, and its evidence" className="border-t pt-1 text-sm text-muted-foreground">
+      <dl className="space-y-3 py-2 leading-relaxed break-words">
+        {plain !== q.open_question && <div><dt className="font-medium text-foreground">Exact question</dt><dd className="mt-0.5">{q.open_question}</dd></div>}
+        {!nugget && <div><dt className="font-medium text-foreground">Hypothesis</dt><dd className="mt-0.5">{q.hypothesis}</dd></div>}
+        <div><dt className="font-medium text-foreground">Next verification step</dt><dd className="mt-0.5">{q.next_step}</dd></div>
+      </dl>
+      <p className="mb-3"><Link to="/result/$id" params={{id: entry.run_id}} className="font-medium text-brand underline underline-offset-4">Open the run result</Link></p>
       <div className="flex flex-wrap gap-1.5 text-xs">
       <span className="rounded-md bg-secondary px-2 py-1 capitalize">{q.origin.replaceAll("_", " ")}</span>
       {q.loss_form && <span className="rounded-md border border-brand/30 bg-brand-soft px-2 py-1 font-medium text-brand">{labels[q.loss_form]} candidate</span>}
@@ -92,7 +100,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: 
       <p className="mt-2 break-all">Origin: {q.origin_id}</p><p>{q.basis_ids.length} journal basis IDs · {q.seed_ids.length} native seed candidates · {q.evidence_refs.length} exported evidence references</p>
       <ul className="mt-2 list-disc pl-5">{entry.history.map((event, index) => <li key={`${event.at}-${index}`}>{event.status} · {event.at.slice(0, 10)} · {event.note}{event.evidence_run && ` · Evidence run ${event.evidence_run}`}</li>)}</ul>
     </Disclosure>
-    <Disclosure label="Record review outcome" className="border-t pt-1 text-sm">
+    <Disclosure label="Settle it yourself" className="border-t pt-1 text-sm">
       <div className="mt-2 grid gap-2"><label>Status <select className="ml-2 rounded border bg-background p-1" value={status} onChange={event => {const parsed = reviewStatusSchema.safeParse(event.target.value); if (parsed.success) setStatus(parsed.data)}}>{reviewStatusSchema.options.map(s => <option key={s}>{s}</option>)}</select></label>
       <label>Verification result <select className="mt-1 block w-full rounded border bg-background p-2" value={evidenceId} onChange={e => setEvidenceId(e.target.value)}><option value="">No separate result selected</option>{runs.filter(r => r.id !== entry.run_id).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
       <label>Review note<textarea className="mt-1 block w-full rounded border bg-background p-2" value={note} maxLength={2000} onChange={e => setNote(e.target.value)} /></label>
@@ -105,9 +113,12 @@ function InquiryCard({ entry, runs, evidence, found, waits, refresh }: { entry: 
 
 function InquiryBoard() {
   const client = useQueryClient();
+  const search = useStartSearch();
   const [days, setDays] = useState<3 | 7 | 30>(3);
   const [starting, setStarting] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [wholeBoard, setWholeBoard] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [filter, setFilter] = useState<InquiryStatus | "all">("all");
   const [agent, setAgent] = useState("");
   const runs = useQuery({queryKey: ["runs"], queryFn: listRuns, refetchInterval: 2000});
@@ -126,6 +137,7 @@ function InquiryBoard() {
   const aboutAgents = filtered.filter(e => isAgent(e.item.origin));
   const questions = filtered.filter(e => !isNugget(e.item.origin) && !isAgent(e.item.origin));
   const kinds = sameKind(questions, e => e.item);
+  const settled = new Set(board.entries.filter(e => inquiryStatus(e) !== "open").map(e => e.item.id));
   const recent = board.findings.filter(f => f.inquiry).toSorted((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
   // A high alert shows as soon as the interim result holds it, not only when the run is done.
   const running = busy?.scope.mode === "inquiry" && busy.partial_available ? busy : undefined;
@@ -134,10 +146,12 @@ function InquiryBoard() {
   const alerting = running ? (interim.data?.ok ? interim.data.data.finding : null) : recent;
   // Three or more of the same kind fold under one heading; the first one shows what they are about.
   const group = (same: InquiryEntry[]) => same.length < 3 ? same.map(card) :
-    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0]?.item.open_question}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
+    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0] && plainQuestion(same[0].item.open_question, same[0].item.subject)}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
       <div className="space-y-4 p-2">{same.map(card)}</div>
     </Disclosure>;
-  const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} waits={waiting.data?.questions.find(q => q.question === entry.item.open_question)?.gap} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} found={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} refresh={log.refetch}/>;
+  const first = topQuestions(recent?.inquiry?.inquiries ?? [], settled).flatMap(q => board.entries.find(e => e.item.id === q.id) ?? []);
+  const goldFound = (recent?.gold ?? []).length > 0;
+  const card = (entry: InquiryEntry) => <InquiryCard key={entry.item.id} entry={entry} waits={waiting.data?.questions.find(q => q.question === entry.item.open_question)?.gap} evidence={board.findings.find(f => f.run_id === entry.run_id)?.evidence ?? []} found={board.findings.find(f => f.run_id === entry.run_id)?.nuggets?.find(n => n.question === entry.item.open_question)} runs={current.filter(r => r.final_available && (r.scope.mode !== "inquiry" || entry.item.origin.startsWith("agent_"))).map(r => ({id:r.id,label:`${r.scope.identifiers.join(", ") || r.scope.keywords.join(", ") || (r.scope.mode === "inquiry" ? "Agent Discovery" : "Signal Trace")} · ${r.created_at.slice(0, 10)}`}))} blocked={Boolean(busy)} look={search.trace} refresh={log.refetch}/>;
   async function start() {
     setStarting(true);
     try {const answer = await startRun({data: {question: "", inquiryDays: days}}); if (!answer.ok) toast.error(PROBLEM[answer.problem]); await client.invalidateQueries({queryKey: ["runs"]});}
@@ -153,13 +167,21 @@ function InquiryBoard() {
       await deliverFile(new Blob([JSON.stringify({schema: "sil-explorer/inquiry-log/v1", ...board}, null, 2)], {type: "application/json;charset=utf-8"}), "sil-explorer-agent-discovery.json");}
     catch {toast.error("Export refused: verification failed or export unavailable");}
   }
+  const discovering = busy?.scope.mode === "inquiry" ? busy : undefined;
+  if (search.busy !== null) return <Working title="Getting ready" now={`Starting the check of ${search.busy}.`} />;
+  if (starting || discovering) return <div>
+    {discovering ? <div className="pt-4"><RunProgress run={discovering} stopping={stopping} onStop={() => {setStopping(true); void cancelRun({data: {id: discovering.id}}).then(() => client.invalidateQueries({queryKey: ["runs"]})).catch(() => toast.error("Cancellation failed")).finally(() => setStopping(false))}} /></div>
+      : <Working title="Getting ready" now="Starting the discovery. The first time takes a little longer, because the research engine loads in your browser." />}
+    {alerting && running && <HighAlert finding={alerting} className="mt-4" />}
+    <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Your result appears here when the discovery is done.{recent && <> Until then you can read <Link to="/result/$id" params={{id: recent.run_id}} className="font-medium text-foreground underline underline-offset-4">the previous one</Link>.</>}</p>
+  </div>;
   return <div>
     <PageHero title="Discovery">
-      <p>What did you miss this week? Records change after they’re published, and nobody sends you a memo. Discovery finds the changes and the questions they leave open.</p>
+      {!recent && <p>What did you miss this week? Records change after they’re published, and nobody sends you a memo. Discovery finds the changes and the questions they leave open.</p>}
     </PageHero>
+    {search.problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{search.problem}</p>}
     <div className="page-panels">
-    {alerting && <HighAlert finding={alerting} />}
-    <Panel id="start-title" title="Start a discovery">
+    <Panel id="start-title" title={recent ? "Start a new discovery" : "Start a discovery"}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <fieldset className="w-full min-w-0 sm:w-auto">
           <legend className="mb-2 text-xs font-medium text-muted-foreground">Time period</legend>
@@ -169,27 +191,16 @@ function InquiryBoard() {
         </fieldset>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <button type="button" disabled={starting || Boolean(busy)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65 sm:flex-none" onClick={() => {void start()}}>
-            {starting || busy?.scope.mode === "inquiry" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-            {starting ? "Starting…" : busy?.scope.mode === "inquiry" ? "Discovery running" : "Start discovery"}
+            Start discovery
           </button>
-          {busy?.scope.mode === "inquiry" && <button type="button" className="min-h-12 rounded-xl border bg-card px-4 py-2 text-sm font-medium" onClick={() => {void cancelRun({data: {id: busy.id}}).then(() => client.invalidateQueries({queryKey: ["runs"]})).catch(() => toast.error("Cancellation failed"))}}>Cancel</button>}
         </div>
       </div>
       {waiting.data && !busy && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         {waiting.data.questions.length === 1 ? "1 open question" : `${waiting.data.questions.length} open questions`} from {waiting.data.since.slice(0, 10)} {waiting.data.questions.length === 1 ? "goes" : "go"} along with the next run.{" "}
         <button type="button" className="font-medium text-brand underline underline-offset-4" onClick={() => {void forgetQuestions().then(() => waiting.refetch()).catch(() => toast.error("The questions could not be removed"))}}>Start without them</button>
       </p>}
-      {busy?.scope.mode === "inquiry" && <div className="mt-5 rounded-2xl border bg-card p-3 sm:p-4">
-        <p role="status" className="font-medium">{busy.phase_label}</p>
-        <LiveRun run={busy} />
-        <ResearchRounds round={busy.progress.round} />
-        <dl className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-          {([["Requests", `${busy.progress.requests}/180`], ["Records", busy.progress.records], ["Comparisons", busy.progress.comparisons]] as const).map(([label, value]) => <div key={label} className="min-w-0 rounded-lg bg-secondary px-2 py-2 sm:px-3"><dd className="font-mono text-base font-medium text-foreground tabular-nums">{value}</dd><dt className="mt-0.5">{label}</dt></div>)}
-        </dl>
-        <p className="mt-3 text-xs text-muted-foreground">You can open other pages here. Closing or reloading this tab stops the run. 180 requests is the most it may use, not a goal.</p>
-      </div>}
       {busy && busy.scope.mode !== "inquiry" && <p role="status" className="mt-4 text-sm">A Signal Trace check is running. <Link to="/result/$id" params={{id: busy.id}} className="font-medium underline">Open it</Link></p>}
-      {latest && !busy && <div className="mt-4 border-t pt-3 text-sm">
+      {latest && !busy && latest.id !== recent?.run_id && <div className="mt-4 border-t pt-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">Latest run: <span className={`font-medium capitalize ${latest.state === "failed" || latest.state === "interrupted" ? "text-destructive" : "text-foreground"}`}>{latest.state}</span></span>
           <Link to="/result/$id" params={{id: latest.id}} className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-4">{latest.final_available ? "Research result" : latest.partial_available ? "Open interim result" : "Run details"} <ArrowRight className="size-3.5" aria-hidden="true" /></Link>
@@ -203,7 +214,16 @@ function InquiryBoard() {
         </p>}
       </div>}
     </Panel>
-    {recent && !running && <GoldView finding={recent} research />}
+    {alerting && <HighAlert finding={alerting} />}
+    {recent && <Outcome finding={recent} id={recent.run_id} />}
+    {recent && goldFound && <GoldView finding={recent} research />}
+    {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
+      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>
+      <div className="space-y-4">{first.map(card)}</div>
+    </Panel>}
+    {recent && <WhatNow choices={exportChoices(recent, recent.run_id)} note="This result is saved on this device." />}
+    {recent && <h2 className="mt-8 text-base font-semibold">More from this run</h2>}
+    {recent && !goldFound && <Disclosure label="Facts followed over the chain" className="panel p-1.5"><div className="px-2 pb-2"><GoldView finding={recent} research /></div></Disclosure>}
     {recent?.inquiry && <Disclosure label="Latest saved run details" className="panel p-1.5">
       <div className="px-2 pb-2">
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -214,8 +234,9 @@ function InquiryBoard() {
       <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>
     </Disclosure>}
-    {recent && !running && <CarriedView finding={recent} />}
-    <Panel id="inquiry-board-title" title="Open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
+    {recent?.carried && <Disclosure label={`Asked again from last time (${recent.carried.asked.length})`} className="panel p-1.5"><div className="px-2 pb-2"><CarriedView finding={recent} /></div></Disclosure>}
+    {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} open questions on this device</button> :
+    <Panel id="inquiry-board-title" title="All open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
       {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="tile !p-1">
         <div className="space-y-3 px-2 pb-3">
@@ -239,11 +260,10 @@ function InquiryBoard() {
         <h3 className="font-semibold">{board.entries.length ? "No matching questions" : "No questions yet"}</h3>
         <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{board.entries.length ? "Try a different name or review status." : "Choose a research window and start. Questions and reviewed outcomes appear here."}</p>
       </div>}
-      {busy?.scope.mode === "inquiry" && !questions.length && <p className="text-sm text-muted-foreground">The questions appear here when the run is done.</p>}
       {(showAll ? kinds : kinds.slice(0, 10)).map(group)}
       {!showAll && kinds.length > 10 && <button className="min-h-11 rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
       </div>
-    </Panel>
+    </Panel>}
     {aboutAgents.length > 0 && <Disclosure label={`Changed pages about AI products (${aboutAgents.length})`} className="panel p-1.5">
       <div className="px-2 pb-2">
         <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">New or changed sentences on the public pages of AI makers, such as a changelog. Ordinary news of the maker, not a gap between security records.</p>

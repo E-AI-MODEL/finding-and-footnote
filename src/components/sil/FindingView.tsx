@@ -6,18 +6,22 @@ import { useState, type ReactNode } from "react";
 import { brief } from "@/lib/sil.brief";
 import { formatMoment, repeatRun } from "@/lib/sil.format";
 import { runTitle, sourceWarnings } from "@/lib/sil.labels";
-import { copySummary, evidenceNumbers } from "@/lib/sil.report";
-import type { Comparison, Finding } from "@/lib/sil.schema";
+import { evidenceNumbers } from "@/lib/sil.report";
+import type { Comparison, Finding, ReportEngine } from "@/lib/sil.schema";
 import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
 import { scanText } from "@/lib/sil.alert";
 import { HighAlert } from "./HighAlert";
 import { CarriedView } from "./CarriedView";
+import { exportChoices } from "./ExportMenu";
 import { GoldView } from "./GoldView";
+import { WhatNow } from "./WhatNow";
+import { Working } from "./Working";
+import { silentGaps } from "@/lib/sil.gold";
 import { Unusual } from "./Unusual";
 import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
-import { CopyButton, SquashSwitch } from "./controls";
+import { SquashSwitch } from "./controls";
 import { DeepSearch } from "./DeepSearch";
 import { DisclosureSummary } from "./Disclosure";
 import { EvidenceList } from "./EvidenceList";
@@ -153,6 +157,7 @@ type ViewProps = {
   evidenceRef: string | undefined;
   explored: readonly string[] | undefined;
   active: boolean;
+  engine?: ReportEngine | null | undefined;
   imported?: boolean;
   proof: boolean;
   onProof: (on: boolean) => void;
@@ -160,7 +165,7 @@ type ViewProps = {
 };
 
 /** One result as one page: the summary first, and the evidence below it in parts that stay closed until they are needed. */
-export function FindingView({ finding, id, evidenceRef, explored, active, imported, proof, onProof, onEvidence }: ViewProps) {
+export function FindingView({ finding, id, evidenceRef, explored, active, engine, imported, proof, onProof, onEvidence }: ViewProps) {
   const search = useStartSearch();
   const [showAll, setShowAll] = useState(false);
   const [withEqual, setWithEqual] = useState(false);
@@ -194,27 +199,15 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
   const checked = finding.scope.examined_records.filter((record) => record.startsWith("CVE-")).length || finding.scope.examined_records.length;
   const capped = finding.scope.mode === "keyword" && finding.scope.matched > checked && checked > 0;
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
+  if (search.busy !== null) return <Working title="Getting ready" now="Starting the next check." />;
+  const gold = <div className="mt-6"><GoldView finding={finding} /></div>;
+  // Without a nugget or a silent gap there is nothing here to act on, so it stands below the evidence.
+  const stands = (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0;
   return (
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
         <HighAlert finding={finding} className="mb-5" />
         <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} />
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
-            <Link to="/inquiry" className="press inline-flex min-h-10 items-center rounded-lg border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              Review {finding.inquiry.inquiries.length === 1 ? "the open question" : `${finding.inquiry.inquiries.length} open questions`}
-            </Link>
-          )}
-          {finding.final && <DeepSearch finding={finding} id={id} search={search} explored={explored} />}
-          {warnings.length > 0 && again && !active && (
-            <button type="button" disabled={search.busy !== null} onClick={() => search.repeat(again)} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">
-              Run again
-            </button>
-          )}
-          <CopyButton text={copySummary(finding, imported)} label="Copy the answer with its limitation and sources" done="Summary copied" className="h-10">
-            Copy summary
-          </CopyButton>
-        </div>
         {search.problem && (
           <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}
@@ -228,7 +221,24 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
         )}
       </section>
 
-      <div className="mt-6"><GoldView finding={finding} /></div>
+      {!active && finding.final && (
+        <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>
+          {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
+            <div>
+              <Link to="/inquiry" className="press inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Look into the open questions</Link>
+              <p className="mt-1.5 text-sm text-muted-foreground">Three to start with. Each opens a new check with one tap.</p>
+            </div>
+          )}
+          <DeepSearch finding={finding} id={id} search={search} explored={explored} />
+          {warnings.length > 0 && again && (
+            <div className="mt-3">
+              <button type="button" disabled={search.busy !== null} onClick={() => search.repeat(again)} className="press inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">Run again</button>
+              <p className="mt-1.5 text-sm text-muted-foreground">Some sources did not answer fully. A new run asks all of them again.</p>
+            </div>
+          )}
+        </WhatNow>
+      )}
+      {stands && gold}
       {finding.carried && <div className="mt-6"><CarriedView finding={finding} /></div>}
       <div className="panel mt-6 [&>details:last-child]:border-b-0">
         <div className="panel-head">
@@ -237,6 +247,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
             Show hashes and commits
           </SquashSwitch>
         </div>
+        <p className="border-b px-4 pb-3 text-sm leading-relaxed text-muted-foreground sm:px-5">You don’t need this to act. It shows where every statement above comes from.</p>
 
         {facts.length > 0 && (
           <Fold id="key-facts" title="Key facts" count={facts.length} opened={isOpen("key-facts")} onToggle={toggle}>
@@ -313,6 +324,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, import
       </Fold>
       <AuditDetails finding={finding} imported={Boolean(imported)} />
       </div>
+      {!stands && gold}
     </div>
   );
 }

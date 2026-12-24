@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LoaderCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
 import { PageHero, Panel } from "@/components/sil/PageHero";
+import { WhatNow } from "@/components/sil/WhatNow";
+import { Working } from "@/components/sil/Working";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
 import { deliverFile } from "@/lib/sil.actions";
@@ -171,13 +172,17 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
           {trace.limits.map((line) => <li key={line}>{line}</li>)}
           <li>An open question is not a finding and does not establish information loss.</li>
         </ul>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(traceToMarkdown(trace), "text/markdown", "md")}>Export as Markdown</button>
-          <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(JSON.stringify(trace, null, 2), "application/json", "json")}>Export as JSON</button>
-          {trace.steps.some(fromLog) && <button type="button" className="min-h-11 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent" onClick={() => save(compactLog(trace), "text/csv", "csv")}>Compact log (CSV)</button>}
-        </div>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{trace.steps.some(fromLog) && <>The compact log names each field once and holds one line per step{trace.unplaced.length > 0 ? `; it leaves out ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} without a place` : ""}. Keep the original as evidence.{" "}</>}An export holds values as the log gives them, so read it before you share it. The trace stays while this tab is open, also when you visit another page. It is not saved.</p>
       </Panel>
+      <WhatNow
+        choices={[
+          { title: "Send it to a colleague", hint: "A readable report (.md) for a mail, a ticket, GitHub or Notion.", run: () => save(traceToMarkdown(trace), "text/markdown", "md") },
+          { title: "Keep the evidence", hint: "All steps with their sources (.json), to check or prove something later.", run: () => save(JSON.stringify(trace, null, 2), "application/json", "json") },
+          ...(trace.steps.some(fromLog) ? [{ title: "Make the log shorter", hint: `One line per step (.csv)${trace.unplaced.length > 0 ? `, without ${trace.unplaced.length} ${trace.unplaced.length === 1 ? "entry" : "entries"} that had no place` : ""}. Keep the original as evidence.`, run: () => save(compactLog(trace), "text/csv", "csv") }] : []),
+        ]}
+        note="An export holds values as the log gives them, so read it before you share it. This trace is not saved: it stays while this tab is open."
+      >
+        {asked.size > 0 && <p className="text-[15px] leading-relaxed"><span className="font-semibold">Start here: </span>{trace.questions[0]?.question} <span className="text-muted-foreground">{trace.questions[0]?.next}</span></p>}
+      </WhatNow>
     </>
   );
 }
@@ -214,11 +219,13 @@ function AgentTracePage() {
     if (file.size > MAX_FILE) { toast.error("This file is larger than 2 MB. Export a shorter period."); return; }
     try { trace({ name: file.name, text: await file.text() }, page); } catch { toast.error("The file could not be read"); }
   }
+  if (busy) return <Working title="Following the trail" now={`${note}. You can open another page meanwhile.`}><p className="mt-3 text-sm text-muted-foreground">Keep this tab open. A large repository takes about a minute.</p></Working>;
   return (
     <div>
       <PageHero title="Agent Trace">
         <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. No log? The metadata still talks. We show you what points to an agent, and how sure that is.</p>
       </PageHero>
+      {problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{problem}</p>}
       <div className="page-panels">
         <Panel id="trace-start-title" title="Sources">
           <div className="sm:grid sm:grid-cols-2 sm:gap-x-8">
@@ -258,10 +265,6 @@ function AgentTracePage() {
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
           </p>
-          <div aria-live="polite">
-            {busy && <p className="mt-3 flex items-start gap-2 text-sm"><LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /><span>{note}. You can open another page meanwhile.</span></p>}
-            {problem && <p role="alert" className="mt-3 text-sm leading-relaxed">{problem}</p>}
-          </div>
           <Disclosure label="What a log needs" className="plain mt-2 border-t">
             <div className="space-y-2 pb-3 text-sm leading-relaxed">
               <p>Each entry needs a time and an action. The rest makes the trace sharper: <span className="font-mono text-[13px]">step, agent, target, scope, source, result, actor, task, parent, policy, mission, effect</span>.</p>
