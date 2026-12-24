@@ -5,7 +5,7 @@ import { startRun } from "@/lib/sil.engine";
 import type { Repeat } from "@/lib/sil.format";
 import { PROBLEM } from "@/lib/sil.labels";
 
-type StartInput = Repeat & { parentId?: string };
+type StartInput = Repeat & { parentId?: string; gap?: string };
 
 /** Starts a search from anywhere in a result and opens it. */
 export function useStartSearch() {
@@ -23,6 +23,10 @@ export function useStartSearch() {
   return {
     start: (question: string, parentId?: string) => {
       if (!busy) run.mutate(parentId ? { question, parentId } : { question });
+    },
+    /** Traces one record at once; `gap` takes its open question along. */
+    trace: (question: string, gap?: string) => {
+      if (!busy) run.mutate(gap ? { question, gap } : { question });
     },
     /** Runs the same check once more, with the window of an Agent Discovery run kept. */
     repeat: (same: Repeat) => {

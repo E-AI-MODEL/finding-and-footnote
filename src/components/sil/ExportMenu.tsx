@@ -1,63 +1,45 @@
 import { exportAudit } from "./AuditDetails";
 import { ChevronDown } from "lucide-react";
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
 import { findingForAssistant, handoffName } from "@/lib/sil.handoff";
-import { findingToMarkdown, reportName } from "@/lib/sil.report";
+import { copySummary, findingToMarkdown, reportName } from "@/lib/sil.report";
 import type { Finding, ReportEngine } from "@/lib/sil.schema";
 
 const item = "h-auto min-h-11 rounded-xl px-3 py-2";
+const file = (text: string, name: string) => void deliverFile(new Blob([text], { type: "text/markdown;charset=utf-8" }), name);
 
-/** Everything that leaves a result, at the top of the page: the full report, the complete data and the link. */
-export function ExportMenu({ finding, id, onAgain, engine }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; onAgain: (() => void) | null }) {
-  const name = reportName(finding, id);
+type Choice = { title: string; hint: string; run: () => void };
+/** Every way to take a result along, named after what it is good for. The menu and the page show the same list. */
+export function exportChoices(finding: Finding, id: string, engine?: ReportEngine | null, imported = false): Choice[] {
+  return [
+    { title: "Send it to a colleague", hint: "A readable report (.md) for a mail, a ticket, GitHub or Notion.", run: () => file(findingToMarkdown(finding, engine), `${reportName(finding, id)}.md`) },
+    { title: "Continue with your AI assistant", hint: "A file (.md) for ChatGPT, Claude or another assistant. It explains the report and first asks what you need.", run: () => file(findingForAssistant(finding, engine), handoffName(finding, id)) },
+    { title: "Keep the evidence", hint: "All data with checksums (.json), to check or prove something later. You can open it here again.", run: () => void exportAudit(finding, id, engine) },
+    { title: "Copy a short summary", hint: "A few lines with the sources, for a chat.", run: () => void copyText(copySummary(finding, imported), "Summary copied") },
+  ];
+}
+
+/** The same choices at the top of a result, for someone who scrolled past them or comes back later. */
+export function ExportMenu({ finding, id, onAgain, engine, imported = false }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; onAgain: (() => void) | null; imported?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
         Export
         <ChevronDown className="size-4" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-72 rounded-2xl p-1.5">
-        <DropdownMenuLabel className="px-3 text-xs font-medium text-muted-foreground">Result export (see audit completeness)</DropdownMenuLabel>
-        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingToMarkdown(finding, engine)], { type: "text/markdown;charset=utf-8" }), `${name}.md`)}>
-          
-          <span>
-            Markdown (.md)
-            <span className="block text-xs text-muted-foreground">Readable report for Jira, GitHub or Notion</span>
-          </span>
-        </DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => void deliverFile(new Blob([findingForAssistant(finding, engine)], { type: "text/markdown;charset=utf-8" }), handoffName(finding, id))}>
-          
-          <span>
-            For your AI assistant (.md)
-            <span className="block text-xs text-muted-foreground">The report plus how to read it. The assistant first asks what you need</span>
-          </span>
-        </DropdownMenuItem>
-        <DropdownMenuItem className={item} onSelect={() => void exportAudit(finding, id, engine)}>
-          
-          <span>
-            JSON (.json)
-            <span className="block text-xs text-muted-foreground">Raw audit bundle with hashes, commits and timestamps</span>
-          </span>
-        </DropdownMenuItem>
+      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5">
+        {exportChoices(finding, id, engine, imported).map((c) => (
+          <DropdownMenuItem key={c.title} className={item} onSelect={c.run}>
+            <span>{c.title}<span className="block text-xs text-muted-foreground">{c.hint}</span></span>
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem className={item} onSelect={() => void copyText(`${window.location.origin}/result/${id}`, "Link copied. It only works in this browser.")}>
-          
-          <span>
-            Copy link
-            <span className="block text-xs text-muted-foreground">Works in this browser only</span>
-          </span>
+          <span>Copy link<span className="block text-xs text-muted-foreground">Works in this browser only</span></span>
         </DropdownMenuItem>
-        {onAgain && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className={item} onSelect={onAgain}>
-              
-              Run this check again
-            </DropdownMenuItem>
-          </>
-        )}
+        {onAgain && <DropdownMenuItem className={item} onSelect={onAgain}>Run this check again</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   );

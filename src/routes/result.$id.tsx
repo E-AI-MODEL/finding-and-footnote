@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
@@ -6,6 +7,8 @@ import { Notice } from "@/components/sil/controls";
 import { DeeperGain } from "@/components/sil/DeeperGain";
 import { ExportMenu } from "@/components/sil/ExportMenu";
 import { FindingView } from "@/components/sil/FindingView";
+import { Disclosure } from "@/components/sil/Disclosure";
+import { HighAlert } from "@/components/sil/HighAlert";
 import { useStartSearch } from "@/components/sil/Leads";
 import { SaveButton } from "@/components/sil/motion";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
@@ -32,6 +35,11 @@ export const Route = createFileRoute("/result/$id")({
 
 const primary = "press inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90";
 const secondary = "press inline-flex h-10 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent";
+
+/** While a check runs, what is ready so far waits behind one line, so the status stays the only thing to read. */
+function Interim({ active, children }: { active: boolean; children: ReactNode }) {
+  return active ? <Disclosure label="See what is ready so far" className="panel mt-4 p-1.5">{children}</Disclosure> : children;
+}
 
 function NextSteps() {
   return (
@@ -156,7 +164,7 @@ function RunPage() {
         <div className="flex min-w-0 flex-wrap items-center gap-2"><ContextStrip label={runTitle(run.scope)} pill={pill} /></div>
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           {!active && finding && saved.data !== undefined && <SaveButton on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
-          {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
+          {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} imported={chain.data.imported} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
         </div>
       </section>
       <div aria-live="polite" className="sr-only">
@@ -165,7 +173,8 @@ function RunPage() {
 
       {active && (
         <div className="pt-4">
-          <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} compact={Boolean(finding)} />
+          <RunProgress run={run} stopping={stop.isPending} onStop={() => stop.mutate()} />
+          {finding && <HighAlert finding={finding} className="mt-4" />}
         </div>
       )}
 
@@ -201,23 +210,25 @@ function RunPage() {
               <span className="font-semibold">Opened from a report file.</span> You see what the file holds. Nothing was requested from the sources again.
             </p>
           )}
+          <Interim active={active}>
           <FindingView
             finding={finding}
             id={id}
             evidenceRef={search.ref}
             explored={chain.data?.explored}
             imported={chain.data?.imported === true}
+            engine={chain.data?.report_engine}
             active={active}
             proof={search.proof === true}
             onProof={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, proof: on ? true : undefined }), replace: true, resetScroll: false })}
             onEvidence={(ref) => void navigate({ to: ".", search: (prev) => ({ ...prev, ref }), hash: "evidence", replace: true, resetScroll: false })}
           />
+          </Interim>
         </div>
       )}
       {active && !finding && (
         <div>
-          <p className="mt-4 text-sm text-muted-foreground">The first results appear here as soon as they are ready.</p>
-          <ResultSkeleton />
+          <p className="mt-4 text-sm text-muted-foreground">Your result appears here when the check is done.</p>
         </div>
       )}
     </div>

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { Magnetic, ProgressRing } from "@/components/sil/motion";
 import { PageHero } from "@/components/sil/PageHero";
+import { Working } from "@/components/sil/Working";
 import { Suggestions } from "@/components/sil/Suggestions";
 import { dossierCode, findIdentifiers } from "@/lib/sil.format";
 import { listRuns, previewScope, startRun, warmEngine } from "@/lib/sil.engine";
@@ -100,6 +101,8 @@ function SignalTrace() {
     if (!starting && !busyRun) run.mutate(text);
   }
 
+  // From the first tap on, the page shows one thing: that it is working.
+  if (starting) return <Working title="Getting ready" now={`Starting the check of ${trimmed}. The first time takes a little longer, because the research engine loads in your browser.`} />;
   return (
     <div>
       <PageHero title="Signal Trace">
