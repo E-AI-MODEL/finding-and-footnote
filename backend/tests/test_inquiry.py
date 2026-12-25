@@ -45,8 +45,8 @@ class InquiryTests(unittest.TestCase):
             r = f["inquiry"]
             self.assertGreater(r["candidates"], 0)
             self.assertEqual(r["candidates"], r["evaluated"]+r["omitted_by_budget"])
-            self.assertEqual(r["request_limit"], 180)
-            self.assertLessEqual(r["requests"], 180)
+            self.assertEqual(r["request_limit"], 215)
+            self.assertLessEqual(r["requests"], 215)
             self.assertEqual(r["sha256"], digest({k:v for k,v in r.items() if k != "sha256"}))
             self.assertEqual(f["scope"]["window_days"], 3)
             self.assertTrue(all(not q["loss_claimed"] and q["status"] == "open" for q in r["inquiries"]))

@@ -4,7 +4,7 @@ import { deferredTasks, sameKind } from "./sil.groups";
 import { carriedLines } from "./sil.carried";
 import type { InquiryLog } from "./sil.inquiry";
 import { publicationsLines } from "./sil.publications";
-import { newsLines, newsRows } from "./sil.news";
+import { newsHead, newsLines, newsRows } from "./sil.news";
 import { storyLines } from "./sil.story";
 import { goldLines, silentGaps } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
@@ -103,7 +103,7 @@ function coverageLine(coverage: readonly Coverage[]): string {
 /** The text behind "Copy summary": the conclusion never travels without its limitation and its sources. */
 export function copySummary(finding: Finding, imported = false): string {
   const news = (finding.fixes ?? [])[0];
-  if (news) return [`${news.level === "alert" ? "HIGH ALERT" : "NEWS"}: ${news.title}`, ...newsRows(news).map(([label, text]) => `${label}: ${text}`), ...news.steps.map((x) => x.url).filter(Boolean)].join("\n");
+  if (news) return [`${newsHead(news)}: ${news.title}`, ...newsRows(news).map(([label, text]) => `${label}: ${text}`), ...news.steps.map((x) => x.url).filter(Boolean)].join("\n");
   const c = finding.conclusion;
   if (!c) return imported ? finding.answer + "\nOpened from a report file; not rechecked." : finding.answer;
   const numbers = evidenceNumbers(finding);

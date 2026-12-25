@@ -238,20 +238,21 @@ _SCANNED = {}
 
 def _scan_file(digest, data, url, record):
     """The finds of one captured file. Kept per file, because a running check asks for them again and again."""
-    key = (digest, url, record)
+    listed = X.index_entries(url, "", b"") is not None         # of these lists only the entries of this record are read
+    key = (digest, url, record if listed else None)
     if key not in _SCANNED:
         if len(_SCANNED) > 512:
             _SCANNED.clear()
         rows = _SCANNED[key] = []
-        entries = X.index_entries(url, record, data)
-        if entries is not None:
-            data = json.dumps(entries, ensure_ascii=False).encode()
-        for whole, at, name in _texts(data, url, record):
+        if listed:
+            data = json.dumps(X.index_entries(url, record, data), ensure_ascii=False).encode()
+        for whole, at, name in _texts(data, url, key[2]):
             for kind, text, a, b, status, reason in scan(whole):
                 # What stood inside encoded text is shown decoded: the raw letters tell a reader nothing.
                 passage, note = passage_of(kind, whole, a, b) if text in whole[a:b] else (text, "")
                 rows.append((kind, text, passage, status, reason + note, at, name))
-    return _SCANNED[key]
+    # A text that names no record itself belongs to the one that it was read for.
+    return [(*row[:-1], record if row[-1] is None else row[-1]) for row in _SCANNED[key]]
 
 
 def _publisher(url, host):

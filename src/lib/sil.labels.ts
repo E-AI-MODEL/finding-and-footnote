@@ -53,7 +53,9 @@ export function endedText(run: Pick<RunStatus, "state" | "outcome" | "partial_av
 export type Pill = { text: string; tone: "ok" | "warn" | "busy" | "muted" };
 
 /** The one status a run or result shows. A running check is never also called completed. */
-export function statusPill(outcome: Outcome | null, active: boolean): Pill {
+export function statusPill(outcome: Outcome | null, active: boolean, news = false): Pill {
+  // News stands on the records themselves, so "Not enough found" next to it would contradict it.
+  if (!active && news && (outcome === "insufficient_evidence" || outcome === "no_sources")) return { text: "Completed", tone: "ok" };
   if (active || outcome === "in_progress" || outcome === null) return { text: active || outcome === "in_progress" ? "In progress" : "Stopped", tone: active || outcome === "in_progress" ? "busy" : "muted" };
   if (outcome === "completed" || outcome === "no_difference") return { text: "Completed", tone: "ok" };
   if (outcome === "partial" || outcome === "timeout") return { text: "Completed with warnings", tone: "warn" };

@@ -17,7 +17,7 @@ const RULES: Rule[] = [
   { match: /^\/advisories$/, keys: ["cve_id", "ghsa_id", "affects", "ecosystem", "type", "sort", "direction", "updated", "published", "modified", "per_page"] },
   { match: /^\/advisories\/GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/, keys: [] },
   { match: /^\/repos\/([^/]+\/[^/]+)\/commits$/, keys: ["path", "since", "until", "per_page", "page"] },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}$/, keys: ["per_page"] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}$/, keys: ["per_page", "page"] },
   // What Agent Trace reads of a repository that the visitor names. Every such repository is confirmed public first.
   { match: /^\/repos\/([^/]+\/[^/]+)\/pulls$/, keys: ["state", "sort", "direction", "per_page"], checkRepo: true },
   { match: /^\/repos\/([^/]+\/[^/]+)\/pulls\/\d{1,9}(\/(commits|reviews))?$/, keys: ["per_page"], checkRepo: true },

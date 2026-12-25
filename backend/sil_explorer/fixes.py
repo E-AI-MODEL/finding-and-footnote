@@ -1,17 +1,19 @@
-"""News that has not reached everyone: a version that counted as the fix, and no longer does.
+"""News that has not reached everyone: someone did what the record said, and is still affected.
 
-Someone who updated to that version did what the record said, and is affected all the same. Nothing tells them: the vulnerability
-is old, its score did not change, and copies of the record can go on naming the old version for months.
+Three kinds, each read from captured CVE records by fixed rules:
+  withdrawn    a version that counted as the fix and is counted as affected now;
+  incomplete   a later record says in its own words that the fix of an earlier one was not enough, was missed or came back;
+  now_affected a product that the record called not affected, and calls affected now.
 
-Four steps, each on captured files:
-  1. notice: the commits of the CVE list name every changed record. Their patches show where the end of an affected range moved;
-  2. read: both versions of the record itself. By the rules of the CVE Record Format, was this version outside every affected
-     range, and is it inside one now, also in the newest version that was read? Numbers that cannot be compared are left alone;
-  3. confirm: does a second place name the record together with both versions, or does another source count the old one as affected?
-  4. compare: which source that was read still gives the old version as the end of the range?
+Where to look comes from sources that name the change, never from a guess:
+  - NVD's change log says for which records the author changed the affected versions ("Affected value modified"); the message of each
+    commit in the CVE list says which commit holds them. The commits are read so that every author gets a turn;
+  - NVD answers one exact search for "incomplete fix" over the window, and in a single check one search for the identifier itself.
+Those only point. Every row is decided on the CVE records, and `validate.py` builds the rows again from the captures.
 
-Steps 1 and 2 alone make news with one source. Only with step 3 it is an alert. No model takes part and nothing is guessed. The
-text names no attack and no damage; the rating is the one that the author of the record gave.
+An item is confirmed when a second place says so: a public issue with the record and both versions, NVD's product list, or, for an
+incomplete fix, the version lists of both records next to the words of one. It is an alert when it is confirmed and the author or CISA
+rates it high or critical, or CISA lists it as used in attacks. No model takes part, and there is no score of our own.
 """
 from __future__ import annotations
 
@@ -21,39 +23,55 @@ from pathlib import Path
 
 from .conclude import clean, en_date, sha256
 
-READS, FOLLOWED, CHECKS, MAX_ROWS, MOST_IN_ONE = 4, 3, 2, 12, 100
+READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
+LIST_PAGES, LOG_PAGES, LOG_SIZE = 5, 4, 2000
+HISTORY, SEARCH = "/rest/json/cvehistory/2.0", "/rest/json/cves/2.0"
+KEV_CHECK = re.compile(r"^Used in attacks: capture ([0-9a-f]{64})$")
 UPDATED = re.compile(r"-\s*\d+ updated CVEs?:([^\n]*)")
 CVE = re.compile(r"CVE-\d{4}-\d{4,}")
-BOUND = re.compile(r'^-\s*"lessThan": "([^"]{1,60})"', re.M)
+BOUND = re.compile(r'[-+]\s*"(?:lessThan(?:OrEqual)?": "|version": "[^"<]{0,40}<=?\s*)([^"<=\s]{1,60})"')
+CALLED = re.compile(r'^-\s*"(?:defaultStatus|status)": "unaffected"', re.M)
 CHECK = re.compile(r"^Fix check ([0-9a-f]{12}): capture ([0-9a-f]{64})$")
-VERSION = re.compile(r"v?(\d{1,9}(?:\.\d{1,9}){0,4})(?:[-.]?(a|alpha|b|beta|rc)[-.]?(\d{1,4})?)?", re.I)
-STAGE = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "rc": 2}
+VERSION = re.compile(r"v?(\d{1,9}(?:\.\d{1,9}){0,4})(?:[-.]?(a|alpha|b|beta|m|rc)[-.]?(\d{1,4})?)?", re.I)
+STAGE = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "m": 2, "rc": 3}
+FINAL = 4
+# GitHub writes a range as one text: ">= 1.0, < 1.5".
+RANGE = re.compile(r"(?:(>=|>|=)\s*([^\s,<>=]+))?\s*,?\s*(?:(<=|<)\s*([^\s,<>=]+))?")
 
 
 def number(value):
-    """A version as something that can be compared, or None. Only plain numbers, with alpha, beta or rc behind them."""
+    """A version as something that can be compared, or None. Only plain numbers, with alpha, beta, milestone or rc behind them."""
     m = VERSION.fullmatch(str(value))
     if not m:
         return None
     parts = tuple(int(x) for x in m[1].split("."))
-    return parts + (0,) * (5 - len(parts)), STAGE[m[2].lower()] if m[2] else 3, int(m[3] or 0)
+    return parts + (0,) * (5 - len(parts)), STAGE[m[2].lower()] if m[2] else FINAL, int(m[3] or 0)
+
+
+def bounds(v):
+    """(first version, first version after the range, last version in the range) as text; None where the entry names none."""
+    said, before, last = str(v.get("version")), v.get("lessThan"), v.get("lessThanOrEqual")
+    m = RANGE.fullmatch(said.strip()) if re.match(r"\s*[<>=]", said) else None
+    if m and not before and not last:
+        if m[1] == ">":
+            return None                                  # the first affected version is not named
+        return (m[2] or "0", m[4] if m[3] == "<" else None, m[4] if m[3] == "<=" else m[2] if m[1] == "=" else None if m[4] else "*")
+    return "0" if said in {"*", "unspecified"} else said, before, last or (None if before else said)
 
 
 def status(entry, version):
-    """(status of this version by the rules of the format, the end of the affected range it is in). (None, None) when a bound cannot be compared."""
-    at, said, end = number(version), entry.get("defaultStatus") or "unknown", None
-    if at is None:
-        return None, None
+    """(status of this version by the rules of the format, the end of the affected range it is in, whether that end is affected itself).
+    None as status when a bound cannot be compared."""
+    at, said, end, itself = number(version), entry.get("defaultStatus") or "unknown", None, False
     for v in entry.get("versions") or []:
-        low = ((0,) * 5, 0, 0) if str(v.get("version")) in {"0", "*", "unspecified"} else number(v.get("version"))
-        before, last = v.get("lessThan"), v.get("lessThanOrEqual")
-        top = number(before or last) if (before or last) not in {None, "*"} else None
-        if low is None or v.get("changes") or ((before or last) not in {None, "*"} and top is None):
-            return None, None
-        inside = at == low if not (before or last) else low <= at and ("*" in {before, last} or (at < top if before else at <= top))
-        if inside:
-            said, end = v.get("status"), before
-    return said, end
+        b = bounds(v)
+        low = number(b[0]) if b else None
+        top = None if not b or "*" in b[1:] else number(b[1] or b[2])
+        if at is None or low is None or v.get("changes") or (top is None and "*" not in b[1:]):
+            return None, None, False
+        if low <= at and (top is None or (at < top if b[1] else at <= top)):
+            said, end, itself = v.get("status"), None if top is None else b[1] or b[2], not b[1]
+    return (said, end, itself) if at is not None else (None, None, False)
 
 
 def _entries(doc):
@@ -61,60 +79,233 @@ def _entries(doc):
             for a in (((doc.get("containers") or {}).get("cna") or {}).get("affected") or []) if isinstance(a, dict)}
 
 
+def ends(entry):
+    """The versions that this entry names as the first one that is no longer affected."""
+    out = [b[1] for v in entry.get("versions") or [] if v.get("status") == "affected" and (b := bounds(v)) and b[1] and number(b[1])]
+    return sorted(dict.fromkeys(out), key=number)
+
+
+def _name(key):
+    return key[1] or key[2] or key[0]
+
+
 def withdrawn(old, new):
-    """[(product, version that ended the affected range before and is affected now, the version that ends it now)]."""
+    """[(product, version that ended the affected range before and is affected now, the end of the range now, whether that end is affected itself)]."""
     before, after, out = _entries(old), _entries(new), []
     for key in before.keys() & after.keys():
-        ends = {v["lessThan"] for v in before[key].get("versions") or [] if v.get("status") == "affected" and v.get("lessThan") not in {None, "*"}}
-        for version in sorted((v for v in ends if number(v)), key=number):
-            was, (now, end) = status(before[key], version)[0], status(after[key], version)
-            if was in {"unaffected", "unknown"} and now == "affected":
-                out.append((key[1] or key[2] or key[0], version, end if end != "*" else None))
+        for version in ends(before[key]):
+            now, end, itself = status(after[key], version)
+            if status(before[key], version)[0] in {"unaffected", "unknown"} and now == "affected":
+                out.append((_name(key), version, end, itself))
     return sorted(out, key=lambda r: (r[0], number(r[1])))
 
 
-# ---------------------------------------------------------------- 1. notice
-def candidates(doc):
-    """Records in one captured commit whose patch takes away the end of a range. A hint about where to look, never a finding."""
-    out = []
-    for f in doc.get("files") or []:
-        m = re.fullmatch(r"cves/\d{4}/\d+xxx/(CVE-\d{4}-\d{4,})\.json", str(f.get("filename")))
-        patch = f.get("patch") or ""
-        if m and f.get("status") == "modified" and any(number(x) and f'"lessThan": "{x}"' not in "\n".join(line for line in patch.split("\n") if line.startswith("+")) for x in BOUND.findall(patch)):
-            out.append(m[1])
+def now_affected(old, new):
+    """Products that the old version calls not affected in so many words, and the new version calls affected."""
+    before, after = _entries(old), _entries(new)
+    said_no = {k for k, e in before.items() if (e.get("defaultStatus") == "unaffected" and not e.get("versions"))
+               or (e.get("versions") and e.get("defaultStatus") != "affected" and all(v.get("status") == "unaffected" for v in e["versions"]))}
+    return sorted(_name(k) for k in said_no & after.keys() if after[k].get("defaultStatus") == "affected" or any(v.get("status") == "affected" for v in after[k].get("versions") or []))
+
+
+# ---------------------------------------------------------------- what a record says about the fix of another one
+_ID = r"(CVE-\d{4}-\d{4,})"
+_FIX = r"(?:fix(?:es)?|patch(?:es)?|mitigations?|remediations?|corrections?|hardening|checks?|sanitizer|validation|protections?|safeguards?|allow-?list|block-?list|deny-?list|filter|guard)"
+_LESS = r"(?:incomplete|insufficient|inadequate|partial|ineffective|deficient|not (?:complete|sufficient|enough|effective|exhaustive))"
+SAID = (
+    ("back", re.compile(rf"\b(?:regression of|reintroduc\w+|re-introduc\w+)\b[^.;]{{0,60}}?{_ID}", re.I)),
+    ("not_enough", re.compile(rf"\b{_LESS}(?:ly)?[ -]+(?:\w+ ){{0,2}}?(?:{_FIX}|fixed|patched|mitigated)\b[^.;]{{0,60}}?{_ID}", re.I)),
+    ("not_enough", re.compile(rf"\b{_FIX}\b[^.;]{{0,60}}?{_ID}[^;]{{0,90}}?\b(?:(?:is|was|were|are|proved) (?:\w+ )?{_LESS}|(?:did|does|do) not (?:\w+ )?(?:cover|address|fix|resolve|prevent|protect|account|handle|consider|include|apply|extend|go)|missed|only (?:covered|addressed|fixed|restored|applied|handled|protected))\b", re.I)),
+    ("not_enough", re.compile(rf"{_ID}(?:'s)? {_FIX} (?:(?:is|was) )?{_LESS}\b", re.I)),
+    ("not_enough", re.compile(rf"\bresidual\b[^.;]{{0,40}}?\b(?:of|from|after|for|to|in)\b[^.;]{{0,30}}?{_ID}", re.I)),
+    ("not_enough", re.compile(rf"\bbypass(?:es|ing|ed)?\b(?:[^.;]{{0,60}}?\b{_FIX}\b[^.;]{{0,40}}?| (?:of|for) (?:the )?){_ID}", re.I)),
+    ("brought", re.compile(rf"\b(?:regression|introduced|caused)\b[^.;]{{0,40}}?\b(?:in|by|from|after)\b[^.;]{{0,20}}?\b(?:the )?(?:fix|patch)\b[^.;]{{0,15}}?{_ID}", re.I)),
+)
+_NOT = re.compile(r"\b(?:not an? (?:incomplete|regression|bypass)|distinct from|separate from|unrelated to|different (?:\w+ )?(?:from|than)|unlike)\b", re.I)
+_SENTENCE = re.compile(r"(?<=[a-z0-9)\]\"”`])[.;!?](?=\s+[A-Z\"(`*\[])|\n\s*\n|\n(?=\s*[-*#])")
+
+
+def told(ident, *texts):
+    """[(form, other record, the sentence)]: what these texts say about the fix of another record. One line per other record."""
+    out = {}
+    for sentence in (re.sub(r"\s+", " ", x).strip() for text in texts for x in _SENTENCE.split(str(text or "")[:20000])):
+        if "CVE-" not in sentence or _NOT.search(sentence):
+            continue
+        for form, pattern in SAID:
+            m = pattern.search(sentence)
+            if m and m[1] != ident:
+                out.setdefault(m[1], (form, m[1], sentence))
+                break
+    return list(out.values())
+
+
+def _texts(doc):
+    cna = (doc.get("containers") or {}).get("cna") or {}
+    return [cna.get("title"), *(d.get("value") for d in cna.get("descriptions") or [] if isinstance(d, dict) and str(d.get("lang") or "en").lower().startswith("en"))]
+
+
+# ---------------------------------------------------------------- 1. where to look
+def _log(p, start, until):
+    """{record: author} for the records whose affected versions their author changed in the window, from NVD's change log. None when it did not answer."""
+    out, source = {}, p.source("https://services.nvd.nist.gov" + HISTORY, "NVD CVE Change History API", "nvd")
+    for page in range(LOG_PAGES):
+        if not p.can_act():
+            break
+        cap = p.fetcher.get("services.nvd.nist.gov", HISTORY, [("changeStartDate", start), ("changeEndDate", until), ("eventName", "CVE Modified"), ("resultsPerPage", LOG_SIZE), ("startIndex", page * LOG_SIZE)])
+        p.finish(p.reserve(source, f"affected versions changed, part {page + 1}"), "no_result" if cap.status == "observed" else cap.status, [])
+        try:
+            doc = cap.json() if cap.status == "observed" else {}
+            for row in doc.get("cveChanges") or []:
+                c = row["change"]
+                if CVE.fullmatch(str(c.get("cveId"))) and any(d.get("type") == "Affected" and "modified" in str(d.get("newValue")).lower() for d in c.get("details") or []):
+                    out[c["cveId"]] = str(c.get("sourceIdentifier"))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return out or None
+        if cap.status != "observed":
+            return out or None
+        if (page + 1) * LOG_SIZE >= (doc.get("totalResults") or 0):
+            break
     return out
 
 
-def notice(p):
-    """Read the commits that changed most records, next to the ones that were read for new records, and follow a few of the hints."""
-    import sil_publications as B
+def order(commits, changed, limit):
+    """Which commits to read: each author of a change gets a turn, and a commit of more than a hundred files costs a request per hundred.
+    `commits` is {sha: every record it names}, `changed` is {record: author}."""
+    left = {sha: {i for i in ids if i in changed} for sha, ids in commits.items()}
+    left, turns, seen, out, spent = {k: v for k, v in left.items() if v}, {}, set(), [], 0
+    cost = lambda sha: -(-len(commits[sha]) // 100)      # noqa: E731
+    while left:
+        def worth(sha):
+            per = {}
+            for i in left[sha] - seen:
+                per[changed[i]] = per.get(changed[i], 0) + 1
+            return sum(min(n, 3) / (1 + turns.get(a, 0)) for a, n in per.items()) / cost(sha), -len(commits[sha]), sha
+        sha = max(left, key=worth)
+        new = left.pop(sha) - seen
+        if not new or spent + cost(sha) > limit:
+            continue
+        spent, seen = spent + cost(sha), seen | new
+        out.append(sha)
+        for i in new:
+            turns[changed[i]] = turns.get(changed[i], 0) + 1
+    return out
+
+
+def candidates(doc):
+    """{record: rank} for one captured commit. Rank 0: the end of a range moved up, so what counted as fixed may not be. Rank 1: "unaffected"
+    became "affected". Rank 2: an end of a range went away. A hint about where to look, never a finding."""
+    out = {}
+    for f in doc.get("files") or []:
+        m = re.fullmatch(r"cves/\d{4}/\d+xxx/(CVE-\d{4}-\d{4,})\.json", str(f.get("filename")))
+        if not m or f.get("status") != "modified":
+            continue
+        gone, come, up = [], [], False
+        for line in [*(f.get("patch") or "").split("\n"), " "]:
+            end = BOUND.match(line)
+            if line[:1] == "-" and not come:
+                gone += [end[1]] if end else []
+            elif line[:1] == "+":
+                come += [end[1]] if end else []
+            elif gone or come:           # one place in the file ends here: what was taken away against what came for it
+                old, new = [number(x) for x in gone if number(x)], [number(x) for x in come if number(x)]
+                up = up or any(o < n and n[0][0] == o[0][0] for o in old if o not in new for n in new)
+                out.setdefault(m[1], 2) if any(o not in new for o in old) else None
+                gone, come = [], []
+        if CALLED.search(f.get("patch") or "") and re.search(r'^\+\s*"(?:defaultStatus|status)": "affected"', f["patch"], re.M):
+            out[m[1]] = 1
+        if up:
+            out[m[1]] = 0
+    return out
+
+
+def follow(p, new, old, why):
+    for ident in (new, old):
+        p.track(ident, why)
+        p.pending.append({"kind": "lookup", "route": "cve", "target": ident, "priority": 0, "reason": "What do both records say about the versions?"})
+
+
+def named_by_later(p, words, params=()):
+    """One exact NVD search. Returns [(later record, earlier record)] for the descriptions that speak about the fix of another record."""
+    if not p.can_act():
+        return []
+    cap = p.fetcher.get("services.nvd.nist.gov", SEARCH, [("keywordSearch", words), ("keywordExactMatch", ""), *params, ("resultsPerPage", 100)])
+    source = p.source("https://services.nvd.nist.gov" + SEARCH, "NVD CVE API 2.0", "nvd")
+    p.finish(p.reserve(source, f"later records about a fix: {words}"), "no_result" if cap.status == "observed" else cap.status, [])
+    out = []
     try:
-        caps, commits, _ = B.listing(p.fetcher, p.window.start.replace(microsecond=0).isoformat(), p.window.reference.replace(microsecond=0).isoformat())      # asked before in this run, so answered from the capture
-        said = {c["sha"]: len(CVE.findall(m[1])) for cap in caps if cap.status == "observed" for c in cap.json() if (m := UPDATED.search((c.get("commit") or {}).get("message") or ""))}
+        for row in cap.json().get("vulnerabilities") or [] if cap.status == "observed" else []:
+            c = row["cve"]
+            out += [(c["id"], other) for _, other, _ in told(c["id"], *(d.get("value") for d in c.get("descriptions") or [] if d.get("lang") == "en")) if CVE.fullmatch(str(c.get("id")))]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return out
+
+
+def ask_one(p, cve):
+    """Was the fix of this record enough? Does it say that the fix of an earlier one was not? Asked in a check of one record."""
+    pairs = [(new, old) for new, old in named_by_later(p, cve) if cve in {new, old}]
+    # NVD lists the oldest first; the newest successor matters most.
+    for new, old in list(reversed(pairs))[:CHECKED]:
+        follow(p, new, old, "a later record speaks about the fix")
+
+
+def ask_own(p):
+    """A record that was read and names an earlier one: that earlier record is needed too, to compare."""
+    seen = _versions(p.ledger.read()["state"], p.dir / "captures")
+    for ident in list(p.scope["identifiers"]):
+        for _, other, _ in told(ident, *_texts(seen[ident][-1][1]))[:CHECKED] if ident in seen else []:
+            if other not in seen:
+                p.track(other, "its fix is named by a later record")
+                p.execute({"kind": "lookup", "route": "cve", "target": other, "priority": 0, "reason": "What did the earlier record name as the fix?"})
+
+
+def notice(p):
+    """Discovery: read the commits that hold a change of affected versions, and ask NVD for records about an incomplete fix."""
+    import sil_publications as B
+    stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")      # noqa: E731
+    start, until = p.window.start.replace(microsecond=0), p.window.reference.replace(microsecond=0)
+    try:
+        caps, _, cut = B.listing(p.fetcher, start.isoformat(), until.isoformat(), LIST_PAGES)      # the first pages were asked before in this run
+        named = {c["sha"]: set(CVE.findall((c.get("commit") or {}).get("message") or "")) for cap in caps if cap.status == "observed" for c in cap.json()}
+        updated = {i for cap in caps if cap.status == "observed" for c in cap.json() for m in UPDATED.findall((c.get("commit") or {}).get("message") or "") for i in CVE.findall(m)}
     except (ValueError, KeyError, TypeError, AttributeError):
         return
-    read = {c["sha"] for c in B.order_of_reading(commits, p.cfg["budgets"].get("publication_reads", 0))}
-    # A commit with more than a hundred changed records is a mass update, and its answer holds only the first hundred.
-    more = [s for s, n in sorted(said.items(), key=lambda x: (-x[1], x[0])) if 0 < n <= MOST_IN_ONE and s not in read][:READS]
-    source, hints = p.source("https://github.com/CVEProject/cvelistV5/commits", "CVE Program record (CVEProject/cvelistV5 git)", "cve-program"), []
-    for sha in [*more, *(s for s in sorted(read) if said.get(s))]:
-        if not p.can_act():
-            break
-        cap = p.fetcher.get("api.github.com", f"/repos/{B.REPO}/commits/{sha}", [("per_page", B.FILES)])
-        if sha in more:
-            p.finish(p.reserve(source, f"changed records:{sha}"), "no_result" if cap.status == "observed" else cap.status, [])
-        try:
-            hints += candidates(cap.json()) if cap.status == "observed" else []
-        except (ValueError, AttributeError, TypeError):
-            continue
-    hints = list(dict.fromkeys(hints))
-    for cve in hints[:FOLLOWED]:
-        p.track(cve, "the end of an affected range moved")
-        p.pending.extend({"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": "Does the version that was named as the fix still count as one?"} for r in ("cve-history", "cve", "nvd"))
-        p.pending.append({"kind": "kev-entry", "target": cve, "priority": 1, "reason": "Does CISA list it as used in attacks?"})
-        p.pending.append({"kind": "ghsa-for-cve", "target": cve, "priority": 1, "reason": "Does this source still name the old version?"})
-    if len(hints) > FOLLOWED:
-        p.negatives.append({"kind": "discovery_sample_limit", "identifier": "Changed ends of ranges", "detail": f"{len(hints)} records changed the end of an affected range; {len(hints) - FOLLOWED} were not followed"})
+    changed = _log(p, stamp(start), stamp(until))
+    source, hints = p.source("https://github.com/CVEProject/cvelistV5/commits", "CVE Program record (CVEProject/cvelistV5 git)", "cve-program"), {}
+    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), READS)
+    for sha in chosen:
+        for page in range(1, -(-len(named[sha]) // 100) + 1):
+            if not p.can_act():
+                break
+            cap = p.fetcher.get("api.github.com", f"/repos/{B.REPO}/commits/{sha}", [("per_page", B.FILES), *([("page", page)] if page > 1 else [])])
+            p.finish(p.reserve(source, f"changed records:{sha}:{page}"), "no_result" if cap.status == "observed" else cap.status, [])
+            try:
+                hints.update(candidates(cap.json()) if cap.status == "observed" else {})
+            except (ValueError, AttributeError, TypeError):
+                continue
+    turns, ranked = {}, []
+    for cve, rank in sorted(hints.items(), key=lambda h: h[1]):              # one of each author first, so that a mass correction does not fill the list
+        author = (changed or {}).get(cve, "unknown")
+        turns[author] = turns.get(author, 0) + 1
+        ranked.append((rank == 2, turns[author], cve))
+    ranked = [cve for *_, cve in sorted(ranked, key=lambda r: r[:2])]
+    for n, cve in enumerate(ranked[:FOLLOWED]):
+        p.track(cve, "the affected versions were corrected")
+        why = "Does the version that was named as the fix still count as one?"
+        p.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": why} for r in ("cve-history", "cve", *(("nvd",) if n < CHECKED else ()))]
+        if n < CHECKED:
+            p.pending.append({"kind": "ghsa-for-cve", "target": cve, "priority": 1, "reason": "Does this source still name the old version?"})
+    pairs = named_by_later(p, "incomplete fix", [("pubStartDate", stamp(start)), ("pubEndDate", stamp(until))])
+    pairs = list(dict.fromkeys(reversed(pairs)))
+    for new, old in pairs[:PAIRS]:
+        follow(p, new, old, "a new record says that an earlier fix was not enough")
+    limits = [("Changes of affected versions", f"NVD's change log did not answer, so the commits with most changes were read" if changed is None else
+               f"{len(changed)} records had their affected versions changed; {len(set().union(*(named[s] for s in chosen)) & changed.keys()) if chosen else 0} of them stood in the commits that were read" + ("; the list of commits was cut off" if cut else ""))]
+    if ranked[FOLLOWED:]:
+        limits.append(("Corrected versions", f"{len(ranked)} records changed the end of an affected range; {len(ranked) - FOLLOWED} were not followed"))
+    if pairs[PAIRS:]:
+        limits.append(("Incomplete fixes", f"{len(pairs)} records speak about an incomplete fix; {len(pairs) - PAIRS} were not followed"))
+    p.negatives += [{"kind": "discovery_sample_limit", "identifier": name, "detail": detail} for name, detail in limits]
 
 
 # ---------------------------------------------------------------- 2. read
@@ -136,31 +327,105 @@ def _versions(state, captures):
     return {k: [v[t] for t in sorted(v)] for k, v in out.items()}
 
 
+PUBLISHERS = {"GitHub_M": "GitHub", "redhat": "Red Hat", "apache": "Apache", "microsoft": "Microsoft", "siemens": "Siemens", "hackerone": "HackerOne", "PSF": "the Python Software Foundation", "rapid7": "Rapid7", "openssl": "OpenSSL", "mitre": "MITRE", "openjs": "the OpenJS Foundation"}
+
+
+def _author(doc):
+    """Who published the record, by the short name that the CVE Program gives, or the name that people know."""
+    name = str((doc.get("cveMetadata") or {}).get("assignerShortName") or "the CVE Program")
+    return PUBLISHERS.get(name, name)
+
+
+def _up(text):
+    return text[:1].upper() + text[1:]
+
+
+def _day(at):
+    return en_date(at[:10])
+
+
+def _metrics(doc):
+    """[(who, one metric)], the author of the record first and then the additions of others, such as CISA."""
+    c = doc.get("containers") or {}
+    parts = [(_author(doc), c.get("cna") or {})] + [(str(((a.get("providerMetadata") or {}).get("shortName")) or "another party").removesuffix("-ADP"), a) for a in c.get("adp") or [] if isinstance(a, dict)]
+    return [(who, m) for who, part in parts for m in part.get("metrics") or [] if isinstance(m, dict)]
+
+
 def _rating(doc):
-    for m in ((doc.get("containers") or {}).get("cna") or {}).get("metrics") or []:
+    """(rating in words, who gave it, the CVSS vector), or None."""
+    for who, m in _metrics(doc):
         for k in ("cvssV4_0", "cvssV3_1", "cvssV3_0"):
-            v = m.get(k) if isinstance(m, dict) else None
+            v = m.get(k)
             if isinstance(v, dict) and v.get("baseSeverity"):
-                return f"{str(v['baseSeverity']).capitalize()}{f' ({v['baseScore']})' if v.get('baseScore') is not None else ''}"
+                return f"{str(v['baseSeverity']).capitalize()}{f' ({v['baseScore']})' if v.get('baseScore') is not None else ''}", who, str(v.get("vectorString") or "")
+    return None
+
+
+def _use(doc):
+    """What CISA noted about use in attacks: "active", "poc" or None."""
+    for _, m in _metrics(doc):
+        other = m.get("other") if isinstance(m.get("other"), dict) else {}
+        if other.get("type") == "ssvc":
+            for o in (other.get("content") or {}).get("options") or []:
+                if isinstance(o, dict) and o.get("Exploitation") in {"active", "poc"}:
+                    return o["Exploitation"]
     return None
 
 
 def rows(state, captures):
-    """One row per record and product, with the moment at which the fix was withdrawn."""
+    """One row per record whose correction still stands in the newest version that was read."""
     out = []
     for record, versions in sorted(_versions(state, captures).items()):
-        newest, found = versions[-1], {}
+        newest, gone, flipped = versions[-1], {}, {}
+        entries = _entries(newest[1])
         for a, b in zip(versions, versions[1:]):
-            for product, version, _ in withdrawn(a[1], b[1]):
+            for product, version, _, _ in withdrawn(a[1], b[1]):
                 # What was put right again later is no news. The newest version decides, also about the new end of the range.
-                now = [status(e, version) for k, e in _entries(newest[1]).items() if (k[1] or k[2] or k[0]) == product]
-                if any(s == "affected" for s, _ in now):
-                    found.setdefault(product, []).append((version, next((e for s, e in now if s == "affected"), None), a, b))
-        for product, hits in found.items():
-            versions_ = list(dict.fromkeys(h[0] for h in hits))
-            row = {"record": record, "product": product, "old": versions_, "new": next((h[1] for h in hits if h[1] and h[1] != "*"), None), "was": hits[-1][2], "now": hits[-1][3], "rating": _rating(newest[1]), "author": str((newest[1].get("cveMetadata") or {}).get("assignerShortName") or "the CVE Program")}
-            out.append({**row, "key": sha256("|".join([record, product, *versions_]).encode())[:12]})
+                now = next((x for k, e in entries.items() if _name(k) == product and (x := status(e, version))[0] == "affected"), None)
+                if now:
+                    gone.setdefault(product, []).append((version, now[1], now[2], a, b))
+            for product in now_affected(a[1], b[1]):
+                if product not in now_affected(b[1], newest[1]) and any(_name(k) == product and (e.get("defaultStatus") == "affected" or any(v.get("status") == "affected" for v in e.get("versions") or [])) for k, e in entries.items()):
+                    flipped[product] = (a, b)
+        row = {"record": record, "doc": newest[1], "newest": newest, "author": _author(newest[1])}
+        if gone:
+            product, hits = next(iter(gone.items()))
+            old = list(dict.fromkeys(h[0] for h in hits))
+            out.append({**row, "kind": "withdrawn", "product": product, "more": len(gone) - 1, "old": old, "new": hits[-1][1], "itself": hits[-1][2], "was": hits[-1][3], "now": hits[-1][4],
+                        "key": sha256("|".join([record, product, *old]).encode())[:12]})
+        elif flipped:
+            product = next(iter(flipped))
+            out.append({**row, "kind": "now_affected", "product": product, "more": len(flipped) - 1, "was": flipped[product][0], "now": flipped[product][1], "key": sha256(f"{record}|{product}|now".encode())[:12]})
     return out
+
+
+def _same(a, b):
+    plain = lambda k: {re.sub(r"[^a-z0-9]", "", x.lower()) for x in k[1:] if x} - {"", "na", "unspecified"}      # noqa: E731
+    return bool(plain(a) & plain(b))
+
+
+def _only(names):
+    return names.pop() if len(names) == 1 else ""
+
+
+def pairs(state, captures):
+    """One row per earlier record whose fix a later record calls not enough, with the versions that both records name."""
+    seen, out = _versions(state, captures), {}
+    for record, versions in sorted(seen.items()):
+        newest = versions[-1]
+        for form, other, sentence in told(record, *_texts(newest[1])):
+            if other not in seen:
+                continue
+            before = seen[other][-1]
+            first, later = ((d[1].get("cveMetadata") or {}).get("datePublished") or "" for d in (before, newest))
+            if not first or not later or first >= later:
+                continue
+            proof = [(_name(k), v, end, itself) for a, e in _entries(before[1]).items() for k, n in _entries(newest[1]).items() if _same(a, k)
+                     for v in ends(e) for now, end, itself in [status(n, v)] if now == "affected"]
+            row = {"kind": "incomplete", "form": form, "record": record, "other": other, "doc": newest[1], "newest": newest, "before": before, "author": _author(newest[1]), "sentence": sentence,
+                   "proof": list(dict.fromkeys(proof)), "product": _only({_name(k) for k in _entries(newest[1])}), "silent": record not in json.dumps(before[1]), "dates": (first, later), "key": sha256(f"{record}|{other}".encode())[:12]}
+            out.setdefault((other, row["author"]), []).append(row)
+    return [max(rows_, key=lambda r: (bool(r["proof"]), -_level(_rating(r["doc"])), r["dates"][1])) | {"also": sorted(r["record"] for r in rows_)} for rows_ in out.values()]
 
 
 # ---------------------------------------------------------------- 3. confirm
@@ -169,38 +434,50 @@ def query(row):
 
 
 def collect(p):
-    """Does a second place name the record together with both versions? One exact search each; the answer is kept."""
-    for row in rows(p.ledger.read()["state"], p.dir / "captures")[:CHECKS]:
+    """Does a second place name the record together with both versions? One exact search each; the answer is kept. And CISA's list, once."""
+    state, captures = p.ledger.read()["state"], p.dir / "captures"
+    found, linked = rows(state, captures), pairs(state, captures)
+    for row in [r for r in found if r["kind"] == "withdrawn"][:CHECKS]:
         if not p.can_act(searches=True):
-            return
+            break
         cap = p.fetcher.get("api.github.com", "/search/issues", [("q", query(row)), ("per_page", 5)])
         source = p.source("https://api.github.com/search/issues", "GitHub issue search", "github-search")
-        told = f"capture {cap.sha256}" if cap.status == "observed" else f"search failed, {cap.status}"
-        p.finish(p.reserve(source, f"Fix check {row['key']}: {told}"), "no_result", [])
+        said = f"capture {cap.sha256}" if cap.status == "observed" else f"search failed, {cap.status}"
+        p.finish(p.reserve(source, f"Fix check {row['key']}: {said}"), "no_result", [])
+    if (found or linked) and p.can_act():
+        import sil_sources as S
+        cap = p.fetcher.get(*S.KEV_FEED, [])
+        p.finish(p.reserve(p.source("https://" + "".join(S.KEV_FEED), "CISA KEV feed (cisa.gov)", "cisa-kev"), f"Used in attacks: capture {cap.sha256}" if cap.status == "observed" else "Used in attacks: list not read"),
+                 "no_result" if cap.status == "observed" else cap.status, [])
 
 
 def _named(text, version):
     return re.search(rf"(?<![\w.]){re.escape(version)}(?![\w]|\.\d)", text) is not None
 
 
+def _captured(state, captures, pattern, key=None):
+    """The captured answer that an attempt of this run points at."""
+    for a in state["attempts"].values():
+        m = pattern.match(str(a["query"]))
+        if m and (key is None or m[1] == key):
+            digest = m[m.lastindex]
+            try:
+                raw = (Path(captures) / f"{digest}.bin").read_bytes()
+                return (json.loads(raw), digest) if sha256(raw) == digest else (None, None)
+            except (OSError, ValueError):
+                return None, None
+    return None, None
+
+
 def _others(row, state, captures):
     """Public issues that name the record, the old version and the new one, from the captured answer. A person reads them; this only finds them."""
-    for a in state["attempts"].values():
-        m = CHECK.match(str(a["query"]))
-        if not m or m[1] != row["key"]:
-            continue
-        try:
-            raw = (Path(captures) / f"{m[2]}.bin").read_bytes()
-            items = json.loads(raw).get("items") or [] if sha256(raw) == m[2] else []
-        except (OSError, ValueError, AttributeError):
-            return []
-        out = []
-        for it in items:
-            text = f"{it.get('title') or ''}\n{it.get('body') or ''}"
-            if row["record"] in text and row["new"] and any(_named(text, v) for v in row["old"]) and _named(text, row["new"]) and str(it.get("html_url") or "").startswith("https://github.com/"):
-                out.append({"publisher": "/".join(it["html_url"].split("/")[3:5]), "text": clean(f"Names the record with both versions: “{it.get('title') or ''}”", 300), "url": it["html_url"], "sha256": m[2]})
-        return out[:3]
-    return []
+    doc, digest = _captured(state, captures, CHECK, row["key"])
+    out = []
+    for it in (doc.get("items") or []) if isinstance(doc, dict) else []:
+        text = f"{it.get('title') or ''}\n{it.get('body') or ''}"
+        if row["record"] in text and row["new"] and any(_named(text, v) for v in row["old"]) and _named(text, row["new"]) and str(it.get("html_url") or "").startswith("https://github.com/"):
+            out.append({"publisher": "/".join(it["html_url"].split("/")[3:5]), "text": clean(f"Names the record with both versions: “{it.get('title') or ''}”", 300), "url": it["html_url"], "sha256": digest})
+    return out[:3]
 
 
 # ---------------------------------------------------------------- 4. compare
@@ -216,17 +493,24 @@ def _nvd(row, state, captures):
         ranges = [r for r in json.loads(expand(o["value"], _digest(o), "nvd-api", row["record"], "cpe_ranges", captures)) if r[5]]
     except (ValueError, TypeError, IndexError):
         return None
-    ends = [v for v in row["old"] if any(r[4] == v for r in ranges)]
-    covered = [v for v in row["old"] if ranges and number(v) and number(v)[1] == 3 and _covers(ranges, v)]
+    still = [v for v in row["old"] if any(r[4] == v for r in ranges)]
+    covered = [v for v in row["old"] if ranges and number(v) and number(v)[1] == FINAL and _covers(ranges, v)]
     place = {"publisher": "NVD", "url": f"https://nvd.nist.gov/vuln/detail/{row['record']}", "sha256": _digest(o)}
-    return ("behind", {**place, "text": f"Still gives {_list(ends)} as the first version that is not affected."}) if ends else ("confirmed", {**place, "text": f"Also counts {_list(covered)} as vulnerable."}) if covered else None
+    return ("behind", {**place, "text": f"Still gives {_list(still)} as the first version that is not affected."}) if still else ("confirmed", {**place, "text": f"Also counts {_list(covered)} as vulnerable."}) if covered else None
 
 
 LEVELS = ("Critical", "High", "Medium", "Low", "None")
 
 
-def _exploited(record, state):
-    """Whether CISA lists it as used in attacks: true, false, or None when its catalog was not read for this record."""
+def _level(rating):
+    word = rating[0].split(" ")[0] if rating else ""
+    return LEVELS.index(word) if word in LEVELS else len(LEVELS)
+
+
+def _exploited(record, state, feed):
+    """Whether CISA lists it as used in attacks: true, false, or None when its list was not read."""
+    if isinstance(feed, dict) and isinstance(feed.get("vulnerabilities"), list):
+        return any(isinstance(v, dict) and v.get("cveID") == record for v in feed["vulnerabilities"])
     said = sorted((o["version_at"], o["value"]) for o in state["observations"].values() if o["record"] == record and o["field"] == "listed")
     return said[-1][1] == "true" if said else None
 
@@ -235,32 +519,108 @@ def _list(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+def _impact(doc, rating, listed, other=None, other_listed=None):
+    """How much it matters, only in the words of others: the rating, what the vector says, and what CISA knows about attacks."""
+    out = [f"Rated {rating[0][0].lower()}{rating[0][1:]} by {rating[1]}." if rating else f"{_up(_author(doc))} gives no rating in figures."]
+    vector = rating[2] if rating else ""
+    if "/AV:N" in vector and "/PR:N" in vector and "/UI:N" in vector:
+        out.append("By that rating it works over the network, without an account and without a click by a user.")
+    use = _use(doc)
+    if listed:
+        out.append("CISA lists it as used in attacks.")
+    elif use:
+        out.append("CISA notes that it is used in attacks." if use == "active" else "CISA notes that a public proof of concept exists.")
+    if other_listed:
+        out.append(f"CISA lists the earlier one, {other}, as used in attacks.")
+    return " ".join(out)
+
+
+def _place(v, publisher, text):
+    return {"publisher": clean(publisher, 160), "text": clean(text, 300), "url": v[3], "sha256": v[2]}
+
+
+def _step(v, text, at=None):
+    return {"at": at or v[0], "text": clean(text, 400), "url": v[3], "sha256": v[2]}
+
+
+def _until(end, itself):
+    return "" if not end else f", up to and including {end}" if itself else f", up to {end}"
+
+
+def _advice(end, itself, other=False):
+    record = "The later record" if other else "The record"
+    if end and not itself:
+        return f"{record} names {end} as the first version without this problem. Check which version you run."
+    return f"{record} names no fixed version{f'; {end} is affected too' if end else ''}. Check what the maker advises before you rely on an update."
+
+
+def _withdrawn(row, state, captures):
+    others, nvd = _others(row, state, captures), _nvd(row, state, captures)
+    old, many = _list(row["old"]), len(row["old"]) > 1
+    final = [v for v in row["old"] if number(v)[1] == FINAL] or row["old"]          # few people run a preview, so the title names the releases
+    more = f" The same goes for {row['more']} more {'product' if row['more'] == 1 else 'products'} in this record." if row["more"] else ""
+    return {"title": f"Updated {row['product']} to {' or '.join([', '.join(final[:-1]), final[-1]] if final[1:] else final)}? {'Those versions are' if final[1:] else 'It is'} still affected by {row['record']}.",
+            "happened": f"Until {_day(row['now'][0])} the record gave {old} as fixed. Now it counts {'them' if many else 'that version'} as affected{_until(row['new'], row['itself'])}.{more}",
+            "do": _advice(row["new"], row["itself"]),
+            "steps": [_step(row["was"], f"The record gave {old} as {'ends' if many else 'the end'} of the affected range, so {'these versions' if many else 'that version'} counted as fixed."),
+                      _step(row["now"], f"The record counts {old} as affected{_until(row['new'], row['itself'])}.")],
+            "confirmed": others + ([nvd[1]] if nvd and nvd[0] == "confirmed" else []), "behind": [nvd[1]] if nvd and nvd[0] == "behind" else []}
+
+
+def _now_affected(row):
+    more = f" The same goes for {row['more']} more {'product' if row['more'] == 1 else 'products'}." if row["more"] else ""
+    return {"title": f"Read that {row['product']} is not affected by {row['record']}? It is now listed as affected.",
+            "happened": f"Until {_day(row['now'][0])} the record called {row['product']} not affected. Now it calls it affected.{more}",
+            "do": "Check whether you use it, and whether you set this vulnerability aside before.",
+            "steps": [_step(row["was"], f"The record called {row['product']} not affected."), _step(row["now"], f"The record calls {row['product']} affected.")], "confirmed": [], "behind": []}
+
+
+SHORT = {"not_enough": "The fix for {o}{p} was not enough: see {n}.", "back": "{o} came back{p} as {n}.", "brought": "The fix for {o}{p} brought a new vulnerability: {n}."}
+
+
+def _incomplete(row):
+    o, n, proof = row["other"], row["record"], row["proof"]
+    also = [r for r in row["also"] if r != n]
+    more = f" {len(also)} more {'record says' if len(also) == 1 else 'records say'} the same about this fix: {_list(also[:3])}{' and others' if also[3:] else ''}." if also else ""
+    out = {"title": SHORT[row["form"]].format(o=o, n=n, p=f" in {row['product']}" if row["product"] and row["product"].lower() != "n/a" else ""),
+           "happened": f"On {_day(row['dates'][1])} {row['author']} published {n}. It speaks about the fix of {o}, which was published on {_day(row['dates'][0])}.{more}",
+           "do": f"Read what {n} asks for, also if {o} is closed on your list.", "confirmed": [], "behind": []}
+    if proof:
+        product, version, end, itself = max(proof, key=lambda x: number(x[1]))
+        out |= {"title": f"Updated {product} to {version} for {o}? It is still open to {n}.",
+                "happened": f"{o} named {version} as fixed. {n}, published on {_day(row['dates'][1])}, counts that version as affected{_until(end, itself)}.{more}", "do": _advice(end, itself, True),
+                "confirmed": [_place(row["newest"], "Version lists of both records", f"{o} ends its affected range at {version}, and {n} counts {version} as affected.")]}
+    if row["silent"]:
+        out["behind"] = [_place(row["before"], f"The record of {o}", f"Does not name {n}, so whoever reads only that one does not learn about it.")]
+    out["steps"] = [_step(row["before"], f"{o} was published" + (f", with {_list(list(dict.fromkeys(x[1] for x in proof))[:4])} as the end of an affected range." if proof else "."), row["dates"][0]),
+                    _step(row["newest"], f"{n} says: “{row['sentence'][:330]}”", row["dates"][1])]
+    return out
+
+
 def report(state, captures):
-    """Every row as news, with its layers: what to know, why we say so, and the files behind it."""
-    out = []
-    for row in rows(state, captures):
-        others, nvd = _others(row, state, captures), _nvd(row, state, captures)
-        confirmed = others + ([nvd[1]] if nvd and nvd[0] == "confirmed" else [])
-        old, many = _list(row["old"]), len(row["old"]) > 1
-        final = [v for v in row["old"] if number(v)[1] == 3] or row["old"]          # few people run a preview, so the title names the releases
-        step = lambda v, text: {"at": v[0], "text": text, "url": v[3], "sha256": v[2]}      # noqa: E731
-        out.append({"id": "f:" + row["key"], "level": "alert" if confirmed else "news", "record": row["record"],
-                    "title": clean(f"Updated {row['product']} to {' or '.join([', '.join(final[:-1]), final[-1]] if final[1:] else final)}? {'Those versions are' if final[1:] else 'It is'} still affected by {row['record']}.", 400),
-                    "do": clean(f"The record now names {row['new']} as the first version without this problem. Check which version you run." if row["new"] else
-                                "The record names no fixed version now. Check what the maker advises before you rely on an update.", 400),
-                    "rating": clean(row["rating"], 40) if row["rating"] else None, "exploited": _exploited(row["record"], state), "author": clean(row["author"], 80),
-                    "steps": [step(row["was"], f"The record gave {old} as {'ends' if many else 'the end'} of the affected range, so {'these versions' if many else 'that version'} counted as fixed."),
-                              step(row["now"], f"The record counts {old} as affected" + (f", up to {row['new']}." if row["new"] else "."))],
-                    "confirmed": confirmed, "behind": [nvd[1]] if nvd and nvd[0] == "behind" else []})
-    # The order uses facts that others state, in this fixed turn: used in attacks according to CISA, confirmed by a second source,
-    # the rating of the author, and then the newest. There is no score of our own.
+    """Every row as news: what happened, how much it matters, who says so, who is behind, what to do, and the files behind it."""
+    feed, _ = _captured(state, captures, KEV_CHECK)
+    linked, out = pairs(state, captures), []
+    for row in [*rows(state, captures), *linked]:
+        text = _incomplete(row) if row["kind"] == "incomplete" else _withdrawn(row, state, captures) if row["kind"] == "withdrawn" else _now_affected(row)
+        rating, listed = _rating(row["doc"]), _exploited(row["record"], state, feed)
+        earlier = _exploited(row["other"], state, feed) if row["kind"] == "incomplete" else None
+        heavy = bool(listed or earlier or _use(row["doc"]) == "active") or _level(rating) < 2
+        places = list(dict.fromkeys(c["publisher"] for c in text["confirmed"]))
+        verb = f"published {row['record']}" if row["kind"] == "incomplete" else "corrected the record"
+        said = f"{_up(row['author'])} {verb} on {_day(text['steps'][1]['at'])}." + (
+            " The version lists of both records confirm it." if row["kind"] == "incomplete" and places else f" It is also in {_list(places)}." if places else " No second place was found yet, so this stands on one source.")
+        out.append({"id": "f:" + row["key"], "kind": row["kind"], "level": "alert" if places and heavy else "confirmed" if places else "single", "record": row["record"],
+                    "title": clean(text["title"], 400), "happened": clean(text["happened"], 700), "impact": clean(_impact(row["doc"], rating, listed, row.get("other"), earlier), 500), "said": clean(said, 400), "do": clean(text["do"], 400),
+                    "rating": clean(rating[0], 40) if rating else None, "exploited": True if listed or earlier else listed, "steps": text["steps"], "confirmed": text["confirmed"][:6], "behind": text["behind"][:6]})
+    # The order uses facts that others state, in this fixed turn: used in attacks according to CISA, confirmed by a second place, the rating, and then the newest.
     out.sort(key=lambda r: r["steps"][1]["at"], reverse=True)
-    out.sort(key=lambda r: (r["exploited"] is not True, r["level"] != "alert", LEVELS.index((r["rating"] or "None").split(" ")[0]) if (r["rating"] or "None").split(" ")[0] in LEVELS else len(LEVELS)))
+    out.sort(key=lambda r: (r["exploited"] is not True, r["level"] != "alert", r["level"] != "confirmed" and _level((r["rating"],) if r["rating"] else None) > 1, _level((r["rating"],) if r["rating"] else None)))
     return out[:MAX_ROWS]
 
 
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "level": text(10), "record": text(40), "title": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "author": text(80),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

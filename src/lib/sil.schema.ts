@@ -208,7 +208,7 @@ export const inquiryReportSchema = z.strictObject({
   // What gave no question of its own, and why. It stays in the journal and in this result.
   set_aside: z.array(z.strictObject({ reason: text(200), count: z.number().int().positive() })).max(24).optional(),
   deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
-  stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.union([z.literal(240), z.literal(360)]),
+  stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.union([z.literal(180), z.literal(215)]), runtime_limit_seconds: z.union([z.literal(240), z.literal(360)]),
   inquiries: z.array(inquiryItemSchema).max(2048), sha256: inquiryId,
 }).superRefine((r, ctx) => {
   const ids = [...r.inquiries.map(i => i.id), ...r.deferred.map(i => i.id)];
@@ -317,9 +317,10 @@ export const findingSchema = z.strictObject({
   })).max(2048).optional(),
   // How much was read for this, also when nothing was found.
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), ordinary: z.number().int().nonnegative().optional(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
-  // A version that counted as the fix and no longer does. "alert" only when a second source confirms it. See backend/sil_explorer/fixes.py.
+  // Somebody did what a record said and is still affected. "alert": confirmed in a second place and rated high, or used in attacks. See backend/sil_explorer/fixes.py.
   fixes: z.array(z.strictObject({
-    id: text(20), level: z.enum(["alert", "news"]), record: text(40), title: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(), author: text(80),
+    id: text(20), kind: z.enum(["withdrawn", "incomplete", "now_affected"]), level: z.enum(["alert", "confirmed", "single"]), record: text(40),
+    title: text(400), happened: text(700), impact: text(500), said: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(),
     steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).length(2),
     confirmed: z.array(newsPlace).max(6), behind: z.array(newsPlace).max(6),
   })).max(12).optional(),

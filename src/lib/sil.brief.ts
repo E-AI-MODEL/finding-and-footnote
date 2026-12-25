@@ -254,7 +254,7 @@ export function brief(finding: Finding): Brief {
           : groups.changes.length > 0 ? ["The source does not say why it changed the record."]
             : groups.equal.length > 0 ? ["Equal values do not confirm each other when one source copies the other."]
               : agents.length > 0 ? ["A changed text does not show whether the product changed, or how an agent behaves."]
-                : ["Finding nothing here does not mean that nothing is wrong elsewhere."]),
+                : finding.fixes?.length ? [] : ["Finding nothing here does not mean that nothing is wrong elsewhere."]),
   ];
 
   const severity = rated.length > 0 || groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));

@@ -155,7 +155,7 @@ function RunPage() {
   const ended = endedText(run);
   const cutOff = !active && run.state === "interrupted";
   // One status at a time: a running check is in progress, whatever interim result it already shows.
-  const pill: Pill = cutOff ? { text: ended.title, tone: "warn" } : statusPill(active ? null : (run.outcome ?? "cancelled"), active);
+  const pill: Pill = cutOff ? { text: ended.title, tone: "warn" } : statusPill(active ? null : (run.outcome ?? "cancelled"), active, Boolean(finding?.fixes?.length));
   const rerun = repeatRun(finding ? finding.scope : run.scope);
 
   return (

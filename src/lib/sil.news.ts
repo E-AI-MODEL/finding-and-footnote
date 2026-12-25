@@ -1,41 +1,22 @@
-// News that has not reached everyone: a version that counted as the fix and no longer does. In plain words, in this order:
-// what it is, how much it matters, who says so, who is still behind, and what to do. Nothing here adds a statement or a score.
+// News that has not reached everyone: somebody did what a record said, and is still affected. The sentences come from
+// backend/sil_explorer/fixes.py, built from the captured records; this file only puts them in order and names the level.
 import { formatMoment } from "./sil.format";
 import type { Finding } from "./sil.schema";
 
 export type News = NonNullable<Finding["fixes"]>[number];
 
-const day = (at: string): string => formatMoment(at.slice(0, 10)) ?? at.slice(0, 10);
-const names = (items: readonly string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`);
+export const LEVELS = [["alert", "High alert"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
 
-/** How much it matters, in the words of others: the author's rating, and whether CISA lists it as used in attacks. */
-export function newsImpact(n: News): string {
-  const rated = n.rating ? `Rated ${n.rating.charAt(0).toLowerCase()}${n.rating.slice(1)} by ${n.author}.` : `${n.author} gives no rating.`;
-  return `${rated}${n.exploited === true ? " CISA lists it as used in attacks." : n.exploited === false ? " Not on CISA’s list of vulnerabilities used in attacks." : ""}`;
-}
+export const newsHead = (n: News): string => (LEVELS.find(([level]) => level === n.level)?.[1] ?? "News").toUpperCase();
 
-export function newsSaidBy(n: News): string {
-  const others = [...new Set(n.confirmed.map((p) => p.publisher))];
-  return `${n.author}, the author of the record, corrected it on ${day(n.steps[1]?.at ?? "")}.${others.length > 0 ? ` Also reported in ${names(others)}.` : " No second source was found yet, so this stands on one source."}`;
-}
-
-export const newsBehind = (n: News): string | null => (n.behind.length > 0 ? n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ") : null);
-
-/** The two moments as one short account. */
-export function newsHappened(n: News): string {
-  const [was, now] = n.steps;
-  return was && now ? `On ${day(was.at)}: ${was.text.charAt(0).toLowerCase()}${was.text.slice(1)} Since ${day(now.at)} that is no longer so: ${now.text.charAt(0).toLowerCase()}${now.text.slice(1)}` : "";
-}
-
+/** What to know, in the order in which someone decides: what it is, how much it matters, who says so, who is behind, what to do. */
 export function newsRows(n: News): [string, string][] {
-  const behind = newsBehind(n);
-  return [["What happened", newsHappened(n)], ["Why it matters", `Whoever made that update followed the record, and can think that the problem is solved. ${newsImpact(n)}`], ["Who says so", newsSaidBy(n)], ...(behind ? [["Still behind", behind] satisfies [string, string]] : []), ["What to do", n.do]];
+  const behind = n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ");
+  return [["What happened", n.happened], ["Why it matters", n.impact], ["Who says so", n.said], ...(behind ? [["Still behind", behind] satisfies [string, string]] : []), ["What to do", n.do]];
 }
 
 /** The top of a report file. */
 export function newsLines(finding: Finding): string[] {
-  const all = finding.fixes ?? [];
-  if (all.length === 0) return [];
-  return all.flatMap((n) => [`> # ${n.level === "alert" ? "HIGH ALERT" : "NEWS"}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text]) => [`> **${label}:** ${text}`, ">"]),
-    ...n.steps.map((s) => `> - ${day(s.at)}: ${s.text}${s.url ? ` ${s.url}` : ""}`), ...[...n.confirmed, ...n.behind].map((p) => `> - ${p.publisher}: ${p.text}${p.url ? ` ${p.url}` : ""}`), ""]);
+  return (finding.fixes ?? []).flatMap((n) => [`> # ${newsHead(n)}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text]) => [`> **${label}:** ${text}`, ">"]),
+    ...n.steps.map((s) => `> - ${formatMoment(s.at.slice(0, 10)) ?? s.at}: ${s.text}${s.url ? ` ${s.url}` : ""}`), ...[...n.confirmed, ...n.behind].map((p) => `> - ${p.publisher}: ${p.text}${p.url ? ` ${p.url}` : ""}`), ""]);
 }
