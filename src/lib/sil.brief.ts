@@ -5,6 +5,7 @@ import { formatMoment } from "./sil.format";
 import { plainQuestion } from "./sil.plain";
 import { isSilent, silentGaps, type Chain, type Station } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
+import { mainStory } from "./sil.story";
 import { ratings, ratingTitle, sameBase, whatChanged } from "./sil.reading";
 import type { Comparison, Finding } from "./sil.schema";
 import { fieldLabel, groupComparisons, keyFacts, onlySmall, publisherName, versionsComparisons } from "./sil.summary";
@@ -180,6 +181,7 @@ export function brief(finding: Finding): Brief {
   // "Same value" above a gap that nothing points at would hide it: then the gap is the headline.
   const quiet = groups.discrepancies.length === 0 && (groups.changes.length === 0 || onlySmall(groups.changes)) && (finding.gold ?? []).length === 0;
   const delisted = delistedRecords(finding);
+  const told = mainStory(finding);
   const off = delisted.flatMap((d) => d.records);
   const offName = off.length > 3 ? `${off.length} vulnerabilities` : list(off);
   const small = groups.discrepancies.length === 0 && onlySmall(groups.changes) && top?.kind === "revision";
@@ -190,6 +192,8 @@ export function brief(finding: Finding): Brief {
     ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}${off.length > 0 ? `, and took ${offName} off that list` : ""}.`
     : off.length > 0 ? `CISA took ${offName} off its list of exploited vulnerabilities.`
       : quiet && silent[0] ? silent[0].title
+        // What a change means goes before the fact that a field changed. Another notation of one score never leads.
+        : told && (finding.gold ?? []).length === 0 ? told.title
         : apart ? ratingTitle(apart)
         : small ? "No important change in the records that were compared: only reference links or spacing changed." : headline(finding, top);
   const followed = (finding.chains ?? []).filter((c) => !isSilent(c));
@@ -210,11 +214,12 @@ export function brief(finding: Finding): Brief {
   const alarms = highAlerts(finding);
   const gold = finding.gold ?? [];
   // A list of possible explanations is no starting point for someone who opens the result.
-  const first = questions.find((q) => q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
+  const first = questions.find((q) => q.status === "open" && q.origin !== "blindspot" && q.origin !== "claim_evidence" && !q.origin.startsWith("nugget_") && !q.fields.some((f) => f.startsWith("nvd_change:")));
   const loss = finding.conclusion?.loss;
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
   const alarm = alarms[0];
+  const stories = (finding.stories ?? []).filter((s) => s.title !== title);
   const found = [
     ...gold.map((n) => `Golden nugget: ${n.title}`),
     ...silent.slice(0, 2).map((c) => `Silently missing: ${c.title}`),
@@ -227,7 +232,8 @@ export function brief(finding: Finding): Brief {
     ...(alarm ? [`High alert: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
     ...rated.slice(0, 1).map((r) => `${r === apart ? "" : `Rated differently, ${r.record}: `}${r.text}`),
     ...(rated.length > 1 ? [`${plural(rated.length - 1, "more vulnerability", "more vulnerabilities")} ${rated.length === 2 ? "is" : "are"} rated differently too: ${list(rated.slice(1, 4).map((r) => r.record))}${rated.length > 4 ? ` and ${rated.length - 4} more` : ""}.`] : []),
-    ...(small || apart || off.length > 0 ? [] : values(top, title)),
+    ...stories.map((s) => s.title),
+    ...(small || apart || told || off.length > 0 ? [] : values(top, title)),
     ...(urgent.length === 0 && listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
     ...counted(finding),

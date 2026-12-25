@@ -18,6 +18,7 @@ import { WhatNow } from "@/components/sil/WhatNow";
 import { plainQuestion, topQuestions } from "@/lib/sil.plain";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { CarriedView } from "@/components/sil/CarriedView";
+import { StoryView } from "@/components/sil/StoryView";
 import { PublicationsView } from "@/components/sil/PublicationsView";
 import { GoldView } from "@/components/sil/GoldView";
 import { HighAlert } from "@/components/sil/HighAlert";
@@ -27,7 +28,7 @@ import { Disclosure } from "@/components/sil/Disclosure";
 import { toast } from "sonner";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { cancelRun, forgetQuestions, getRunResult, listRuns, startRun, waitingQuestions } from "@/lib/sil.engine";
-import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, readInquiryLog, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
+import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, readInquiryLog, reviewChoices, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
 import { endedText, isActive, PROBLEM } from "@/lib/sil.labels";
 import { historyExport, verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding } from "@/lib/sil.schema";
@@ -40,6 +41,7 @@ const statusTone: Record<InquiryStatus, string> = {
   confirmed: "border-brand/25 bg-brand-soft text-brand",
   refuted: "border-destructive/25 bg-card text-destructive",
   deferred: "border-input bg-secondary text-muted-foreground",
+  answered: "border-input bg-card text-foreground",
 };
 const isNugget = (origin: string) => origin.startsWith("nugget_");
 const isAgent = (origin: string) => origin.startsWith("agent_");
@@ -80,6 +82,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
     </div>
     <div className="space-y-4 p-4">
     <p className="break-words text-base font-medium leading-snug">{plain}</p>
+    {q.answer && <p className="text-[15px] leading-relaxed break-words"><span className="font-semibold">Answer: </span>{q.answer}</p>}
     {found && <NuggetBody nugget={found} />}
     {nugget && <dl className="grid gap-2 text-sm leading-relaxed break-words sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</dl>}
     <div className="flex flex-wrap gap-2 text-sm font-medium text-brand">{q.subject && !agentPage && <button type="button" disabled={blocked} onClick={() => {if (q.subject) look(q.subject, waits)}} className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-primary-foreground hover:bg-primary/90 disabled:opacity-60">Look into this <ArrowRight className="size-3.5" aria-hidden="true" /></button>}
@@ -108,7 +111,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
       <ul className="mt-2 list-disc pl-5">{entry.history.map((event, index) => <li key={`${event.at}-${index}`}>{event.status} · {event.at.slice(0, 10)} · {event.note}{event.evidence_run && ` · Evidence run ${event.evidence_run}`}</li>)}</ul>
     </Disclosure>
     <Disclosure label="Settle it yourself" className="border-t pt-1 text-sm">
-      <div className="mt-2 grid gap-2"><label>Status <select className="ml-2 rounded border bg-background p-1" value={status} onChange={event => {const parsed = reviewStatusSchema.safeParse(event.target.value); if (parsed.success) setStatus(parsed.data)}}>{reviewStatusSchema.options.map(s => <option key={s}>{s}</option>)}</select></label>
+      <div className="mt-2 grid gap-2"><label>Status <select className="ml-2 rounded border bg-background p-1" value={status} onChange={event => {const parsed = reviewStatusSchema.safeParse(event.target.value); if (parsed.success) setStatus(parsed.data)}}>{reviewChoices.map(s => <option key={s}>{s}</option>)}</select></label>
       <label>Verification result <select className="mt-1 block w-full rounded border bg-background p-2" value={evidenceId} onChange={e => setEvidenceId(e.target.value)}><option value="">No separate result selected</option>{runs.filter(r => r.id !== entry.run_id).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
       <label>Review note<textarea className="mt-1 block w-full rounded border bg-background p-2" value={note} maxLength={2000} onChange={e => setNote(e.target.value)} /></label>
       <p className="text-xs text-muted-foreground">Confirmed and refuted are reviewer decisions, requiring a separate verified investigation of the same subject. They do not automatically establish a SIL loss.</p>
@@ -225,7 +228,7 @@ function InquiryBoard() {
       </div>}
     </Panel>
     {alerting && <HighAlert finding={alerting} />}
-    {recent && <><Outcome finding={recent} id={recent.run_id} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
+    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView finding={recent} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>
@@ -240,6 +243,7 @@ function InquiryBoard() {
         {([["Drafted", recent.inquiry.evaluated], ["Candidates", recent.inquiry.candidates], ["Deferred by limit", recent.inquiry.omitted_by_budget], ["Requests", `${recent.inquiry.requests}/${recent.inquiry.request_limit}`]] as const).map(([label, value]) => <div key={label} className="rounded-lg bg-secondary p-2.5"><dd className="font-mono text-lg font-medium tabular-nums">{value}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">Stop reason: {recent.inquiry.stop_reason.replaceAll("_", " ")}</p>
+      {(recent.inquiry.set_aside ?? []).length > 0 && <div className="mt-3 text-sm"><h3 className="font-semibold">No question of its own</h3><ul className="mt-1 list-disc pl-5">{(recent.inquiry.set_aside ?? []).map((x) => <li key={x.reason}>{x.count} × {x.reason}.</li>)}</ul></div>}
       <Disclosure className="mt-2 text-sm" label={`Deferred candidates (${recent.inquiry.deferred.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred.map(i => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></Disclosure>
       <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>

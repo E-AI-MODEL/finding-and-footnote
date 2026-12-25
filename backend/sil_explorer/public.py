@@ -14,6 +14,8 @@ from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
 from . import nuggets
+from . import story
+from .reading import once_per_file
 from .chain import SAME_LIMITS, same_limits
 from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256, stated_severity  # noqa: F401  (re-exported)
 
@@ -605,7 +607,7 @@ class Builder:
             bases.update(oid for oid, (_, _, _, field) in self.by_oid.items()
                          if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage", "agent_change_notes"})
             bases.update(oid for oid, (_, channel, _, field) in self.by_oid.items() if channel == "cve-services" and field == "state")
-            bases.update(oid for row in nuggets.find(p.dir, snapshot["state"])[0] for oid in row["basis"] if oid in self.by_oid)
+            bases.update(oid for row in nuggets.find(p.dir, once_per_file(snapshot["state"]))[0] for oid in row["basis"] if oid in self.by_oid)
             # What a question rests on can also be an issue, a commit, an answer or a line of NVD's log. Without these a question had no evidence.
             others = {oid for gap in gap_engine.detect(snapshot) for oid in gap.basis if oid not in self.by_oid and oid in self.state["observations"]}
             for oid in sorted(others):
@@ -616,6 +618,19 @@ class Builder:
                 panel = self.panel("a", oid)
                 used.add(panel["evidence_ref"])
                 inquiry_channels.append({"ref": panel["evidence_ref"], "channel": panel["channel"]})
+        if self.final:
+            # What a story rests on stands in the evidence, for every kind of run.
+            result = json.loads((p.dir / "result.json").read_text())
+            state = p.ledger.read()["state"]
+            for oid in sorted(story.used(story.of_run(result, state, self.captures), state)):
+                if oid in self.by_oid:
+                    panel = self.panel("a", oid)
+                    ref, channel = panel["evidence_ref"], panel["channel"]
+                elif ref := self.recorded(oid):
+                    channel = self.evidence[ref]["publisher"]
+                if ref and ref not in used:
+                    used.add(ref)
+                    inquiry_channels.append({"ref": ref, "channel": channel})
         evidence = [self.evidence[r] for r in sorted(used)]
         hosts = {}
         for m in p.fetcher.manifest:

@@ -4,6 +4,7 @@ import { deferredTasks, sameKind } from "./sil.groups";
 import { carriedLines } from "./sil.carried";
 import type { InquiryLog } from "./sil.inquiry";
 import { publicationsLines } from "./sil.publications";
+import { storyLines } from "./sil.story";
 import { goldLines, silentGaps } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
 import { z } from "zod";
@@ -213,6 +214,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     "## 1. Executive summary",
     "",
     `**${summary.headline}**`,
+    ...storyLines(finding),
     ...([["What was found", summary.found], ["What is uncertain", summary.uncertain], ["What you can do", summary.next]] as const).flatMap(([title, items]) => (items.length > 0 ? ["", `### ${title}`, "", ...items.map((item) => `- ${item}`)] : [])),
     ...(finding.final && startPoints(finding).length > 0 ? ["", "### Where to start", "", ...startPoints(finding).map((p) => `- ${p.title} ${p.why}${p.quote ? ` ${p.quote}` : ""}`)] : []),
     "",
@@ -420,6 +422,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     ...(finding.chains ? { chains: finding.chains } : {}),
     ...(finding.carried ? { carried: finding.carried } : {}),
     ...(finding.publications ? { publications: finding.publications } : {}),
+    ...(finding.stories ? { stories: finding.stories } : {}),
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
     ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
     evidence: finding.evidence.map((e) => ({
@@ -492,6 +495,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
   links.push(...(f.chains ?? []).flatMap((c) => c.stations.map((s) => s.url || null)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
+  links.push(...(f.stories ?? []).flatMap((s) => [...s.steps, ...s.places].map((x) => x.url || null)));
   links.push(...(f.carried?.asked ?? []).map((row) => row.url));
   links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));
   if (f.schema === "sil-explorer/finding/v3" && parsed.data.schema === REPORT_SCHEMA) {
@@ -499,7 +503,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "publications", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "publications", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }
@@ -539,7 +543,7 @@ export async function verifyAuditDigest(finding: Finding): Promise<boolean> {
     const covered = Object.fromEntries(Object.entries(finding).filter(([key]) => key !== "comparisons" && key !== "evidence" && key !== "integrity"));
     const told = { engine_commit: finding.integrity.engine_commit, finding: covered, sha256_audit: finding.integrity.sha256_audit, verification: finding.integrity.verification };
     if (await digest(canonicalAudit(told)) !== finding.integrity.sha256_outcome) return false;
-  } else if (finding.integrity.engine_commit !== undefined || finding.publications) {
+  } else if (finding.integrity.engine_commit !== undefined || finding.publications || finding.stories) {
     return false;       // both came together with the outcome digest, so a file without it was changed
   }
   if (finding.inquiry) {
@@ -548,6 +552,23 @@ export async function verifyAuditDigest(finding: Finding): Promise<boolean> {
   }
   return (await Promise.all(finding.evidence.map(async e => e.value_full === null || e.value_full === undefined ?
     e.value_sha256 === null : await digest(e.value_full) === e.value_sha256))).every(Boolean);
+}
+
+/** The readable part of an export with a checksum of its own, so it can be told whether it still belongs to the evidence below it. */
+export async function sealed(report: ReturnType<typeof findingToExport>) {
+  return { ...report, sha256_projection: await digest(canonicalAudit(JSON.parse(JSON.stringify(report)))) };
+}
+
+/** Files from before this checksum existed have none, and still open. */
+export async function verifyProjection(text: string): Promise<boolean> {
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (!isObject(raw) || raw["sha256_projection"] === undefined) return isObject(raw);
+    const { sha256_projection, ...rest } = raw;
+    return await digest(canonicalAudit(rest)) === sha256_projection;
+  } catch {
+    return false;
+  }
 }
 
 /** Everything Discovery keeps on the device: all runs, all questions and the reviewer's notes, with one checksum over the whole. */

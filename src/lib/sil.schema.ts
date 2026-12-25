@@ -196,12 +196,16 @@ export const inquiryItemSchema = z.strictObject({
   related_phenomenon: z.enum(["representation_divergence", "delivery_gap"]).nullable(), loss_claimed: z.literal(false),
   chain_positions: z.array(z.string().regex(/^N(?:0[1-9]|1[0-7])$/)).max(17), fields: z.array(text(160)).max(2048),
   basis_ids: z.array(text(200)).max(16384), seed_ids: z.array(text(80)).max(16384),
-  evidence_refs: z.array(text(20)).max(16384), comparison_ids: z.array(text(20)).max(2048), status: z.literal("open"),
+  evidence_refs: z.array(text(20)).max(16384), comparison_ids: z.array(text(20)).max(2048),
+  // "answered" only when a fixed rule reads the answer from recorded values. A question that was asked is not an answered one.
+  status: z.enum(["open", "answered"]), answer: text(600).optional(),
 });
 export const inquiryReportSchema = z.strictObject({
   schema: z.literal("sil-explorer/inquiry/v1"), run_id: text(40), window_days: z.number().int().min(1).max(30),
   candidates: z.number().int().nonnegative(), evaluated: z.number().int().min(0).max(2048), omitted_by_budget: z.number().int().nonnegative(),
   deferred: z.array(z.strictObject({ id: inquiryId, origin_id: text(100), subject: text(40).nullable(), question: text(600) })).max(16384),
+  // What gave no question of its own, and why. It stays in the journal and in this result.
+  set_aside: z.array(z.strictObject({ reason: text(200), count: z.number().int().positive() })).max(24).optional(),
   deferred_tasks: z.array(z.strictObject({reason: text(300), subject: text(300)})).max(16384),
   stop_reason: text(80), requests: z.number().int().nonnegative(), request_limit: z.literal(180), runtime_limit_seconds: z.union([z.literal(240), z.literal(360)]),
   inquiries: z.array(inquiryItemSchema).max(2048), sha256: inquiryId,
@@ -312,6 +316,13 @@ export const findingSchema = z.strictObject({
   })).max(2048).optional(),
   // How much was read for this, also when nothing was found.
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
+  // What the run found out, told in fixed sentences from recorded values. See backend/sil_explorer/story.py.
+  stories: z.array(z.strictObject({
+    id: text(20), kind: z.enum(["no_version", "turned", "versions", "fix", "products", "context", "arrival"]), record: text(40), title: text(400), means: text(900),
+    steps: z.array(z.strictObject({ at: text(40), text: text(600), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).max(16),
+    places: z.array(z.strictObject({ publisher: text(160), text: text(300), url: text(600), observation: text(40), sha256: z.string().regex(/^(?:[0-9a-f]{64})?$/) })).max(12),
+    checked: z.array(text(300)).max(6), open: z.array(z.strictObject({ question: text(400), how: text(400) })).max(6),
+  })).max(24).optional(),
   // What was new in the CVE list, how much of it was read, and which publications were looked at further.
   publications: z.strictObject({
     listed_records: z.number().int().nonnegative(), read_records: z.number().int().nonnegative(), listed_updates: z.number().int().nonnegative(), read_updates: z.number().int().nonnegative(),
@@ -335,7 +346,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.stories || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const chains = new Set((f.chains ?? []).filter((c) => c.missing === null).map((c) => c.id));

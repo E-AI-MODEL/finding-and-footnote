@@ -139,7 +139,7 @@ class CarriedTests(unittest.TestCase):
         shown = {q["open_question"] for q in first["inquiry"]["inquiries"]}
         waiting = json.loads(later[0])["open"]
         self.assertEqual(len(waiting), 2)
-        self.assertEqual(sum(len(o["also"]) for o in waiting), 1)      # list and number of the same references
+        self.assertEqual(sum(len(o["also"]) for o in waiting), 0)      # the number of references repeats the list, so it is no question of its own
         self.assertTrue(all(o["question"] in shown for o in waiting), waiting)
 
     def test_a_question_expires_when_it_earns_nothing(self):

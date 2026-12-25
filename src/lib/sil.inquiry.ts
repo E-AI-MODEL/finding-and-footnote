@@ -3,7 +3,9 @@ import { readValue, writeValue } from "./engine/store";
 import { findingSchema, inquiryItemSchema, type Finding } from "./sil.schema";
 import { verifyAuditDigest } from "./sil.report";
 
-export const reviewStatusSchema = z.enum(["open", "unconfirmed", "confirmed", "refuted", "deferred"]);
+export const reviewStatusSchema = z.enum(["open", "unconfirmed", "confirmed", "refuted", "deferred", "answered"]);
+/** What a person can choose. "Answered" is only given by a fixed rule on recorded values. */
+export const reviewChoices = reviewStatusSchema.options.filter((s) => s !== "answered");
 export type InquiryStatus = z.infer<typeof reviewStatusSchema>;
 const eventSchema = z.strictObject({ status: reviewStatusSchema, at: z.string(), note: z.string().max(2000), evidence_run: z.string().nullable() });
 const entrySchema = z.strictObject({ item: inquiryItemSchema, run_id: z.string(), first_seen: z.string(), last_seen: z.string(), history: z.array(eventSchema) });
@@ -27,7 +29,8 @@ export function mergeInquiry(log: InquiryLog, finding: Finding): InquiryLog {
     // Same hypothesis and basis never replaces its review history. A changed basis has a new ID.
     entries.set(item.id, old ? { ...old, last_seen: finding.observed_at } : {
       item, run_id: finding.run_id, first_seen: finding.observed_at, last_seen: finding.observed_at,
-      history: [{ status: "open", at: finding.observed_at, note: "Native inquiry recorded", evidence_run: null }],
+      history: [item.status === "answered" ? { status: "answered", at: finding.observed_at, note: item.answer ?? "Answered from recorded values by a fixed rule", evidence_run: finding.run_id }
+        : { status: "open", at: finding.observed_at, note: "Native inquiry recorded", evidence_run: null }],
     });
   }
   return { entries: [...entries.values()], findings: [...log.findings, finding] };

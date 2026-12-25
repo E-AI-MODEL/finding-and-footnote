@@ -4,7 +4,7 @@ export type EngineManifest = { repository: string; commit: string; engine: Engin
 
 export const manifest: EngineManifest = {
   "repository": "E-AI-MODEL/NGBSE20.3",
-  "commit": "5f409caf411a2de976a39162d1347145586879f2",
+  "commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
   "engine": [
     {
       "path": "ngbse/__init__.py",
@@ -252,9 +252,14 @@ export const manifest: EngineManifest = {
       "size": 4462
     },
     {
+      "path": "experiments/sil-reproduction/sil_meaning.py",
+      "sha256": "4256cb937fd3759ceacaff333f7479e3f48a742d21967036a5a81004fc2fec00",
+      "size": 8019
+    },
+    {
       "path": "experiments/sil-reproduction/sil_pipeline.py",
-      "sha256": "3509b2c308ff65510e5e394892852572f2e5d1ef73700b92d469f7442e4e142e",
-      "size": 169521
+      "sha256": "4ce3a150b486e56b213d3082898e7ea889c5e4d66b23cdd980867243adb3abcd",
+      "size": 172864
     },
     {
       "path": "experiments/sil-reproduction/sil_publications.py",
@@ -263,8 +268,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_readable.py",
-      "sha256": "700210ab2bddfb38b5ca5dc49ea8df376fdad3c9b9fd432effb934f83ed64e81",
-      "size": 33013
+      "sha256": "ba804cd9eaecbe1ccc5e8e520627d8788e912737569361cf9b77ecc4b7ef69e1",
+      "size": 34623
     },
     {
       "path": "experiments/sil-reproduction/sil_readable_v1.py",
@@ -293,13 +298,13 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_verify.py",
-      "sha256": "eb9ac67d7222bd675905738cb6665ce4b0b6196de4b045e367901bc6e4a38973",
-      "size": 7059
+      "sha256": "e8736dab1a15d345db648c4a68a12828f056ce26c45d403bbfa4303a63d999ad",
+      "size": 8189
     },
     {
       "path": "experiments/sil-reproduction/sil-config.json",
-      "sha256": "e8a6492444c0a242ccfcb21e4b00f2f93cfe2105c677fc66fe220d3c6ec99d92",
-      "size": 11551
+      "sha256": "a864af3593f9c19cbd5c31e238db655332221f75761e62c00fba8f3b6bca837a",
+      "size": 11577
     }
   ],
   "history": [

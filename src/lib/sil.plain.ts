@@ -49,6 +49,6 @@ export function plainQuestion(text: string, subject: string | null = null): stri
 export const TOP = 3;
 /** The first questions in the engine's own reading order, one of each kind, so three different things stand on top. No score. */
 export function topQuestions(items: readonly InquiryItem[], answered: ReadonlySet<string>): InquiryItem[] {
-  const open = items.filter((q) => !q.origin.startsWith("nugget_") && !q.origin.startsWith("agent_") && !answered.has(q.id));
+  const open = items.filter((q) => q.status === "open" && !q.origin.startsWith("nugget_") && !q.origin.startsWith("agent_") && !answered.has(q.id));
   return sameKind(open, (q) => q).flatMap((same) => same.slice(0, 1)).slice(0, TOP);
 }
