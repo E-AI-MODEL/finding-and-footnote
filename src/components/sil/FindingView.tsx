@@ -22,6 +22,7 @@ import { silentGaps } from "@/lib/sil.gold";
 import { onlyCve, startPoints } from "@/lib/sil.start";
 import { resultTrail } from "@/lib/sil.trail";
 import { StartHere } from "./StartHere";
+import { StoryView } from "./StoryView";
 import { Unusual } from "./Unusual";
 import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
@@ -230,6 +231,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         )}
       </section>
 
+      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView finding={finding} /></div>}
       {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
       {!active && finding.final && (
         <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>

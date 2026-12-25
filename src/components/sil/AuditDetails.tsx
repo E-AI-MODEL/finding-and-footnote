@@ -2,7 +2,7 @@ import { Disclosure } from "./Disclosure";
 import { useState } from "react";
 import { toast } from "sonner";
 import { deliverFile } from "@/lib/sil.actions";
-import { findingToExport, reportName, verifyAuditDigest } from "@/lib/sil.report";
+import { findingToExport, reportName, sealed, verifyAuditDigest } from "@/lib/sil.report";
 import type { Comparison, Evidence, Finding, ReportEngine } from "@/lib/sil.schema";
 
 const labels = {
@@ -109,7 +109,7 @@ export async function exportAudit(finding: Finding, id: string, engine?: ReportE
   try {
     const report = findingToExport(finding, engine);
     if (!await verifyAuditDigest(finding)) throw new Error("Audit digest mismatch");
-    await deliverFile(new Blob([JSON.stringify(report, null, 2)], { type: "application/json;charset=utf-8" }), `${reportName(finding, id)}.json`);
+    await deliverFile(new Blob([JSON.stringify(await sealed(report), null, 2)], { type: "application/json;charset=utf-8" }), `${reportName(finding, id)}.json`);
   } catch {
     toast.error("Audit export refused: inconsistent data or export failed.");
   }

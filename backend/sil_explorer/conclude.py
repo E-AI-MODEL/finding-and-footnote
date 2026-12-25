@@ -80,6 +80,15 @@ def same_level(c):
     return a != b and SEVERITY_LEVEL.get(a, a) == SEVERITY_LEVEL.get(b, b)
 
 
+def same_base(c):
+    """Two CVSS 3 vectors with the same base metrics, written differently: one adds temporal or environmental parts. The score that counts does not differ."""
+    if c["kind"] not in {"lineage", "plain"} or c["result"] != "different" or "cvss" not in c["field"]:
+        return False
+    from .audit import cvss_base
+    a, b = (cvss_base(p["value"]) for p in (c["panels"][0], c["panels"][-1]))
+    return a is not None and a == b
+
+
 def effective(c):
     """The result that counts: wording-only differences count as the same level."""
     return "equal" if same_level(c) else c["result"]
@@ -183,6 +192,8 @@ def _rank(c, asked_specific, open_search=False, compared=False):
     if kind == "revision" and (c["field"] == "listed" or taken_back(c)):
         return (-1, 0, False, c["id"])          # a record that joined or left the catalogue, or was taken back, always leads
     two = kind in {"lineage", "plain"} and result != "not_directly_comparable"
+    if same_base(c):
+        return (2, 4, False, c["id"])           # the same score in another notation never leads
     if two and result == "different":
         n = 0
     elif kind == "mention" and result in DIFFERS:
@@ -273,7 +284,9 @@ def conclude(finding, comps, removed):
         timing = (top.get("analysis") or {}).get("timing") if kind == "lineage" else None
         if relation == "documented_reverse":
             limit.append("No documented relation exists for the direction you asked about; the values were still compared.")
-        if same_level(top):
+        if same_base(top):
+            limit.append("The base metrics are the same, so the severity does not differ. One source adds temporal or environmental parts.")
+        elif same_level(top):
             limit.append("The sources use different terms for the same severity level; this is not a conflicting assessment.")
         elif kind in {"lineage", "plain"} and result == "equal":
             limit.append("This holds for the versions checked.")

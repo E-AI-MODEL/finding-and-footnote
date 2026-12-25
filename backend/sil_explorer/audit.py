@@ -63,6 +63,7 @@ def cvss_base(value):
 
 
 def classification(c, evidence, result=None):
+    """What kind of difference this can be. The same CVSS base in another notation is a difference in form, never a sign of loss."""
     # A difference alone (including a revision or a non-comparable pair) is not loss.
     timing = (c.get("analysis") or {}).get("timing")
     comparison_result = c["result"]

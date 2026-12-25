@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from .public import not_followed
 from .audit import cvss_base
-from .conclude import MINOR, clean, effective, sha256
+from .conclude import MINOR, clean, effective, same_base, sha256
 from . import agent_docs as D
 from . import nuggets as N
+from .reading import once_per_file
 from . import silence
 from . import use_ngbse
 
@@ -17,7 +18,7 @@ use_ngbse()
 from ngbse.gaps import detect
 
 LIMIT = 2048      # bounds the report, not the reader: the page folds the list
-BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 115, "max_searches": 16, "publication_reads": 12}
+BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 115, "max_searches": 16, "publication_reads": 12, "whole_histories": 2}
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
 RELATED = {"representation_divergence", "delivery_gap"}
@@ -25,10 +26,11 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
 # A changed page about an AI product is ordinary news of its maker; it never stands above a gap between security records.
-PRIORITY = {"kev_removal": 0, "silent_gap": 1, "agent_rule_removed": 6, "agent_hidden_text": 6, **{kind: 4 for kind in N.ORDER}, "nugget_email": 7, "severity_context": 6, "agent_statement_added": 7, "agent_rule_changed": 6, "agent_rule_added": 6, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+PRIORITY = {"kev_removal": 0, "silent_gap": 1, "agent_rule_removed": 6, "agent_hidden_text": 6, **{kind: 4 for kind in N.ORDER}, "nugget_email": 7, "severity_context": 6, "agent_statement_added": 7, "agent_rule_changed": 6, "agent_rule_added": 6, "agent_wording": 7, "source_difference": 1, "changed_meaning": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
             "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
 # Where a new identifier should appear next, by the origin the native source model gives.
 NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
+from sil_meaning import BOOKKEEPING  # noqa: E402
 CLUSTER_MIN, CLUSTER_SPAN = 3, timedelta(minutes=15)
 
 
@@ -122,7 +124,7 @@ def digest(value):
     return sha256(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())
 
 
-def candidates(snapshot, result, finding, run_dir):
+def candidates(snapshot, result, finding, run_dir, aside=None):
     """Use actual native gap/seed IDs, not inferred CVE-specific templates.
 
     Source access failures are open access questions, not evidence of absence.
@@ -143,8 +145,10 @@ def candidates(snapshot, result, finding, run_dir):
     reviews = defaultdict(list)
     for row in (finding.get("review") or {}).get("blindspots", []):
         reviews[row["record"]].append(row)
-    out = {}
-    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None, suspected=None):
+    out, aside = {}, Counter() if aside is None else aside
+    stories = {s["record"]: s for s in finding.get("stories", []) if s["steps"]}
+    routes = {c["record"]: c for c in finding.get("chains", []) if c["subject"] == "origin" and c["missing"]}
+    def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None, suspected=None, answer=None):
         relevant = [obs[b] for b in basis if b in obs]
         records = sorted({o["record"] for o in relevant if IDENT.fullmatch(o["record"])})
         subject = record if record and (IDENT.fullmatch(record) or record in D.WATCH) else (records[0] if len(records) == 1 else None)
@@ -173,7 +177,7 @@ def candidates(snapshot, result, finding, run_dir):
                           "loss_form": loss, "related_phenomenon": related, "loss_claimed": False,
                           "chain_positions": chain, "fields": [clean(f, 160) for f in fields],
                           "basis_ids": sorted(set(basis)), "seed_ids": sorted(seeds.get(origin_id or key, [])),
-                          "evidence_refs": refs, "comparison_ids": sorted(linked), "status": "open"}
+                          "evidence_refs": refs, "comparison_ids": sorted(linked), "status": "answered" if answer else "open", **({"answer": clean(answer, 600)} if answer else {})}
     groups = shared_changes(finding)
     batched = {record for group in groups for record in group["records"]}
     for group in groups:
@@ -188,12 +192,18 @@ def candidates(snapshot, result, finding, run_dir):
             add("kev_removal", c["id"], f"Why did {c['record']} leave the CISA KEV catalog, and do other sources still show it as listed?",
                 "Look for a dated CISA statement, then compare the KEV fields that NVD and public issues still show.", basis, c["record"],
                 rationale="A dated removal from the catalog was observed. The reason was not found in the checked sources.")
+        elif same_base(c):
+            aside["The same base severity in another notation; asked once, as the part that a copy leaves out"] += 1
         elif c["kind"] in {"plain", "lineage"} and effective(c) == "different":
             a, b = c["panels"][0]["publisher"], c["panels"][1]["publisher"]
             add("source_difference", c["id"], f"Why do {a} and {b} show a different {c['field_label']} for {c['record']}?",
                 "Check who made each assessment and when; look for a dated correction before calling either value outdated.", basis, c["record"],
                 rationale="Two sources state different values. Which one applies is not established.")
-    for row in one_per_record(N.questions(run_dir, state)):
+    found = N.questions(run_dir, once_per_file(state))
+    ordinary = [r for r in found if r["kind"] == "nugget_email" and r["status"] == "likely_harmless"]
+    if ordinary:
+        aside["An ordinary contact or example address; it stands under the unusual text of this result"] += len(ordinary)
+    for row in one_per_record([r for r in found if r not in ordinary]):
         add(row["kind"], row["print"], row["question"], row["next"], row["basis"], row["record"], rationale=row["rationale"])
     for row in severity_context(obs):
         add("severity_context", digest([row["record"], row["told"]]), f"The author of {row['record']} also says {row['told']}. NVD shows the same base severity without that part. Can a reader still find it?",
@@ -221,7 +231,23 @@ def candidates(snapshot, result, finding, run_dir):
             continue                    # already asked once, for the whole batch
         if g.type == "temporal_change" and fields == {"references_count"}:
             continue                    # the count only repeats the change of the list itself
-        add(g.type, g.topic_key, question, g.expected, g.basis, rationale=rationale, origin_id=g.id)
+        if g.type in {"temporal_change", "version_conflict"} and fields and fields <= BOOKKEEPING:
+            aside["Only the moment of an edit changed; what was edited has a question of its own"] += 1
+            continue
+        if g.type == "temporal_change" and len(about) == 1 and fields <= {"cna_affected", "cna_default_status", "state"} and next(iter(about)) in stories:
+            aside["Part of one change of what a record says about its versions; asked once for the whole"] += 1
+            continue
+        if g.type == "claim_evidence" and told and told.startswith("[difference]") and any(same_base(c) and c["record"] in about for c in finding["comparisons"]):
+            aside["The same base severity in another notation; asked once, as the part that a copy leaves out"] += 1
+            continue
+        if g.type == "claim_evidence" and told and told.startswith("[model]"):
+            aside["A remark of the method about itself"] += 1
+            continue
+        route = routes.get(next(iter(about))) if g.type == "temporal_change" and len(about) == 1 and fields == {"references"} else None
+        add(g.type, g.topic_key, question, g.expected, g.basis, rationale=rationale, origin_id=g.id, answer=f"{route['title']} {route['missing']}" if route else None)
+    for record, s in stories.items():
+        basis = [oid for oid, o in obs.items() if o["record"] == record and o["field"] in {"cna_affected", "cna_default_status"} and any(f"#sha256={x['sha256']}" in o["locator"] for x in s["steps"])]
+        add("changed_meaning", s["id"], s["open"][0]["question"], s["open"][0]["how"], basis, record, rationale=s["title"] + " " + s["means"])
     for c in finding.get("chains", []):
         if c["subject"] == "products":
             add("silent_gap", c["id"], c["follow_up"]["question"], c["follow_up"]["next"], sorted({s["observation"] for s in c["stations"] if s["observation"]}), c["record"],
@@ -236,6 +262,8 @@ def candidates(snapshot, result, finding, run_dir):
     fresh = {i for a in state["attempts"].values() if str(a["query"]).startswith("Newly published CVE identifiers: ") for i in IDENT.findall(a["query"])}
     for record in sorted(fresh & set(by_record)):
         houses = {NEW_CVE_HOUSES[origin] for _, o in by_record[record] if (origin := str(state["sources"][o["source_id"]]["origin"]).split(":")[0]) in NEW_CVE_HOUSES}
+        houses |= {NEW_CVE_HOUSES[origin] for ghsa in {o["record"] for o in obs.values() if o["field"] == "cve_id" and o["value"] == record} for _, o in by_record[ghsa]
+                   if (origin := str(state["sources"][o["source_id"]]["origin"]).split(":")[0]) in NEW_CVE_HOUSES}      # an advisory has a number of its own
         waiting = [h for h in NEW_CVE_HOUSES.values() if h not in houses]
         if "CVE Program" not in houses or not waiting:
             continue
@@ -287,6 +315,9 @@ def candidates(snapshot, result, finding, run_dir):
         record = review["record"]
         if record in batched or not review["alternative_explanations"]:
             continue
+        if record in stories or record in routes:
+            aside["Which explanation fits is part of the question about that change"] += 1
+            continue
         basis = [e["observation"] for e in finding["evidence"] if e["record"] == record]
         # One question per record: the alternatives are answers to the same question, not separate questions.
         add("blindspot", digest([record, review["alternative_explanations"]]), f"Which explanation fits the recorded change of {record}?",
@@ -297,7 +328,8 @@ def candidates(snapshot, result, finding, run_dir):
 
 
 def report(snapshot, result, finding, run_dir):
-    items = candidates(snapshot, result, finding, run_dir)
+    aside = Counter()
+    items = candidates(snapshot, result, finding, run_dir, aside)
     # Every candidate remains visible, including those not selected for drafting.
     retained, deferred = items[:LIMIT], items[LIMIT:]
     budgets = result["budgets"]
@@ -305,6 +337,7 @@ def report(snapshot, result, finding, run_dir):
     payload = {"schema": "sil-explorer/inquiry/v1", "run_id": finding["run_id"],
                "window_days": finding["scope"]["window_days"], "candidates": len(items), "evaluated": len(retained),
                "omitted_by_budget": len(deferred), "deferred": [{"id": i["id"], "origin_id": i["origin_id"], "subject": i["subject"], "question": i["open_question"]} for i in deferred],
+               "set_aside": [{"reason": k, "count": n} for k, n in sorted(aside.items())],
                "deferred_tasks": deferred_tasks, "stop_reason": clean(result.get("stop_reason") or "finished", 80), "requests": budgets["requests_used"],
                "request_limit": budgets["requests_max"], "runtime_limit_seconds": BUDGET["max_runtime_seconds"],
                "inquiries": retained}

@@ -1,0 +1,2055 @@
+{
+ "schema": "sil-explorer/finding/v3",
+ "run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "final": true,
+ "origin": "live_research",
+ "outcome": "completed",
+ "evidence_status": "change_observed",
+ "observed_at": "2026-12-25T14:00:00+00:00",
+ "scope": {
+  "mode": "identifier",
+  "identifiers": [
+   "CVE-2026-134923"
+  ],
+  "focus": [],
+  "keywords": [],
+  "examined_records": [
+   "CVE-2026-134923"
+  ],
+  "window_days": 30,
+  "fields": [],
+  "publishers": [],
+  "directed": false,
+  "records": [
+   "CVE-2026-134923"
+  ],
+  "matched": 0
+ },
+ "answer": "CVE Program changed “affected products and versions” of CVE-2026-134923. The source does not state why it made this change.",
+ "conclusion": {
+  "outcome": "changed",
+  "relation": "same_record",
+  "loss": "not_claimed",
+  "sentence": "CVE Program changed “affected products and versions” of CVE-2026-134923.",
+  "limit": "The source does not state why it made this change.",
+  "relation_text": "Two versions of the same record at CVE Program.",
+  "relation_url": null,
+  "reach": "Checked: CVE-2026-134923.",
+  "trails": [
+   "c:04a6f32740e4",
+   "c:07632231645a",
+   "c:bbb7af4f6670"
+  ]
+ },
+ "comparisons": [
+  {
+   "id": "c:04a6f32740e4",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-17T10:56:37.876000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133887+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:0b999ffb2f8d"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T00:03:04.626000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133734+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:bcadd4c53544"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “affected products and versions” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:07632231645a",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "absent",
+     "value_present": false,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-11-30T05:14:40.549000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133507+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": null
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",\"unaffected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T18:21:08.276000+00:00",
+     "observed_at": "2026-12-25T15:01:07.134102+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:53e0c2cc1761"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “status without a version” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:19113fe796da",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T19:19:01.167000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133988+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:b992cf21833a"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-17T10:56:37.876000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133887+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:29d90a01ae62"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “status without a version” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:1a6a8ffbc95e",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T06:02:29.893000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133297+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:58c2e9141fe1"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095903\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095689\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798072017\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073691\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095380\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096227\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095855\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096223\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798078137\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073058\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-24T23:45:59.666000+00:00",
+     "observed_at": "2026-12-25T15:01:07.132898+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:3ec6de4f0cfc"
+    }
+   ],
+   "timing": null,
+   "freshness": "Changed in the last 7 days",
+   "notes": [
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “affected products and versions” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:2feda7057150",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T00:28:05.614000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133590+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000006/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:19f6a8ecf377"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T06:02:29.893000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133297+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:3c07b6ec2f6c"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “status without a version” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:381f19983f23",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T00:28:05.614000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133590+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000006/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:315cc3e85535"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T06:02:29.893000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133297+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:58c2e9141fe1"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “affected products and versions” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:5727cdc772c2",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-11-30T05:14:40.549000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133507+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:94a9bbb90128"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.9\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.10\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.11\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.12\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.13\\\"}\"]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T18:21:08.276000+00:00",
+     "observed_at": "2026-12-25T15:01:07.134102+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:7dc6732e5284"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “affected products and versions” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:8c138cf1e1c9",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T06:02:29.893000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133297+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:3c07b6ec2f6c"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-24T23:45:59.666000+00:00",
+     "observed_at": "2026-12-25T15:01:07.132898+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:dad2aa887c3f"
+    }
+   ],
+   "timing": null,
+   "freshness": "Changed in the last 7 days",
+   "notes": [
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “status without a version” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:8d023a8a0fbd",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.9\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.10\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.11\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.12\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.13\\\"}\"]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T18:21:08.276000+00:00",
+     "observed_at": "2026-12-25T15:01:07.134102+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:7dc6732e5284"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T19:19:01.167000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133988+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:c66730478566"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “affected products and versions” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:bbb7af4f6670",
+   "kind": "revision",
+   "result": "changed",
+   "field": "state",
+   "field_label": "Record state",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "REJECTED",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-11-30T05:14:40.549000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133507+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:44ea929d2c4e"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "PUBLISHED",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T18:21:08.276000+00:00",
+     "observed_at": "2026-12-25T15:01:07.134102+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:68a056d6d579"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed the record state of CVE-2026-134923 from REJECTED to PUBLISHED.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:d2c496567dee",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",\"unaffected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T18:21:08.276000+00:00",
+     "observed_at": "2026-12-25T15:01:07.134102+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:53e0c2cc1761"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-12T19:19:01.167000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133988+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:b992cf21833a"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “status without a version” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:e15851e41df7",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-17T10:56:37.876000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133887+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:29d90a01ae62"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-134923",
+     "value": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-21T00:03:04.626000+00:00",
+     "observed_at": "2026-12-25T15:01:07.133734+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json",
+     "evidence_ref": "ev:1489bab1d89b"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "An earlier step: a newer version of this record was read too.",
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “status without a version” of CVE-2026-134923.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:853ccd31260e",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "cna_cvssv3_1_vector",
+   "field_label": "CVSS v3.1 vector",
+   "record": "CVE-2026-134923",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "NVD imports records from the CVE Program",
+    "documentation": "https://nvd.nist.gov/general/cve-process",
+    "edge": "E4"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CVE Program",
+     "channel": "cve-services",
+     "record": "CVE-2026-134923",
+     "value": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+     "value_present": true,
+     "published_at": "2026-12-12T18:21:08.276000+00:00",
+     "effective_at": "2026-12-24T23:45:59.666000+00:00",
+     "observed_at": "2026-12-25T15:01:07.132898+00:00",
+     "url": "https://www.cve.org/CVERecord?id=CVE-2026-134923",
+     "evidence_ref": "ev:08e688c5b22a"
+    },
+    {
+     "role": "later",
+     "publisher": "NVD",
+     "channel": "nvd-api",
+     "record": "CVE-2026-134923",
+     "value": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+     "value_present": true,
+     "published_at": "2026-11-30T06:17:22.883000+00:00",
+     "effective_at": "2026-12-25T00:21:04.250000+00:00",
+     "observed_at": "2026-12-25T15:01:07.152366+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-134923",
+     "evidence_ref": "ev:55c03ae02e01"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CVE Program and NVD show the same value for “CVSS v3.1 vector” of CVE-2026-134923: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": "same_base",
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  }
+ ],
+ "records": [
+  {
+   "id": "r:8760685a30",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json"
+  },
+  {
+   "id": "r:0000017c3d",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-134923",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2026-134923"
+  },
+  {
+   "id": "r:9e5f8f55a0",
+   "publisher": "NVD",
+   "record": "CVE-2026-134923",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-134923"
+  }
+ ],
+ "links": [
+  {
+   "from": "r:0000017c3d",
+   "to": "r:9e5f8f55a0",
+   "directed": true,
+   "label": "NVD imports records from the CVE Program",
+   "claims": [
+    "c:853ccd31260e"
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "publisher": "Red Hat",
+   "host": "access.redhat.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub",
+   "host": "api.github.com",
+   "retrieved": 6,
+   "problems": []
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "host": "api.msrc.microsoft.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "OSV.dev",
+   "host": "api.osv.dev",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "CVE Program",
+   "host": "cveawg.mitre.org",
+   "retrieved": 1,
+   "problems": []
+  },
+  {
+   "publisher": "EUVD",
+   "host": "euvdservices.enisa.europa.eu",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "SUSE",
+   "host": "ftp.suse.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "Exploit-DB",
+   "host": "gitlab.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub (files)",
+   "host": "raw.githubusercontent.com",
+   "retrieved": 9,
+   "problems": []
+  },
+  {
+   "publisher": "NVD",
+   "host": "services.nvd.nist.gov",
+   "retrieved": 2,
+   "problems": []
+  },
+  {
+   "publisher": "Ubuntu",
+   "host": "ubuntu.com",
+   "retrieved": 0,
+   "problems": []
+  }
+ ],
+ "coverage": [
+  {
+   "publisher": "CISA KEV",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub Advisory Database",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CVE Program",
+   "state": "examined",
+   "versions": 9,
+   "detail": "9 versions checked"
+  },
+  {
+   "publisher": "NVD",
+   "state": "examined",
+   "versions": 1,
+   "detail": "1 version checked"
+  },
+  {
+   "publisher": "OSV.dev",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub issues",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No issues found that name this"
+  },
+  {
+   "publisher": "EUVD",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Red Hat",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Ubuntu",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "SUSE",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Exploit-DB",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Metasploit",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CISA ICS",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No linked advisory in the captured records"
+  }
+ ],
+ "not_established": [
+  "Which source a security team used, and what that team saw or did.",
+  "Whether what a source states is technically correct. You see only what it states.",
+  "Why the source changed the record.",
+  "Equal means equal in what was checked. Sources that copy from each other do not count as independent confirmation."
+ ],
+ "open_questions": [
+  {
+   "text": "Why were “affected products and versions”, “record state” and “status without a version” of CVE-2026-134923 changed? The source gives no reason.",
+   "record": "CVE-2026-134923",
+   "subject": null
+  }
+ ],
+ "evidence": [
+  {
+   "ref": "ev:08e688c5b22a",
+   "observation": "obs:08e688c5b22a1e5796841984e263072c",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-134923",
+   "field": "cna_cvssv3_1_vector",
+   "field_label": "CVSS v3.1 vector",
+   "recorded_value": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-134923",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-134923#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/cna_cvssv3_1_vector",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+   "value_display": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+   "value_sha256": "66064c9244cbcc5ee85f6867b65b9591ea8c01f7ed00ad97105e5bbb707d1767",
+   "value_len": 44,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:0b999ffb2f8d",
+   "observation": "obs:0b999ffb2f8d0469f8cd737bccedf4b6",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+   "version_at": "2026-12-17T10:56:37.876000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json#sha256=b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9;pointer=/cna_affected;commit=0000000000000000000000000000000000000004",
+   "sha256": "b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9",
+   "retrieved_at": "2026-12-25T15:01:07.133887+00:00",
+   "commit": "0000000000000000000000000000000000000004",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+   "value_sha256": "f7ec09fb4461ebe6ce39aeeae22f1b689f20ddc5a039c973267f9976ef30826b",
+   "value_len": 219,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:0eb4fa52c346",
+   "observation": "obs:0eb4fa52c346379bb2fd1b7c3c13717b",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:df3fecd792e13514e8777a4fcb1c75db4f07630dd72acf1c2949c9dc9ee8aab7",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-134923",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-134923#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/cna_affected",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095903\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095689\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798072017\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073691\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095380\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096227\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095855\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096223\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798078137\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073058\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095903\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095689\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798072017\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073691\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095380\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096227\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095855\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096223\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798078137\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073058\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]]]",
+   "value_sha256": "df3fecd792e13514e8777a4fcb1c75db4f07630dd72acf1c2949c9dc9ee8aab7",
+   "value_len": 3255,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:1489bab1d89b",
+   "observation": "obs:1489bab1d89bfbfb0d16a802d120e1b4",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "sha256:c7fa51fd4914e501aadb1e3eb6d24939b62b0a01a0b36f9100df664654c889e1",
+   "version_at": "2026-12-21T00:03:04.626000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json#sha256=5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6;pointer=/cna_default_status;commit=0000000000000000000000000000000000000005",
+   "sha256": "5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6",
+   "retrieved_at": "2026-12-25T15:01:07.133734+00:00",
+   "commit": "0000000000000000000000000000000000000005",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+   "value_display": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+   "value_sha256": "c7fa51fd4914e501aadb1e3eb6d24939b62b0a01a0b36f9100df664654c889e1",
+   "value_len": 1094,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:183c2a480a15",
+   "observation": "obs:183c2a480a153022d333c37d8d7293dd",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-21T06:02:29.893000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json#sha256=7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5;pointer=/state;commit=0000000000000000000000000000000000000007",
+   "sha256": "7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5",
+   "retrieved_at": "2026-12-25T15:01:07.133297+00:00",
+   "commit": "0000000000000000000000000000000000000007",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:19f6a8ecf377",
+   "observation": "obs:19f6a8ecf377e80ea8c0e069238b3d3d",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "sha256:c7fa51fd4914e501aadb1e3eb6d24939b62b0a01a0b36f9100df664654c889e1",
+   "version_at": "2026-12-21T00:28:05.614000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000006/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000006/cves/2026/134xxx/CVE-2026-134923.json#sha256=6d8b527f4ed50bd60fa580a8d24cf2c56f75fdd1013bb5b73d4cb4e9b6cbaedb;pointer=/cna_default_status;commit=0000000000000000000000000000000000000006",
+   "sha256": "6d8b527f4ed50bd60fa580a8d24cf2c56f75fdd1013bb5b73d4cb4e9b6cbaedb",
+   "retrieved_at": "2026-12-25T15:01:07.133590+00:00",
+   "commit": "0000000000000000000000000000000000000006",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+   "value_display": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+   "value_sha256": "c7fa51fd4914e501aadb1e3eb6d24939b62b0a01a0b36f9100df664654c889e1",
+   "value_len": 1094,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:29d90a01ae62",
+   "observation": "obs:29d90a01ae6241a3cd269791f67ad547",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+   "version_at": "2026-12-17T10:56:37.876000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json#sha256=b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9;pointer=/cna_default_status;commit=0000000000000000000000000000000000000004",
+   "sha256": "b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9",
+   "retrieved_at": "2026-12-25T15:01:07.133887+00:00",
+   "commit": "0000000000000000000000000000000000000004",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+   "value_display": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+   "value_sha256": "e79d570bc97dcd6a65d76a68e051a0a0b9b7b62e6ea171d752ce9a884d634643",
+   "value_len": 237,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:315cc3e85535",
+   "observation": "obs:315cc3e85535fb32a3a7b35406086b9d",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:2e34704f75c6bd8f6785dd46b7ddbaecd0bfe884e5dab06347b19cf71d67b800",
+   "version_at": "2026-12-21T00:28:05.614000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000006/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000006/cves/2026/134xxx/CVE-2026-134923.json#sha256=6d8b527f4ed50bd60fa580a8d24cf2c56f75fdd1013bb5b73d4cb4e9b6cbaedb;pointer=/cna_affected;commit=0000000000000000000000000000000000000006",
+   "sha256": "6d8b527f4ed50bd60fa580a8d24cf2c56f75fdd1013bb5b73d4cb4e9b6cbaedb",
+   "retrieved_at": "2026-12-25T15:01:07.133590+00:00",
+   "commit": "0000000000000000000000000000000000000006",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+   "value_sha256": "2e34704f75c6bd8f6785dd46b7ddbaecd0bfe884e5dab06347b19cf71d67b800",
+   "value_len": 1020,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:3a37574da945",
+   "observation": "obs:3a37574da945582f012245d3ada702b2",
+   "publisher": "NVD",
+   "record": "CVE-2026-134923",
+   "field": "cpe_ranges",
+   "field_label": "Affected versions (CPE)",
+   "recorded_value": "[]",
+   "version_at": "2026-12-25T00:21:04.250000+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-134923",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-134923#sha256=d080c23a60afcb95e7d9655bce08260ee9052cf4fc4b134b071e19b476f34193;pointer=/cpe_ranges",
+   "sha256": "d080c23a60afcb95e7d9655bce08260ee9052cf4fc4b134b071e19b476f34193",
+   "retrieved_at": "2026-12-25T15:01:07.152366+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "[]",
+   "value_display": "[]",
+   "value_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "value_len": 2,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:3c07b6ec2f6c",
+   "observation": "obs:3c07b6ec2f6c36f333e1550ba929ddaf",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "sha256:27886cd25b4e824c068ff806a4100f639d2bb90e84b9e6cc39e8ae33fddcd4f3",
+   "version_at": "2026-12-21T06:02:29.893000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json#sha256=7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5;pointer=/cna_default_status;commit=0000000000000000000000000000000000000007",
+   "sha256": "7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5",
+   "retrieved_at": "2026-12-25T15:01:07.133297+00:00",
+   "commit": "0000000000000000000000000000000000000007",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+   "value_display": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"]]",
+   "value_sha256": "27886cd25b4e824c068ff806a4100f639d2bb90e84b9e6cc39e8ae33fddcd4f3",
+   "value_len": 1141,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:3ec6de4f0cfc",
+   "observation": "obs:3ec6de4f0cfcbacd6a78abaf64b15fb3",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:df3fecd792e13514e8777a4fcb1c75db4f07630dd72acf1c2949c9dc9ee8aab7",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/cna_affected;commit=0000000000000000000000000000000000000008",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": "0000000000000000000000000000000000000008",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095903\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095689\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798072017\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073691\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095380\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096227\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095855\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096223\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798078137\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073058\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095903\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095689\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798072017\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073691\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095380\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096227\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798095855\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798096223\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798078137\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1798073058\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]]]",
+   "value_sha256": "df3fecd792e13514e8777a4fcb1c75db4f07630dd72acf1c2949c9dc9ee8aab7",
+   "value_len": 3255,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:433ac73044ac",
+   "observation": "obs:433ac73044acc42ad2646fba2d2114d5",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-134923",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-134923#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/state",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:44ea929d2c4e",
+   "observation": "obs:44ea929d2c4e7bdf2c61f762c58e04be",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "REJECTED",
+   "version_at": "2026-11-30T05:14:40.549000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json#sha256=bce9fb891668faafb7280085d3c64f1be46200d16c36ff4fb08dc585316ebe80;pointer=/state;commit=0000000000000000000000000000000000000001",
+   "sha256": "bce9fb891668faafb7280085d3c64f1be46200d16c36ff4fb08dc585316ebe80",
+   "retrieved_at": "2026-12-25T15:01:07.133507+00:00",
+   "commit": "0000000000000000000000000000000000000001",
+   "fragment": null,
+   "value_full": "REJECTED",
+   "value_display": "REJECTED",
+   "value_sha256": "04cc0e71ffcffb522791a4e0119fe4cf339d8e85a4fadea0a13df0f3062ad8bf",
+   "value_len": 8,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:53e0c2cc1761",
+   "observation": "obs:53e0c2cc17612621ecad9424f8ccec12",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",\"unaffected\"]]",
+   "version_at": "2026-12-12T18:21:08.276000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json#sha256=8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5;pointer=/cna_default_status;commit=0000000000000000000000000000000000000002",
+   "sha256": "8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5",
+   "retrieved_at": "2026-12-25T15:01:07.134102+00:00",
+   "commit": "0000000000000000000000000000000000000002",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",\"unaffected\"]]",
+   "value_display": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",\"unaffected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",\"unaffected\"]]",
+   "value_sha256": "1b12b06be9f2940213808bb8cb786c4e4fbcd76fe686ae003c42d5bd0295640a",
+   "value_len": 195,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:55c03ae02e01",
+   "observation": "obs:55c03ae02e0190731d316e69d0da086e",
+   "publisher": "NVD",
+   "record": "CVE-2026-134923",
+   "field": "nvd_cvss31_secondary_vector",
+   "field_label": "CVSS v3.1 vector",
+   "recorded_value": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+   "version_at": "2026-12-25T00:21:04.250000+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-134923",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-134923#sha256=d080c23a60afcb95e7d9655bce08260ee9052cf4fc4b134b071e19b476f34193;pointer=/nvd_cvss31_secondary_vector",
+   "sha256": "d080c23a60afcb95e7d9655bce08260ee9052cf4fc4b134b071e19b476f34193",
+   "retrieved_at": "2026-12-25T15:01:07.152366+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+   "value_display": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:H",
+   "value_sha256": "66064c9244cbcc5ee85f6867b65b9591ea8c01f7ed00ad97105e5bbb707d1767",
+   "value_len": 44,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:58c2e9141fe1",
+   "observation": "obs:58c2e9141fe11a135914a89bb7863615",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:92776bb17fefad2b1ce64e9e4bebb1ea4dc51a5cb302e72a9d311b46dbd1d17b",
+   "version_at": "2026-12-21T06:02:29.893000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json#sha256=7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5;pointer=/cna_affected;commit=0000000000000000000000000000000000000007",
+   "sha256": "7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5",
+   "retrieved_at": "2026-12-25T15:01:07.133297+00:00",
+   "commit": "0000000000000000000000000000000000000007",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778582\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778474\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778473\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",[\"{\\\"lessThan\\\":\\\"*\\\",\\\"status\\\":\\\"unaffected\\\",\\\"version\\\":\\\"1797778540\\\",\\\"versionType\\\":\\\"rpm\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+   "value_sha256": "92776bb17fefad2b1ce64e9e4bebb1ea4dc51a5cb302e72a9d311b46dbd1d17b",
+   "value_len": 1463,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:5bc79b1c886f",
+   "observation": "obs:5bc79b1c886f884fe9ffdb9772ddf499",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-12T19:19:01.167000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json#sha256=54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e;pointer=/state;commit=0000000000000000000000000000000000000003",
+   "sha256": "54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e",
+   "retrieved_at": "2026-12-25T15:01:07.133988+00:00",
+   "commit": "0000000000000000000000000000000000000003",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:68a056d6d579",
+   "observation": "obs:68a056d6d579d7abc05fb9e1d609a4ec",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-12T18:21:08.276000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json#sha256=8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5;pointer=/state;commit=0000000000000000000000000000000000000002",
+   "sha256": "8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5",
+   "retrieved_at": "2026-12-25T15:01:07.134102+00:00",
+   "commit": "0000000000000000000000000000000000000002",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:69cdaec9fa56",
+   "observation": "obs:69cdaec9fa56b3bfbcb0c8e90dbb945b",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "sha256:9421936849aece31ee369fb80dca169acbbce2edc0382d28f0fc66a1dd159486",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-134923",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-134923#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/cna_default_status",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"]]",
+   "value_display": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"]]",
+   "value_sha256": "9421936849aece31ee369fb80dca169acbbce2edc0382d28f0fc66a1dd159486",
+   "value_len": 1991,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:7dc6732e5284",
+   "observation": "obs:7dc6732e5284b23915e6eed2366a0272",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:7dd3d7eeab7989b63f4a3775d5c5d5a0784156aa977fe7d8c91eb05e11a83ce1",
+   "version_at": "2026-12-12T18:21:08.276000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json#sha256=8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5;pointer=/cna_affected;commit=0000000000000000000000000000000000000002",
+   "sha256": "8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5",
+   "retrieved_at": "2026-12-25T15:01:07.134102+00:00",
+   "commit": "0000000000000000000000000000000000000002",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.9\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.10\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.11\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.12\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.13\\\"}\"]]]",
+   "value_display": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel8-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.9\\\"}\"]],[\"Red Hat\",\"Self Node Remediation Operator\",\"self-node-remediation-rhel9-operator\",[\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.10\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.11\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.12\\\"}\",\"{\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"snr-0.13\\\"}\"]]]",
+   "value_sha256": "7dd3d7eeab7989b63f4a3775d5c5d5a0784156aa977fe7d8c91eb05e11a83ce1",
+   "value_len": 437,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:94a9bbb90128",
+   "observation": "obs:94a9bbb9012846bbb77e2f458f661af4",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "[]",
+   "version_at": "2026-11-30T05:14:40.549000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json#sha256=bce9fb891668faafb7280085d3c64f1be46200d16c36ff4fb08dc585316ebe80;pointer=/cna_affected;commit=0000000000000000000000000000000000000001",
+   "sha256": "bce9fb891668faafb7280085d3c64f1be46200d16c36ff4fb08dc585316ebe80",
+   "retrieved_at": "2026-12-25T15:01:07.133507+00:00",
+   "commit": "0000000000000000000000000000000000000001",
+   "fragment": null,
+   "value_full": "[]",
+   "value_display": "[]",
+   "value_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "value_len": 2,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:b992cf21833a",
+   "observation": "obs:b992cf21833a52f2894520ca40f2a19d",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+   "version_at": "2026-12-12T19:19:01.167000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json#sha256=54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e;pointer=/cna_default_status;commit=0000000000000000000000000000000000000003",
+   "sha256": "54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e",
+   "retrieved_at": "2026-12-25T15:01:07.133988+00:00",
+   "commit": "0000000000000000000000000000000000000003",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+   "value_display": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"]]",
+   "value_sha256": "420747ee062b4b5da7ffd2e3b9f832f3c0f8af938594ee60c385b6a3d7127ec4",
+   "value_len": 235,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:bcadd4c53544",
+   "observation": "obs:bcadd4c53544b608c84f2124ad665e18",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:2e34704f75c6bd8f6785dd46b7ddbaecd0bfe884e5dab06347b19cf71d67b800",
+   "version_at": "2026-12-21T00:03:04.626000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json#sha256=5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6;pointer=/cna_affected;commit=0000000000000000000000000000000000000005",
+   "sha256": "5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6",
+   "retrieved_at": "2026-12-25T15:01:07.133734+00:00",
+   "commit": "0000000000000000000000000000000000000005",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Fence Agents Remediation Operator\",\"workload-availability/fence-agents-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Machine Deletion Remediation Operator\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]],[\"Red Hat\",\"Storage-Based Remediation\",\"workload-availability/storage-based-remediation-rhel9-operator\",[]]]",
+   "value_sha256": "2e34704f75c6bd8f6785dd46b7ddbaecd0bfe884e5dab06347b19cf71d67b800",
+   "value_len": 1020,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:c05858e5b4d1",
+   "observation": "obs:c05858e5b4d16ceb2c0ae1975bffdb70",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-17T10:56:37.876000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json#sha256=b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9;pointer=/state;commit=0000000000000000000000000000000000000004",
+   "sha256": "b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9",
+   "retrieved_at": "2026-12-25T15:01:07.133887+00:00",
+   "commit": "0000000000000000000000000000000000000004",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:c66730478566",
+   "observation": "obs:c66730478566158a8c45d3d2da725915",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+   "version_at": "2026-12-12T19:19:01.167000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json#sha256=54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e;pointer=/cna_affected;commit=0000000000000000000000000000000000000003",
+   "sha256": "54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e",
+   "retrieved_at": "2026-12-25T15:01:07.133988+00:00",
+   "commit": "0000000000000000000000000000000000000003",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+   "value_display": "[[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",[]],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel9-operator\",[]]]",
+   "value_sha256": "f7ec09fb4461ebe6ce39aeeae22f1b689f20ddc5a039c973267f9976ef30826b",
+   "value_len": 219,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:dad2aa887c3f",
+   "observation": "obs:dad2aa887c3f61ced2a646a4a61218df",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "sha256:9421936849aece31ee369fb80dca169acbbce2edc0382d28f0fc66a1dd159486",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/cna_default_status;commit=0000000000000000000000000000000000000008",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": "0000000000000000000000000000000000000008",
+   "fragment": null,
+   "value_full": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"]]",
+   "value_display": "[[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.11\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.12\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.13\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.3\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.5\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.6\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.7\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 0.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/fence-agents-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/machine-deletion-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/self-node-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Red Hat OpenShift Workload Availability 5.8\",\"workload-availability/storage-based-remediation-rhel9-operator\",\"affected\"],[\"Red Hat\",\"Self Node Remediation Operator\",\"workload-availability/self-node-remediation-rhel8-operator\",\"unaffected\"]]",
+   "value_sha256": "9421936849aece31ee369fb80dca169acbbce2edc0382d28f0fc66a1dd159486",
+   "value_len": 1991,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:df2dac129c46",
+   "observation": "obs:df2dac129c4600a1fc3400d63cbaaebe",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-24T23:45:59.666000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json#sha256=15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946;pointer=/state;commit=0000000000000000000000000000000000000008",
+   "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946",
+   "retrieved_at": "2026-12-25T15:01:07.132898+00:00",
+   "commit": "0000000000000000000000000000000000000008",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:f70aabd2df11",
+   "observation": "obs:f70aabd2df114ea5022e5781e4d8ab47",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-134923",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-21T00:03:04.626000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json#sha256=5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6;pointer=/state;commit=0000000000000000000000000000000000000005",
+   "sha256": "5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6",
+   "retrieved_at": "2026-12-25T15:01:07.133734+00:00",
+   "commit": "0000000000000000000000000000000000000005",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  }
+ ],
+ "integrity": {
+  "complete": true,
+  "generated": 13,
+  "validated": 13,
+  "rejected": 0,
+  "retained": 13,
+  "evidence_count": 28,
+  "omitted_by_safety_limit": 0,
+  "omitted_ids": [],
+  "omitted_reason": null,
+  "limit": 2048,
+  "full_values_unavailable": 0,
+  "sha256_audit": "02914e4cd14bebd9640c32bf791281b4574fdfde310f365021e60b531a3aef5b",
+  "verification": {
+   "state": "verified",
+   "journal_ok": true,
+   "captures_ok": true,
+   "revisions_recomputed": true,
+   "report_reproduced": true
+  },
+  "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
+  "sha256_outcome": "d7dd0d7bfb43c31aa8a1ab8be932037103f18aa6ed7450bc8b090331d8ae01f4"
+ },
+ "review": {
+  "state": "completed",
+  "blindspots": [
+   {
+    "id": "SIL-run-001",
+    "record": "CVE-2026-134923",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "1 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   },
+   {
+    "id": "SIL-run-002",
+    "record": "CVE-2026-134923",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "1 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   },
+   {
+    "id": "SIL-run-003",
+    "record": "CVE-2026-134923",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "1 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   },
+   {
+    "id": "SIL-run-004",
+    "record": "CVE-2026-134923",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "1 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   },
+   {
+    "id": "SIL-run-005",
+    "record": "CVE-2026-134923",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "1 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   },
+   {
+    "id": "SIL-run-006",
+    "record": "CVE-2026-134923",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "1 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   }
+  ],
+  "follow_up_tasks": [
+   {
+    "text": "Why were “affected products and versions”, “record state” and “status without a version” of CVE-2026-134923 changed? The source gives no reason.",
+    "record": "CVE-2026-134923",
+    "subject": null
+   }
+  ],
+  "gatekeeper": [
+   {
+    "round": 2,
+    "gap_type": "temporal_change",
+    "decision": "tasked",
+    "gaps": 11,
+    "tasks": 55
+   },
+   {
+    "round": 2,
+    "gap_type": "temporal_change",
+    "decision": "review_question",
+    "gaps": 7,
+    "tasks": 0
+   }
+  ]
+ },
+ "external_sources": [
+  {
+   "channel": "euvd",
+   "publisher": "EUVD",
+   "record": "CVE-2026-134923",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "msrc",
+   "publisher": "Microsoft MSRC",
+   "record": "CVE-2026-134923",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "redhat",
+   "publisher": "Red Hat",
+   "record": "CVE-2026-134923",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "ubuntu",
+   "publisher": "Ubuntu",
+   "record": "CVE-2026-134923",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "suse",
+   "publisher": "SUSE",
+   "record": "CVE-2026-134923",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "exploitdb",
+   "publisher": "Exploit-DB",
+   "record": "CVE-2026-134923",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "metasploit",
+   "publisher": "Metasploit",
+   "record": "CVE-2026-134923",
+   "status": "no_match",
+   "detail": "No exact CVE match in the checked response",
+   "panels": []
+  },
+  {
+   "channel": "cisa-ics",
+   "publisher": "CISA ICS",
+   "record": "CVE-2026-134923",
+   "status": "not_linked",
+   "detail": "No captured record links to a CISA ICS advisory",
+   "panels": []
+  }
+ ],
+ "counts": {
+  "requests": 25,
+  "observations": 77,
+  "comparisons": 13,
+  "different": 12,
+  "equal": 1,
+  "rounds": 2
+ },
+ "nugget_scan": {
+  "files": 13,
+  "found": 1,
+  "not_read": [],
+  "shown": 1
+ },
+ "nuggets": [
+  {
+   "kind": "nugget_email",
+   "what": "an e-mail address in the text",
+   "status": "likely_harmless",
+   "status_reason": "It fills a data field, such as the author of a commit or the source of a record.",
+   "record": "CVE-2026-134923",
+   "places": [
+    {
+     "publisher": "NVD CVE API 2.0",
+     "record": "CVE-2026-134923",
+     "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-134923",
+     "sha256": "d080c23a60afcb95e7d9655bce08260ee9052cf4fc4b134b071e19b476f34193",
+     "version_at": "2026-12-25"
+    }
+   ],
+   "passage": "secalert@redhat.com",
+   "passage_length": 19,
+   "question": "Are we the only ones who noticed an e-mail address in the text in NVD CVE API 2.0, CVE-2026-134923: “secalert@redhat.com”?",
+   "others": "Not searched: an address is not looked up elsewhere.",
+   "why": "An address of a person in a public source can be collected and misused.",
+   "harmless": "it is a contact point, a credit or an invented example",
+   "next": "Check whether the address belongs there. Do not write to it only because it stands in this report."
+  }
+ ],
+ "chains": [],
+ "stories": [
+  {
+   "id": "s:71f9f266bddb",
+   "kind": "no_version",
+   "record": "CVE-2026-134923",
+   "title": "For 12 days, the CVE record of CVE-2026-134923 said that packages are affected without naming the versions.",
+   "means": "In a CVE record, a version that is not listed has the default status. Here that default said “affected”, so every version counted. A program that only looks for versions listed as affected found none for those packages. A copy of the record from before 17 December 2026 says the opposite about self-node-remediation-rhel8-operator of what the record says now.",
+   "steps": [
+    {
+     "at": "2026-11-30T05:14:40.549000+00:00",
+     "text": "The record was rejected.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "bce9fb891668faafb7280085d3c64f1be46200d16c36ff4fb08dc585316ebe80"
+    },
+    {
+     "at": "2026-12-12T18:21:08.276000+00:00",
+     "text": "The record was published after all. New in the list: self-node-remediation-rhel8-operator and self-node-remediation-rhel9-operator. Only the listed versions are affected (snr-0.9, snr-0.10, snr-0.11, snr-0.12 and snr-0.13).",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "8142fca77201c7a74e265427cb95da4c4ee7641c45a1498d67a08cd5258cdce5"
+    },
+    {
+     "at": "2026-12-12T19:19:01.167000+00:00",
+     "text": "The 5 listed versions (snr-0.9, snr-0.10, snr-0.11, snr-0.12 and snr-0.13) disappeared. From then on every version of self-node-remediation-rhel8-operator and self-node-remediation-rhel9-operator counted as affected.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000003/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "54a65ac90086b10200102dc3db4ac2d8ccde7c86bd43cefeb3b4955d5c2ed63e"
+    },
+    {
+     "at": "2026-12-17T10:56:37.876000+00:00",
+     "text": "self-node-remediation-rhel8-operator went from affected to not affected.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000004/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "b5167a62ccffa0e609e67700577c50538670f8de37d5eaca64c5e307208edff9"
+    },
+    {
+     "at": "2026-12-21T00:03:04.626000+00:00",
+     "text": "New in the list: fence-agents-remediation-rhel9-operator, machine-deletion-remediation-rhel9-operator and storage-based-remediation-rhel9-operator. Every version is affected.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000005/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "5a40f77b53f35ac0100e5be22acba44edc761f68503ca195b8046bc600d8f3d6"
+    },
+    {
+     "at": "2026-12-21T06:02:29.893000+00:00",
+     "text": "For 4 packages a fixed version was named, next to entries that still counted every version.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000007/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "7d3ac6f7b9d9c4bee74077878ddeddede98d51909c7c6b4194e1663ad4b50ed5"
+    },
+    {
+     "at": "2026-12-24T23:45:59.666000+00:00",
+     "text": "Every affected package now has a fixed version: 14 in total, for 4 packages.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000008/cves/2026/134xxx/CVE-2026-134923.json",
+     "sha256": "15ba9000a82267fb9f306c319b44453e81b65fa97b8e9c582390ecdc70026946"
+    }
+   ],
+   "places": [
+    {
+     "publisher": "NVD",
+     "text": "No product list of its own yet (status: Awaiting Analysis).",
+     "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-134923",
+     "observation": "obs:3a37574da945582f012245d3ada702b2",
+     "sha256": "d080c23a60afcb95e7d9655bce08260ee9052cf4fc4b134b071e19b476f34193"
+    }
+   ],
+   "open": [
+    {
+     "question": "What did tools that read the record between 12 December 2026 and 24 December 2026 report about these packages?",
+     "how": "Compare the results or the database of a scanner from that time with this record. Public sources do not show this."
+    },
+    {
+     "question": "Will the product list of NVD name the same versions?",
+     "how": "Read the NVD record again after its analysis and compare."
+    },
+    {
+     "question": "Why was the record changed?",
+     "how": "The record gives no reason. The author can say."
+    }
+   ],
+   "checked": [
+    "8 dated versions of the record were read.",
+    "Another order, name or notation of the same statement was not counted as a change."
+   ]
+  }
+ ]
+}

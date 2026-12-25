@@ -19,7 +19,9 @@ from .chain import SAME_LIMITS, same_limits
 from . import external_sources as X
 from . import gold
 from . import nuggets
+from .reading import once_per_file
 from . import origin
+from . import story
 from .inquiry import report as inquiry_report
 from .conclude import derive
 from .audit import audit_value, classification, comparison_limit, integrity, outcome_digest, review_block, MAX_VALUE, cvss_base
@@ -118,6 +120,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
            **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N, optional).items()},
+           "stories": optional(story.schema(text, arr)),
            "publications": optional({"listed_records": N, "read_records": N, "listed_updates": N, "read_updates": N, "cut_off": B, "publications": N,
                                      "followed": arr({"author": text(80), "address": text(600), "records": N, "lead": text(40), "products": arr(text(120), 5),
                                                       "own_product": B, "critical_open": B, "first_at": text(40)}, 8)}),
@@ -126,10 +129,10 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "inquiry_channels": optional(arr({"ref": text(20), "channel": text(160)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
                                "omitted_by_budget": N, "deferred": arr({"id": text(64), "origin_id": text(100), "subject": opt(text(40)), "question": text(600)}, 16384),
-                               "deferred_tasks": arr({"reason": text(300), "subject": text(300)}, 16384), "stop_reason": text(80), "requests": N, "request_limit": N, "runtime_limit_seconds": N, "sha256": text(64),
+                               "set_aside": optional(arr({"reason": text(200), "count": N}, 24)), "deferred_tasks": arr({"reason": text(300), "subject": text(300)}, 16384), "stop_reason": text(80), "requests": N, "request_limit": N, "runtime_limit_seconds": N, "sha256": text(64),
                                "inquiries": arr({"id": text(64), "subject": opt(text(40)), "origin": text(80), "origin_id": text(100),
                                                  "hypothesis": text(600), "open_question": text(600), "next_step": text(600), "expected_evidence": text(80),
-                                                 "evidence_status_now": text(80), "loss_form": opt(text(40)), "related_phenomenon": opt(text(40)), "loss_claimed": B,
+                                                 "evidence_status_now": text(80), "loss_form": opt(text(40)), "related_phenomenon": opt(text(40)), "loss_claimed": B, "answer": optional(text(600)),
                                                  "chain_positions": arr(text(3), 17), "fields": arr(text(160), 2048), "basis_ids": arr(text(200), 16384),
                                                  "seed_ids": arr(text(80), 16384), "evidence_refs": arr(text(20), 16384), "comparison_ids": arr(text(20), MAX_COMPARISONS), "status": text(20)}, 2048)}),
            "counts": {"requests": N, "observations": N, "comparisons": N, "different": N, "equal": N, "rounds": N}}
@@ -567,7 +570,7 @@ def validate(run_dir, finding, edges, *, final):
     # Preserve the evidence of every validated candidate, including candidates beyond the safety cap.
     channels = {p["evidence_ref"]: p["channel"] for c in kept for p in c["panels"] if p["evidence_ref"]}
     channels.update({p["evidence_ref"]: p["channel"] for row in external for p in row["panels"]})
-    if final and finding["scope"]["mode"] == "inquiry":
+    if final:
         for extra in finding.get("inquiry_channels", []):
             ev = evidence.get(extra["ref"])
             ch = extra["channel"]
@@ -601,7 +604,7 @@ def validate(run_dir, finding, edges, *, final):
     # is still going: a high alert should not wait for the end.
     finding.pop("nuggets", None)
     finding.pop("nugget_scan", None)
-    rows, finding["nugget_scan"] = nuggets.report(run_dir, v.snapshot["state"])
+    rows, finding["nugget_scan"] = nuggets.report(run_dir, once_per_file(v.snapshot["state"]))
     if rows:
         # An address outside the source list is no link, but the find stays.
         finding["nuggets"] = [{**row, "places": [{**p, "url": p["url"] if url_ok(p["url"]) else ""} for p in row["places"]]} for row in rows]
@@ -613,6 +616,10 @@ def validate(run_dir, finding, edges, *, final):
     if final and (told := carried.report(run_dir, result)):
         finding["carried"] = told
     gold.attach(finding, v.snapshot["state"], comparisons, v.captures, result, url_ok)
+    finding.pop("stories", None)
+    if result and (told := story.of_run(result, v.snapshot["state"], v.captures)):
+        # An address outside the source list is no link, but the step stays.
+        finding["stories"] = [{**s, **{k: [{**x, "url": x["url"] if url_ok(x["url"]) else ""} for x in s[k]] for k in ("steps", "places")}} for s in told]
     if final and finding["scope"]["mode"] == "inquiry":
         finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
     finding["integrity"] = outcome_digest(finding)          # last: it covers everything that was derived above

@@ -10,7 +10,7 @@ Lovable project: https://lovable.dev/projects/f70358c8-347c-416e-bfac-3b84b36782
 
 The browser runs the original Python NGBSE20.3 engine through Pyodide. The pinned engine files are verified against `src/lib/engine/manifest.ts`; the Explorer integration layer validates the journal, captures and comparisons before sending a finding to the TypeScript UI. The UI renders, checks and exports the finding. An optional hosted Python service is provided in `backend/`.
 
-The engine commit is `5f409caf411a2de976a39162d1347145586879f2`. Pyodide is 314.0.8. The historical dossier never substitutes for live research.
+The engine commit is `70fb902a0ef81bb3531be6571cf0df461c6e5ac0`. Pyodide is 314.0.8. The historical dossier never substitutes for live research.
 
 ## Development
 

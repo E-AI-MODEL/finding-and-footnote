@@ -24,6 +24,7 @@ from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
 from . import gold
+from .reading import Reader
 from . import nuggets
 from . import silence
 from .inquiry import BUDGET as INQUIRY_BUDGET
@@ -43,7 +44,7 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2,
-           "publication_reads": 0, "publication_followups": 2}      # only Discovery reads the publications
+           "publication_reads": 0, "publication_followups": 2, "whole_histories": 1}      # only Discovery reads the publications
 INQUIRY_WINDOWS = {(1, 12), (3, None), (7, None), (30, None)}      # days, and hours when the period is shorter than a day
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
 NVD_SAMPLE = 10
@@ -304,7 +305,7 @@ class QuestionPipeline(P.Pipeline):
             self.external_checks = X.collect(self)
             self.judging = True
             gold.collect(self)          # judged after the research, so it never steers it
-            nuggets.collect(self)
+            nuggets.collect(Reader(self))
         self.hooks.phase("checking")
         return super().finalize()
 

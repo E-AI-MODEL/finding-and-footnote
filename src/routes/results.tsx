@@ -8,7 +8,7 @@ import { Notice } from "@/components/sil/controls";
 import { TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { importFinding, listRuns } from "@/lib/sil.engine";
-import { readReportBundle, verifyAuditDigest } from "@/lib/sil.report";
+import { readReportBundle, verifyAuditDigest, verifyProjection } from "@/lib/sil.report";
 import { isActive } from "@/lib/sil.labels";
 import { useTrace } from "@/lib/sil.trace.store";
 
@@ -43,8 +43,9 @@ function RunsPage() {
   const client = useQueryClient();
   const open = useMutation({
     mutationFn: async (file: File) => {
-      const report = file.size <= 64_000_000 ? readReportBundle(await file.text()) : null;
-      return report && await verifyAuditDigest(report.finding) ? importFinding({ data: report }) : null;
+      const text = file.size <= 64_000_000 ? await file.text() : "";
+      const report = readReportBundle(text);
+      return report && await verifyAuditDigest(report.finding) && await verifyProjection(text) ? importFinding({ data: report }) : null;
     },
     onSuccess: async (reply) => {
       if (!reply?.ok) return;
