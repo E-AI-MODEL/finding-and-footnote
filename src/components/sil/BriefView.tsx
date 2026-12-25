@@ -11,12 +11,9 @@ const PARTS = [
 
 /** The first screen of a result: the answer in one line and three short lists. Everything below it is the evidence. */
 export function BriefView({ brief, subject, state, trail, quiet = false }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean }) {
-  return (
-    <div className="sil-result-brief">
-      <p className="sil-section-tag">{subject}</p>
-      <h1 className={quiet ? "sr-only" : "mt-1.5 text-2xl leading-tight font-semibold text-pretty break-words sm:text-3xl"}>{brief.headline}</h1>
-      {trail && <div className="mt-4"><RecordTrail trail={trail} /></div>}
-      <div className="mt-4">
+  const text = (
+    <>
+      <div className="[&>section:first-child]:border-t-0">
         {PARTS.map(([key, title]) => brief[key].length > 0 && (
           <section key={key} className="border-t py-2.5" aria-label={title}>
             <h2 className="text-sm font-semibold">{title}</h2>
@@ -29,6 +26,16 @@ export function BriefView({ brief, subject, state, trail, quiet = false }: { bri
       <Disclosure label="How to read this result" className="sil-home-disclosure border-t text-sm">
         <p className="pb-2 leading-relaxed text-muted-foreground">{ALWAYS} {state}</p>
       </Disclosure>
+    </>
+  );
+  // The news above says it already, so the same in words waits behind one tap.
+  if (quiet) return <><h1 className="sr-only">{brief.headline}</h1><Disclosure label="The whole result in words" className="panel">{text}</Disclosure></>;
+  return (
+    <div className="sil-result-brief">
+      <p className="sil-section-tag">{subject}</p>
+      <h1 className="mt-1.5 text-2xl leading-tight font-semibold text-pretty break-words sm:text-3xl">{brief.headline}</h1>
+      {trail && <div className="mt-4"><RecordTrail trail={trail} /></div>}
+      <div className="panel mt-5">{text}</div>
     </div>
   );
 }

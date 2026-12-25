@@ -215,6 +215,14 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
     // The part has to be open before the page can move to it.
     requestAnimationFrame(() => document.getElementById(part)?.scrollIntoView({ block: "start" }));
   };
+  // Nuggets is about the news. What else changed in the same records stays one tap away there.
+  const further = (
+    <>
+      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => !told.has(s.record)) }} /></div>}
+      {told.size > 0 && (finding.stories ?? []).some((s) => told.has(s.record)) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
+      {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
+    </>
+  );
   return (
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
@@ -234,9 +242,9 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         )}
       </section>
 
-      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => !told.has(s.record)) }} /></div>}
-      {told.size > 0 && (finding.stories ?? []).some((s) => told.has(s.record)) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
-      {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
+      {finding.scope.mode === "nuggets" && told.size > 0
+        ? (finding.stories ?? []).length > 0 && <Disclosure label="Other changes in the records that were read" className="panel mt-5"><div className="pt-3">{further}</div></Disclosure>
+        : further}
       {!active && finding.final && (
         <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>
           {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
@@ -257,14 +265,14 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
       {stands && gold}
       {finding.publications && <div className="mt-6"><PublicationsView finding={finding} /></div>}
       {finding.carried && <div className="mt-6"><CarriedView finding={finding} /></div>}
-      <div className="panel mt-6 [&>details:last-child]:border-b-0">
+      <div className="panel panel-flush mt-6 [&>details:last-child]:border-b-0">
         <div className="panel-head">
           <h2 className="text-[15px] font-semibold">Evidence behind this</h2>
           <SquashSwitch checked={proof} onChange={onProof}>
             Show hashes and commits
           </SquashSwitch>
         </div>
-        <p className="border-b px-4 pb-3 text-sm leading-relaxed text-muted-foreground sm:px-5">You don’t need this to act. It shows where every statement above comes from.</p>
+        <p className="border-b px-4 py-3 text-sm leading-relaxed text-muted-foreground sm:px-5">You don’t need this to act. It shows where every statement above comes from.</p>
 
         {facts.length > 0 && (
           <Fold id="key-facts" title="Key facts" count={facts.length} opened={isOpen("key-facts")} onToggle={toggle}>

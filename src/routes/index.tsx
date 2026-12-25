@@ -37,7 +37,7 @@ function HomePage() {
       </div>
       <nav className="sil-home-functions" aria-label="Functions">
         {FUNCTIONS.map((f) => (
-          <Link key={f.to} to={f.to}><span><span className="font-semibold">{f.label}</span><span className="block text-sm text-muted-foreground">{f.detail}</span></span><ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link key={f.to} to={f.to} className="panel"><span><span className="font-semibold">{f.label}</span><span className="block text-sm text-muted-foreground">{f.detail}</span></span><ArrowRight size={16} aria-hidden="true" /></Link>
         ))}
       </nav>
     </div>

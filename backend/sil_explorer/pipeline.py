@@ -444,6 +444,10 @@ class QuestionPipeline(P.Pipeline):
             fixes.notice(self)          # stands on its own: a correction can be found also when no new record could be read
             early.notice(self)
             early.ask_lists(self)
+            # The news reads its records at once, as Nuggets does. In the round itself they would push each other and the research out.
+            news = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}]
+            self.pending = [t for t in self.pending if t not in news]
+            self.run_tasks(news, cap=NEWS_BUDGET["max_tasks_per_round"])
             if not (self.publications or {}).get("read_records"):
                 return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
             leads = {p["id"]: p["lead"] for p in self.publications["publications"]}

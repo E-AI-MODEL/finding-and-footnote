@@ -11,7 +11,7 @@ export function WhatNow({ children, choices, note }: { children?: ReactNode; cho
       <div className="panel-body">
         {children && <div className="mb-4 empty:hidden">{children}</div>}
         <h3 className="text-sm font-semibold">Take this result along</h3>
-        <ul className="sil-case-reader sil-take-along mt-2">
+        <ul className="sil-take-along mt-2">
           {choices.map((c) => (
             <li key={c.title}>
               <button type="button" onClick={c.run} className="press sil-take-choice">

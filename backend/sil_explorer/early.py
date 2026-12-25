@@ -205,7 +205,7 @@ def ask_lists(p):
     new = sorted((i for i in found if i not in seen and int(i.split("-")[1]) >= this - (p.window.reference.month < 4)), key=lambda i: (len(found[i]), max(found[i].values()), i), reverse=True)
     for cve in new[:LISTED]:
         p.track(cve, "another list says that it is used in attacks")
-        p.pending.append({"kind": "lookup", "route": "cve", "target": cve, "priority": 0, "reason": "What is it, and since when is it public?"})
+        p.pending.append({"kind": "lookup", "route": "cve", "target": cve, "priority": 1, "reason": "What is it, and since when is it public?"})
     if new[LISTED:]:
         p.negatives.append({"kind": "discovery_sample_limit", "identifier": "Other lists of attacks", "detail": f"{len(new)} new records stand on other lists; {len(new) - LISTED} were not followed"})
 
@@ -275,7 +275,7 @@ def notice(p):
             break
         p.finish(p.reserve(source, f"Attacked before, critical again: {cve}"), "no_result", [])
         p.track(cve, "critical, without login, and its maker stands on CISA's list")
-        p.pending.append({"kind": "lookup", "route": "cve", "target": cve, "priority": 0, "reason": "What does the record say about it?"})
+        p.pending.append({"kind": "lookup", "route": "cve", "target": cve, "priority": 1, "reason": "What does the record say about it?"})
     p.negatives += [{"kind": "discovery_sample_limit", "identifier": name, "detail": f"{len(rows)} {what}; {len(rows) - most} were not followed"}
                     for name, rows, most, what in (("Used in attacks", said, ATTACKED, "records are said to be used in attacks"), ("Critical records of makers on CISA's list", turns, FRESH, "critical records name a maker or product on that list")) if rows[most:]]
 

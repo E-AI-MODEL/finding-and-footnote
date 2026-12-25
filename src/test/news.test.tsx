@@ -49,7 +49,14 @@ describe("news", () => {
     rerender(<NewsView finding={{ fixes: [1, 2, 3, 4, 5].map((k) => ({ ...n, id: `f:${k}`, level: "single" as const })) }} />);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("region", { name: "One source so far" })).toBeTruthy();
-    expect(screen.getByText("2 more")).toBeTruthy();
+    expect(screen.getByText("2 more: one source so far")).toBeTruthy();
+  });
+  it("opens with what somebody needs to decide, and keeps the rest behind one tap", () => {
+    const { container } = render(<NewsView finding={finding} />);
+    const card = container.querySelector("li");
+    const labels = [...(card?.querySelectorAll("dt") ?? [])].map((dt) => [dt.textContent, dt.closest("details, [data-disclosure]") !== null || dt.closest(".sil-card-fold") !== null]);
+    expect(labels.filter(([, folded]) => !folded).map(([label]) => label)).toEqual(["What is it", "Why it matters", "What to do", "Who says so"]);
+    expect(labels.filter(([, folded]) => folded).map(([label]) => label)).toEqual(["What happened", "Who is that", "Still behind"]);
   });
   it("links what it says about a product and an organisation to its source, and refuses a file that links elsewhere", () => {
     render(<NewsView finding={finding} />);

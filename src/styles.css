@@ -234,19 +234,35 @@
 
 /* One frame per section. What stands inside it is separated by lines and space, never by a second box. */
 .panel {
+  position: relative;
   min-width: 0;
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  padding: 0 clamp(.8rem, 2vw, 1.45rem) .9rem;
   background: var(--card);
 }
+/* The red corners of the drawing on the home page: every part of every page is a card of its own. */
+.panel::before, .panel::after { content: ""; pointer-events: none; position: absolute; width: .68rem; height: .68rem; border: 0 solid var(--dossier-red); }
+.panel::before { inset: -1px auto auto -1px; border-top-width: 1px; border-left-width: 1px; }
+.panel::after { inset: auto -1px -1px auto; border-bottom-width: 1px; border-right-width: 1px; }
+/* The head already ends with a line. */
+.panel-body > .tile:first-child, .panel-body > div:first-child > .tile:first-child, .panel-body > ul:first-child > li:first-child > a { border-top: 0; }
+.page-panels > .panel { margin-top: 0; }
+.panel .panel { border: 0; padding: 0; }
+.panel .panel::before, .panel .panel::after { content: none; }
+details.panel { padding-block: .25rem; }
+details.panel > .sil-disclosure-summary { padding-inline: 0; font-weight: 600; }
+.panel-flush { padding: 0; }
+.panel-flush > .panel-head { margin-inline: 0; padding-inline: clamp(.8rem, 2vw, 1.45rem); }
 .panel-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem 0.75rem;
-  padding: 1rem 0 0;
+  border-bottom: 1px solid var(--border);
+  padding: .8rem 0 .7rem;
 }
-.panel-body { padding: 0.75rem 0 0.25rem; }
+.panel-body { padding: 0.9rem 0 0.25rem; }
 .tile {
   min-width: 0;
   border-top: 1px solid var(--border);
@@ -510,11 +526,11 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-take-choice:hover { background: var(--secondary); }
 .sil-take-icon { width: 1.5rem; height: 1.5rem; flex: none; color: var(--muted-foreground); }
 .sil-take-arrow { width: 1rem; height: 1rem; flex: none; color: var(--dossier-red); }
-.sil-home-functions { border-bottom: 1px solid var(--border); }
-.sil-home-functions a { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .75rem; border-top: 1px solid var(--border); padding-block: .55rem; }
+.sil-home-functions { display: grid; gap: .75rem; }
+.sil-home-functions a { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .7rem; }
 .sil-home-functions a:hover { background: var(--secondary); }
 .sil-home-functions svg { flex: none; color: var(--dossier-red); }
-@media (min-width: 53rem) { .sil-home-functions { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2.5rem; } }
+@media (min-width: 53rem) { .sil-home-functions { grid-template-columns: 1fr 1fr; gap: 1rem; } }
 .sil-reader-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--border); }
 .sil-reader-step { min-height: 3.15rem; padding: .3rem .1rem .5rem; border-bottom: 1px solid transparent; display: grid; align-content: center; gap: .15rem; font-size: clamp(.72rem, 1.4vw, .89rem); cursor: pointer; }
 .sil-reader-step time { font-size: .75rem; color: var(--muted-foreground); }

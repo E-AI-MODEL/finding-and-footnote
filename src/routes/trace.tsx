@@ -208,10 +208,10 @@ function SignalTrace() {
         </div>
       </form>
       <div className="mt-4"><WorkspaceFigure workspace="/trace" /></div>
-      <Suggestions disabled={starting || Boolean(busyRun)} onPick={search} />
       </section>
+      <Suggestions disabled={starting || Boolean(busyRun)} onPick={search} />
 
-      <Disclosure label="Sources and fields covered" className="sil-home-disclosure border-t">
+      <Disclosure label="Sources and fields covered" className="panel">
         <dl className="grid gap-x-7 gap-y-4 sm:grid-cols-2">
           {[
             ["Version changes", "What a source changed in its own advisory, with the old and the new value."],

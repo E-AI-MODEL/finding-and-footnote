@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 
 import { formatMoment } from "@/lib/sil.format";
-import { LEVELS, newsDay, newsRows, type News } from "@/lib/sil.news";
+import { DECIDE, LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/lib/sil.news";
 import type { Finding } from "@/lib/sil.schema";
 import { Disclosure } from "./Disclosure";
 import { Drawing } from "./RecordTrail";
@@ -23,20 +23,26 @@ export function NewsTop({ n, title }: { n: News; title: string }) {
   );
 }
 
-/** Three layers: the news with its drawing, the facts to decide on, and the evidence. The first card stands open. */
+const Rows = ({ rows }: { rows: NewsRow[] }) => (
+  <dl className="mt-3 space-y-2.5 text-[15px] leading-relaxed">
+    {rows.map(([label, text, sources]) => (
+      <div key={label}>
+        <dt className="font-semibold">{label}</dt>
+        <dd className="break-words">{text}{sources?.length ? <span className="mt-0.5 block text-sm text-muted-foreground">Source: {sources.map((s, i) => <Fragment key={s.url}>{i > 0 && ", "}{source(s.url, s.publisher)}</Fragment>)}</span> : null}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+/** Three layers: the news with its drawing, what somebody needs to decide, and who says it with the evidence. The first card stands open. */
 function Card({ n, title, open }: { n: News; title: string; open: boolean }) {
+  const rows = newsRows(n);
   const facts = (
     <>
-      <dl className="mt-3 space-y-2.5 text-[15px] leading-relaxed">
-        {newsRows(n).map(([label, text, sources]) => (
-          <div key={label}>
-            <dt className="font-semibold">{label}</dt>
-            <dd className="break-words">{text}{sources?.length ? <span className="mt-0.5 block text-sm text-muted-foreground">Source: {sources.map((s, i) => <Fragment key={s.url}>{i > 0 && ", "}{source(s.url, s.publisher)}</Fragment>)}</span> : null}</dd>
-          </div>
-        ))}
-      </dl>
-      <Disclosure label="How we know" className="sil-card-fold mt-3 text-sm">
-        <ol className="space-y-3 border-l pb-1 pl-4 leading-relaxed">
+      <Rows rows={rows.filter(([label]) => DECIDE.includes(label))} />
+      <Disclosure label="Who that is, and how we know" className="sil-card-fold mt-3 text-sm">
+        <Rows rows={rows.filter(([label]) => !DECIDE.includes(label))} />
+        <ol className="mt-4 space-y-3 border-l pb-1 pl-4 leading-relaxed">
           {n.steps.map((s) => <li key={s.sha256 + s.at}><p>{source(s.url, formatMoment(s.at) ?? s.at)}</p><p className="break-words">{s.text}</p></li>)}
           {[...n.confirmed, ...n.behind].map((p) => <li key={p.publisher + p.text}><p>{source(p.url, p.publisher)}</p><p className="break-words">{p.text}</p></li>)}
         </ol>
@@ -62,7 +68,7 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> }) {
     return (
       <section key={level} aria-label={title} {...(level === "alert" ? { role: "alert" } : {})} className="mb-5">
         {cards(rows.slice(0, OPEN))}
-        {rows.length > OPEN && <Disclosure label={`${rows.length - OPEN} more`} className="mt-3 text-sm"><div className="pt-3">{cards(rows.slice(OPEN))}</div></Disclosure>}
+        {rows.length > OPEN && <Disclosure label={`${rows.length - OPEN} more: ${title.toLowerCase()}`} className="panel mt-5 text-sm"><div className="py-3">{cards(rows.slice(OPEN))}</div></Disclosure>}
       </section>
     );
   });

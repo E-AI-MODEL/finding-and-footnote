@@ -471,8 +471,8 @@ def mentions(record, counted):
     if record not in counted:
         return None
     n, day = counted[record]
-    times = "not been named" if n == 0 else f"been named {'once' if n == 1 else f'{n:,} times'}"
-    return clean(f"Up to {_day(day)} it had {times} in public posts and pages that CIRCL in Luxembourg follows, such as Bluesky, Mastodon and Telegram. For comparison: the Exchange vulnerability of 7 December 2026 stood at 429 on 25 December.", 400)
+    times = "Not named" if n == 0 else "Named once" if n == 1 else f"Named {n:,} times"
+    return clean(f"{times} in public posts and pages up to {_day(day)}, by the count of CIRCL in Luxembourg. The Exchange vulnerability of 7 December 2026: 429 times.", 400)
 
 
 def explain(p):
