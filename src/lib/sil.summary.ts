@@ -29,6 +29,8 @@ const FIELD_EN: Record<string, string> = {
   vuln_status: "NVD status",
   affected_versions: "Affected versions",
   cna_affected: "Affected products and versions",
+  cna_default_status: "Status without a version",
+  adp_ssvc: "CISA assessment (SSVC)",
   affected: "Affected packages and versions",
   affected_events: "Affected packages and versions",
   cpe_ranges: "Affected versions (CPE)",

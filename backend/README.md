@@ -1,7 +1,7 @@
 # SIL Explorer research service
 
 A bounded, question-driven research service on the unmodified NGBSE engine
-(`E-AI-MODEL/NGBSE20.3`, pinned at `f018f5c0bcf28e656e61e01760b480711bdd5931`, which was also the head of
+(`E-AI-MODEL/NGBSE20.3`, pinned at `ffd67e1260a62d64e3945123979da1fd83015d93`, which was also the head of
 `main` when this was built). Python 3.10+, standard library only.
 
 ## How the app runs it (no hosting)

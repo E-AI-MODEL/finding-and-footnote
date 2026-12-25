@@ -39,6 +39,9 @@ describe("planGithubRequest", () => {
 
   it("requires a public check before reading an issue in any repository", () => {
     expect(planGithubRequest("/repos/acme/tool/issues/12")).toEqual({ target: "/repos/acme/tool/issues/12", mustBePublic: "acme/tool" });
+    expect(planGithubRequest("/repos/acme/tool/issues/12/comments?per_page=30")).toEqual({ target: "/repos/acme/tool/issues/12/comments?per_page=30", mustBePublic: "acme/tool" });
+    expect(planGithubRequest("/repos/acme/tool/issues/12/comments?since=2026-01-01")).toBeNull();
+    expect(planGithubRequest("/repos/acme/tool/issues/comments/12")).toBeNull();
   });
 
   it("refuses everything else", () => {

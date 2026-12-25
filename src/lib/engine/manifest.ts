@@ -4,7 +4,7 @@ export type EngineManifest = { repository: string; commit: string; engine: Engin
 
 export const manifest: EngineManifest = {
   "repository": "E-AI-MODEL/NGBSE20.3",
-  "commit": "f018f5c0bcf28e656e61e01760b480711bdd5931",
+  "commit": "ffd67e1260a62d64e3945123979da1fd83015d93",
   "engine": [
     {
       "path": "ngbse/__init__.py",
@@ -222,6 +222,11 @@ export const manifest: EngineManifest = {
       "size": 16043
     },
     {
+      "path": "experiments/sil-reproduction/sil_connect.py",
+      "sha256": "9a805cb70c8dfa2743b4fa3062fd07bd8cac6165cda170e9ee0c6066070fbe3d",
+      "size": 31679
+    },
+    {
       "path": "experiments/sil-reproduction/sil_csaf_smoke.py",
       "sha256": "60bceca86bc5b95a07b7e4fa38bce19a0c63eefaa46f3b403ee456c2e90dfb0e",
       "size": 5668
@@ -238,13 +243,13 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_pipeline.py",
-      "sha256": "c2f9e9b917dd8f6a42c2654750e0a7b702e7e396885eafccab467f9b4f1e9c18",
-      "size": 155321
+      "sha256": "e7d5d43b802ec2a862d5a1b11f9369a41a011df9c707f762f7c7e7ed1ef44136",
+      "size": 163267
     },
     {
       "path": "experiments/sil-reproduction/sil_readable.py",
-      "sha256": "53a0652d87724a87c45658811376107309e769555e7942c355b7b51d01f2d4da",
-      "size": 31230
+      "sha256": "e05fc7f8487173640ecb360998850ff8c5cfdf01eb35cf447271379c650c85d7",
+      "size": 31479
     },
     {
       "path": "experiments/sil-reproduction/sil_readable_v1.py",
@@ -268,8 +273,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_sources.py",
-      "sha256": "1bab9d533928f9a6e46e6afd23e264cca0a21331f88ddc62c261a836b307a722",
-      "size": 56256
+      "sha256": "464c18246b840508d331c867c223ec68afbfd40330732a281a8aa77771cb9975",
+      "size": 61146
     },
     {
       "path": "experiments/sil-reproduction/sil_verify.py",

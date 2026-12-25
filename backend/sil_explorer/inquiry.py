@@ -40,7 +40,7 @@ def priority(item):
 
 def target_of(reference):
     """Where an added reference points, coarse enough to recognise one batch: host and first two path parts."""
-    m = re.match(r"(?:[A-Z]+ )?https://([^/\s]+)((?:/[^/\s]+){0,2})", reference)
+    m = re.match(r"(?:[A-Z]+ )?https?://([^/\s]+)((?:/[^/\s]+){0,2})", reference)
     return m[1] + m[2] if m else None
 
 

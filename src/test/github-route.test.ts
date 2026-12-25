@@ -26,7 +26,7 @@ describe("reading GitHub with the owner's connection", () => {
 
   it("gives nothing of a private repository, and does not even ask for it", async () => {
     isPrivate = true;
-    for (const path of ["/repos/owner/hidden/pulls", "/repos/owner/hidden/commits?path=AGENTS.md", "/repos/owner/hidden/pulls/1/commits", "/repos/owner/hidden/issues/1"]) {
+    for (const path of ["/repos/owner/hidden/pulls", "/repos/owner/hidden/commits?path=AGENTS.md", "/repos/owner/hidden/pulls/1/commits", "/repos/owner/hidden/issues/1", "/repos/owner/hidden/issues/1/comments?per_page=30"]) {
       const answer = await get(path);
       expect(answer.status, path).toBe(404);
       expect(await answer.text(), path).toBe("");
