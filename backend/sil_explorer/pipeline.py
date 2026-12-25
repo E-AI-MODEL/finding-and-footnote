@@ -444,8 +444,9 @@ class QuestionPipeline(P.Pipeline):
             fixes.notice(self)          # stands on its own: a correction can be found also when no new record could be read
             early.notice(self)
             early.ask_lists(self)
-            # The news reads its records at once, as Nuggets does. In the round itself they would push each other and the research out.
-            news = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}]
+            # What only another list or an earlier attack points at is read at once. In the round itself it would push the strongest news out,
+            # and a round without any of the news would fill up with slow NVD requests.
+            news = [t for t in self.pending if t.get("route") == "cve" and t.get("priority") == 1]
             self.pending = [t for t in self.pending if t not in news]
             self.run_tasks(news, cap=NEWS_BUDGET["max_tasks_per_round"])
             if not (self.publications or {}).get("read_records"):
