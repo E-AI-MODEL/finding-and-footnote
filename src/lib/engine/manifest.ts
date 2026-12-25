@@ -4,7 +4,7 @@ export type EngineManifest = { repository: string; commit: string; engine: Engin
 
 export const manifest: EngineManifest = {
   "repository": "E-AI-MODEL/NGBSE20.3",
-  "commit": "bfc7a2e143d97da1e0447cfd7c7be091e4584be5",
+  "commit": "f018f5c0bcf28e656e61e01760b480711bdd5931",
   "engine": [
     {
       "path": "ngbse/__init__.py",
@@ -20,6 +20,11 @@ export const manifest: EngineManifest = {
       "path": "ngbse/ballm.py",
       "sha256": "de203dc00f36c91a09cb694f3652d6bbc9a24432d75feab81be71fa4670b2c52",
       "size": 4888
+    },
+    {
+      "path": "ngbse/carry.py",
+      "sha256": "286ec25082f61a67d7ea30c40d50ac86c921a02098e0d548eb7c3236239f4ba5",
+      "size": 15154
     },
     {
       "path": "ngbse/collectors.py",
@@ -83,8 +88,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/gaps.py",
-      "sha256": "d4f64320504aaa67a34e54c75abf62930097c44fb14eb2c83609b55afd234967",
-      "size": 17437
+      "sha256": "cc5befc7e8d884091c3ec3531e54dfad88a001d1cf59f977f0dad0dcf2d4aac2",
+      "size": 17739
     },
     {
       "path": "ngbse/handoff.py",
@@ -103,8 +108,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/ledger.py",
-      "sha256": "2a5df4814240825e31a6b0fb6aa6673614f161c68f59ff7d5f58396695741365",
-      "size": 66267
+      "sha256": "7957069b71fa9a59790fd1bac75b0cf336579cc2e6ec35588003b092878ef81a",
+      "size": 69117
     },
     {
       "path": "ngbse/model_contract.py",
@@ -178,13 +183,13 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "ngbse/research.py",
-      "sha256": "9830314e8b3a252da7939fe1a7859ba3274634bb96122ceaa2e957b8902e2354",
-      "size": 8133
+      "sha256": "1c24a4f0c57bb4598145cd04e15009376049a52ac96057d1e632e92b457f27bd",
+      "size": 9215
     },
     {
       "path": "ngbse/seeds.py",
-      "sha256": "da9aea461ba85de5029861d9227d665639c549d29f50ebc1c53872fa2453157e",
-      "size": 6717
+      "sha256": "f90549325c7daa2bff83e89a3aba6a3d91e95a2db32904ffba5a23fb42c7cf84",
+      "size": 8187
     },
     {
       "path": "ngbse/semantic.py",
@@ -212,6 +217,11 @@ export const manifest: EngineManifest = {
       "size": 17017
     },
     {
+      "path": "ngbse/trace.py",
+      "sha256": "4e75430b13ee3576977fb20b321a11b015a6741a4a0bb5ca2b98409e33545727",
+      "size": 16043
+    },
+    {
       "path": "experiments/sil-reproduction/sil_csaf_smoke.py",
       "sha256": "60bceca86bc5b95a07b7e4fa38bce19a0c63eefaa46f3b403ee456c2e90dfb0e",
       "size": 5668
@@ -233,8 +243,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_readable.py",
-      "sha256": "ff5d8671ee095a635601d5c43ff33dcfa073055df8add6f758ebc0a042ad4110",
-      "size": 31155
+      "sha256": "53a0652d87724a87c45658811376107309e769555e7942c355b7b51d01f2d4da",
+      "size": 31230
     },
     {
       "path": "experiments/sil-reproduction/sil_readable_v1.py",
@@ -258,8 +268,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_sources.py",
-      "sha256": "a4840459a3cc15931b436e10497d55c7daaa8708e543127ad33f3ad73f9742ea",
-      "size": 55986
+      "sha256": "1bab9d533928f9a6e46e6afd23e264cca0a21331f88ddc62c261a836b307a722",
+      "size": 56256
     },
     {
       "path": "experiments/sil-reproduction/sil_verify.py",

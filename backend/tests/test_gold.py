@@ -128,6 +128,11 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(states(c)["NVD"], "stopped")
         self.assertIn("took CVE-2030-12345 off its list", c["title"])
 
+    def test_a_due_date_with_a_time_in_an_issue_keeps_the_run(self):
+        """The engine once rejected the whole run over this form (NGBSE20.3, pull request 31)."""
+        c = chain_of(checked(GoldWorld(issue_text=f"{CVE} dueDate: 2030-01-22T00:00:00Z", removed=True))[0], "listing")
+        self.assertEqual(states(c)["example/alerts (GitHub issue #7)"], "stopped")
+
     def test_a_withdrawn_deadline_that_an_open_issue_still_gives(self):
         """As with two PingIDM records in December 2026: off the CISA list, while NVD and public alerts kept the old deadline."""
         name = "example/alerts (GitHub issue #7)"
