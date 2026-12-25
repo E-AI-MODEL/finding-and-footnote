@@ -18,7 +18,7 @@ const SOURCES: ReadonlySet<string> = new Set(["all", ...PUBLISHERS.map(([id]) =>
 
 export const Route = createFileRoute("/agent-trace")({
   // A link from Discovery names the page to follow. Anything that is not on the fixed list is ignored.
-  validateSearch: z.object({ source: z.string().max(60).optional().catch(undefined) }),
+  validateSearch: z.object({ source: z.string().max(60).optional().catch(undefined), cve: z.string().max(20).optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Agent Trace | SIL Explorer" },
@@ -202,7 +202,7 @@ function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: str
 }
 
 function AgentTracePage() {
-  const { source } = Route.useSearch();
+  const { source, cve: wanted } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { request, note, trace: made, problem } = useTrace();
   const busy = note !== null;
@@ -225,10 +225,12 @@ function AgentTracePage() {
     trace(log, `repo:${name}`);
   }
   useEffect(() => {
-    if (!source) return;
-    if (SOURCES.has(source)) void startTrace({ example: null, log: null, page: source });
+    const number = wanted ? cveId(wanted) : null;
+    if (!source && !wanted) return;
+    if (number) void startTrace({ example: null, log: null, page: `cve:${number}` });
+    else if (source && SOURCES.has(source)) void startTrace({ example: null, log: null, page: source });
     void navigate({ search: {}, replace: true });
-  }, [source, navigate]);
+  }, [source, wanted, navigate]);
   async function choose(file: File) {
     if (file.size > MAX_FILE) { toast.error("This file is larger than 2 MB. Export a shorter period."); return; }
     try { trace({ name: file.name, text: await file.text() }, page); } catch { toast.error("The file could not be read"); }
