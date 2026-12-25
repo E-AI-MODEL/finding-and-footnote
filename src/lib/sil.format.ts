@@ -227,13 +227,14 @@ export function scopeQuery(scope: AskedScope): string {
 /** How far a Discovery looks back, in days. Half a day is 12 hours, the shortest period. */
 export const DISCOVERY_DAYS = [0.5, 3, 7, 30] as const;
 export type DiscoveryDays = (typeof DISCOVERY_DAYS)[number];
-export type Repeat = { question: string; inquiryDays?: DiscoveryDays };
+export type Repeat = { question: string; inquiryDays?: DiscoveryDays; nuggets?: { cve: string | null } };
 
 /**
  * What starts the same check again. An Agent Discovery run has no query text, only its window: rebuilding a text
  * from it would start an ordinary topic search instead. Null when nothing can be repeated.
  */
 export function repeatRun(scope: AskedScope & { mode?: string }): Repeat | null {
+  if (scope.mode === "nuggets") return { question: "", nuggets: { cve: scope.identifiers[0] ?? null } };
   if (scope.mode === "inquiry") {
     const days = scope.window_hours === 12 ? 0.5 : DISCOVERY_DAYS.find((n) => n === scope.window_days);
     return days ? { question: "", inquiryDays: days } : null;

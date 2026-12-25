@@ -25,7 +25,7 @@ from . import agent_docs as D
 from . import external_sources as X
 from . import early, fixes
 from . import gold
-from .reading import Reader, read_once_per_head
+from .reading import Reader, in_bursts, note_nvd, read_once_per_head
 from . import nuggets
 from . import silence
 from .inquiry import BUDGET as INQUIRY_BUDGET
@@ -46,6 +46,8 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2,
            "publication_reads": 0, "publication_followups": 2, "whole_histories": 1}      # only Discovery reads the publications
+# Nuggets reads only what can hold news and nothing around it: a check that somebody waits for.
+NEWS_BUDGET = {"max_requests": 110, "max_actions": 110, "max_runtime_seconds": 120, "max_tasks_per_round": 60}
 INQUIRY_WINDOWS = {(1, 12), (3, None), (7, None), (30, None)}      # days, and hours when the period is shorter than a day
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
 NVD_SAMPLE = 10
@@ -127,6 +129,9 @@ class Hooks:
     def step(self, pipeline, host, path, params):
         """A request to a source starts now."""
 
+    def news(self, pipeline):
+        """A part of the news is ready, while the rest is still being read."""
+
 
 def build_config(scope, budgets=None):
     cfg = P.load_config(SIL / "sil-config.json")
@@ -141,6 +146,10 @@ def build_config(scope, budgets=None):
         if (scope.get("window_days"), scope.get("window_hours")) not in INQUIRY_WINDOWS:
             raise ValueError("Inquiry window must be 12 hours, or 3, 7 or 30 days")
         cfg["budgets"].update(INQUIRY_BUDGET)
+    if scope["mode"] == "nuggets":
+        if scope.get("window_days") != 3 or not all(S.CVE.fullmatch(i) for i in scope["identifiers"]) or len(scope["identifiers"]) > 1:
+            raise ValueError("Nuggets reads three days, or one CVE")
+        cfg["budgets"].update(NEWS_BUDGET)
     days = scope.get("window_days")
     if isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 90:
         cfg["window"] = {"days": days, "priority_days": min(days, cfg["window"]["priority_days"])}
@@ -182,6 +191,10 @@ class QuestionPipeline(P.Pipeline):
         super().__init__(build_config(scope, budgets), run_dir, transport=request,
                          arm="ngbse", previous=previous, **kw)
         read_once_per_head(self.ledger)
+        if scope["mode"] == "nuggets":
+            in_bursts(self.fetcher)
+        else:
+            note_nvd(self.fetcher)
         get = self.fetcher.get
 
         def told(host, path, params=(), **kwargs):
@@ -296,7 +309,42 @@ class QuestionPipeline(P.Pipeline):
                                    "detail": f"{len(added_refs) - len(safe)} added reference(s) without an https address"})
         return super()._linked_records(ident, safe, date, obs_ids)
 
+    def run(self, max_rounds=None):
+        return self.news() if self.scope["mode"] == "nuggets" else super().run(max_rounds)
+
+    def news(self):
+        """Only the news, in two steps. What is used in attacks or has just been published comes first and is shown at once."""
+        def look(step):
+            step()
+            tasks, self.pending = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}], []
+            self.run_tasks(tasks)
+            fixes.listing(self)
+            self._save()
+            self.hooks.news(self)
+        self.round = 1
+        self.hooks.phase("searching")
+        if self.scope["identifiers"]:
+            look(lambda: self.news_of_one(self.scope["identifiers"][0]))
+        else:
+            look(lambda: early.notice(self))
+            look(lambda: fixes.notice(self, quick=True))
+        self.stop_reason = "news_read" if self.can_act() else "budget_or_runtime"
+        return self.finalize()
+
+    def news_of_one(self, cve):
+        self.track(cve, "named in the question")
+        self.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": "What does the record say now, and what did it say before?"} for r in ("cve", "cve-history")]
+        fixes.ask_one(self, cve)
+
     def finalize(self):
+        if self.scope["mode"] == "nuggets":
+            if self.was_cancelled:
+                self.stop_reason = "cancelled"
+            else:
+                self.judging = True
+                fixes.ask_own(self)
+            self.hooks.phase("checking")
+            return super().finalize()
         if self.was_cancelled:
             self.stop_reason = "cancelled"
         elif self.stop_reason == "budget_or_runtime":

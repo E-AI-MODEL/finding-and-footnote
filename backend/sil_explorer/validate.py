@@ -619,7 +619,7 @@ def validate(run_dir, finding, edges, *, final):
         finding["carried"] = told
     gold.attach(finding, v.snapshot["state"], comparisons, v.captures, result, url_ok)
     finding.pop("fixes", None)
-    if final and (news := fixes.report(v.snapshot["state"], v.captures)):
+    if (final or finding["scope"]["mode"] == "nuggets") and (news := fixes.report(v.snapshot["state"], v.captures)):
         finding["fixes"] = [{**r, **{k: [{**x, "url": x["url"] if url_ok(x["url"]) else ""} for x in r[k]] for k in ("steps", "confirmed", "behind")}} for r in news]
     finding.pop("stories", None)
     if result and (told := story.of_run(result, v.snapshot["state"], v.captures)):

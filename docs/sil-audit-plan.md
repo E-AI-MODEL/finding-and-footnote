@@ -100,6 +100,7 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 | `attacked` | The record itself says that it is used in attacks. CISA's list stands next to it: it confirms, or it does not have it |
 | `fresh` | A maker that stands on CISA's list ten times or more has just published a critical vulnerability of its own |
 
+- **Nuggets on its own.** The page Nuggets asks only the questions that can hold news: about 60 requests over three days, or fewer than 10 for one CVE. What is used in attacks or has just been published is shown while the rest is still read. It uses the same code as Discovery and reads fewer commits (10 instead of 16), so Discovery can find a correction that Nuggets leaves out. NVD allows five requests in thirty seconds without a key; a second check right after the first waits for that.
 - **Where to look (Discovery).** NVD's change log says for which records the author changed the affected versions. The commits in the CVE list that hold them are read so that every author gets a turn. One exact NVD search asks for "incomplete fix" in the window.
 - **Where to look (Signal Trace).** One exact NVD search for the identifier: does a later record speak about its fix? It works for any age of record.
 - **What decides.** Only the CVE records. Versions are read by the rules of the CVE Record Format and in GitHub's notation (`>= 1.0, < 1.5`). What cannot be compared gives no claim, and what was put right again is no news. `validate.py` builds every row again from the captures.

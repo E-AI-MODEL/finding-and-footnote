@@ -213,7 +213,7 @@ function InquiryBoard() {
         {waiting.data.questions.length === 1 ? "1 open question" : `${waiting.data.questions.length} open questions`} from {waiting.data.since.slice(0, 10)} {waiting.data.questions.length === 1 ? "goes" : "go"} along with the next run.{" "}
         <button type="button" className="font-medium text-brand underline underline-offset-4" onClick={() => {void forgetQuestions().then(() => waiting.refetch()).catch(() => toast.error("The questions could not be removed"))}}>Start without them</button>
       </p>}
-      {busy && busy.scope.mode !== "inquiry" && <p role="status" className="mt-4 text-sm">A Signal Trace check is running. <Link to="/result/$id" params={{id: busy.id}} className="font-medium underline">Open it</Link></p>}
+      {busy && busy.scope.mode !== "inquiry" && <p role="status" className="mt-4 text-sm">Another check is running. <Link to="/result/$id" params={{id: busy.id}} className="font-medium underline">Open it</Link></p>}
       {latest && !busy && latest.id !== recent?.run_id && <div className="mt-4 border-t pt-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground">Latest run: <span className={`font-medium capitalize ${latest.state === "failed" || latest.state === "interrupted" ? "text-destructive" : "text-foreground"}`}>{latest.state}</span></span>

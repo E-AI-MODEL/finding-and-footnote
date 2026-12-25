@@ -15,6 +15,7 @@ import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as InquiryRouteImport } from './routes/inquiry'
+import { Route as NuggetsRouteImport } from './routes/nuggets'
 import { Route as OnderzoekenRouteImport } from './routes/onderzoeken'
 import { Route as ResultsRouteImport } from './routes/results'
 import { Route as TraceRouteImport } from './routes/trace'
@@ -53,6 +54,11 @@ const HowItWorksRoute = HowItWorksRouteImport.update({
 const InquiryRoute = InquiryRouteImport.update({
   id: '/inquiry',
   path: '/inquiry',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NuggetsRoute = NuggetsRouteImport.update({
+  id: '/nuggets',
+  path: '/nuggets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnderzoekenRoute = OnderzoekenRouteImport.update({
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/how-it-works': typeof HowItWorksRoute
   '/inquiry': typeof InquiryRoute
+  '/nuggets': typeof NuggetsRoute
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/trace': typeof TraceRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/how-it-works': typeof HowItWorksRoute
   '/inquiry': typeof InquiryRoute
+  '/nuggets': typeof NuggetsRoute
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/trace': typeof TraceRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
   '/how-it-works': typeof HowItWorksRoute
   '/inquiry': typeof InquiryRoute
+  '/nuggets': typeof NuggetsRoute
   '/onderzoeken': typeof OnderzoekenRoute
   '/results': typeof ResultsRoute
   '/trace': typeof TraceRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/eerder-onderzoek'
     | '/how-it-works'
     | '/inquiry'
+    | '/nuggets'
     | '/onderzoeken'
     | '/results'
     | '/trace'
@@ -179,6 +189,7 @@ export interface FileRouteTypes {
     | '/eerder-onderzoek'
     | '/how-it-works'
     | '/inquiry'
+    | '/nuggets'
     | '/onderzoeken'
     | '/results'
     | '/trace'
@@ -196,6 +207,7 @@ export interface FileRouteTypes {
     | '/eerder-onderzoek'
     | '/how-it-works'
     | '/inquiry'
+    | '/nuggets'
     | '/onderzoeken'
     | '/results'
     | '/trace'
@@ -214,6 +226,7 @@ export interface RootRouteChildren {
   EerderOnderzoekRoute: typeof EerderOnderzoekRoute
   HowItWorksRoute: typeof HowItWorksRoute
   InquiryRoute: typeof InquiryRoute
+  NuggetsRoute: typeof NuggetsRoute
   OnderzoekenRoute: typeof OnderzoekenRoute
   ResultsRoute: typeof ResultsRoute
   TraceRoute: typeof TraceRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/inquiry'
       fullPath: '/inquiry'
       preLoaderRoute: typeof InquiryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nuggets': {
+      id: '/nuggets'
+      path: '/nuggets'
+      fullPath: '/nuggets'
+      preLoaderRoute: typeof NuggetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onderzoeken': {
@@ -342,6 +362,7 @@ const rootRouteChildren: RootRouteChildren = {
   EerderOnderzoekRoute: EerderOnderzoekRoute,
   HowItWorksRoute: HowItWorksRoute,
   InquiryRoute: InquiryRoute,
+  NuggetsRoute: NuggetsRoute,
   OnderzoekenRoute: OnderzoekenRoute,
   ResultsRoute: ResultsRoute,
   TraceRoute: TraceRoute,

@@ -7,6 +7,8 @@ text: reading it again finds the same words, and in a browser it took the whole 
 from __future__ import annotations
 
 import re
+import time
+from collections import deque
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -56,3 +58,34 @@ def read_once_per_head(ledger):
         return kept["snapshot"]
 
     ledger.read = read
+
+
+NVD, BURST, PERIOD = "services.nvd.nist.gov", 5, 31.0      # NVD allows five requests in thirty seconds without a key
+_ASKED = deque(maxlen=BURST)                                    # over every run in this browser tab, because NVD counts them together
+
+
+def in_bursts(fetcher, clock=time.monotonic):
+    """Ask NVD as fast as it allows. The engine spreads its requests evenly, which is right for a long run and slow for five questions."""
+    pace = fetcher.pace
+
+    def quick(bucket):
+        if bucket != NVD:
+            return pace(bucket)
+        if len(_ASKED) == BURST and clock() - _ASKED[0] < PERIOD:
+            fetcher.sleep(PERIOD - (clock() - _ASKED[0]))
+        _ASKED.append(clock())
+        fetcher.last_request[bucket] = clock()
+
+    fetcher.pace = quick
+
+
+def note_nvd(fetcher, clock=time.monotonic):
+    """A long run tells the count too, so that a quick check right after it does not ask too much."""
+    pace = fetcher.pace
+
+    def noted(bucket):
+        pace(bucket)
+        if bucket == NVD:
+            _ASKED.append(clock())
+
+    fetcher.pace = noted

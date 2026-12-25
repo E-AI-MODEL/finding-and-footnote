@@ -25,7 +25,7 @@ from pathlib import Path
 from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
-LIST_PAGES, LOG_PAGES, LOG_SIZE = 5, 4, 2000
+READS_QUICK, LIST_PAGES, LOG_PAGES, LOG_SIZE = 10, 5, 4, 2000
 HISTORY, SEARCH = "/rest/json/cvehistory/2.0", "/rest/json/cves/2.0"
 KEV_CHECK = re.compile(r"^Used in attacks: capture ([0-9a-f]{64})$")
 UPDATED = re.compile(r"-\s*\d+ updated CVEs?:([^\n]*)")
@@ -146,13 +146,14 @@ def _texts(doc):
 
 
 # ---------------------------------------------------------------- 1. where to look
-def _log(p, start, until):
+def _log(p, start, until, quick=False):
     """{record: author} for the records whose affected versions their author changed in the window, from NVD's change log. None when it did not answer."""
     out, source = {}, p.source("https://services.nvd.nist.gov" + HISTORY, "NVD CVE Change History API", "nvd")
-    for page in range(LOG_PAGES):
+    at, total = 0, 0
+    for page in range(2 if quick else LOG_PAGES):
         if not p.can_act():
             break
-        cap = p.fetcher.get("services.nvd.nist.gov", HISTORY, [("changeStartDate", start), ("changeEndDate", until), ("eventName", "CVE Modified"), ("resultsPerPage", LOG_SIZE), ("startIndex", page * LOG_SIZE)])
+        cap = p.fetcher.get("services.nvd.nist.gov", HISTORY, [("changeStartDate", start), ("changeEndDate", until), ("eventName", "CVE Modified"), ("resultsPerPage", LOG_SIZE), ("startIndex", at)])
         p.finish(p.reserve(source, f"affected versions changed, part {page + 1}"), "no_result" if cap.status == "observed" else cap.status, [])
         try:
             doc = cap.json() if cap.status == "observed" else {}
@@ -164,7 +165,10 @@ def _log(p, start, until):
             return out or None
         if cap.status != "observed":
             return out or None
-        if (page + 1) * LOG_SIZE >= (doc.get("totalResults") or 0):
+        total = doc.get("totalResults") or 0
+        # NVD lists the oldest change first. Who is in a hurry reads the first part and the newest one.
+        at = max(LOG_SIZE, total - LOG_SIZE) if quick else at + LOG_SIZE
+        if at >= total:
             break
     return out
 
@@ -260,7 +264,7 @@ def ask_own(p):
                 p.execute({"kind": "lookup", "route": "cve", "target": other, "priority": 0, "reason": "What did the earlier record name as the fix?"})
 
 
-def notice(p):
+def notice(p, quick=False):
     """Discovery: read the commits that hold a change of affected versions, and ask NVD for records about an incomplete fix."""
     import sil_publications as B
     stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")      # noqa: E731
@@ -271,9 +275,9 @@ def notice(p):
         updated = {i for cap in caps if cap.status == "observed" for c in cap.json() for m in UPDATED.findall((c.get("commit") or {}).get("message") or "") for i in CVE.findall(m)}
     except (ValueError, KeyError, TypeError, AttributeError):
         return
-    changed = _log(p, stamp(start), stamp(until))
+    changed = _log(p, stamp(start), stamp(until), quick)
     source, hints = p.source("https://github.com/CVEProject/cvelistV5/commits", "CVE Program record (CVEProject/cvelistV5 git)", "cve-program"), {}
-    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), READS)
+    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), READS_QUICK if quick else READS)
     for sha in chosen:
         for page in range(1, -(-len(named[sha]) // 100) + 1):
             if not p.can_act():
@@ -445,8 +449,16 @@ def collect(p):
         source = p.source("https://api.github.com/search/issues", "GitHub issue search", "github-search")
         said = f"capture {cap.sha256}" if cap.status == "observed" else f"search failed, {cap.status}"
         p.finish(p.reserve(source, f"Fix check {row['key']}: {said}"), "no_result", [])
+    listing(p, bool(found or linked))
+
+
+def listing(p, needed=False):
+    """CISA's list, once, when something was found that it can say something about. The answer is bound to the journal."""
     from . import early
-    if (found or linked or early.any_attack(state, captures)) and p.can_act():
+    state, captures = p.ledger.read()["state"], p.dir / "captures"
+    if any(KEV_CHECK.match(str(a["query"])) for a in state["attempts"].values()) or not p.can_act():
+        return
+    if needed or early.any_attack(state, captures) or any(early.MARK.match(str(a["query"])) for a in state["attempts"].values()) or rows(state, captures) or pairs(state, captures):
         import sil_sources as S
         cap = p.fetcher.get(*S.KEV_FEED, [])
         p.finish(p.reserve(p.source("https://" + "".join(S.KEV_FEED), "CISA KEV feed (cisa.gov)", "cisa-kev"), f"Used in attacks: capture {cap.sha256}" if cap.status == "observed" else "Used in attacks: list not read"),

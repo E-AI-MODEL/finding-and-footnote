@@ -5,6 +5,7 @@ import { ArrowUpRight, X } from "lucide-react";
 import { DOSSIER } from "@/data/dossier";
 
 const PLACES = [
+  { to: "/nuggets", label: "Nuggets", detail: "Security news you may have missed", holds: [] },
   { to: "/trace", label: "Signal Trace", detail: "Follow a vulnerability across sources", holds: [] },
   { to: "/inquiry", label: "Discovery", detail: "Find changes worth checking", holds: [] },
   { to: "/agent-trace", label: "Agent Trace", detail: "Compare stated rules and recorded activity", holds: [] },

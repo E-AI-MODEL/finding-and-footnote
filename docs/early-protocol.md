@@ -4,11 +4,11 @@ Written on 25 December 2026, before the first live run. The rules below are not 
 
 ## Question
 
-Does Discovery show a vulnerability that is used in attacks before CISA puts it on its list, and how many does it miss?
+Does Nuggets show a vulnerability that is used in attacks before CISA puts it on its list, and how many does it miss?
 
 ## Rules
 
-- **Runs.** Every Discovery that is kept with "Keep the evidence" from the publication of this version on, at least one a day for 30 days. A day without a run stays in the period: what was added that day counts as missed.
+- **Runs.** Every Nuggets result, or Discovery, that is kept with "Keep the evidence" from the publication of this version on, at least one a day for 30 days. A day without a run stays in the period: what was added that day counts as missed.
 - **Ours.** The first day on which a kept result holds the record in an item of the kind `attacked`. The checksum of the file binds that day to the evidence.
 - **Theirs.** `dateAdded` in CISA's list, read after the period. The list gives a day and no time, so the same day is a draw, never a lead.
 - **Counted.** Earlier, same day, later, not on the list, and missed: every addition of the period that no result held. `backend/scripts/early_score.py` counts all five.
