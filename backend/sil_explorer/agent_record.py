@@ -13,6 +13,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from . import agent_docs as D
+from . import agent_downstream as F
 from . import external_sources as X
 from . import use_ngbse
 from .agent_signals import in_commit, lasted
@@ -22,7 +23,8 @@ use_ngbse()
 import sil_sources as S  # noqa: E402
 
 CVE = re.compile(r"CVE-\d{4}-\d{4,7}")
-REQUESTS = 14
+OFFICIAL = 14                      # the public records themselves
+REQUESTS = OFFICIAL + F.REQUESTS   # and the projects that acted on them
 VENDORS = ("redhat", "ubuntu", "suse", "euvd", "msrc")
 PAGES = {"redhat": "https://access.redhat.com/security/cve/{0}", "ubuntu": "https://ubuntu.com/security/{0}"}
 # Programs that look for or repair vulnerabilities with a language model. Matched as a whole name in credits and program names.
@@ -130,13 +132,16 @@ class Record:
     def __init__(self, trace, cve, fetcher, now, note, unusable):
         self.t, self.cve, self.fetcher, self.now, self.note = trace, cve, fetcher, now, note
         self.steps, self.limits, self.n, self.missed, self.origin = [], [], 0, [], {}
+        self.own, self.held = None, None      # the CVE record itself and the reply that holds it
         self.work, self.names, self.programs, self.parties, self.agents, self.latest = Counter(), {}, [], [], [], {}
         self.official()
         self.history()
         self.github()
         self.vendors()
+        self.follow = None
         if not self.steps:
             raise unusable(f"No public source gave a record of {cve}. Check the number, or try again in a moment.")
+        self.follow = F.Follow(self, F.fixed_versions(self.own))
         self.steps.sort(key=lambda s: s["at"] or "")
         self.overview()
         self.behind()
@@ -194,6 +199,7 @@ class Record:
         if meta.get("cveId") != self.cve:
             return
         self.assigner = str(meta.get("assignerShortName") or "the assigner")
+        self.own, self.held = doc, cap
         box = doc.get("containers") or {}
         parts = [p for p in [box.get("cna"), *(box.get("adp") or [])] if isinstance(p, dict)]
         src = self.source("CVE Program record", cap, f"https://www.cve.org/CVERecord?id={self.cve}", _at(meta.get("dateUpdated")), len(parts))
@@ -376,13 +382,18 @@ class Record:
         # Each summary fact points at the reply that holds it; the first reply that names a party counts.
         parties = {name: cap for name, cap in reversed(self.parties)}
         parties = {name: parties[name] for name in dict.fromkeys(n for n, _ in self.parties)}
-        programs, agents = dict(self.programs), {(name, why): cap for name, why, cap in self.agents}
+        programs, agents = dict(self.programs), {(name, why): cap for name, why, cap in [*self.agents, *self.follow.agents]}
+        chains = self.follow.facts()
         first, hidden = self.steps[0], sum(1 for s in self.steps if s["state"] == "inferred")
-        self.lead = self.step(self.origin[first["id"]], "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f", and {_many([a for a, _ in agents], 3)} is named" if agents else ""),
+        self.lead = self.step(self.origin[first["id"]], "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f", and {_many([a for a, _ in agents], 3)} {'is' if len({a for a, _ in agents}) == 1 else 'are'} named" if agents else ""),
                               "Read together from all sources of this trace; each line comes from the source that holds it." + ("" if programs else " No program gives its name.") + ("" if agents else " No agent is named."),
-                              [*(("agent", "Agent", f"{name}: {why}", cap) for (name, why), cap in agents.items()), *(("program", "Program", name, cap) for name, cap in programs.items()),
+                              [*((*row, self.follow.chains[i][1][0][2]) for i, row in enumerate(chains)), *(("agent", "Agent", f"{name}: {why}", cap) for (name, why), cap in agents.items()), *(("program", "Program", name, cap) for name, cap in programs.items()),
                                *(("party", "Party", name, cap) for name, cap in parties.items()), *(("work", "Kind of work in NVD", f"{kind}: {n}", self.nvd) for kind, n in self.work.most_common())], place="All sources together")
         self.steps.insert(0, self.steps.pop())
+        credited = list(dict.fromkeys(name for name, _, _ in self.agents))
+        if credited:
+            self.ask(self.lead, "origin", f"What did {_and(credited)} do for {self.cve}?", "A credit or a commit names it. That shows who was involved according to the source, not which step was the work of the agent and which that of a person.",
+                     "Ask the party that gives the credit which part was done by the agent, and who checked it.", {"agent"})
         if not agents:
             self.ask(self.lead, "origin", f"Which part of {self.cve} did an agent write or change?", f"No agent is named in the {len(self.t.inputs)} sources read. {len(programs) or 'No'} {'program gives' if len(programs) == 1 else 'programs give'} its name, so for the rest the origin stays open.",
                      "Ask the party that made the change, and let a record name the program or agent that wrote it.", {"program", "party"})

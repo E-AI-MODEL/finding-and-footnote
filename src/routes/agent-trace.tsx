@@ -270,7 +270,7 @@ function AgentTracePage() {
             </div>
           </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, and what fell out along the way. For a repository: who wrote the work, the agents that run there, what they may change, and where text from outside could steer them.{" "}
+            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, what fell out along the way, and what public projects did with it. For a repository: who wrote the work, the agents that run there, what they may change, and where text from outside could steer them.{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
