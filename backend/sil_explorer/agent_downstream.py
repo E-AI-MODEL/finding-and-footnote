@@ -19,7 +19,7 @@ import sil_connect as C  # noqa: E402
 import sil_sources as S  # noqa: E402
 
 THREADS, ISSUES, PULLS, ANSWERS, LISTED = 3, 2, 3, 8, 5      # what is followed at most; the rest is counted in the limits
-REQUESTS = 2 + THREADS * (2 * ISSUES + 1 + 3 * PULLS)
+REQUESTS = 2 + THREADS * (1 + 2 * ISSUES + 1 + 3 * PULLS)
 OWN = "-org:E-AI-MODEL"                            # what this project writes about a finding is no other party
 FLAG = re.compile(r"secur|vulnerab|critical", re.I)
 AGENT_LINE = re.compile(r"(?im)^AI-Agent:[ \t]*([^\n]{2,100})$")
@@ -65,19 +65,44 @@ class Follow:
         for row in issues:
             by.setdefault(row["repo"], ([], []))[0].append(row)
         for row in pulls:
-            by.setdefault(row["repo"], ([], []))[1].append(row["number"])
-        # A page about one vulnerability says more about it than a list of many. Answers and a pull request show that someone acted.
-        for rows, _ in by.values():
-            rows.sort(key=lambda r: (r["ids"], -r["comments"], r["number"]))
-        told = {repo: next((r for r in rows if r["ids"] <= LISTED), None) for repo, (rows, _) in by.items()}
-        order = sorted((k for k in by if told[k] or by[k][1]), key=lambda k: (not (told[k] and by[k][1]), not (told[k] or {}).get("comments"), (told[k] or {}).get("ids", 0), k))
+            by.setdefault(row["repo"], ([], []))[1].append(row)
+        for rows, made in by.values():
+            rows[:] = self.about_it(rows)
+            made.sort(key=lambda r: (not r["merged"], r["ids"], r["number"]))
+        order = sorted((k for k in by if any(by[k])), key=lambda k: self.place(k, *by[k]))
         for repo in order[:THREADS]:
-            self.thread(repo, [r["number"] for r in by[repo][0] if r["ids"] <= LISTED][:ISSUES], by[repo][1])
-        followed = min(len(order), THREADS)
+            # The first search can be cut off, so the project itself is asked for the rest of its issues.
+            rows = self.about_it({r["number"]: r for r in [*by[repo][0], *self.search("issue", repo)[0]] if r["repo"] == repo}.values())
+            self.thread(repo, [r["number"] for r in rows[:ISSUES]], [r["number"] for r in by[repo][1]])
+        followed, rest = min(len(order), THREADS), [k for k in order[THREADS:]]
         if len(by) > followed or more_issues or more_pulls:
-            self.r.limits.append(clean(f"Public issues or pull requests that name {r.cve} were found in {'at least ' if more_issues or more_pulls else ''}{len(by)} {'repository' if len(by) == 1 else 'repositories'}. Followed: {followed}. Not followed: {len(by) - followed}.", 1000))
+            self.r.limits.append(clean(f"Public issues or pull requests that name {r.cve} were found in {'at least ' if more_issues or more_pulls else ''}{len(by)} {'repository' if len(by) == 1 else 'repositories'}. Followed: {followed}. Not followed: {len(by) - followed}"
+                                       + (f", such as {', '.join(rest[:8])}" if rest else "") + ". First come projects where a program kept a security flag for the version that ends it, then those with both an issue and a pull request, then those that merged one.", 1000))
         elif not by:
             self.r.limits.append(f"No public issue or pull request that names {r.cve} was read. A project can have acted without naming it, or the search did not answer.")
+
+    @staticmethod
+    def about_it(rows):
+        """Without the long lists of vulnerabilities, and what tells most first."""
+        return sorted((r for r in rows if r["kept"] or r["ids"] <= LISTED), key=lambda r: (not r["kept"], r["ids"], -r["comments"], r["number"]))
+
+    @staticmethod
+    def place(repo, issues, pulls):
+        """Which project comes first: the one where most of the chain can be read. Plain facts in a fixed order, no score."""
+        return (not any(r["kept"] for r in issues), not (issues and pulls), not any(p["merged"] for p in pulls), not any(r["comments"] for r in issues), min((r["ids"] for r in [*issues, *pulls]), default=0), repo.lower())
+
+    def kept(self, body):
+        """[(label, item, row, flags, versions)]: what a program kept in this text about the version that ends this CVE."""
+        out = []
+        for state in S.machine_states(body):
+            for item, row in state["state"].items():
+                if not isinstance(row, dict):
+                    continue
+                flags = [(k, v) for k, v in row.items() if FLAG.search(k) and isinstance(v, bool)]
+                fits = [(k, v) for k, v in row.items() if isinstance(v, str) and C.version(v) and (str(item).lower(), C.version(v)) in self.fixed]
+                if flags and fits:
+                    out.append((state["label"] or "a state without a name", item, row, flags, fits))
+        return out
 
     # ------------------------------------------------------------ reading
     def get(self, path, params=()):
@@ -89,17 +114,20 @@ class Follow:
         except ValueError:
             return cap, None
 
-    def search(self, kind):
-        cap, doc = self.get("/search/issues", [("q", f'"{self.r.cve}" is:{kind} {OWN}'), ("per_page", 20)])
+    def search(self, kind, repo=None):
+        """The issues with the most answers first: an answer shows that someone reacted, and the best match of GitHub does not. With a repository: all of its own."""
+        q = f'"{self.r.cve}" is:{kind} ' + (f"repo:{repo}" if repo else OWN)
+        cap, doc = self.get("/search/issues", [("q", q), *([("sort", "comments")] if kind == "issue" else []), ("per_page", 100)])
         items = doc.get("items") if isinstance(doc, dict) else None
         if not isinstance(items, list):
-            self.r.missed.append(f"the GitHub search for {'issues' if kind == 'issue' else 'pull requests'}")
+            self.r.missed.append(f"the GitHub search for {'issues' if kind == 'issue' else 'pull requests'}{f' in {repo}' if repo else ''}")
             return [], False
         out = []
         for row in items:
             m = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(?:issues|pull)/(\d{1,9})", str((row or {}).get("html_url")))
             if m and S.REPO.fullmatch(m[1]) and m[1] != "CVEProject/cvelistV5" and m[1] != "github/advisory-database":
-                out.append({"repo": m[1], "number": int(m[2]), "comments": int(row.get("comments") or 0), "ids": len(S.identifiers(f"{row.get('title')}\n{row.get('body')}"))})
+                out.append({"repo": m[1], "number": int(m[2]), "comments": int(row.get("comments") or 0), "ids": len(S.identifiers(f"{row.get('title')}\n{row.get('body')}")),
+                            "kept": bool(self.kept(row.get("body"))), "merged": bool((row.get("pull_request") or {}).get("merged_at"))})
         return out, int(doc.get("total_count") or 0) > len(items)
 
     def plain(self, name, cap, url):
@@ -158,22 +186,17 @@ class Follow:
     def state(self, repo, src, doc, opened, chain):
         """What a program kept for itself in the text. Decoded as data. Only a flag about the version that ends this CVE is told."""
         words = ()
-        for kept in S.machine_states(doc.get("body")):
-            for item, row in kept["state"].items():
-                if not isinstance(row, dict):
-                    continue
-                flags = [(k, v) for k, v in row.items() if FLAG.search(k) and isinstance(v, bool)]
-                fits = [(k, v) for k, v in row.items() if isinstance(v, str) and (str(item).lower(), C.version(v)) in self.fixed and C.version(v)]
-                for flag, value in flags if fits else ():
-                    label, told = kept["label"] or "a state without a name", str(value).lower()
-                    made = self.r.step(src, "action", opened["at"], f"A program kept {flag}: {told} for {item} {fits[0][1]} in {repo}",
-                                       "Decoded from the text of the issue and read as data. The text can have been edited after the issue was opened; the time is that of the opening.",
-                                       [("state", "State", f"{item}: {flag} = {told}"), *(("state", "State", f"{item}: {k} = {v}") for k, v in row.items() if isinstance(v, (str, bool)) and k != flag),
-                                        ("program", "Kept as", label), ("record", f"{self.r.cve} ends at", self.fixed[(str(item).lower(), C.version(fits[0][1]))], self.r.held)], place=f"State kept in issue #{doc.get('number')}"[:60])
-                    chain.append((made, f"a program kept {flag}: {told} for {item} {fits[0][1]}", src.cap))
-                    words = (flag, fits[0][1].lstrip("v"))
-                    if value is False:
-                        self.flags.append({"repo": repo, "step": made, "label": label, "flag": flag, "item": item, "version": fits[0][1]})
+        for label, item, row, flags, fits in self.kept(doc.get("body")):
+            for flag, value in flags:
+                told = str(value).lower()
+                made = self.r.step(src, "action", opened["at"], f"A program kept {flag}: {told} for {item} {fits[0][1]} in {repo}",
+                                   "Decoded from the text of the issue and read as data. The text can have been edited after the issue was opened; the time is that of the opening.",
+                                   [("state", "State", f"{item}: {flag} = {told}"), *(("state", "State", f"{item}: {k} = {v}") for k, v in row.items() if isinstance(v, (str, bool)) and k != flag),
+                                    ("program", "Kept as", label), ("record", f"{self.r.cve} ends at", self.fixed[(str(item).lower(), C.version(fits[0][1]))], self.r.held)], place=f"State kept in issue #{doc.get('number')}"[:60])
+                chain.append((made, f"a program kept {flag}: {told} for {item} {fits[0][1]}", src.cap))
+                words = (flag, fits[0][1].lstrip("v"))
+                if value is False:
+                    self.flags.append({"repo": repo, "step": made, "label": label, "flag": flag, "item": item, "version": fits[0][1]})
         return words
 
     def answers(self, repo, number, words, chain):

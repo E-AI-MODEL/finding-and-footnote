@@ -30,6 +30,8 @@ class Projects(World):
                       54: ("Fix what the watch reports", "Closes #53", "2025-12-09T12:10:00Z", "2025-12-09T12:30:00Z", ["scripts/watch.mjs"]),
                       60: ("Unrelated work", "Mentions #530 only.", "2025-12-09T13:00:00Z", None, [])}
         self.trailer, self.lists, self.hits = "Co-Authored-By: Claude Opus <noreply@anthropic.com>", {}, {"issue": [(REPO, 51), (REPO, 53)], "pr": [(REPO, 52)]}
+        self.searches = []
+        self.inside = [(REPO, 51), (REPO, 53)]                # what a search within one repository gives
 
     def ok(self, doc):
         return ApiReply("observed", json.dumps(doc).encode(), "application/json", (), 200)
@@ -51,8 +53,9 @@ class Projects(World):
         if "github" in self.down:
             return ApiReply("rate_limited", http_status=403)
         if path == "/search/issues":
+            self.searches.append(q)
             kind = "pr" if "is:pr" in q["q"] else "issue"
-            rows = [(self.issue(n) if kind == "issue" else self.pull(n)) if repo == REPO else {"html_url": f"https://github.com/{repo}/{'issues' if kind == 'issue' else 'pull'}/{n}", "title": "List", "body": self.lists.get(repo, CVE), "comments": 0} for repo, n in self.hits[kind]]
+            rows = [(self.issue(n) if kind == "issue" else {**self.pull(n), "pull_request": {"merged_at": self.pulls[n][3]}}) if repo == REPO else {"html_url": f"https://github.com/{repo}/{'issues' if kind == 'issue' else 'pull'}/{n}", "title": "List", "body": self.lists.get(repo, CVE), "comments": 0} for repo, n in (self.hits[kind] if "repo:" not in q["q"] else [x for x in self.inside if f"repo:{x[0]}" in q["q"]])]
             return self.ok({"total_count": len(rows), "items": rows})
         if not path.startswith(f"/repos/{REPO}/"):
             return ApiReply("no_result", http_status=404)
@@ -130,6 +133,31 @@ class Downstream(unittest.TestCase):
         t = w.trace()
         self.assertEqual(lead(t, "In this order"), [])
         self.assertTrue(any("in 1 repository. Followed: 0. Not followed: 1." in x for x in t["limits"]), t["limits"])
+
+    def test_the_project_with_the_most_of_the_chain_comes_first(self):
+        w = Projects()
+        others = [(f"aaa/project{n}", 1) for n in range(6)]
+        w.hits = {"issue": [*others, (REPO, 53), (REPO, 51)], "pr": [*others, (REPO, 52)]}
+        t = w.trace()
+        self.assertTrue(lead(t, "In this order")[0].startswith(REPO))
+        limit = next(x for x in t["limits"] if "Not followed" in x)
+        self.assertIn("Followed: 3. Not followed: 4, such as aaa/project2", limit)
+
+    def test_an_issue_that_the_first_search_cut_off_is_found_in_the_project(self):
+        w = Projects()
+        w.hits = {"issue": [(REPO, 51)], "pr": []}
+        told = " ".join(heads(w.trace()))
+        for step in ("issue #51", "issue #53", "pull request #52", "pull request #54"):
+            self.assertIn(step, told)
+        issues = [q for q in w.searches if "is:issue" in q["q"]]
+        self.assertEqual([q.get("sort") for q in issues], ["comments", "comments"])
+        self.assertIn(f"repo:{REPO}", issues[1]["q"])
+
+    def test_without_a_kept_state_plain_facts_decide(self):
+        row = lambda **k: {"kept": False, "comments": 0, "ids": 1, "merged": False, **k}
+        both, merged, talk, bare = ([row()], [row()]), ([row()], [row(merged=True)]), ([row(comments=9)], []), ([row()], [])
+        order = sorted({"d": bare, "c": talk, "b": both, "z": merged}.items(), key=lambda x: F.Follow.place(x[0], *x[1]))
+        self.assertEqual([k for k, _ in order], ["z", "b", "c", "d"])
 
     def test_no_answer_is_no_absence_and_costs_no_record(self):
         w = Projects()

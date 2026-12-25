@@ -2,7 +2,7 @@
 
 SIL Explorer checks what public security records actually say, how their versions changed, and whether a recorded difference travels along a documented dependency. A difference, a revision, and an observed security outcome are distinct things.
 
-Live app: https://finding-and-footnote.lovable.app
+Live app: https://projectsil.lovable.app
 
 Lovable project: https://lovable.dev/projects/f70358c8-347c-416e-bfac-3b84b36782fe
 
