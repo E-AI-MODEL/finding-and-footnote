@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -7,6 +8,9 @@ import { Disclosure } from "@/components/sil/Disclosure";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { TraceProjects } from "@/components/sil/TraceProjects";
 import { WhatNow } from "@/components/sil/WhatNow";
+import { RecordTrail } from "@/components/sil/RecordTrail";
+import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
+import { projectTrail } from "@/lib/sil.trail";
 import { Working } from "@/components/sil/Working";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
@@ -97,10 +101,12 @@ function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: str
     void deliverFile(new Blob([body], { type: `${type};charset=utf-8` }), `${name}.${ending}`).catch(() => toast.error("The export did not work"));
   const outcome = traceOutcome(trace);
   const [first] = trace.questions;
+  const trail = projectTrail(trace);
   return (
     <>
       <Panel id="outcome-title" title="What came out" aside={trace.inputs.length === 1 ? trace.inputs[0]?.name : `${trace.inputs.length} sources`}>
         {outcome.headline && <p className="mb-3 text-lg leading-snug font-semibold break-words">{outcome.headline}</p>}
+        {trail && <div className="mb-4"><RecordTrail trail={trail} /></div>}
         <dl>
           {outcome.rows.map((line) => (
             <div key={line.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t py-2.5 text-[15px] leading-snug">
@@ -243,6 +249,7 @@ function AgentTracePage() {
       </PageHero>
       {problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{problem}</p>}
       <div className="page-panels">
+        {!made && <WorkspaceFigure workspace="/agent-trace" />}
         {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} follow={(name) => trace(log, `cve:${repo}@${name}`)} />}
         <Panel id="trace-start-title" title={made ? "Start another trace" : "Sources"}>
           <div className="sm:grid sm:grid-cols-2 sm:gap-x-8">
@@ -268,9 +275,9 @@ function AgentTracePage() {
           </div>
           <form onSubmit={follow} className="mt-4">
             <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">Vulnerability or public repository</label>
-            <div className="mt-1.5 flex gap-2">
-              <input id="trace-repo" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="CVE-2025-55182 or github.com/owner/name" className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm" />
-              <button type="submit" disabled={busy || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:opacity-60">Review</button>
+            <div className="sil-front-input mt-1.5 bg-card">
+              <input id="trace-repo" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="CVE-2025-55182 or github.com/owner/name" />
+              <button type="submit" disabled={busy || typed.trim() === ""} >Review <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

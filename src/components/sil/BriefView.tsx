@@ -1,4 +1,6 @@
 import { Disclosure } from "@/components/sil/Disclosure";
+import { RecordTrail } from "@/components/sil/RecordTrail";
+import type { Trail } from "@/lib/sil.trail";
 import { ALWAYS, type Brief } from "@/lib/sil.brief";
 
 const PARTS = [
@@ -8,11 +10,12 @@ const PARTS = [
 ] as const;
 
 /** The first screen of a result: the answer in one line and three short lists. Everything below it is the evidence. */
-export function BriefView({ brief, subject, state }: { brief: Brief; subject: string; state: string }) {
+export function BriefView({ brief, subject, state, trail }: { brief: Brief; subject: string; state: string; trail: Trail | null }) {
   return (
     <div className="sil-result-brief">
       <p className="sil-section-tag">{subject}</p>
       <h1 className="mt-1.5 text-2xl leading-tight font-semibold text-pretty break-words sm:text-3xl">{brief.headline}</h1>
+      {trail && <div className="mt-4"><RecordTrail trail={trail} /></div>}
       <div className="mt-4">
         {PARTS.map(([key, title]) => brief[key].length > 0 && (
           <section key={key} className="border-t py-2.5" aria-label={title}>

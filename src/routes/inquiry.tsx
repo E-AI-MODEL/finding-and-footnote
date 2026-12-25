@@ -9,6 +9,7 @@ import type { Nugget } from "@/lib/sil.alert";
 import { useStartSearch } from "@/components/sil/Leads";
 import { exportChoices } from "@/components/sil/ExportMenu";
 import { Outcome } from "@/components/sil/Outcome";
+import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 import { StartHere } from "@/components/sil/StartHere";
 import { startPoints } from "@/lib/sil.start";
 import { Working } from "@/components/sil/Working";
@@ -187,6 +188,7 @@ function InquiryBoard() {
     </PageHero>
     {search.problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{search.problem}</p>}
     <div className="page-panels">
+    {!recent && <WorkspaceFigure workspace="/inquiry" />}
     <Panel id="start-title" title={recent ? "Start a new discovery" : "Start a discovery"}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <fieldset className="w-full min-w-0 sm:w-auto">
