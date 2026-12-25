@@ -14,6 +14,7 @@ from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
 from . import nuggets
+from .chain import SAME_LIMITS, same_limits
 from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256, stated_severity  # noqa: F401  (re-exported)
 
 use_ngbse()
@@ -97,9 +98,14 @@ def trace_group(entry):
         return LOOKUP_GROUP.get(entry.get("route"))
     if task == "kev":
         return "cisa"
+    if task == "publications":
+        return "cve"
     if task == "search":
         return SEARCH_GROUP.get(entry.get("provider"))
     return "issues" if task == "read_issue" else None
+OTHER_FIELD = {"nvd_change": "Entry in NVD's change log", "issue_state": "State of a public issue", "issue_created_at": "Opening of a public issue", "issue_labels": "Labels of a public issue",
+               "issue_author": "Author of a public issue", "issue_state_kept": "State kept in an issue", "comment_author": "Author of an answer", "comment_ref": "Reference in an answer",
+               "comment_state": "State kept in an answer", "commit_mention": "Commit that names the record", "publication": "Publication in the CVE list"}
 FRESHNESS = {"current_priority": "Changed in the last 7 days", "current": "Changed in the last 30 days",
              "historical": "Changed more than 30 days ago", "stale_republished": "Older change, republished only recently",
              "modification_unverified": "New version; whether the content changed cannot be told",
@@ -110,6 +116,11 @@ HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitH
                   "services.nvd.nist.gov": "NVD", "cveawg.mitre.org": "CVE Program", "api.first.org": "FIRST EPSS",
                   "www.cisa.gov": "CISA", "euvdservices.enisa.europa.eu": "EUVD", "api.msrc.microsoft.com": "Microsoft MSRC", "access.redhat.com": "Red Hat",
                   "ubuntu.com": "Ubuntu", "ftp.suse.com": "SUSE", "gitlab.com": "Exploit-DB"}
+
+
+def once(changed):
+    """The changed fields without the length of a list whose own change is there too. Both values stay in the journal."""
+    return set(changed) - ({"references_count"} if "references" in changed else set())
 
 
 def parse_fields(channel, ident, doc):
@@ -254,6 +265,21 @@ class Builder:
                 "effective_at": v.get("version_at"), "observed_at": self.retrieved.get(v.get("capture")),
                 "url": clean(self.public_url(v, channel, ident) or "", 600), "evidence_ref": ref}
 
+    def recorded(self, oid):
+        """Evidence for an observation that is no version of a record, such as an answer in an issue. None without a captured file."""
+        obs = self.state["observations"][oid]
+        url, _, rest = obs["locator"].partition("#sha256=")
+        digest = rest[:64]
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or not url.startswith("https://"):
+            return None
+        ref, name = "ev:" + oid[4:16], obs["field"]
+        publisher = clean(self.state["sources"][obs["source_id"]]["publisher"], 160)
+        self.evidence.setdefault(ref, {
+            "ref": ref, "observation": oid, "publisher": publisher, "record": obs["record"], "field": name, "field_label": clean(OTHER_FIELD.get(name.split(":")[0], name), 160),
+            "recorded_value": obs["value"], "version_at": obs["version_at"], "source_url": clean(url, 600), "locator": clean(obs["locator"], 900), "sha256": digest,
+            "retrieved_at": self.retrieved.get(digest), "commit": None, "fragment": None})
+        return ref
+
     def absent_panel(self, role, ident, channel, version):
         return {"role": role, "publisher": PUBLISHER.get(channel, channel), "channel": channel, "record": ident,
                 "value": "absent", "value_present": False, "published_at": version.get("published_at"),
@@ -355,7 +381,7 @@ class Builder:
             removed = channel == "kev-git" and new["fields"].get("listed", [None])[0] == "false"
             if removed:
                 notes.append("This ID is no longer in the newer version of the catalog, so its other fields are gone as well.")
-            for name in (["listed"] if removed else sorted(rev["changed"], key=lambda f: (not self.relevant(f), f))):
+            for name in (["listed"] if removed else sorted(once(rev["changed"]), key=lambda f: (not self.relevant(f), f))):
                 a = self.panel("earlier", old["fields"][name][1]) if name in old["fields"] else self.absent_panel("earlier", ident, channel, old)
                 b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
                 out.append({"id": "c:" + sha256(f"rev|{key}|{name}".encode())[:12], "kind": "revision", "result": "changed",
@@ -382,7 +408,8 @@ class Builder:
         """What changed between the older versions that were read, so a value that changed and went back is visible."""
         out = []
         for old, new in zip(versions, versions[1:]):
-            for name in sorted((set(old["fields"]) | set(new["fields"])) - NON_SUBSTANTIVE, key=lambda f: (not self.relevant(f), f)):
+            differ = {f for f in (set(old["fields"]) | set(new["fields"])) - NON_SUBSTANTIVE if old["fields"].get(f, [None])[0] != new["fields"].get(f, [None])[0]}
+            for name in sorted(once(differ), key=lambda f: (not self.relevant(f), f)):
                 if old["fields"].get(name, [None])[0] == new["fields"].get(name, [None])[0]:
                     continue
                 if name in FIRST_IS_NO_CHANGE and name not in old["fields"]:
@@ -488,13 +515,15 @@ class Builder:
             tokens = [version_tokens(expand(self.evidence[p["evidence_ref"]]["recorded_value"], self.evidence[p["evidence_ref"]]["sha256"], p["channel"], p["record"], field, self.captures)) for p, field in panels]
             shared = sorted(set(tokens[0]).intersection(*tokens[1:]))
             complete = all(not p["value"].endswith("…") and not p["value"].startswith("sha256:") for p, _ in panels)
+            told = {field: expand(self.evidence[p["evidence_ref"]]["recorded_value"], self.evidence[p["evidence_ref"]]["sha256"], p["channel"], p["record"], field, self.captures) for p, field in panels}
+            same = "cna_affected" in told and "cpe_ranges" in told and same_limits(told["cna_affected"], told["cpe_ranges"])
             out.append({"id": "c:" + sha256(f"sbs|{root}".encode())[:12], "kind": "side_by_side", "result": "not_directly_comparable",
                         "field": "affected_versions", "field_label": "Affected versions", "record": root,
                         "relevant": False,
                         "relation": {"type": "compared", "directed": False, "label": "Compared", "documentation": None, "edge": None},
                         "panels": [p for p, _ in panels], "timing": None, "freshness": None,
                         "notes": ["Each source writes this in its own format. The values are shown side by side and were not judged equal.",
-                                  "This does not say which description is technically correct."],
+                                  "This does not say which description is technically correct.", *([SAME_LIMITS] if same else [])],
                         "analysis": {"shared_versions": shared[:40], "complete": complete,
                                      "only_in": [{"role": p["role"], "versions": sorted(set(t) - set(shared))[:40]} for (p, _), t in zip(panels, tokens)]}})
         return out
@@ -577,6 +606,12 @@ class Builder:
                          if field in {"date_added", "vuln_status", "epss_percentage", "listed", "agent_page_date", "agent_page_ai_usage", "agent_change_notes"})
             bases.update(oid for oid, (_, channel, _, field) in self.by_oid.items() if channel == "cve-services" and field == "state")
             bases.update(oid for row in nuggets.find(p.dir, snapshot["state"])[0] for oid in row["basis"] if oid in self.by_oid)
+            # What a question rests on can also be an issue, a commit, an answer or a line of NVD's log. Without these a question had no evidence.
+            others = {oid for gap in gap_engine.detect(snapshot) for oid in gap.basis if oid not in self.by_oid and oid in self.state["observations"]}
+            for oid in sorted(others):
+                if ref := self.recorded(oid):
+                    used.add(ref)
+                    inquiry_channels.append({"ref": ref, "channel": self.evidence[ref]["publisher"]})
             for oid in sorted(bases):
                 panel = self.panel("a", oid)
                 used.add(panel["evidence_ref"])
@@ -611,6 +646,7 @@ class Builder:
                        "coverage": self.coverage(),
                        "not_established": self.not_established(comps, hosts, dropped), "open_questions": self.open_questions(),
                        "evidence": evidence, "integrity": None, "review": None, "external_sources": external,
+                       **({"publications": told} if self.final and (told := publications(p.publications)) else {}),
                        **({"inquiry_channels": inquiry_channels} if inquiry_channels else {}),
                        "counts": {"requests": p.fetcher.requests, "observations": len(self.state["observations"]),
                                   "comparisons": 0, "different": 0, "equal": 0, "rounds": p.round}})
@@ -651,6 +687,9 @@ class Builder:
                 return ("rate_limited" if hard.get("rate_limited", 0) >= max(hard.values()) else "source_unavailable"), status
             if ok == 0 and any(v["search_failed"] for v in hosts.values()):
                 return "source_unavailable", status
+            if hard and not self.state["observations"]:
+                # One list that answered does not make refusals an absence.
+                return ("rate_limited" if hard.get("rate_limited", 0) >= max(hard.values()) else "source_unavailable"), status
             return ("insufficient_evidence" if self.state["observations"] else "no_sources"), status
         # A search that failed leaves part of the question unexamined, even when every record was read.
         if hard or any(v["search_failed"] for v in hosts.values()) or p.stop_reason in {"request_budget", "action_budget"}:
@@ -798,6 +837,17 @@ def not_followed(negatives, agenda):
         elif kind in NOT_FOLLOWED:
             rows.append({"reason": NOT_FOLLOWED[kind], "subject": clean(subject or t.get("detail") or t.get("route") or "", 300)})
     return rows
+
+
+def publications(found):
+    """What was new in the CVE list, how much of it was read, and which publications were looked at further."""
+    if not found or not found["listed_commits"]:
+        return None
+    by_id = {p["id"]: p for p in found["publications"]}
+    return {"listed_records": found["listed_records"], "read_records": found["read_records"], "listed_updates": found["listed_commits"], "read_updates": found["read_commits"],
+            "cut_off": found["list_cut_off"], "publications": len(by_id),
+            "followed": [{"author": clean(p["assigner"], 80), "address": clean(p["address"] or "", 600), "records": len(p["records"]), "lead": p["lead"], "products": [clean(x, 120) for x in p["products"][:5]],
+                          "own_product": p["maker"], "critical_open": p["critical_open"], "first_at": p["first_at"]} for p in (by_id[i] for i in found["followed"])]}
 
 
 def build(pipeline, *, final, run_id=None):

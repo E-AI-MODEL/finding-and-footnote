@@ -4,7 +4,7 @@ export type EngineManifest = { repository: string; commit: string; engine: Engin
 
 export const manifest: EngineManifest = {
   "repository": "E-AI-MODEL/NGBSE20.3",
-  "commit": "ffd67e1260a62d64e3945123979da1fd83015d93",
+  "commit": "7b17a062ae45171e9f1fb7fc56bf55c25dcac53c",
   "engine": [
     {
       "path": "ngbse/__init__.py",
@@ -232,6 +232,16 @@ export const manifest: EngineManifest = {
       "size": 5668
     },
     {
+      "path": "experiments/sil-reproduction/sil_early.py",
+      "sha256": "515a23a5afffdf9f2d35948250313d84b9ce0afa25c47ac9ff688f5587cbe0f2",
+      "size": 4089
+    },
+    {
+      "path": "experiments/sil-reproduction/sil_early_replay.py",
+      "sha256": "76d2f53fe17c1bbde4e62f879a781d336b8317d7042cbbd0f0c077d6240e0ff9",
+      "size": 6471
+    },
+    {
       "path": "experiments/sil-reproduction/sil_followup_compare.py",
       "sha256": "849941e2d6a88bd91deaa497531567a30c8f48db82fac9f6b6d181ee1f30c282",
       "size": 10587
@@ -243,13 +253,18 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_pipeline.py",
-      "sha256": "e7d5d43b802ec2a862d5a1b11f9369a41a011df9c707f762f7c7e7ed1ef44136",
-      "size": 163267
+      "sha256": "5269ba7648b1cc5c808e0b878b53f374f9abd3c1612677d940ec6ad9407a3372",
+      "size": 169334
+    },
+    {
+      "path": "experiments/sil-reproduction/sil_publications.py",
+      "sha256": "ad41c704bb7bfb05e0fc5c40d8fe8dc0ed4c8089a6baee94026c4b09a935c246",
+      "size": 7403
     },
     {
       "path": "experiments/sil-reproduction/sil_readable.py",
-      "sha256": "e05fc7f8487173640ecb360998850ff8c5cfdf01eb35cf447271379c650c85d7",
-      "size": 31479
+      "sha256": "17d4abade9d2f5ea472c66370538ce13c35afee78f637aaeb672d9842f108500",
+      "size": 32696
     },
     {
       "path": "experiments/sil-reproduction/sil_readable_v1.py",
@@ -278,13 +293,13 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_verify.py",
-      "sha256": "eb42aef026283104c331c566a9df69fb588142a32ecbefb3b6dbd8fbf1a45e19",
-      "size": 5754
+      "sha256": "eb9ac67d7222bd675905738cb6665ce4b0b6196de4b045e367901bc6e4a38973",
+      "size": 7059
     },
     {
       "path": "experiments/sil-reproduction/sil-config.json",
-      "sha256": "0c383ffc0c4189e671b31fcc51b0e4759ab5f553e5fad83e55710a9a3bd38662",
-      "size": 11466
+      "sha256": "e8a6492444c0a242ccfcb21e4b00f2f93cfe2105c677fc66fe220d3c6ec99d92",
+      "size": 11551
     }
   ],
   "history": [

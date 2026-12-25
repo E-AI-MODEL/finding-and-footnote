@@ -115,6 +115,33 @@ def _covers(ranges, version):
     return None if unsure else False
 
 
+SAME_LIMITS = "The version limits are the same: the CVE record and NVD name the same first and last version, each in its own notation."
+
+
+def same_limits(stated, listed):
+    """Whether the maker's list and NVD's product list name exactly the same limits, in plain numbers and for one product each.
+    Only a clear yes counts; every other form gives no."""
+    try:
+        (_, _, _, entries), = json.loads(stated)
+        ranges = [r for r in json.loads(listed) if r[5]]
+        ours, theirs = set(), set()
+        for entry in entries:
+            row = json.loads(entry)
+            if row.get("status") != "affected":
+                continue
+            start, last, before = row.get("version"), row.get("lessThanOrEqual"), row.get("lessThan")
+            if (last is None) == (before is None):
+                return False
+            ours.add((_number("0.0" if start == "0" else start), _number(last or before), last is not None))
+        for criteria, start, after, last, before, _ in ranges:
+            if criteria.split(":")[5] != "*" or after is not None or (last is None) == (before is None):
+                return False
+            theirs.add((_number(start or "0.0"), _number(last or before), last is not None))
+    except (ValueError, TypeError, AttributeError, IndexError, KeyError):
+        return False
+    return bool(ours) and ours == theirs and all(a and b for a, b, _ in ours) and len({tuple(r[0].split(":")[3:5]) for r in ranges}) == 1
+
+
 def _readable(ranges):
     """The version data of NVD in words, for one line."""
     out = []
@@ -296,7 +323,52 @@ def _versions(c, state, captures, now):
     return out
 
 
-def _third_party(c, state):
+def _unreviewed(c, state, captures):
+    """GitHub's own mark in the captured advisory: nobody there has reviewed it. Such a record is filled from NVD, by a program."""
+    ref = c["panels"][1]["evidence_ref"]
+    o = state["observations"].get(_obs(state, ref))
+    try:
+        return json.loads((Path(captures) / f"{_digest(o)}.bin").read_bytes())["database_specific"]["github_reviewed"] is False
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def _elsewhere(c, state, captures):
+    """(other sources that were read and list the same reference, whether one of them had it before the CVE record).
+    This tests the other explanation: that both records took it from a third place."""
+    from .public import PUBLISHER, expand
+
+    def read(name, at):
+        nonlocal earlier
+        when, first = _when(at), _when(o["version_at"])
+        seen.append(name)
+        if when and first and when < first:
+            earlier = name
+    o, wanted, seen, earlier = c["origin"], set(c["origin"]["added"]), [], None
+    for x in state["observations"].values():
+        channel = channel_of(x) if x["field"] == "references" else None
+        if channel is None or channel in {"cvelist-git", "cve-services", "advisory-db-git", "github-api"} or x["record"] not in {o["record"], c["record"]}:
+            continue
+        try:
+            links = {str(r).split(" ", 1)[-1] for r in json.loads(expand(x["value"], _digest(x), channel, x["record"], "references", captures))}
+        except (ValueError, TypeError):
+            continue
+        if not wanted & links:
+            continue
+        read(PUBLISHER.get(channel, channel), x["version_at"])
+    # NVD's record gives no date for a reference; its change log does.
+    for digest in sorted({_digest(x) for x in state["observations"].values() if x["record"] == o["record"] and x["field"].startswith("nvd_change:")}):
+        try:
+            rows = json.loads((Path(captures) / f"{digest}.bin").read_bytes())["cveChanges"]
+            added = [r["change"]["created"] for r in rows if any(d.get("type") == "Reference" and any(str(d.get("newValue") or "").endswith(u) for u in wanted) for d in r["change"].get("details") or [])]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        for at in added:
+            read("NVD", at if re.search(r"(?:Z|[+-]\d\d:\d\d)$", str(at)) else f"{at}+00:00")          # NVD documents its times as UTC
+    return sorted(set(seen)), earlier
+
+
+def _third_party(c, state, captures):
     """An advisory gained a reference that stood in the CVE record first: who put it there?"""
     o, obs = c["origin"], state["observations"]
     seen = {x["field"]: oid for oid, x in obs.items() if x["record"] == o["record"] and x["version_at"] == o["version_at"] and _digest(x) == o["captures"][1]}
@@ -308,7 +380,11 @@ def _third_party(c, state):
     by, links = ", ".join(others or o["containers"]) or "an unknown party", ", ".join(o["added"])
     b = c["panels"][1]
     oid = _obs(state, b["evidence_ref"]) or ""
-    return {"by": by, "ordinary": not others or len(others) != len(o["containers"]), "stations": [
+    seen, earlier = _elsewhere(c, state, captures)
+    ordinary = ("This is the ordinary route: the maker of the CVE record added it there itself." if not others or len(others) != len(o["containers"]) else
+                "This is the ordinary route: GitHub has not reviewed this advisory, and a program fills such a record from NVD." if _unreviewed(c, state, captures) else
+                f"A third place had it first: {earlier} already showed this reference before the CVE record did." if earlier else None)
+    return {"by": by, "ordinary": ordinary, "seen": seen, "stations": [
         _station("N07" if others else "N05", f"{by}, in the CVE record", o["record"], "changed", "Added " + links, obs[first], first, o["url"]),
         {**_station("N06", b["publisher"], c["record"], "followed", "Added " + links, obs.get(oid), oid, b["url"]), "version_at": b["effective_at"]}]}
 
@@ -341,10 +417,10 @@ def build(state, comparisons, captures, reference):
         pair = [_obs(state, p["evidence_ref"]) for p in (a, b)]
         base = {"record": record, "label": c["field_label"], "gap": gap_of(state, pair, "temporal_change"), "comparison_ids": [c["id"]], "ordinary": None, "party": None, "effect": None}
         day, returned, back = _day(b["effective_at"]), False, False
-        if "origin" in c and (found := _third_party(c, state)):
+        if "origin" in c and (found := _third_party(c, state, captures)):
             stations = found["stations"]
             out.append({**base, "subject": "origin", "stations": stations, "party": found["by"], "phenomena": ["propagation"], "terms": [record, c["origin"]["added"][0]],
-                        "ordinary": "This is the ordinary route: the maker of the CVE record added it there itself." if found["ordinary"] else None,
+                        "ordinary": found["ordinary"], "seen": found["seen"],
                         "title": f"{found['by']} added a reference to the CVE record of {c['origin']['record']} on {_day(c['origin']['version_at'])}. The advisory {record} showed the same one later."})
             continue
         if channel == "kev-git" and field == "listed" and b["value"] == "false":

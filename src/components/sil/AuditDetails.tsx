@@ -62,6 +62,10 @@ export function AuditDetails({ finding, imported }: { finding: Finding; imported
           <p className="text-sm">{audit.retained} of {audit.validated} validated comparisons retained · {audit.evidence_count} evidence items · {audit.rejected} rejected</p>
           {audit.full_values_unavailable > 0 && <p className="text-sm">{audit.full_values_unavailable} full values could not be recovered.</p>}
           <p className="break-all font-mono text-xs text-muted-foreground">Audit SHA-256: {audit.sha256_audit}</p>
+          {audit.sha256_outcome ? <>
+            <p className="break-all font-mono text-xs text-muted-foreground">Outcome SHA-256: {audit.sha256_outcome}</p>
+            <p className="text-xs text-muted-foreground">The first checksum covers the values and their sources. The second covers what was concluded from them, with engine version {audit.engine_commit?.slice(0, 12)}. A checksum shows that nothing was changed afterwards, not that a conclusion is right.</p>
+          </> : <p className="text-xs text-muted-foreground">This checksum covers the values and their sources. For this older result, no checksum of the conclusions was recorded.</p>}
           <p className="text-xs text-muted-foreground">Completeness describes the validated comparisons, not source coverage or independent source authenticity.</p>
         </>
       )}
@@ -111,14 +115,15 @@ export async function exportAudit(finding: Finding, id: string, engine?: ReportE
   }
 }
 
-export function ExportPage({ name, data, disabled = false, onExport }: { name: string; data?: unknown; disabled?: boolean; onExport?: () => void }) {
+export function ExportPage({ name, data, disabled = false, onExport, label = "Export page (raw JSON)", hint }: { name: string; data?: unknown; disabled?: boolean; onExport?: () => void; label?: string; hint?: string }) {
   return (
     <div className="mt-8 border-t pt-4 pb-4">
       <button type="button" disabled={disabled} className="rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium disabled:opacity-50"
         onClick={() => {
           if (onExport) { onExport(); return; }
           void deliverFile(new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }), `sil-explorer-${name}.json`).catch(() => toast.error("Page export failed."));
-        }}>Export page (raw JSON)</button>
+        }}>{label}</button>
+      {hint && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{hint}</p>}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export function exportChoices(finding: Finding, id: string, engine?: ReportEngin
   return [
     { title: "Send it to a colleague", hint: "A readable report (.md) for a mail, a ticket, GitHub or Notion.", run: () => file(findingToMarkdown(finding, engine), `${reportName(finding, id)}.md`) },
     { title: "Continue with your AI assistant", hint: "A file (.md) for ChatGPT, Claude or another assistant. It explains the report and first asks what you need.", run: () => file(findingForAssistant(finding, engine), handoffName(finding, id)) },
-    { title: "Keep the evidence", hint: "All data with checksums (.json), to check or prove something later. You can open it here again.", run: () => void exportAudit(finding, id, engine) },
+    { title: "Keep the evidence", hint: "All data of this one result with checksums (.json), to check or prove something later. You can open it here again.", run: () => void exportAudit(finding, id, engine) },
     { title: "Copy a short summary", hint: "A few lines with the sources, for a chat.", run: () => void copyText(copySummary(finding, imported), "Summary copied") },
   ];
 }

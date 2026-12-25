@@ -1,0 +1,2818 @@
+{
+ "schema": "sil-explorer/finding/v3",
+ "run_id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+ "final": true,
+ "origin": "live_research",
+ "outcome": "completed",
+ "evidence_status": "change_observed",
+ "observed_at": "2030-01-26T12:00:00+00:00",
+ "scope": {
+  "mode": "inquiry",
+  "identifiers": [],
+  "focus": [],
+  "keywords": [],
+  "examined_records": [
+   "CVE-2030-12345",
+   "CVE-2030-90002",
+   "CVE-2030-90009"
+  ],
+  "window_days": 3,
+  "fields": [],
+  "publishers": [],
+  "directed": false,
+  "records": [],
+  "matched": 0
+ },
+ "answer": "CISA KEV changed the remediation due date of CVE-2030-12345 from 22 January 2030 to 1 February 2030. The source does not state why it made this change.",
+ "conclusion": {
+  "outcome": "changed",
+  "relation": "same_record",
+  "loss": "not_claimed",
+  "sentence": "CISA KEV changed the remediation due date of CVE-2030-12345 from 22 January 2030 to 1 February 2030.",
+  "limit": "The source does not state why it made this change.",
+  "relation_text": "Two versions of the same record at CISA KEV.",
+  "relation_url": null,
+  "reach": "Checked: 3 records, searching changes of the last 3 days.",
+  "trails": [
+   "c:6453722183ef"
+  ]
+ },
+ "comparisons": [
+  {
+   "id": "c:6453722183ef",
+   "kind": "revision",
+   "result": "changed",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-22",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-24T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.487981+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:3b255feda58b"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:2fefcad3f4d3"
+    }
+   ],
+   "timing": null,
+   "freshness": "Changed in the last 7 days",
+   "notes": [
+    "The timestamp is when the change was recorded, not when the source decided on it.",
+    "The change happened between 2030-01-03T08:00:00+00:00 and 2030-01-25T08:00:00+00:00. The versions in between were not checked."
+   ],
+   "analysis": null,
+   "statement": "CISA KEV changed the remediation due date of CVE-2030-12345 from 22 January 2030 to 1 February 2030.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:f96283a272e0",
+   "kind": "mention",
+   "result": "value_not_found",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "compared",
+    "directed": false,
+    "label": "Compared",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "a",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:2fefcad3f4d3"
+    },
+    {
+     "role": "b",
+     "publisher": "example/alerts (GitHub issue #7)",
+     "channel": "github-issue",
+     "record": "CVE-2030-12345",
+     "value": "neither date appears in the text",
+     "value_present": false,
+     "published_at": "2030-01-10T00:00:00+00:00",
+     "effective_at": "2030-01-10T00:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:17.187622+00:00",
+     "url": "https://github.com/example/alerts/issues/7",
+     "evidence_ref": "ev:ce739cf33792"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [
+    "A GitHub issue naming this ID does not prove that its owner takes data from this source."
+   ],
+   "analysis": {
+    "old_value": "2030-01-22",
+    "new_value": "2030-02-01",
+    "issue_state": "open",
+    "created_before_revision": true
+   },
+   "statement": "example/alerts (GitHub issue #7) shows neither remediation due date of CVE-2030-12345 (22 January 2030 and 1 February 2030).",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:156a544cd5cb",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "The GitHub mirror follows the catalog on cisa.gov",
+    "documentation": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "edge": "E7"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (cisa.gov)",
+     "channel": "kev-feed",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "evidence_ref": "ev:f3f0bc5c7591"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:2fefcad3f4d3"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (cisa.gov) and CISA KEV (GitHub mirror) show the same value for the remediation due date of CVE-2030-12345: 1 February 2030.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:1ea3e7e70cf9",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "The GitHub mirror follows the catalog on cisa.gov",
+    "documentation": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "edge": "E7"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (cisa.gov)",
+     "channel": "kev-feed",
+     "record": "CVE-2030-12345",
+     "value": "true",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "evidence_ref": "ev:d3b7bb34fb4c"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "true",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:3e3c1bb6f597"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (cisa.gov) and CISA KEV (GitHub mirror) show the same value for the CISA KEV listing of CVE-2030-12345: true.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:2d60ccd2bddd",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "Same catalog in two file formats",
+    "documentation": "https://github.com/cisagov/kev-data",
+    "edge": "E6"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:7f23403ff139"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror, CSV)",
+     "channel": "kev-csv",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.892509+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+     "evidence_ref": "ev:7baa6685ba46"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (GitHub mirror) and CISA KEV (GitHub mirror, CSV) show the same value for the date added to the CISA KEV catalog of CVE-2030-12345: 1 January 2030.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:2dabaad1f6e3",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "required_action",
+   "field_label": "Required action",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "The GitHub mirror follows the catalog on cisa.gov",
+    "documentation": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "edge": "E7"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (cisa.gov)",
+     "channel": "kev-feed",
+     "record": "CVE-2030-12345",
+     "value": "Apply updates per vendor instructions.",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "evidence_ref": "ev:d21b852cfdcc"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "Apply updates per vendor instructions.",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:8d46f1dbb158"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (cisa.gov) and CISA KEV (GitHub mirror) show the same value for the required action of CVE-2030-12345: Apply updates per vendor instructions..",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:342ed0cb7267",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "ransomware_use",
+   "field_label": "Known ransomware use",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "The GitHub mirror follows the catalog on cisa.gov",
+    "documentation": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "edge": "E7"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (cisa.gov)",
+     "channel": "kev-feed",
+     "record": "CVE-2030-12345",
+     "value": "Unknown",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "evidence_ref": "ev:c3ec158152bc"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "Unknown",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:1c1dffa52d92"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (cisa.gov) and CISA KEV (GitHub mirror) show the same value for the ransomware flag of CVE-2030-12345: Unknown.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:49d7784d863f",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "Same catalog in two file formats",
+    "documentation": "https://github.com/cisagov/kev-data",
+    "edge": "E6"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:2fefcad3f4d3"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror, CSV)",
+     "channel": "kev-csv",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.892509+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+     "evidence_ref": "ev:d9713d722320"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (GitHub mirror) and CISA KEV (GitHub mirror, CSV) show the same value for the remediation due date of CVE-2030-12345: 1 February 2030.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:54364bb8fb31",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "NVD shows KEV data from CISA",
+    "documentation": "https://nvd.nist.gov/developers/vulnerabilities",
+    "edge": "E5"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:2fefcad3f4d3"
+    },
+    {
+     "role": "later",
+     "publisher": "NVD",
+     "channel": "nvd-api",
+     "record": "CVE-2030-12345",
+     "value": "2030-02-01",
+     "value_present": true,
+     "published_at": "2030-01-01T00:00:00+00:00",
+     "effective_at": "2030-01-20T00:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:17.317108+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2030-12345",
+     "evidence_ref": "ev:81d61d863d7e"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV and NVD show the same value for the remediation due date of CVE-2030-12345: 1 February 2030.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:83f63484223f",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "ransomware_use",
+   "field_label": "Known ransomware use",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "Same catalog in two file formats",
+    "documentation": "https://github.com/cisagov/kev-data",
+    "edge": "E6"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "Unknown",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:1c1dffa52d92"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror, CSV)",
+     "channel": "kev-csv",
+     "record": "CVE-2030-12345",
+     "value": "Unknown",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.892509+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+     "evidence_ref": "ev:e499a8fdcff4"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (GitHub mirror) and CISA KEV (GitHub mirror, CSV) show the same value for the ransomware flag of CVE-2030-12345: Unknown.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:84c57df664f1",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "required_action",
+   "field_label": "Required action",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "NVD shows KEV data from CISA",
+    "documentation": "https://nvd.nist.gov/developers/vulnerabilities",
+    "edge": "E5"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "Apply updates per vendor instructions.",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:8d46f1dbb158"
+    },
+    {
+     "role": "later",
+     "publisher": "NVD",
+     "channel": "nvd-api",
+     "record": "CVE-2030-12345",
+     "value": "Apply updates per vendor instructions.",
+     "value_present": true,
+     "published_at": "2030-01-01T00:00:00+00:00",
+     "effective_at": "2030-01-20T00:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:17.317108+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2030-12345",
+     "evidence_ref": "ev:a1677f2335dd"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV and NVD show the same value for the required action of CVE-2030-12345: Apply updates per vendor instructions..",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:90bc6dc94d17",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "The GitHub mirror follows the catalog on cisa.gov",
+    "documentation": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+    "edge": "E7"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (cisa.gov)",
+     "channel": "kev-feed",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "evidence_ref": "ev:5193cd8194e6"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:7f23403ff139"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (cisa.gov) and CISA KEV (GitHub mirror) show the same value for the date added to the CISA KEV catalog of CVE-2030-12345: 1 January 2030.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:ab21dd3c2ab4",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "NVD shows KEV data from CISA",
+    "documentation": "https://nvd.nist.gov/developers/vulnerabilities",
+    "edge": "E5"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-01",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:7f23403ff139"
+    },
+    {
+     "role": "later",
+     "publisher": "NVD",
+     "channel": "nvd-api",
+     "record": "CVE-2030-12345",
+     "value": "2030-01-01",
+     "value_present": true,
+     "published_at": "2030-01-01T00:00:00+00:00",
+     "effective_at": "2030-01-20T00:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:17.317108+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2030-12345",
+     "evidence_ref": "ev:1ef2b9d1e0d9"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV and NVD show the same value for the date added to the CISA KEV catalog of CVE-2030-12345: 1 January 2030.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:ddbee011425d",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "Same catalog in two file formats",
+    "documentation": "https://github.com/cisagov/kev-data",
+    "edge": "E6"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "true",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:3e3c1bb6f597"
+    },
+    {
+     "role": "later",
+     "publisher": "CISA KEV (GitHub mirror, CSV)",
+     "channel": "kev-csv",
+     "record": "CVE-2030-12345",
+     "value": "true",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.892509+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+     "evidence_ref": "ev:6e446755bbf7"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV (GitHub mirror) and CISA KEV (GitHub mirror, CSV) show the same value for the CISA KEV listing of CVE-2030-12345: true.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  },
+  {
+   "id": "c:f391267c0faa",
+   "kind": "lineage",
+   "result": "equal",
+   "field": "vulnerability_name",
+   "field_label": "Vulnerability name",
+   "record": "CVE-2030-12345",
+   "relevant": true,
+   "relation": {
+    "type": "documented_lineage",
+    "directed": true,
+    "label": "NVD shows KEV data from CISA",
+    "documentation": "https://nvd.nist.gov/developers/vulnerabilities",
+    "edge": "E5"
+   },
+   "panels": [
+    {
+     "role": "source",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "channel": "kev-git",
+     "record": "CVE-2030-12345",
+     "value": "Example Widget Flaw",
+     "value_present": true,
+     "published_at": null,
+     "effective_at": "2030-01-25T08:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:16.668778+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "evidence_ref": "ev:558de02258e2"
+    },
+    {
+     "role": "later",
+     "publisher": "NVD",
+     "channel": "nvd-api",
+     "record": "CVE-2030-12345",
+     "value": "Example Widget Flaw",
+     "value_present": true,
+     "published_at": "2030-01-01T00:00:00+00:00",
+     "effective_at": "2030-01-20T00:00:00+00:00",
+     "observed_at": "2026-12-25T13:40:17.317108+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2030-12345",
+     "evidence_ref": "ev:0050dbd9762e"
+    }
+   ],
+   "timing": null,
+   "freshness": null,
+   "notes": [],
+   "analysis": null,
+   "statement": "CISA KEV and NVD show the same value for the vulnerability name of CVE-2030-12345: Example Widget Flaw.",
+   "sil_classification": {
+    "observed_difference": false,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  }
+ ],
+ "records": [
+  {
+   "id": "r:564bab6cd3",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "url": "https://github.com/cisagov/kev-data/blob/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json"
+  },
+  {
+   "id": "r:8800f95ca2",
+   "publisher": "example/alerts (GitHub issue #7)",
+   "record": "CVE-2030-12345",
+   "url": "https://github.com/example/alerts/issues/7"
+  },
+  {
+   "id": "r:90fa54c2e8",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+  },
+  {
+   "id": "r:d07804f42b",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv"
+  },
+  {
+   "id": "r:da7d3a2f00",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2030-12345"
+  }
+ ],
+ "links": [
+  {
+   "from": "r:564bab6cd3",
+   "to": "r:8800f95ca2",
+   "directed": false,
+   "label": "Compared",
+   "claims": [
+    "c:f96283a272e0"
+   ]
+  },
+  {
+   "from": "r:90fa54c2e8",
+   "to": "r:564bab6cd3",
+   "directed": true,
+   "label": "The GitHub mirror follows the catalog on cisa.gov",
+   "claims": [
+    "c:156a544cd5cb",
+    "c:1ea3e7e70cf9",
+    "c:2dabaad1f6e3",
+    "c:342ed0cb7267",
+    "c:90bc6dc94d17"
+   ]
+  },
+  {
+   "from": "r:564bab6cd3",
+   "to": "r:d07804f42b",
+   "directed": true,
+   "label": "Same catalog in two file formats",
+   "claims": [
+    "c:2d60ccd2bddd",
+    "c:49d7784d863f",
+    "c:83f63484223f",
+    "c:ddbee011425d"
+   ]
+  },
+  {
+   "from": "r:564bab6cd3",
+   "to": "r:da7d3a2f00",
+   "directed": true,
+   "label": "NVD shows KEV data from CISA",
+   "claims": [
+    "c:54364bb8fb31",
+    "c:84c57df664f1",
+    "c:ab21dd3c2ab4",
+    "c:f391267c0faa"
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "publisher": "Red Hat",
+   "host": "access.redhat.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "FIRST EPSS",
+   "host": "api.first.org",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub",
+   "host": "api.github.com",
+   "retrieved": 41,
+   "problems": []
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "host": "api.msrc.microsoft.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "OSV.dev",
+   "host": "api.osv.dev",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "CVE Program",
+   "host": "cveawg.mitre.org",
+   "retrieved": 3,
+   "problems": []
+  },
+  {
+   "publisher": "EUVD",
+   "host": "euvdservices.enisa.europa.eu",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "SUSE",
+   "host": "ftp.suse.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "Exploit-DB",
+   "host": "gitlab.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub (files)",
+   "host": "raw.githubusercontent.com",
+   "retrieved": 3,
+   "problems": []
+  },
+  {
+   "publisher": "NVD",
+   "host": "services.nvd.nist.gov",
+   "retrieved": 5,
+   "problems": []
+  },
+  {
+   "publisher": "Ubuntu",
+   "host": "ubuntu.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "CISA",
+   "host": "www.cisa.gov",
+   "retrieved": 1,
+   "problems": []
+  }
+ ],
+ "coverage": [
+  {
+   "publisher": "CISA KEV",
+   "state": "examined",
+   "versions": 7,
+   "detail": "7 versions checked"
+  },
+  {
+   "publisher": "AI agent documentation",
+   "state": "examined",
+   "versions": 0,
+   "detail": "15 pages checked, 0 changed"
+  },
+  {
+   "publisher": "CVE Program",
+   "state": "examined",
+   "versions": 3,
+   "detail": "3 versions checked"
+  },
+  {
+   "publisher": "GitHub Advisory Database",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub issues",
+   "state": "examined",
+   "versions": 1,
+   "detail": "1 issue read"
+  },
+  {
+   "publisher": "NVD",
+   "state": "examined",
+   "versions": 4,
+   "detail": "4 versions checked"
+  },
+  {
+   "publisher": "OSV.dev",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "FIRST EPSS",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "EUVD",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Red Hat",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Ubuntu",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "SUSE",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Exploit-DB",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Metasploit",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CISA ICS",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No linked advisory in the captured records"
+  }
+ ],
+ "not_established": [
+  "Which source a security team used, and what that team saw or did.",
+  "Whether what a source states is technically correct. You see only what it states.",
+  "Why the source changed the record.",
+  "Whether the owners of the GitHub issues checked take their data from this source.",
+  "Equal means equal in what was checked. Sources that copy from each other do not count as independent confirmation."
+ ],
+ "open_questions": [
+  {
+   "text": "Why was “remediation due date” of CVE-2030-12345 changed? The source gives no reason.",
+   "record": "CVE-2030-12345",
+   "subject": "deadline"
+  },
+  {
+   "text": "Does example/alerts take its data on CVE-2030-12345 from this source? That is not proven.",
+   "record": "CVE-2030-12345",
+   "subject": null
+  }
+ ],
+ "evidence": [
+  {
+   "ref": "ev:0050dbd9762e",
+   "observation": "obs:0050dbd9762e6053d4f4bf697330ad87",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "field": "cisa_vulnerability_name",
+   "field_label": "Vulnerability name",
+   "recorded_value": "Example Widget Flaw",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vulnerabilities/0/cve/cisa_vulnerability_name",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "Example Widget Flaw",
+   "value_display": "Example Widget Flaw",
+   "value_sha256": "f49d75ad3d70f807e028fc801d9b53004344ecf72da222dc306e76fd7c82e60a",
+   "value_len": 19,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:1c1dffa52d92",
+   "observation": "obs:1c1dffa52d92f7e7fc244185cd3c0174",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "ransomware_use",
+   "field_label": "Known ransomware use",
+   "recorded_value": "Unknown",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/vulnerabilities[cveID=CVE-2030-12345]/ransomware_use;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"knownRansomwareCampaignUse\": \"Unknown\"}",
+   "value_full": "Unknown",
+   "value_display": "Unknown",
+   "value_sha256": "b764cdc0eab7137467211272fa539f1260d1bf2e71bcf6ff3bdc960f5c16aa14",
+   "value_len": 7,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:1ef2b9d1e0d9",
+   "observation": "obs:1ef2b9d1e0d9986e0d5bfba16a9ae850",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "field": "cisa_exploit_add",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vulnerabilities/0/cve/cisa_exploit_add",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:271e5e1b28c4",
+   "observation": "obs:271e5e1b28c44314c75751e7bbed5933",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/listed",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:2fefcad3f4d3",
+   "observation": "obs:2fefcad3f4d34befca130ceb1353b621",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "recorded_value": "2030-02-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/vulnerabilities[cveID=CVE-2030-12345]/due_date;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dueDate\": \"2030-02-01\"}",
+   "value_full": "2030-02-01",
+   "value_display": "2030-02-01",
+   "value_sha256": "367cc446fff43bd2c6fbd649662f8c4fad5c6ff3339d854d6408d1e9079edb95",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:3b255feda58b",
+   "observation": "obs:3b255feda58bb61e1f367b46c5e63f33",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "recorded_value": "2030-01-22",
+   "version_at": "2030-01-24T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json#sha256=6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f;pointer=/vulnerabilities[cveID=CVE-2030-12345]/due_date;commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f",
+   "retrieved_at": "2026-12-25T13:40:16.487981+00:00",
+   "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dueDate\": \"2030-01-22\"}",
+   "value_full": "2030-01-22",
+   "value_display": "2030-01-22",
+   "value_sha256": "621b50fbe85627beb834003864c8de3be8c0ea53f6fbacf15f61ab17955b6c0a",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:3e3c1bb6f597",
+   "observation": "obs:3e3c1bb6f5970d134ac8aaf534d09571",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/vulnerabilities[cveID=CVE-2030-12345]/listed;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:467d78671280",
+   "observation": "obs:467d786712801e93262479d490c3b317",
+   "publisher": "NVD",
+   "record": "CVE-2030-90002",
+   "field": "vuln_status",
+   "field_label": "NVD status",
+   "recorded_value": "Analyzed",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2030-90002",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2030-90002#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vuln_status",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "Analyzed",
+   "value_display": "Analyzed",
+   "value_sha256": "bca82adc9f9b3bc728e787ede3a8ef0f443b0063102609e67e4d283455500aa8",
+   "value_len": 8,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:469080376959",
+   "observation": "obs:4690803769597a1895143f2a2ba348bf",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-03T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json#sha256=6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f;pointer=/vulnerabilities[cveID=CVE-2030-12345]/date_added;commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f",
+   "retrieved_at": "2026-12-25T13:40:16.487981+00:00",
+   "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dateAdded\": \"2030-01-01\"}",
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:46b275684a7f",
+   "observation": "obs:46b275684a7f7652cc1b030472bca266",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "field": "vuln_status",
+   "field_label": "NVD status",
+   "recorded_value": "Analyzed",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2030-12345",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2030-12345#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vuln_status",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "Analyzed",
+   "value_display": "Analyzed",
+   "value_sha256": "bca82adc9f9b3bc728e787ede3a8ef0f443b0063102609e67e4d283455500aa8",
+   "value_len": 8,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:5193cd8194e6",
+   "observation": "obs:5193cd8194e63d3ba66b1ffbf4ebb8af",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/date_added",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dateAdded\": \"2030-01-01\"}",
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:53797554e25d",
+   "observation": "obs:53797554e25d542c273a9b9a91016f69",
+   "publisher": "example/alerts",
+   "record": "CVE-2030-12345",
+   "field": "issue_created_at:example/alerts#7",
+   "field_label": "Opening of a public issue",
+   "recorded_value": "2030-01-10T00:00:00+00:00",
+   "version_at": "2030-01-10T00:00:00+00:00",
+   "source_url": "https://api.github.com/repos/example/alerts/issues/7",
+   "locator": "https://api.github.com/repos/example/alerts/issues/7#sha256=81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4",
+   "sha256": "81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4",
+   "retrieved_at": "2026-12-25T13:40:17.187622+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "2030-01-10T00:00:00+00:00",
+   "value_display": "2030-01-10T00:00:00+00:00",
+   "value_sha256": "98f2de4205882563ca143a130982a0eeaca699163cda80a05aa5ccc78ee34fee",
+   "value_len": 25,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:558de02258e2",
+   "observation": "obs:558de02258e2940b9b1742e36b14d51b",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "vulnerability_name",
+   "field_label": "Vulnerability name",
+   "recorded_value": "Example Widget Flaw",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/vulnerabilities[cveID=CVE-2030-12345]/vulnerability_name;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"vulnerabilityName\": \"Example Widget Flaw\"}",
+   "value_full": "Example Widget Flaw",
+   "value_display": "Example Widget Flaw",
+   "value_sha256": "f49d75ad3d70f807e028fc801d9b53004344ecf72da222dc306e76fd7c82e60a",
+   "value_len": 19,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:608db94cb5b0",
+   "observation": "obs:608db94cb5b0496a06cc87d89604184a",
+   "publisher": "CVE Program",
+   "record": "CVE-2030-90002",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2030-01-02T00:00:00+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2030-90002",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2030-90002#sha256=3ccb65e4678a47b18713a1a124de6411b1f4f61490e0c1d2c1c55eea39833838;pointer=/state",
+   "sha256": "3ccb65e4678a47b18713a1a124de6411b1f4f61490e0c1d2c1c55eea39833838",
+   "retrieved_at": "2026-12-25T13:40:17.072416+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:6bb69fe4bb7b",
+   "observation": "obs:6bb69fe4bb7bae3d098895bb93b0ef62",
+   "publisher": "CVE Program",
+   "record": "CVE-2030-90009",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2030-01-02T00:00:00+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2030-90009",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2030-90009#sha256=3ccb65e4678a47b18713a1a124de6411b1f4f61490e0c1d2c1c55eea39833838;pointer=/state",
+   "sha256": "3ccb65e4678a47b18713a1a124de6411b1f4f61490e0c1d2c1c55eea39833838",
+   "retrieved_at": "2026-12-25T13:40:17.072416+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:6c12b7660ef5",
+   "observation": "obs:6c12b7660ef5a7eb7f549fa80499a98e",
+   "publisher": "example/alerts",
+   "record": "CVE-2030-12345",
+   "field": "issue_labels:example/alerts#7",
+   "field_label": "Labels of a public issue",
+   "recorded_value": "none",
+   "version_at": "2030-01-10T00:00:00+00:00",
+   "source_url": "https://api.github.com/repos/example/alerts/issues/7",
+   "locator": "https://api.github.com/repos/example/alerts/issues/7#sha256=81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4",
+   "sha256": "81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4",
+   "retrieved_at": "2026-12-25T13:40:17.187622+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "none",
+   "value_display": "none",
+   "value_sha256": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:6e446755bbf7",
+   "observation": "obs:6e446755bbf7b2889fa74949ac179c09",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv#sha256=a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30;pointer=/listed;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30",
+   "retrieved_at": "2026-12-25T13:40:16.892509+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:7041ec900d36",
+   "observation": "obs:7041ec900d36951841e901003a9f883b",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "field": "vuln_status",
+   "field_label": "NVD status",
+   "recorded_value": "Analyzed",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vulnerabilities/0/cve/vuln_status",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "Analyzed",
+   "value_display": "Analyzed",
+   "value_sha256": "bca82adc9f9b3bc728e787ede3a8ef0f443b0063102609e67e4d283455500aa8",
+   "value_len": 8,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:74a335434c47",
+   "observation": "obs:74a335434c47d7a595526588a0b57a17",
+   "publisher": "CVE Program",
+   "record": "CVE-2030-12345",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2030-01-02T00:00:00+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2030-12345",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2030-12345#sha256=3ccb65e4678a47b18713a1a124de6411b1f4f61490e0c1d2c1c55eea39833838;pointer=/state",
+   "sha256": "3ccb65e4678a47b18713a1a124de6411b1f4f61490e0c1d2c1c55eea39833838",
+   "retrieved_at": "2026-12-25T13:40:17.072416+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:7baa6685ba46",
+   "observation": "obs:7baa6685ba46294735b36e96df20202e",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv#sha256=a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30;pointer=/date_added;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30",
+   "retrieved_at": "2026-12-25T13:40:16.892509+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:7f23403ff139",
+   "observation": "obs:7f23403ff139ed79752c5af058f49ee6",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/vulnerabilities[cveID=CVE-2030-12345]/date_added;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dateAdded\": \"2030-01-01\"}",
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:81d61d863d7e",
+   "observation": "obs:81d61d863d7e675f9afbdb5812ee4027",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "field": "cisa_action_due",
+   "field_label": "Remediation due date",
+   "recorded_value": "2030-02-01",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vulnerabilities/0/cve/cisa_action_due",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "2030-02-01",
+   "value_display": "2030-02-01",
+   "value_sha256": "367cc446fff43bd2c6fbd649662f8c4fad5c6ff3339d854d6408d1e9079edb95",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:8d46f1dbb158",
+   "observation": "obs:8d46f1dbb158d0b0307c5e26008f1d19",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "required_action",
+   "field_label": "Required action",
+   "recorded_value": "Apply updates per vendor instructions.",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/vulnerabilities[cveID=CVE-2030-12345]/required_action;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"requiredAction\": \"Apply updates per vendor instructions.\"}",
+   "value_full": "Apply updates per vendor instructions.",
+   "value_display": "Apply updates per vendor instructions.",
+   "value_sha256": "975dbe03c1419f30e0b29ba88243fc0f434cc7bf53bc85a256e012ffdf6e2054",
+   "value_len": 38,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:92fdf37929e0",
+   "observation": "obs:92fdf37929e0a6b3d4aa86162f10f00b",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-24T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json#sha256=6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f;pointer=/vulnerabilities[cveID=CVE-2030-12345]/date_added;commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f",
+   "retrieved_at": "2026-12-25T13:40:16.487981+00:00",
+   "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dateAdded\": \"2030-01-01\"}",
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:9a59fd53dfed",
+   "observation": "obs:9a59fd53dfed4b95579ef4126b953b38",
+   "publisher": "NVD",
+   "record": "CVE-2030-90009",
+   "field": "vuln_status",
+   "field_label": "NVD status",
+   "recorded_value": "Analyzed",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2030-90009",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2030-90009#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vuln_status",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "Analyzed",
+   "value_display": "Analyzed",
+   "value_sha256": "bca82adc9f9b3bc728e787ede3a8ef0f443b0063102609e67e4d283455500aa8",
+   "value_len": 8,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:a1677f2335dd",
+   "observation": "obs:a1677f2335dd2ffdbbdd49b97231d670",
+   "publisher": "NVD",
+   "record": "CVE-2030-12345",
+   "field": "cisa_required_action",
+   "field_label": "Required action",
+   "recorded_value": "Apply updates per vendor instructions.",
+   "version_at": "2030-01-20T00:00:00+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate=2030-01-23T12:00:00.000+00:00&lastModEndDate=2030-01-26T12:00:00.000+00:00&resultsPerPage=10#sha256=4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16;pointer=/vulnerabilities/0/cve/cisa_required_action",
+   "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16",
+   "retrieved_at": "2026-12-25T13:40:17.317108+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "Apply updates per vendor instructions.",
+   "value_display": "Apply updates per vendor instructions.",
+   "value_sha256": "975dbe03c1419f30e0b29ba88243fc0f434cc7bf53bc85a256e012ffdf6e2054",
+   "value_len": 38,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:ac7be3bff9c7",
+   "observation": "obs:ac7be3bff9c74bb1550ad46956c8b3a1",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv#sha256=a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30;pointer=/date_added;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30",
+   "retrieved_at": "2026-12-25T13:40:16.892509+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:ad280b4e5611",
+   "observation": "obs:ad280b4e5611d29ed15c7fed8f821ccf",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "date_added",
+   "field_label": "Added to CISA KEV",
+   "recorded_value": "2030-01-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/date_added",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dateAdded\": \"2030-01-01\"}",
+   "value_full": "2030-01-01",
+   "value_display": "2030-01-01",
+   "value_sha256": "61d815f582433ca45b89d2e905f0d650c1c29e99f62247027c97f96132c7dbe4",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:b81a7719718c",
+   "observation": "obs:b81a7719718c37ef48b05d9772928633",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv#sha256=a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30;pointer=/listed;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30",
+   "retrieved_at": "2026-12-25T13:40:16.892509+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:c3ec158152bc",
+   "observation": "obs:c3ec158152bcaa5c7e182ff352ffbd4f",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "ransomware_use",
+   "field_label": "Known ransomware use",
+   "recorded_value": "Unknown",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/ransomware_use",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"knownRansomwareCampaignUse\": \"Unknown\"}",
+   "value_full": "Unknown",
+   "value_display": "Unknown",
+   "value_sha256": "b764cdc0eab7137467211272fa539f1260d1bf2e71bcf6ff3bdc960f5c16aa14",
+   "value_len": 7,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:ce739cf33792",
+   "observation": "obs:ce739cf3379255d619b74b151de9e5de",
+   "publisher": "example/alerts (GitHub issue #7)",
+   "record": "CVE-2030-12345",
+   "field": "issue_state:example/alerts#7",
+   "field_label": "GitHub issue observation",
+   "recorded_value": "open",
+   "version_at": "2030-01-10T00:00:00+00:00",
+   "source_url": "https://github.com/example/alerts/issues/7",
+   "locator": "https://api.github.com/repos/example/alerts/issues/7#sha256=81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4",
+   "sha256": "81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4",
+   "retrieved_at": "2026-12-25T13:40:17.187622+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "open",
+   "value_display": "open",
+   "value_sha256": "2348f998744212575d85959674f9607ab26f67708a917157472832386337c904",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:d21b852cfdcc",
+   "observation": "obs:d21b852cfdcc976e13dd27c15da24fc1",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "required_action",
+   "field_label": "Required action",
+   "recorded_value": "Apply updates per vendor instructions.",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/required_action",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"requiredAction\": \"Apply updates per vendor instructions.\"}",
+   "value_full": "Apply updates per vendor instructions.",
+   "value_display": "Apply updates per vendor instructions.",
+   "value_sha256": "975dbe03c1419f30e0b29ba88243fc0f434cc7bf53bc85a256e012ffdf6e2054",
+   "value_len": 38,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:d3b7bb34fb4c",
+   "observation": "obs:d3b7bb34fb4c538e46b8933659affe85",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/listed",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:d9713d722320",
+   "observation": "obs:d9713d7223204ef7292cd70c6d834cf1",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "recorded_value": "2030-02-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv#sha256=a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30;pointer=/due_date;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30",
+   "retrieved_at": "2026-12-25T13:40:16.892509+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "2030-02-01",
+   "value_display": "2030-02-01",
+   "value_sha256": "367cc446fff43bd2c6fbd649662f8c4fad5c6ff3339d854d6408d1e9079edb95",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:dea61022bb77",
+   "observation": "obs:dea61022bb77119681811451ae90b4cf",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-03T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json#sha256=6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f;pointer=/vulnerabilities[cveID=CVE-2030-12345]/listed;commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f",
+   "retrieved_at": "2026-12-25T13:40:16.487981+00:00",
+   "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:e499a8fdcff4",
+   "observation": "obs:e499a8fdcff478f9d93cb91030f1bd3e",
+   "publisher": "CISA KEV (GitHub mirror, CSV)",
+   "record": "CVE-2030-12345",
+   "field": "ransomware_use",
+   "field_label": "Known ransomware use",
+   "recorded_value": "Unknown",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv#sha256=a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30;pointer=/ransomware_use;commit=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30",
+   "retrieved_at": "2026-12-25T13:40:16.892509+00:00",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "fragment": null,
+   "value_full": "Unknown",
+   "value_display": "Unknown",
+   "value_sha256": "b764cdc0eab7137467211272fa539f1260d1bf2e71bcf6ff3bdc960f5c16aa14",
+   "value_len": 7,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:f3f0bc5c7591",
+   "observation": "obs:f3f0bc5c7591c8e309e424c99e07493a",
+   "publisher": "CISA KEV (cisa.gov)",
+   "record": "CVE-2030-12345",
+   "field": "due_date",
+   "field_label": "Remediation due date",
+   "recorded_value": "2030-02-01",
+   "version_at": "2030-01-25T08:00:00+00:00",
+   "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+   "locator": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json#sha256=4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf;pointer=/due_date",
+   "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf",
+   "retrieved_at": "2026-12-25T13:40:16.668778+00:00",
+   "commit": null,
+   "fragment": "{\"cveID\": \"CVE-2030-12345\", \"dueDate\": \"2030-02-01\"}",
+   "value_full": "2030-02-01",
+   "value_display": "2030-02-01",
+   "value_sha256": "367cc446fff43bd2c6fbd649662f8c4fad5c6ff3339d854d6408d1e9079edb95",
+   "value_len": 10,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:f98c86c1d84b",
+   "observation": "obs:f98c86c1d84bed2baf45f007bf64bf50",
+   "publisher": "CISA KEV (GitHub mirror)",
+   "record": "CVE-2030-12345",
+   "field": "listed",
+   "field_label": "On CISA KEV catalog",
+   "recorded_value": "true",
+   "version_at": "2030-01-24T08:00:00+00:00",
+   "source_url": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json",
+   "locator": "https://raw.githubusercontent.com/cisagov/kev-data/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/known_exploited_vulnerabilities.json#sha256=6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f;pointer=/vulnerabilities[cveID=CVE-2030-12345]/listed;commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "sha256": "6fd3ece5e3e9957836401590c8593e435b38886cd99a1b2b730debba5187a61f",
+   "retrieved_at": "2026-12-25T13:40:16.487981+00:00",
+   "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "fragment": null,
+   "value_full": "true",
+   "value_display": "true",
+   "value_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+   "value_len": 4,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  }
+ ],
+ "integrity": {
+  "complete": true,
+  "generated": 15,
+  "validated": 15,
+  "rejected": 0,
+  "retained": 15,
+  "evidence_count": 38,
+  "omitted_by_safety_limit": 0,
+  "omitted_ids": [],
+  "omitted_reason": null,
+  "limit": 2048,
+  "full_values_unavailable": 0,
+  "sha256_audit": "ff7dbca1be9e0fe70bd36c2899a12a8e5d0f6c8c6c284233e5b8a5e365b14895",
+  "verification": {
+   "state": "verified",
+   "journal_ok": true,
+   "captures_ok": true,
+   "revisions_recomputed": true,
+   "report_reproduced": true
+  },
+  "engine_commit": "7b17a062ae45171e9f1fb7fc56bf55c25dcac53c",
+  "sha256_outcome": "80429670104991c49a38d5029bc7e902f622536e14db9a5db734b5b7726aeb72"
+ },
+ "review": {
+  "state": "completed",
+  "blindspots": [
+   {
+    "id": "SIL-inquiry-001",
+    "record": "CVE-2030-12345",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "13 downstream representation(s) consistent with the revised value (positive controls)",
+     "downstream mention search returned 1 part(y/ies)",
+     "1 downstream issue(s) naming the record read and checked for the old and new value"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   }
+  ],
+  "follow_up_tasks": [
+   {
+    "text": "Why was “remediation due date” of CVE-2030-12345 changed? The source gives no reason.",
+    "record": "CVE-2030-12345",
+    "subject": "deadline"
+   },
+   {
+    "text": "Does example/alerts take its data on CVE-2030-12345 from this source? That is not proven.",
+    "record": "CVE-2030-12345",
+    "subject": null
+   }
+  ],
+  "gatekeeper": [
+   {
+    "round": 2,
+    "gap_type": "temporal_change",
+    "decision": "tasked",
+    "gaps": 1,
+    "tasks": 5
+   },
+   {
+    "round": 3,
+    "gap_type": "temporal_change",
+    "decision": "tasked",
+    "gaps": 1,
+    "tasks": 5
+   },
+   {
+    "round": 3,
+    "gap_type": "claim_evidence",
+    "decision": "tasked",
+    "gaps": 1,
+    "tasks": 1
+   }
+  ]
+ },
+ "external_sources": [
+  {
+   "channel": "euvd",
+   "publisher": "EUVD",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "msrc",
+   "publisher": "Microsoft MSRC",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "redhat",
+   "publisher": "Red Hat",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "ubuntu",
+   "publisher": "Ubuntu",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "suse",
+   "publisher": "SUSE",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "exploitdb",
+   "publisher": "Exploit-DB",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "metasploit",
+   "publisher": "Metasploit",
+   "record": "CVE-2030-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "cisa-ics",
+   "publisher": "CISA ICS",
+   "record": "CVE-2030-12345",
+   "status": "not_linked",
+   "detail": "No captured record links to a CISA ICS advisory",
+   "panels": []
+  },
+  {
+   "channel": "euvd",
+   "publisher": "EUVD",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "msrc",
+   "publisher": "Microsoft MSRC",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "redhat",
+   "publisher": "Red Hat",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "ubuntu",
+   "publisher": "Ubuntu",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "suse",
+   "publisher": "SUSE",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "exploitdb",
+   "publisher": "Exploit-DB",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "metasploit",
+   "publisher": "Metasploit",
+   "record": "CVE-2030-90009",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "cisa-ics",
+   "publisher": "CISA ICS",
+   "record": "CVE-2030-90009",
+   "status": "not_linked",
+   "detail": "No captured record links to a CISA ICS advisory",
+   "panels": []
+  },
+  {
+   "channel": "euvd",
+   "publisher": "EUVD",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "msrc",
+   "publisher": "Microsoft MSRC",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "redhat",
+   "publisher": "Red Hat",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "ubuntu",
+   "publisher": "Ubuntu",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "suse",
+   "publisher": "SUSE",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "exploitdb",
+   "publisher": "Exploit-DB",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "metasploit",
+   "publisher": "Metasploit",
+   "record": "CVE-2030-90002",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "cisa-ics",
+   "publisher": "CISA ICS",
+   "record": "CVE-2030-90002",
+   "status": "not_linked",
+   "detail": "No captured record links to a CISA ICS advisory",
+   "panels": []
+  }
+ ],
+ "counts": {
+  "requests": 73,
+  "observations": 130,
+  "comparisons": 15,
+  "different": 1,
+  "equal": 13,
+  "rounds": 3
+ },
+ "nugget_scan": {
+  "files": 15,
+  "found": 0,
+  "not_read": [],
+  "shown": 0
+ },
+ "publications": {
+  "listed_records": 4,
+  "read_records": 4,
+  "listed_updates": 1,
+  "read_updates": 1,
+  "cut_off": false,
+  "publications": 2,
+  "followed": [
+   {
+    "author": "maker",
+    "address": "https://www.maker.example/support/node/1",
+    "records": 3,
+    "lead": "CVE-2030-90002",
+    "products": [
+     "Gateway"
+    ],
+    "own_product": true,
+    "critical_open": true,
+    "first_at": "2030-01-25T10:00:00Z"
+   },
+   {
+    "author": "someone",
+    "address": "https://else.example/1",
+    "records": 1,
+    "lead": "CVE-2030-90009",
+    "products": [
+     "Gateway"
+    ],
+    "own_product": false,
+    "critical_open": false,
+    "first_at": "2030-01-25T10:00:00Z"
+   }
+  ]
+ },
+ "chains": [
+  {
+   "id": "k:cb329ea0890a",
+   "record": "CVE-2030-12345",
+   "subject": "deadline",
+   "label": "Remediation due date",
+   "title": "CISA KEV changed the remediation due date of CVE-2030-12345 from “22 January 2030” to “1 February 2030” on 25 January 2030. It reached CISA KEV feed (cisa.gov), CISA KEV as CSV and NVD.",
+   "phenomena": [
+    "propagation"
+   ],
+   "missing": "Every step that was seen followed.",
+   "stations": [
+    {
+     "function": "N08",
+     "step": "Threat and severity",
+     "publisher": "CISA KEV (GitHub mirror)",
+     "record": "CVE-2030-12345",
+     "state": "changed",
+     "value": "1 February 2030 (was 22 January 2030)",
+     "version_at": "2030-01-25T08:00:00+00:00",
+     "url": "https://github.com/cisagov/kev-data/blob/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.json",
+     "observation": "obs:2fefcad3f4d34befca130ceb1353b621",
+     "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf"
+    },
+    {
+     "function": "N08",
+     "step": "Threat and severity",
+     "publisher": "CISA KEV feed (cisa.gov)",
+     "record": "CVE-2030-12345",
+     "state": "followed",
+     "value": "1 February 2030",
+     "version_at": "2030-01-25T08:00:00+00:00",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "observation": "obs:f9c524b4e78398b1a1b45ec76af9d877",
+     "sha256": "4ab254d2ea5164bcbcd431524bb2451c01c1815ded8c77f3fac99b59bc9deabf"
+    },
+    {
+     "function": "N08",
+     "step": "Threat and severity",
+     "publisher": "CISA KEV as CSV",
+     "record": "CVE-2030-12345",
+     "state": "followed",
+     "value": "1 February 2030",
+     "version_at": "2030-01-25T08:00:00+00:00",
+     "url": "https://raw.githubusercontent.com/cisagov/kev-data/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/known_exploited_vulnerabilities.csv",
+     "observation": "obs:a043d4c1a5859675df9d14fb4f1d7509",
+     "sha256": "a0dcc3893b0829b76a8497be08c546f3b8ed9aea38d5d6215fe9908a9e3c0e30"
+    },
+    {
+     "function": "N07",
+     "step": "Enrichment",
+     "publisher": "NVD",
+     "record": "CVE-2030-12345",
+     "state": "followed",
+     "value": "1 February 2030",
+     "version_at": "2030-01-20T00:00:00+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2030-12345",
+     "observation": "obs:19706826fa64fec34cdfb471dbbf408d",
+     "sha256": "4566abd10d25237f3f4bbf314bec41bd147369ab3f42cb0670d21e318ee31b16"
+    },
+    {
+     "function": "N09",
+     "step": "Distribution and ingestion",
+     "publisher": "example/alerts (GitHub issue #7)",
+     "record": "CVE-2030-12345",
+     "state": "not_comparable",
+     "value": "Neither date in the text",
+     "version_at": "2030-01-10T00:00:00+00:00",
+     "url": "https://github.com/example/alerts/issues/7",
+     "observation": "obs:ce739cf3379255d619b74b151de9e5de",
+     "sha256": "81332d8704a47778372ba6ba69c8198efae452dfb9ff262b190ebd9c98bdcfa4"
+    }
+   ],
+   "comparison_ids": [
+    "c:6453722183ef"
+   ]
+  }
+ ],
+ "inquiry": {
+  "schema": "sil-explorer/inquiry/v1",
+  "run_id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+  "window_days": 3,
+  "candidates": 6,
+  "evaluated": 6,
+  "omitted_by_budget": 0,
+  "deferred": [],
+  "deferred_tasks": [],
+  "stop_reason": "no_new_observations",
+  "requests": 73,
+  "request_limit": 180,
+  "runtime_limit_seconds": 360,
+  "inquiries": [
+   {
+    "id": "d49a3e6fa884fb3d740480f82d9d0c22f55bccc1653a535f16ee80f642097497",
+    "subject": "CVE-2030-12345",
+    "origin": "temporal_change",
+    "origin_id": "gap:289562f23099a7587204a7bd400a234599e00f7104986adbf289c00703c298b8",
+    "hypothesis": "Adjacent recorded versions differ; this is not the exact real-world event time or proof of its cause.",
+    "open_question": "What explains the recorded change in CVE-2030-12345 / due_date between 2030-01-24T08:00:00+00:00 and 2030-01-25T08:00:00+00:00?",
+    "next_step": "A dated source revision or authoritative change record, with its documented reason if available",
+    "expected_evidence": "documents_compared",
+    "evidence_status_now": "documents_compared",
+    "loss_form": null,
+    "related_phenomenon": null,
+    "loss_claimed": false,
+    "chain_positions": [
+     "N06"
+    ],
+    "fields": [
+     "due_date"
+    ],
+    "basis_ids": [
+     "obs:2fefcad3f4d34befca130ceb1353b621",
+     "obs:3b255feda58bb61e1f367b46c5e63f33",
+     "obs:d9713d7223204ef7292cd70c6d834cf1",
+     "obs:f3f0bc5c7591c8e309e424c99e07493a"
+    ],
+    "seed_ids": [
+     "candidate:41ea9279b3a56e1f588c5a784a7bdae9e67874ad7d9fa385476b9c9155b56e71",
+     "candidate:4b58886c38ed2e86ca7ab80b5e001ac612ecefce89fc037866f267c5d5b994e3",
+     "candidate:9d9c806aa1afd0974fb9f3301110299847b52c72589d0f600d6b00ebde6f3fcb"
+    ],
+    "evidence_refs": [
+     "ev:2fefcad3f4d3",
+     "ev:3b255feda58b",
+     "ev:d9713d722320",
+     "ev:f3f0bc5c7591"
+    ],
+    "comparison_ids": [
+     "c:156a544cd5cb",
+     "c:49d7784d863f",
+     "c:54364bb8fb31",
+     "c:6453722183ef",
+     "c:f96283a272e0"
+    ],
+    "status": "open"
+   },
+   {
+    "id": "830bbf998de83a8d10b36b092b7d60dac06f2d934257607c145d9389c758c0c3",
+    "subject": "CVE-2030-90009",
+    "origin": "new_cve",
+    "origin_id": "c89396c857deeeffc5749ae4574227e6fbbb6a3af325508b4880a89ebad1803a",
+    "hypothesis": "The CVE Program published this identifier in its last update. No record of it was read at the other sources in this run. That is normal shortly after publication and is not a delay or a loss.",
+    "open_question": "When do GitHub Advisory Database, OSV.dev carry the newly published CVE-2030-90009, and do they then show the same severity, versions and instructions?",
+    "next_step": "Trace this identifier again after a few days and compare each copy with the CVE record it came from.",
+    "expected_evidence": "documents_compared",
+    "evidence_status_now": "journal_basis_only",
+    "loss_form": null,
+    "related_phenomenon": null,
+    "loss_claimed": false,
+    "chain_positions": [],
+    "fields": [
+     "adp_containers",
+     "assigner",
+     "cisa_action_due",
+     "cisa_exploit_add",
+     "cisa_required_action",
+     "cisa_vulnerability_name",
+     "cna_affected",
+     "cpe_criteria",
+     "cpe_ranges",
+     "published_at",
+     "state",
+     "vuln_status"
+    ],
+    "basis_ids": [
+     "obs:013c3508c05b01c729081f5701fbc256",
+     "obs:15e7bf4ef70461c4165a32d61d4e735a",
+     "obs:32d7c08333025c3fcb848af62758a8f3",
+     "obs:61f72f7149c97274dae026711675e527",
+     "obs:6bb69fe4bb7bae3d098895bb93b0ef62",
+     "obs:8652a7d2ce396fcd282fd31b5fbf38b1",
+     "obs:9a59fd53dfed4b95579ef4126b953b38",
+     "obs:a64a2b7b7756a011357b7d4534b7a39a",
+     "obs:ace743ef839aaabbd8459b5d0b37caa2",
+     "obs:afe5a68d30658cdee85f6deb7660124c",
+     "obs:b95c43cc090c84963db53c5f2f0c48dc",
+     "obs:bb8c21978ddf64b9378c2bef4ff8cbc3",
+     "obs:e8ec667be433c736312d0a3dde1a6ce9"
+    ],
+    "seed_ids": [],
+    "evidence_refs": [
+     "ev:6bb69fe4bb7b",
+     "ev:9a59fd53dfed"
+    ],
+    "comparison_ids": [],
+    "status": "open"
+   },
+   {
+    "id": "da7176ee22405fd2d5934a43b62817494f5b4d141b76593448c2184cc25cc56b",
+    "subject": "CVE-2030-90002",
+    "origin": "new_cve",
+    "origin_id": "af11ea091f4b69320f9728e10184bcd165ad3bac70136bd5f07ed84c54969db9",
+    "hypothesis": "The CVE Program published this identifier in its last update. No record of it was read at the other sources in this run. That is normal shortly after publication and is not a delay or a loss.",
+    "open_question": "When do GitHub Advisory Database, OSV.dev carry the newly published CVE-2030-90002, and do they then show the same severity, versions and instructions?",
+    "next_step": "Trace this identifier again after a few days and compare each copy with the CVE record it came from.",
+    "expected_evidence": "documents_compared",
+    "evidence_status_now": "journal_basis_only",
+    "loss_form": null,
+    "related_phenomenon": null,
+    "loss_claimed": false,
+    "chain_positions": [],
+    "fields": [
+     "adp_containers",
+     "assigner",
+     "cisa_action_due",
+     "cisa_exploit_add",
+     "cisa_required_action",
+     "cisa_vulnerability_name",
+     "cna_affected",
+     "cpe_criteria",
+     "cpe_ranges",
+     "published_at",
+     "state",
+     "vuln_status"
+    ],
+    "basis_ids": [
+     "obs:16968dc04f7cb828f714173720bde284",
+     "obs:41042713e3b372ebcf606429f93adb39",
+     "obs:467d786712801e93262479d490c3b317",
+     "obs:4ab4ddd837f076ad93c24af1b5df7fe3",
+     "obs:608db94cb5b0496a06cc87d89604184a",
+     "obs:62d785ae57e2160aa8f896b7bffade53",
+     "obs:a7c29778ee2f50b48aaf6094374fbbb0",
+     "obs:a80fb6cac547b45daa638d7bc76908b5",
+     "obs:c2678f32455a43bebfb354ff202a6d06",
+     "obs:d1a3ad9da736292175358509bbcfb88e",
+     "obs:d51a5b416d682e294ad82d673bc2fd74",
+     "obs:fb4251e842cef609efc7e0ea1eab79d5",
+     "obs:ff9ad5b26c3d6266b450898bcea469f9"
+    ],
+    "seed_ids": [],
+    "evidence_refs": [
+     "ev:467d78671280",
+     "ev:608db94cb5b0"
+    ],
+    "comparison_ids": [],
+    "status": "open"
+   },
+   {
+    "id": "89676f01d8334a747d9771d99405cb69dafd50e87b038fa03b1574c64026ef43",
+    "subject": "CVE-2030-12345",
+    "origin": "blindspot",
+    "origin_id": "b874c6766f5fdb0dc7775c063e5cb1b7aa322cd14f7220ac72e2c534805cc194",
+    "hypothesis": "Alternatives: Legitimate correction or reassessment by the publisher (expected behaviour, not loss); Format or schema migration that changes representation without changing meaning; Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment.",
+    "open_question": "Which explanation fits the recorded change of CVE-2030-12345?",
+    "next_step": "Check each alternative against dated publisher records and document the counter-observation.",
+    "expected_evidence": "documents_compared",
+    "evidence_status_now": "documents_compared",
+    "loss_form": null,
+    "related_phenomenon": null,
+    "loss_claimed": false,
+    "chain_positions": [
+     "N06"
+    ],
+    "fields": [
+     "cisa_action_due",
+     "cisa_exploit_add",
+     "cisa_required_action",
+     "cisa_vulnerability_name",
+     "date_added",
+     "due_date",
+     "issue_created_at:example/alerts#7",
+     "issue_labels:example/alerts#7",
+     "issue_state:example/alerts#7",
+     "listed",
+     "ransomware_use",
+     "required_action",
+     "state",
+     "vuln_status",
+     "vulnerability_name"
+    ],
+    "basis_ids": [
+     "obs:0050dbd9762e6053d4f4bf697330ad87",
+     "obs:1c1dffa52d92f7e7fc244185cd3c0174",
+     "obs:1ef2b9d1e0d9986e0d5bfba16a9ae850",
+     "obs:271e5e1b28c44314c75751e7bbed5933",
+     "obs:2fefcad3f4d34befca130ceb1353b621",
+     "obs:3b255feda58bb61e1f367b46c5e63f33",
+     "obs:3e3c1bb6f5970d134ac8aaf534d09571",
+     "obs:4690803769597a1895143f2a2ba348bf",
+     "obs:46b275684a7f7652cc1b030472bca266",
+     "obs:5193cd8194e63d3ba66b1ffbf4ebb8af",
+     "obs:53797554e25d542c273a9b9a91016f69",
+     "obs:558de02258e2940b9b1742e36b14d51b",
+     "obs:6c12b7660ef5a7eb7f549fa80499a98e",
+     "obs:6e446755bbf7b2889fa74949ac179c09",
+     "obs:7041ec900d36951841e901003a9f883b",
+     "obs:74a335434c47d7a595526588a0b57a17",
+     "obs:7baa6685ba46294735b36e96df20202e",
+     "obs:7f23403ff139ed79752c5af058f49ee6",
+     "obs:81d61d863d7e675f9afbdb5812ee4027",
+     "obs:8d46f1dbb158d0b0307c5e26008f1d19",
+     "obs:92fdf37929e0a6b3d4aa86162f10f00b",
+     "obs:a1677f2335dd2ffdbbdd49b97231d670",
+     "obs:ac7be3bff9c74bb1550ad46956c8b3a1",
+     "obs:ad280b4e5611d29ed15c7fed8f821ccf",
+     "obs:b81a7719718c37ef48b05d9772928633",
+     "obs:c3ec158152bcaa5c7e182ff352ffbd4f",
+     "obs:ce739cf3379255d619b74b151de9e5de",
+     "obs:d21b852cfdcc976e13dd27c15da24fc1",
+     "obs:d3b7bb34fb4c538e46b8933659affe85",
+     "obs:d9713d7223204ef7292cd70c6d834cf1",
+     "obs:dea61022bb77119681811451ae90b4cf",
+     "obs:e499a8fdcff478f9d93cb91030f1bd3e",
+     "obs:f3f0bc5c7591c8e309e424c99e07493a",
+     "obs:f98c86c1d84bed2baf45f007bf64bf50"
+    ],
+    "seed_ids": [],
+    "evidence_refs": [
+     "ev:0050dbd9762e",
+     "ev:1c1dffa52d92",
+     "ev:1ef2b9d1e0d9",
+     "ev:271e5e1b28c4",
+     "ev:2fefcad3f4d3",
+     "ev:3b255feda58b",
+     "ev:3e3c1bb6f597",
+     "ev:469080376959",
+     "ev:46b275684a7f",
+     "ev:5193cd8194e6",
+     "ev:53797554e25d",
+     "ev:558de02258e2",
+     "ev:6c12b7660ef5",
+     "ev:6e446755bbf7",
+     "ev:7041ec900d36",
+     "ev:74a335434c47",
+     "ev:7baa6685ba46",
+     "ev:7f23403ff139",
+     "ev:81d61d863d7e",
+     "ev:8d46f1dbb158",
+     "ev:92fdf37929e0",
+     "ev:a1677f2335dd",
+     "ev:ac7be3bff9c7",
+     "ev:ad280b4e5611",
+     "ev:b81a7719718c",
+     "ev:c3ec158152bc",
+     "ev:ce739cf33792",
+     "ev:d21b852cfdcc",
+     "ev:d3b7bb34fb4c",
+     "ev:d9713d722320",
+     "ev:dea61022bb77",
+     "ev:e499a8fdcff4",
+     "ev:f3f0bc5c7591",
+     "ev:f98c86c1d84b"
+    ],
+    "comparison_ids": [
+     "c:156a544cd5cb",
+     "c:1ea3e7e70cf9",
+     "c:2d60ccd2bddd",
+     "c:2dabaad1f6e3",
+     "c:342ed0cb7267",
+     "c:49d7784d863f",
+     "c:54364bb8fb31",
+     "c:6453722183ef",
+     "c:83f63484223f",
+     "c:84c57df664f1",
+     "c:90bc6dc94d17",
+     "c:ab21dd3c2ab4",
+     "c:ddbee011425d",
+     "c:f391267c0faa",
+     "c:f96283a272e0"
+    ],
+    "status": "open"
+   },
+   {
+    "id": "60cfad281712b4d50ab9c5488f1b348efb805385196db088f3c2eaaeff31bba2",
+    "subject": "CVE-2030-12345",
+    "origin": "claim_evidence",
+    "origin_id": "gap:352554a1ae70207a503011d98f3df489c28e3c65a6e351eb64b75c1d542a583c",
+    "hypothesis": "Recorded hypothesis has no supporting evidence link. This does not make the claim false.",
+    "open_question": "Is there evidence for or against this recorded statement: “[relation] example/alerts issue #7 (created 2030-01-10T00:00:00+00:00) names CVE-2030-12345. Whether example/alerts takes its data from a specific publisher is not established.”?",
+    "next_step": "A traceable observation linked to the specific claim, including counterevidence where relevant",
+    "expected_evidence": "documents_compared",
+    "evidence_status_now": "documents_compared",
+    "loss_form": null,
+    "related_phenomenon": null,
+    "loss_claimed": false,
+    "chain_positions": [
+     "N06"
+    ],
+    "fields": [
+     "issue_created_at:example/alerts#7",
+     "issue_labels:example/alerts#7",
+     "issue_state:example/alerts#7"
+    ],
+    "basis_ids": [
+     "claim:eb5be284c58cd76ada80e653",
+     "obs:53797554e25d542c273a9b9a91016f69",
+     "obs:6c12b7660ef5a7eb7f549fa80499a98e",
+     "obs:ce739cf3379255d619b74b151de9e5de"
+    ],
+    "seed_ids": [
+     "candidate:f8a823284da9176a037a3412680dd2d42da22820c53201009bc60ce7f501e393"
+    ],
+    "evidence_refs": [
+     "ev:53797554e25d",
+     "ev:6c12b7660ef5",
+     "ev:ce739cf33792"
+    ],
+    "comparison_ids": [
+     "c:f96283a272e0"
+    ],
+    "status": "open"
+   },
+   {
+    "id": "d82f5ab94e967a53b7204013560e5fc333b4acdc3df5d76e86d7544c39c70559",
+    "subject": "CVE-2030-12345",
+    "origin": "claim_evidence",
+    "origin_id": "gap:7aed007c827da060c6c0e2f4eaba12a28ec4520807d5718c94986e839f064c8a",
+    "hypothesis": "Recorded hypothesis has no supporting evidence link. This does not make the claim false.",
+    "open_question": "Is there evidence for or against this recorded statement: “[model] 1 legitimate source-side revision(s) of existing records were observed in the window (e.g. CVE-2030-12345 changed due_date at 2030-01-25T08:00:00+00:00). The six SIL phenomena describe loss and its fate, not a correct upstream change that consumers must follow; candidate model element: 'revision' as a source event distinct from loss.”?",
+    "next_step": "A traceable observation linked to the specific claim, including counterevidence where relevant",
+    "expected_evidence": "documents_compared",
+    "evidence_status_now": "documents_compared",
+    "loss_form": null,
+    "related_phenomenon": null,
+    "loss_claimed": false,
+    "chain_positions": [
+     "N06"
+    ],
+    "fields": [
+     "due_date"
+    ],
+    "basis_ids": [
+     "claim:078dd084a55dd3a0ada5033e",
+     "obs:2fefcad3f4d34befca130ceb1353b621",
+     "obs:3b255feda58bb61e1f367b46c5e63f33"
+    ],
+    "seed_ids": [
+     "candidate:d212e0a141627dd1b85e2b11b4b9882645141de47aa5a4e9a3c9983ea71c8d12"
+    ],
+    "evidence_refs": [
+     "ev:2fefcad3f4d3",
+     "ev:3b255feda58b"
+    ],
+    "comparison_ids": [
+     "c:156a544cd5cb",
+     "c:49d7784d863f",
+     "c:54364bb8fb31",
+     "c:6453722183ef",
+     "c:f96283a272e0"
+    ],
+    "status": "open"
+   }
+  ],
+  "sha256": "accf8d8edaa3102aa37e9cd8d35c3dd0fa1de74141f90b0dc12b012509baca64"
+ }
+}
