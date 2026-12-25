@@ -1,0 +1,800 @@
+{
+ "chosen": {
+  "population": 1032,
+  "walked": [
+   [
+    "CVE-2026-115775",
+    33
+   ],
+   [
+    "CVE-2026-83559",
+    3
+   ],
+   [
+    "CVE-2026-77366",
+    6
+   ],
+   [
+    "CVE-2026-119179",
+    34
+   ],
+   [
+    "CVE-2026-137182",
+    10
+   ],
+   [
+    "CVE-2026-111497",
+    2702
+   ],
+   [
+    "CVE-2026-112404",
+    616
+   ],
+   [
+    "CVE-2026-112403",
+    663
+   ],
+   [
+    "CVE-2026-93451",
+    114
+   ],
+   [
+    "CVE-2026-63197",
+    4
+   ],
+   [
+    "CVE-2026-118740",
+    15
+   ]
+  ],
+  "many": [
+   "CVE-2026-115775",
+   "CVE-2026-119179",
+   "CVE-2026-111497",
+   "CVE-2026-112404",
+   "CVE-2026-112403"
+  ],
+  "few": [
+   "CVE-2026-83559",
+   "CVE-2026-77366",
+   "CVE-2026-137182",
+   "CVE-2026-63197",
+   "CVE-2026-118740"
+  ]
+ },
+ "rows": [
+  {
+   "cve": "CVE-2026-115775",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 115,
+   "arms": {
+    "old": [
+     "eea/eea-ai-mission-aipossible",
+     "BonishiraAkshaya/cowrie-ai-threat-profiler",
+     "D-Hamza123/IoT-Deception-Network"
+    ],
+    "new": [
+     "ansible/eda-server",
+     "microsoft/azurelinux",
+     "ctrliq/ascender"
+    ],
+    "hash": [
+     "hyd-evaluation/pytest-harsha",
+     "evennia/evennia",
+     "LYH2263/pytest-01-capture-policy-stack"
+    ]
+   },
+   "facts": {
+    "eea/eea-ai-mission-aipossible": {
+     "merged": 2,
+     "merged_by_bot": 1,
+     "completed": 1,
+     "linked": 1
+    },
+    "BonishiraAkshaya/cowrie-ai-threat-profiler": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "D-Hamza123/IoT-Deception-Network": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "ansible/eda-server": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "microsoft/azurelinux": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "ctrliq/ascender": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "hyd-evaluation/pytest-harsha": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "evennia/evennia": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "LYH2263/pytest-01-capture-policy-stack": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-119179",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 118,
+   "arms": {
+    "old": [
+     "luismschiazza/Animal-Feed-Warehouse-Job",
+     "Losant/cosa",
+     "Losant/edge-agent"
+    ],
+    "new": [
+     "philbir/mango",
+     "Hyphen/incident-command",
+     "luismschiazza/Animal-Feed-Warehouse-Job"
+    ],
+    "hash": [
+     "mathabomohapi99-crypto/trailhead-spec-manager",
+     "keyideas-vibhor-sharma/shopify-contact-form-app",
+     "2889875655-beep/preorder-vercel-app"
+    ]
+   },
+   "facts": {
+    "luismschiazza/Animal-Feed-Warehouse-Job": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Losant/cosa": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "Losant/edge-agent": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "philbir/mango": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Hyphen/incident-command": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "mathabomohapi99-crypto/trailhead-spec-manager": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "keyideas-vibhor-sharma/shopify-contact-form-app": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "2889875655-beep/preorder-vercel-app": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-111497",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 135,
+   "arms": {
+    "old": [
+     "VSCodium/vscodium",
+     "aspose-words/Aspose.Words-for-.NET",
+     "527lab/eucan-new-server"
+    ],
+    "new": [
+     "alric-corp/alric-containers-image-base-v2",
+     "c0r1/grok-secintel-daily",
+     "cal-icor/csumb-user-image"
+    ],
+    "hash": [
+     "AlmaLinux/updates",
+     "therebelrobot/marionette",
+     "Eyevinn/encore-transfer"
+    ]
+   },
+   "facts": {
+    "VSCodium/vscodium": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "aspose-words/Aspose.Words-for-.NET": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "527lab/eucan-new-server": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "alric-corp/alric-containers-image-base-v2": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "c0r1/grok-secintel-daily": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "cal-icor/csumb-user-image": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "AlmaLinux/updates": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 8,
+     "linked": 0
+    },
+    "therebelrobot/marionette": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Eyevinn/encore-transfer": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 1
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-112404",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 135,
+   "arms": {
+    "old": [
+     "pleejr/wiki-engine",
+     "IBM/IBM-Z-zOS",
+     "x3nc0n/homeschool-hero"
+    ],
+    "new": [
+     "echovaultstudio/siansa-beats",
+     "justinxu421/thompson_sample",
+     "peleemanuel/bachelor-degree"
+    ],
+    "hash": [
+     "x3nc0n/homeschool-hero",
+     "pleejr/wiki-engine",
+     "MendPerformance/gateway-api-21746"
+    ]
+   },
+   "facts": {
+    "pleejr/wiki-engine": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "IBM/IBM-Z-zOS": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "x3nc0n/homeschool-hero": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "echovaultstudio/siansa-beats": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "justinxu421/thompson_sample": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "peleemanuel/bachelor-degree": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "MendPerformance/gateway-api-21746": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-112403",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 145,
+   "arms": {
+    "old": [
+     "100latent/sparseml",
+     "Abdulaziz460/deep-learning-containers",
+     "AbstractLogix/jepa-world-models"
+    ],
+    "new": [
+     "pasqal-io/warden",
+     "MTES-MCT/sparte",
+     "NixMcRetro/NixScribe"
+    ],
+    "hash": [
+     "x3nc0n/homeschool-hero",
+     "Fedeva-ai/SPACE",
+     "patrickmgarrity/Anthropic-Credited-CVEs"
+    ]
+   },
+   "facts": {
+    "100latent/sparseml": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Abdulaziz460/deep-learning-containers": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "AbstractLogix/jepa-world-models": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "pasqal-io/warden": {
+     "merged": 9,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "MTES-MCT/sparte": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "NixMcRetro/NixScribe": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "x3nc0n/homeschool-hero": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Fedeva-ai/SPACE": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "patrickmgarrity/Anthropic-Credited-CVEs": {
+     "merged": 1,
+     "merged_by_bot": 1,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-83559",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 4,
+   "arms": {
+    "old": [
+     "apache/security-site",
+     "apache/wicket"
+    ],
+    "new": [
+     "apache/security-site",
+     "apache/wicket"
+    ],
+    "hash": [
+     "apache/wicket",
+     "apache/security-site",
+     "flatcar/security-triage"
+    ]
+   },
+   "facts": {
+    "apache/security-site": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "apache/wicket": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "flatcar/security-triage": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-77366",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 6,
+   "arms": {
+    "old": [
+     "sattyamjjain/agent-audit-kit",
+     "Kuestenlogik/Bowire",
+     "Kuestenlogik/Bowire.VulnDb"
+    ],
+    "new": [
+     "sattyamjjain/agent-audit-kit",
+     "Sushegaad/AgentDossier",
+     "Kuestenlogik/Bowire"
+    ],
+    "hash": [
+     "xka0085-byte/mcpreflight",
+     "Kuestenlogik/Bowire.VulnDb",
+     "0d000721999/cve-daily-brief"
+    ]
+   },
+   "facts": {
+    "sattyamjjain/agent-audit-kit": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 2,
+     "linked": 0
+    },
+    "Kuestenlogik/Bowire": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "Kuestenlogik/Bowire.VulnDb": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Sushegaad/AgentDossier": {
+     "merged": 1,
+     "merged_by_bot": 1,
+     "completed": 0,
+     "linked": 0
+    },
+    "xka0085-byte/mcpreflight": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "0d000721999/cve-daily-brief": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-137182",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 13,
+   "arms": {
+    "old": [
+     "Austitdev/AustitWebDevelopment",
+     "benggri/cve-monitoring",
+     "limbowatch/limbowatch"
+    ],
+    "new": [
+     "Ostorlab/agent_asteroid",
+     "Ostorlab/agent_whatweb",
+     "hhftechnology/hhf-forum-automation"
+    ],
+    "hash": [
+     "Ostorlab/agent_whatweb",
+     "astruzocyber/CVE",
+     "0d000721999/cve-daily-brief"
+    ]
+   },
+   "facts": {
+    "Austitdev/AustitWebDevelopment": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "benggri/cve-monitoring": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "limbowatch/limbowatch": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Ostorlab/agent_asteroid": {
+     "merged": 1,
+     "merged_by_bot": 1,
+     "completed": 0,
+     "linked": 0
+    },
+    "Ostorlab/agent_whatweb": {
+     "merged": 1,
+     "merged_by_bot": 1,
+     "completed": 0,
+     "linked": 0
+    },
+    "hhftechnology/hhf-forum-automation": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "astruzocyber/CVE": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "0d000721999/cve-daily-brief": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-63197",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 3,
+   "arms": {
+    "old": [
+     "golang/vulndb",
+     "ti3x/generative-web-guard"
+    ],
+    "new": [
+     "golang/vulndb",
+     "ti3x/generative-web-guard"
+    ],
+    "hash": [
+     "ti3x/generative-web-guard",
+     "golang/vulndb",
+     "flatcar/security-triage"
+    ]
+   },
+   "facts": {
+    "golang/vulndb": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "ti3x/generative-web-guard": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "flatcar/security-triage": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 2,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-118740",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 38,
+   "arms": {
+    "old": [
+     "evaristocuesta/clovance",
+     "intel-agency/gap-miner-v2-xray45",
+     "limbowatch/limbowatch"
+    ],
+    "new": [
+     "intel-agency/gap-miner-v2-xray45",
+     "evaristocuesta/clovance",
+     "coryfinnegan/CollectionMaxxing"
+    ],
+    "hash": [
+     "AzureAD/microsoft-identity-web",
+     "coryfinnegan/CollectionMaxxing",
+     "crisweber2600/AspireSubmoduleDemo"
+    ]
+   },
+   "facts": {
+    "evaristocuesta/clovance": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "intel-agency/gap-miner-v2-xray45": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 1
+    },
+    "limbowatch/limbowatch": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "coryfinnegan/CollectionMaxxing": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "AzureAD/microsoft-identity-web": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "crisweber2600/AspireSubmoduleDemo": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  }
+ ],
+ "totals": {
+  "old": {
+   "followed": 28,
+   "acted": 10,
+   "issue_facts": 8,
+   "only_merged_by_bot": 0,
+   "failed_requests": 0,
+   "many": 4,
+   "few": 6
+  },
+  "new": {
+   "followed": 28,
+   "acted": 25,
+   "issue_facts": 7,
+   "only_merged_by_bot": 3,
+   "failed_requests": 0,
+   "many": 14,
+   "few": 11
+  },
+  "hash": {
+   "followed": 30,
+   "acted": 11,
+   "issue_facts": 5,
+   "only_merged_by_bot": 2,
+   "failed_requests": 0,
+   "many": 4,
+   "few": 7
+  }
+ },
+ "better": 7,
+ "worse": 0,
+ "same": 3,
+ "rule": {
+  "1_three_more": true,
+  "2_better_on_more": true,
+  "3_issue_facts": false,
+  "4_above_hash": true
+ },
+ "clearly_better": false
+}
