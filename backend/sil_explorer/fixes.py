@@ -22,6 +22,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
+from . import who
 from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
@@ -536,9 +537,8 @@ def _list(items):
 def _impact(doc, rating, listed, other=None, other_listed=None):
     """How much it matters, only in the words of others: the rating, what the vector says, and what CISA knows about attacks."""
     out = [f"Rated {rating[0][0].lower()}{rating[0][1:]} by {rating[1]}." if rating else f"{_up(_author(doc))} gives no rating in figures."]
-    vector = rating[2] if rating else ""
-    if "/AV:N" in vector and "/PR:N" in vector and "/UI:N" in vector:
-        out.append("By that rating it works over the network, without an account and without a click by a user.")
+    if rating and (told_ := who.effect(rating[2])):
+        out.append(told_)
     use = _use(doc)
     if listed:
         out.append("CISA lists it as used in attacks.")
@@ -547,6 +547,30 @@ def _impact(doc, rating, listed, other=None, other_listed=None):
     if other_listed:
         out.append(f"CISA lists the earlier one, {other}, as used in attacks.")
     return " ".join(out)
+
+
+def _short(doc):
+    return str((doc.get("cveMetadata") or {}).get("assignerShortName") or "")
+
+
+def _vendors(doc):
+    return list(dict.fromkeys(k[0] for k in _entries(doc) if k[0]))
+
+
+def _refers(doc):
+    """Where the record points to, by site. For a publisher that is not the maker, that is where the news comes from."""
+    cna = (doc.get("containers") or {}).get("cna") or {}
+    hosts = list(dict.fromkeys(m[1].removeprefix("www.") for r in cna.get("references") or [] if isinstance(r, dict) and (m := re.match(r"https?://([^/\s:]+)", str(r.get("url"))))))
+    return f" The record refers to {_list(hosts[:3])}{' and others' if hosts[3:] else ''}." if hosts and who.own_product(_short(doc), _vendors(doc)) is False else ""
+
+
+def _who(doc):
+    return clean(who.about(_short(doc), _up(_author(doc)), _vendors(doc)) + _refers(doc), 500)
+
+
+def _dot(name, value, state="same"):
+    """One record in the drawing: "same", "differs" (red) or "unseen" (an open one)."""
+    return {"name": clean(name, 40), "value": clean(value, 40), "state": state}
 
 
 def _place(v, publisher, text):
@@ -576,6 +600,7 @@ def _withdrawn(row, state, captures):
     return {"title": f"Updated {row['product']} to {' or '.join([', '.join(final[:-1]), final[-1]] if final[1:] else final)}? {'Those versions are' if final[1:] else 'It is'} still affected by {row['record']}.",
             "happened": f"Until {_day(row['now'][0])} the record gave {old} as fixed. Now it counts {'them' if many else 'that version'} as affected{_until(row['new'], row['itself'])}.{more}",
             "do": _advice(row["new"], row["itself"]),
+            "trail": [_dot(_day(row["was"][0]), f"{final[0]} fixed"), _dot(_day(row["now"][0]), f"{final[0]} affected", "differs"), *([_dot("Fixed now", row["new"])] if row["new"] and not row["itself"] else [])],
             "steps": [_step(row["was"], f"The record gave {old} as {'ends' if many else 'the end'} of the affected range, so {'these versions' if many else 'that version'} counted as fixed."),
                       _step(row["now"], f"The record counts {old} as affected{_until(row['new'], row['itself'])}.")],
             "confirmed": others + ([nvd[1]] if nvd and nvd[0] == "confirmed" else []), "behind": [nvd[1]] if nvd and nvd[0] == "behind" else []}
@@ -586,6 +611,7 @@ def _now_affected(row):
     return {"title": f"Read that {row['product']} is not affected by {row['record']}? It is now listed as affected.",
             "happened": f"Until {_day(row['now'][0])} the record called {row['product']} not affected. Now it calls it affected.{more}",
             "do": "Check whether you use it, and whether you set this vulnerability aside before.",
+            "trail": [_dot(_day(row["was"][0]), "Not affected"), _dot(_day(row["now"][0]), "Affected", "differs")],
             "steps": [_step(row["was"], f"The record called {row['product']} not affected."), _step(row["now"], f"The record calls {row['product']} affected.")], "confirmed": [], "behind": []}
 
 
@@ -598,11 +624,13 @@ def _incomplete(row):
     more = f" {len(also)} more {'record says' if len(also) == 1 else 'records say'} the same about this fix: {_list(also[:3])}{' and others' if also[3:] else ''}." if also else ""
     out = {"title": SHORT[row["form"]].format(o=o, n=n, p=f" in {row['product']}" if row["product"] and row["product"].lower() != "n/a" else ""),
            "happened": f"On {_day(row['dates'][1])} {row['author']} published {n}. It speaks about the fix of {o}, which was published on {_day(row['dates'][0])}.{more}",
-           "do": f"Read what {n} asks for, also if {o} is closed on your list.", "confirmed": [], "behind": []}
+           "do": f"Read what {n} asks for, also if {o} is closed on your list.", "confirmed": [], "behind": [],
+           "trail": [_dot(o, "First fix"), _dot(n, {"not_enough": "Not enough", "back": "It came back", "brought": "New problem"}[row["form"]], "differs")]}
     if proof:
         product, version, end, itself = max(proof, key=lambda x: number(x[1]))
         out |= {"title": f"Updated {product} to {version} for {o}? It is still open to {n}.",
                 "happened": f"{o} named {version} as fixed. {n}, published on {_day(row['dates'][1])}, counts that version as affected{_until(end, itself)}.{more}", "do": _advice(end, itself, True),
+                "trail": [_dot(o, f"{version} fixed"), _dot(n, f"{version} affected", "differs"), *([_dot("Fixed now", end)] if end and not itself else [])],
                 "confirmed": [_place(row["newest"], "Version lists of both records", f"{o} ends its affected range at {version}, and {n} counts {version} as affected.")]}
     if row["silent"]:
         out["behind"] = [_place(row["before"], f"The record of {o}", f"Does not name {n}, so whoever reads only that one does not learn about it.")]
@@ -627,7 +655,7 @@ def report(state, captures):
             " The version lists of both records confirm it." if row["kind"] == "incomplete" and places else f" It is also in {_list(places)}." if places else " No second place was found yet, so this stands on one source.")
         out.append({"id": "f:" + row["key"], "kind": row["kind"], "level": "alert" if places and heavy else "confirmed" if places else "single", "record": row["record"], "records": (row.get("also") or [row["record"]])[:60],
                     "title": clean(text["title"], 400), "happened": clean(text["happened"], 700), "impact": clean(_impact(row["doc"], rating, listed, row.get("other"), earlier), 500), "said": clean(said, 400), "do": clean(text["do"], 400),
-                    "rating": clean(rating[0], 40) if rating else None, "exploited": True if listed or earlier else listed, "steps": text["steps"], "confirmed": text["confirmed"][:6], "behind": text["behind"][:6]})
+                    "rating": clean(rating[0], 40) if rating else None, "exploited": True if listed or earlier else listed, "who": _who(row["doc"]), "trail": text["trail"], "steps": text["steps"], "confirmed": text["confirmed"][:6], "behind": text["behind"][:6]})
     out += [{"id": "f:" + sha256(f"{r['record']}|{r['kind']}".encode())[:12], **r, **{k: clean(r[k], n) for k, n in (("title", 400), ("happened", 700), ("impact", 500), ("said", 400), ("do", 400))}, "rating": clean(r["rating"], 40) if r["rating"] else None}
             for r in early.rows(state, captures, feed if isinstance(feed, dict) else None, digest)]
     # The order uses facts that others state, in this fixed turn: used in attacks according to the record or CISA, confirmed in a second place and heavy,
@@ -641,5 +669,5 @@ def report(state, captures):
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(500), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

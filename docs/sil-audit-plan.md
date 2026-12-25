@@ -105,6 +105,7 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 - **Where to look (Signal Trace).** One exact NVD search for the identifier: does a later record speak about its fix? It works for any age of record.
 - **What decides.** Only the CVE records. Versions are read by the rules of the CVE Record Format and in GitHub's notation (`>= 1.0, < 1.5`). What cannot be compared gives no claim, and what was put right again is no news. `validate.py` builds every row again from the captures.
 - **Levels.** *Confirmed*: a second place says so, or the version lists of both records prove the words of one. *High alert*: confirmed, and rated high or critical or known to be used in attacks. *Early*: the publisher itself says so and the usual lists do not confirm it. *One source so far*: the rest. A second place is not always an independent party; the page names it.
+- **Who and how severe.** Who published a record comes from the CVE Program's own list (`publishers.py`, generated from github.com/CVEProject/cve-website), with whether it makes the product. The scale shows the CVSS level that the record gives; what an attacker can do is read from its vector. Neither says how likely an attack on the reader is.
 - **Careful stays careful.** "May have been exploited" gives "May already be used in attacks". A denial or a condition gives nothing.
 - **Order.** Used in attacks according to the record or CISA, high alert, rating, newest. No score of our own.
 

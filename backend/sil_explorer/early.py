@@ -184,7 +184,9 @@ def _attack(group, state, feed, digest):
             "said": f"{F._up(author)} says so in the {'records' if many else 'record'}." + (f" It is also in {F._list([c['publisher'] for c in confirmed])}." if confirmed else " No second place was found yet, so this stands on one source."),
             "do": (f"The {'records name' if many else 'record names'} {_some(fixed, 4)} as the first {'version' if len(fixed) == 1 else 'versions'} without this problem. Update, and look for signs of misuse from before the update." if fixed else
                    "No fixed version could be read from the record. Check what the maker advises, and look for signs of misuse."),
-            "rating": rating[0] if rating else None, "exploited": listed, "confirmed": confirmed, "behind": behind,
+            "rating": rating[0] if rating else None, "exploited": listed, "confirmed": confirmed, "behind": behind, "who": F._who(doc),
+            "trail": [F._dot("CVE record", "Used in attacks" if certain else "Maybe used"), *([F._dot("CISA's list", "Has it" if listed else "Does not have it", "same" if listed else "differs")] if digest and dated and listed is not None else []),
+                      F._dot("Fixed in", _some(fixed, 2)) if fixed else F._dot("Fixed in", "Ask the maker", "unseen")],
             "steps": [F._step(newest, f"{record} says: “{sentence[:330]}”", published), *([second] if digest and dated and listed is not None else [])]}
 
 
@@ -202,7 +204,8 @@ def _fresh(key, makers, rows, state, feed, digest):
             "impact": f"{F._impact(newest[1], rating, F._exploited(record, state, feed))} CISA's list holds {entries} earlier vulnerabilities of {name} that were used in attacks.",
             "said": f"{name} itself, as the maker. The rating {'of the heaviest ' if ids[1:] else ''}is the one in the record.",
             "do": f"Check whether you use {_some(products, 3) if products else name}." + (f" The {'records name' if ids[1:] else 'record names'} {_some(fixed, 4)} as fixed." if fixed else " Look at the advisory of the maker for the fixed version."),
-            "rating": rating[0], "exploited": F._exploited(record, state, feed), "confirmed": [], "behind": _nvd_place(state, record),
+            "rating": rating[0], "exploited": F._exploited(record, state, feed), "confirmed": [], "behind": _nvd_place(state, record), "who": F._who(newest[1]),
+            "trail": [F._dot(name, rating[0]), F._dot("CISA's list", f"{entries} from {name} before"), F._dot("Fixed in", _some(fixed, 2)) if fixed else F._dot("Fixed in", "Ask the maker", "unseen")],
             "steps": [F._step(newest, f"{name} published {record}, rated {rating[0]}.", published), {"at": str(feed.get("dateReleased") or "")[:10], "text": clean(f"CISA's list of this day holds {entries} vulnerabilities of {name}.", 400), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest}]}
 
 

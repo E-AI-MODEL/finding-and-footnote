@@ -11,18 +11,18 @@ export const CHECKS = [
     benefit: "Attacks that a record mentions, fixes that turned out not to be enough, and what large makers have just published. In plain words, with what to do.",
   },
   {
-    to: "/trace", name: "Signal Trace", id: "02",
-    when: "Compare one vulnerability across sources", action: "Open Signal Trace",
-    benefit: "See who says what, side by side: what matches, what doesn’t, and what’s still out of date.",
-  },
-  {
-    to: "/inquiry", name: "Discovery", id: "03",
-    when: "Find recent changes", action: "Open Discovery",
+    to: "/inquiry", name: "Discovery", id: "02",
+    when: "Search deeper in recent changes", action: "Open Discovery",
     benefit: "Catch the edits nobody announced, and the questions they leave open. A lead is a place to start, not proof that something got lost.",
   },
   {
+    to: "/trace", name: "Signal Trace", id: "03",
+    when: "Follow one CVE from source to source", action: "Open Signal Trace",
+    benefit: "See who says what, side by side: what matches, what doesn’t, and what’s still out of date.",
+  },
+  {
     to: "/agent-trace", name: "Agent Trace", id: "04",
-    when: "Follow a rule to an AI agent", action: "Open Agent Trace",
+    when: "See whether an AI agent followed a rule", action: "Open Agent Trace",
     benefit: "See if a rule made it all the way to what the agent did. No log entry for the approval? You’ll see the gap. We don’t guess.",
   },
 ] as const;
@@ -60,7 +60,7 @@ export function WhichOne() {
         ))}
       </Accordion.Root>
       <Link to="/results" className="sil-saved-link">
-        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Your reports, receipts attached</span></span>
+        <span><span className="font-semibold">Saved results</span><span className="block text-sm text-muted-foreground">Open, export or import a report</span></span>
         <span aria-hidden="true">→</span>
       </Link>
     </>

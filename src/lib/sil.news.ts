@@ -5,15 +5,18 @@ import type { Finding } from "./sil.schema";
 
 export type News = NonNullable<Finding["fixes"]>[number];
 
-export const LEVELS = [["alert", "High alert"], ["early", "Early, from the publisher itself"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
+export const LEVELS = [["alert", "High alert"], ["early", "Early news"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
 
 export const newsHead = (n: News): string => (LEVELS.find(([level]) => level === n.level)?.[1] ?? "News").toUpperCase();
 
-/** What to know, in the order in which someone decides: what it is, how much it matters, who says so, who is behind, what to do. */
+/** What to know, in the order in which someone decides: what it is, how much it matters, what to do, who says so and who is behind. */
 export function newsRows(n: News): [string, string][] {
   const behind = n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ");
-  return [["What happened", n.happened], ["Why it matters", n.impact], ["Who says so", n.said], ...(behind ? [["Still behind", behind] satisfies [string, string]] : []), ["What to do", n.do]];
+  return [["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who] satisfies [string, string]] : []), ...(behind ? [["Still behind", behind] satisfies [string, string]] : [])];
 }
+
+/** The day of the news: when it was published, or when a record was corrected. */
+export const newsDay = (n: News): string => { const at = (n.kind === "attacked" || n.kind === "fresh" ? n.steps[0] : n.steps.at(-1))?.at ?? ""; return formatMoment(at.slice(0, 10)) ?? at.slice(0, 10); };
 
 /** The top of a report file. */
 export function newsLines(finding: Finding): string[] {
