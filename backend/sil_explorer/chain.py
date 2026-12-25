@@ -188,17 +188,46 @@ def _copied(c, state, now, table, comparisons):
     return rows, back
 
 
-def _removed(c, state, now):
-    """A record that left the CISA list: does NVD still carry the listing?"""
+GONE = re.compile(r"\b(?:removed|delisted|withdr[ae]wn?|retracted|taken off|no longer (?:listed|on|in))\b", re.I)
+
+
+def _withdrawn_deadline(c, state, captures, now, changed):
+    """Public issues that still give the deadline of a listing CISA withdrew. The text is read again from the captured file."""
+    obs, record = state["observations"], c["record"]
+    due = next((o["value"] for _, o in _copies(state, "kev-git", record, "due_date") if o["version_at"] == c["panels"][0]["effective_at"]), None)
+    rows = []
+    for oid, o in sorted(obs.items()):
+        if not due or o["record"] != record or not (m := re.fullmatch(r"issue_state:([^#]+/[^#]+)#(\d+)", o["field"])):
+            continue
+        try:
+            raw = (Path(captures) / f"{_digest(o)}.bin").read_bytes()
+            doc = json.loads(raw)
+            text = f"{doc.get('title') or ''}\n{doc.get('body') or ''}"
+        except (OSError, ValueError, AttributeError):
+            continue
+        if sha256(raw) != _digest(o) or not re.search(rf"(?<![\d-]){re.escape(due)}(?![\d-])", text):
+            continue
+        told = f"Gives the withdrawn due date {en_date(due)}"
+        if o["value"] != "open" or GONE.search(text):
+            verdict, told = "not_comparable", told + ("; the issue is closed" if o["value"] != "open" else "; the text also speaks of a removal")
+        else:
+            verdict = "stopped" if now and changed and now - changed > LAG else "waiting"
+        rows.append(_station("N09", f"{m[1]} (GitHub issue #{m[2]})", record, verdict, told, o, oid, f"https://github.com/{m[1]}/issues/{m[2]}"))
+    return rows
+
+
+def _removed(c, state, captures, now):
+    """A record that left the CISA list: do NVD and public issues still carry the listing?"""
+    changed = _when(c["panels"][1]["effective_at"])
+    issues = _withdrawn_deadline(c, state, captures, now, changed)
     seen = _copies(state, "nvd-api", c["record"], "vuln_status")
     if not seen:
-        return [_station("N07", "NVD", c["record"], "not_seen", "Not seen in this run")]
+        return [_station("N07", "NVD", c["record"], "not_seen", "Not seen in this run"), *issues]
     latest = seen[-1][1]
     kept = [(oid, o) for oid, o in _copies(state, "nvd-api", c["record"], "cisa_exploit_add") if o["version_at"] == latest["version_at"]]
     oid, o = kept[-1] if kept else seen[-1]
-    changed = _when(c["panels"][1]["effective_at"])
     verdict = "followed" if not kept else "stopped" if changed and now and now - changed > LAG else "waiting"
-    return [_station("N07", "NVD", c["record"], verdict, "Listed since " + _day(o["value"]) if kept else "Not listed", o, oid, PAGE["nvd-api"].format(c["record"]))]
+    return [_station("N07", "NVD", c["record"], verdict, "Listed since " + _day(o["value"]) if kept else "Not listed", o, oid, PAGE["nvd-api"].format(c["record"])), *issues]
 
 
 def _versions(c, state, captures, now):
@@ -319,7 +348,7 @@ def build(state, comparisons, captures, reference):
                         "title": f"{found['by']} added a reference to the CVE record of {c['origin']['record']} on {_day(c['origin']['version_at'])}. The advisory {record} showed the same one later."})
             continue
         if channel == "kev-git" and field == "listed" and b["value"] == "false":
-            subject, table, stations, terms = "listing", None, _removed(c, state, now), ["removed", "KEV"]
+            subject, table, stations, terms = "listing", None, _removed(c, state, captures, now), ["removed", "KEV"]
             head = f"CISA took {record} off its list of exploited vulnerabilities on {day}."
         elif channel == "cvelist-git" and field == "cna_affected":
             found = _versions(c, state, captures, now)

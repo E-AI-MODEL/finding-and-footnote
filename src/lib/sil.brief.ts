@@ -3,10 +3,10 @@
 import { highAlerts } from "./sil.alert";
 import { formatMoment } from "./sil.format";
 import { plainQuestion } from "./sil.plain";
-import { silentGaps } from "./sil.gold";
+import { isSilent, silentGaps, type Chain, type Station } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
 import type { Comparison, Finding } from "./sil.schema";
-import { fieldLabel, groupComparisons, keyFacts, publisherName, versionsComparisons, whitespaceOnly } from "./sil.summary";
+import { fieldLabel, groupComparisons, keyFacts, onlySmall, publisherName, versionsComparisons } from "./sil.summary";
 
 export type Brief = { headline: string; found: string[]; uncertain: string[]; next: string[] };
 
@@ -82,10 +82,6 @@ function values(top: Comparison | null, title: string): string[] {
   return [`${names[0] ?? ""}: ${show(a.value)}. ${names[1] ?? ""}: ${show(b.value)}.`];
 }
 
-const LINKS = new Set(["references", "references_count"]);
-
-const onlySmall = (changes: readonly Comparison[]) => changes.every((c) => LINKS.has(c.field) || whitespaceOnly(c));
-
 function counted(finding: Finding): string[] {
   const g = groupComparisons(finding.comparisons);
   const parts = [
@@ -136,6 +132,37 @@ export function exploitedRecords(finding: Finding): Listed[] {
 const exploitedLine = (e: Listed): string =>
   `Exploited according to CISA: ${list(e.records)}${e.name ? ` (${e.name})` : ""}${e.added ? `, listed since ${show(e.added)}` : ""}${e.due ? `. Due date for US federal agencies: ${show(e.due)}${e.passed ? ", which has passed" : ""}` : ""}.`;
 
+type Delisted = { records: string[]; at: string };
+
+/** Records that CISA took off its list and did not put back, taken together per moment. Only what answers the question. */
+export function delistedRecords(finding: Finding): Delisted[] {
+  const newest = new Map<string, Comparison>();
+  for (const c of finding.comparisons) {
+    if (c.kind !== "revision" || c.field !== "listed" || !c.relevant) continue;
+    const known = newest.get(c.record);
+    if (!known || (c.panels.at(-1)?.effective_at ?? "") > (known.panels.at(-1)?.effective_at ?? "")) newest.set(c.record, c);
+  }
+  const back = new Set(exploitedRecords(finding).flatMap((e) => e.records));
+  const groups = new Map<string, string[]>();
+  for (const [record, c] of newest) {
+    if (c.panels.at(-1)?.value !== "false" || back.has(record)) continue;
+    const at = (c.panels.at(-1)?.effective_at ?? "").slice(0, 10);
+    groups.set(at, [...(groups.get(at) ?? []), record]);
+  }
+  return [...groups].map(([at, records]) => ({ at, records })).toSorted((a, b) => b.at.localeCompare(a.at));
+}
+
+const isIssue = (s: Station) => s.publisher.includes("(GitHub issue");
+
+/** Per changed fact: who still shows the former value although the usual time to follow has passed. */
+function formerValue(c: Chain): string[] {
+  const held = c.stations.filter((s) => s.state === "stopped");
+  const issues = held.filter(isIssue);
+  const rows = held.filter((s) => !isIssue(s)).map((s) => `${s.publisher} (${lowerFirst(s.value)})`);
+  if (issues.length > 0) rows.push(`${plural(issues.length, "public issue")} (${lowerFirst(issues[0]?.value ?? "")})`);
+  return rows.length === 0 ? [] : [`Still the former value for ${c.record}, ${lowerFirst(c.label)}: ${list(rows)}.`];
+}
+
 /** The three short lists of the first screen. The most telling line first; no line is dropped for length. */
 export function brief(finding: Finding): Brief {
   const top = lead(finding);
@@ -148,14 +175,25 @@ export function brief(finding: Finding): Brief {
   const silent = silentGaps(finding);
   // "Same value" above a gap that nothing points at would hide it: then the gap is the headline.
   const quiet = groups.discrepancies.length === 0 && (groups.changes.length === 0 || onlySmall(groups.changes)) && (finding.gold ?? []).length === 0;
+  const delisted = delistedRecords(finding);
+  const off = delisted.flatMap((d) => d.records);
+  const offName = off.length > 3 ? `${off.length} vulnerabilities` : list(off);
+  const small = groups.discrepancies.length === 0 && onlySmall(groups.changes) && top?.kind === "revision";
   const title = urgent.length > 0
-    ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}.`
-    : quiet && silent[0] ? silent[0].title : headline(finding, top);
+    ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}${off.length > 0 ? `, and took ${offName} off that list` : ""}.`
+    : off.length > 0 ? `CISA took ${offName} off its list of exploited vulnerabilities.`
+      : quiet && silent[0] ? silent[0].title
+        : small ? "No important change in the records that were compared: only reference links or spacing changed." : headline(finding, top);
+  const followed = (finding.chains ?? []).filter((c) => !isSilent(c));
+  const goldChains = new Set((finding.gold ?? []).map((n) => n.chain));
+  const former = followed.filter((c) => !goldChains.has(c.id)).flatMap(formerValue);
+  const waiting = [...new Set(followed.flatMap((c) => c.stations.filter((s) => s.state === "waiting" && !isIssue(s)).map((s) => s.publisher)))];
+  // Only for a record that was taken back: there an old copy matters most, and an unread one must not look like a clean one.
+  const unread = [...new Set(followed.filter((c) => c.subject === "listing").flatMap((c) => c.stations.filter((s) => s.state === "not_seen").map((s) => s.publisher)))];
   const facts = new Map(keyFacts(finding).map((f) => [f.key, f]));
   const exploited = facts.get("exploited");
   const due = facts.get("due");
   const listed = exploited?.value.startsWith("Yes") ?? false;
-  const gone = finding.comparisons.find((c) => c.kind === "revision" && c.field === "listed" && c.panels.at(-1)?.value === "false");
   const warnings = finding.final ? sourceWarnings(finding) : [];
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
@@ -174,9 +212,12 @@ export function brief(finding: Finding): Brief {
     ...silent.slice(0, 2).map((c) => `Silently missing: ${c.title}`),
     ...(silent.length > 2 ? [`${plural(silent.length - 2, "more record leaves", "more records leave")} out products that their own text names.`] : []),
     ...urgent.map(exploitedLine),
+    ...delisted.map((d) => `Taken off the CISA list of exploited vulnerabilities${d.at ? ` on ${show(d.at)}` : ""}: ${list(d.records)}.`),
+    ...former.slice(0, 2),
+    ...(former.length > 2 ? [`${plural(former.length - 2, "more changed fact")} ${former.length === 3 ? "has" : "have"} a source that still shows the former value, listed under Facts followed over the chain.`] : []),
     ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
     ...(alarm ? [`High alert: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
-    ...values(top, title),
+    ...(small || off.length > 0 ? [] : values(top, title)),
     ...(addresses.length > 0 ? [`${plural(addresses.length, "e-mail address", "e-mail addresses")} found in the sources, listed under Unusual text.`] : []),
     ...(urgent.length === 0 && listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
@@ -188,6 +229,9 @@ export function brief(finding: Finding): Brief {
     ...(finding.scope.fields.includes("exploited") ? ["Nobody keeps a full list of zero-days. This check starts from what CISA lists as exploited; a vulnerability that is not listed there, or has no CVE number yet, is not in it."] : []),
     ...(finding.final ? [] : ["The check is still running, so this can change."]),
     ...(warnings.length > 0 ? [`${list(warnings.length > 3 ? [...warnings.slice(0, 2).map((w) => w.source), `${warnings.length - 2} other sources`] : warnings.map((w) => w.source))} ${warnings.length === 1 ? "was" : "were"} not fully checked. Something may have been missed there.`] : []),
+    ...(delisted.length > 0 ? ["CISA does not say in its list why it took an entry off."] : []),
+    ...(waiting.length > 0 ? [`${list(waiting)} ${waiting.length === 1 ? "does" : "do"} not show every change yet. That is still within the usual time.`] : []),
+    ...(unread.length > 0 ? [`${list(unread)} ${unread.length === 1 ? "was" : "were"} not read for every withdrawn record, so whether the former value still stands there is not known.`] : []),
     ...(loss === "candidate" ? ["This may be information loss, but the cause is not established."]
       : loss === "normal_delay" ? ["The copy is within its usual refresh time, so this is not shown to be information loss."]
         : groups.discrepancies.length > 0 ? ["Why the sources differ is not known. They can make their own assessment, or one may not be updated yet."]
@@ -203,13 +247,14 @@ export function brief(finding: Finding): Brief {
     ...(silent[0]?.follow_up ? [silent[0].follow_up.next] : []),
     ...(urgent.length > 0 ? [`Check whether you use a product that ${list(records)} ${records.length === 1 ? "affects" : "affect"}, and whether the fix is installed.`] : []),
     ...(alarm ? [alarm.next] : []),
-    ...(gone ? [`Look for a dated statement from CISA before you lower the priority of ${gone.record}.`] : []),
+    ...(off.length > 0 ? [`Look for a dated statement from CISA before you lower the priority of ${offName}.`] : []),
+    ...(former.length > 0 ? ["Check where your own tools and lists take this fact from: a source above still gives the former value."] : []),
     ...(listed && recordName ? [`Check whether you use the affected product${versionsComparisons(finding).length > 0 ? ", and compare your version with the ranges under Affected versions" : ""}.`] : []),
     ...(severity ? ["When you use a severity score, name the source and read its reasons. Do not mix two scores."] : []),
     ...(first ? [`Start with this open question: ${plainQuestion(first.open_question, first.subject)}`] : []),
     ...(warnings.length > 0 ? ["Run the check again later for the sources that did not answer fully."] : []),
     ...(groups.discrepancies.length > 0 && !severity ? ["Open both sources below and compare their version dates before you rely on either value."] : []),
-    ...(groups.discrepancies.length === 0 && groups.changes.length > 0 && !onlySmall(groups.changes) && !first ? ["Read the changed values below and decide whether your own copy needs the same change."] : []),
+    ...(groups.discrepancies.length === 0 && groups.changes.length > 0 && !onlySmall(groups.changes) && off.length === 0 && !first ? ["Read the changed values below and decide whether your own copy needs the same change."] : []),
   ];
   if (next.length === 0) next.push("Save this result if you want to compare it with a later check.");
   return { headline: title, found, uncertain, next };

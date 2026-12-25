@@ -99,7 +99,7 @@ class AdvisoryLinkTests(unittest.TestCase):
 
 def revision(record, field, old, new, n=0):
     return {"id": f"c:{record}:{field}:{n}", "kind": "revision", "result": "different", "field": field, "field_label": field, "record": record,
-            "panels": [{"publisher": "X", "value": v, "value_present": True, "record": record} for v in (old, new)]}
+            "panels": [{"publisher": "X", "channel": "advisory-db-git", "value": v, "value_present": True, "record": record} for v in (old, new)]}
 
 
 class OrderTests(unittest.TestCase):
@@ -111,6 +111,39 @@ class OrderTests(unittest.TestCase):
         self.assertFalse(conclude.whitespace_only(text))
         order = sorted((space, text, gone), key=lambda c: conclude._rank(c, True))
         self.assertEqual([c["record"][-1] for c in order], ["1", "2", "3"])
+
+    # The two versions of the axios advisory GHSA-fvcv-3m26-pcqx, April and May 2026, in the form its text has.
+    BEFORE, AFTER = "**Severity**: Critical (CVSS 9.9) **Affected**: all", "**Severity**: Moderate (CVSS 3.1 Base Score: 4.8) **Affected**: all"
+
+    def test_a_severity_that_only_the_text_changed(self):
+        c = revision("GHSA-1", "details_sha", self.BEFORE, self.AFTER)
+        self.assertEqual(conclude.stated_severity(c), ("Critical (9.9)", "Moderate (4.8)", "lowered"))
+        self.assertEqual(conclude.statement(c), "X lowered the severity in the description of GHSA-1 from Critical (9.9) to Moderate (4.8).")
+        self.assertEqual(conclude.stated_severity(revision("GHSA-1", "details_sha", self.AFTER, self.BEFORE))[2], "raised")
+        for old, new in ((self.BEFORE, self.BEFORE + " More."), ("Severity: medium", "Severity: moderate"), (self.BEFORE, "No severity here."),
+                         ("A critical part of the high severity path", self.AFTER), (self.BEFORE + " Severity: low", self.AFTER)):
+            with self.subTest(old=old, new=new):
+                self.assertIsNone(conclude.stated_severity(revision("GHSA-1", "details_sha", old, new)))
+
+    def order(self, *comps, compared=False, specific=False, open_search=False):
+        return [c["field"] for c in sorted(comps, key=lambda c: conclude._rank(c, specific, open_search, compared))]
+
+    def test_a_change_never_hides_behind_two_equal_copies(self):
+        equal = {"id": "c:e", "kind": "lineage", "result": "equal", "field": "severity", "record": "GHSA-1",
+                 "panels": [{"channel": c, "value": "moderate", "value_present": True} for c in ("advisory-db-git", "osv-api")]}
+        told, plain = revision("GHSA-1", "details_sha", self.BEFORE, self.AFTER), revision("GHSA-1", "details_sha", "a", "b")
+        links, cvss = revision("GHSA-1", "references", "a", "b"), revision("GHSA-1", "cvss_v3_vector", "a", "b")
+        for specific in (False, True):
+            self.assertEqual(self.order(equal, links, told, specific=specific), ["details_sha", "severity", "references"])
+            self.assertEqual(self.order(links, equal, plain, cvss, specific=specific), ["cvss_v3_vector", "details_sha", "severity", "references"])
+        self.assertEqual(self.order(equal, links, open_search=True), ["references", "severity"])
+        self.assertEqual(self.order(cvss, equal, compared=True, specific=True), ["severity", "cvss_v3_vector"])      # "do A and B agree?"
+
+    def test_a_record_that_was_taken_back_says_so(self):
+        for field, value, told in (("withdrawn_at", "2030-01-24T08:00:00Z", "X withdrew GHSA-1 on 24 January 2030."), ("state", "REJECTED", "X rejected GHSA-1.")):
+            c = revision("GHSA-1", field, "null", value)
+            self.assertEqual((conclude.taken_back(c), conclude.statement(c), conclude._rank(c, True)[0]), (True, told, -1))
+        self.assertFalse(conclude.taken_back(revision("GHSA-1", "withdrawn_at", "2030-01-24T08:00:00Z", "null")))
 
     def test_batch_of_reference_changes_is_one_group(self):
         start = datetime(2030, 1, 20, 12, 0, tzinfo=timezone.utc)

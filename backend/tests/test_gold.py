@@ -128,6 +128,17 @@ class ChainTests(unittest.TestCase):
         self.assertEqual(states(c)["NVD"], "stopped")
         self.assertIn("took CVE-2030-12345 off its list", c["title"])
 
+    def test_a_withdrawn_deadline_that_an_open_issue_still_gives(self):
+        """As with two PingIDM records in December 2026: off the CISA list, while NVD and public alerts kept the old deadline."""
+        name = "example/alerts (GitHub issue #7)"
+        for text, state in ((f"{CVE} is due 2030-01-22.", "stopped"), (f"{CVE} was due 2030-01-22, but CISA removed it.", "not_comparable")):
+            with self.subTest(text):
+                self.assertEqual(states(chain_of(checked(GoldWorld(issue_text=text, removed=True))[0], "listing"))[name], state)
+        c = chain_of(checked(GoldWorld(issue_text=f"{CVE} is due 2030-01-22.", removed=True), reference=SOON)[0], "listing")
+        self.assertEqual({states(c)["NVD"], states(c)[name]}, {"waiting"})
+        for text in ("Nothing.", f"{CVE} is due 2030-02-22."):
+            self.assertNotIn(name, states(chain_of(checked(GoldWorld(issue_text=text, removed=True))[0], "listing")))
+
 
 class VersionTests(unittest.TestCase):
     """The CVE record names a new affected branch, 2.0.1 up to 2.0.5. NVD takes the record in and keeps its own product list: two steps."""

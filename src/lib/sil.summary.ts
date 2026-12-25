@@ -85,9 +85,21 @@ export function whitespaceOnly(c: Pick<Comparison, "kind" | "panels">): boolean 
   return flat(before.value) === flat(after.value);
 }
 
+/** A source took its record back: off the list of exploited vulnerabilities, withdrawn or rejected. Mirrors taken_back in conclude.py. */
+export function takenBack(c: Pick<Comparison, "kind" | "field" | "panels">): boolean {
+  const after = c.panels.at(-1);
+  if (c.kind !== "revision" || !after?.value_present) return false;
+  return (c.field === "listed" && after.value === "false") || (c.field === "withdrawn_at" && !["", "null", "absent", "empty"].includes(after.value)) || (c.field === "state" && after.value.toUpperCase() === "REJECTED");
+}
+
+const LINKS = new Set(["references", "references_count"]);
+
+/** Whether every change is about reference links or spacing: recorded, but never the news. */
+export const onlySmall = (changes: readonly Comparison[]): boolean => changes.length > 0 && changes.every((c) => LINKS.has(c.field) || whitespaceOnly(c));
+
 function rank(c: Comparison): number {
   // An entry that joined or left the CISA KEV catalog is the most consequential change there is.
-  if (c.kind === "revision" && c.field === "listed") return -1;
+  if (c.kind === "revision" && (c.field === "listed" || takenBack(c))) return -1;
   return (c.relevant ? 0 : 4) + (whitespaceOnly(c) ? 2 : MINOR.has(c.field) ? 1 : 0);
 }
 

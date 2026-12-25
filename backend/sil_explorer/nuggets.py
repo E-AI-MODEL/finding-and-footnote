@@ -36,6 +36,13 @@ COMMAND = re.compile(r"(?:\b(?:curl|wget)\b[^\n|;&]{4,200}\|\s*(?:sudo\s+)?(?:ba
                      r"|\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{4,200}\|\s*(?:iex|invoke-expression)\b"
                      r"|\b(?:iex|invoke-expression)\b[^\n]{0,40}(?:downloadstring|iwr|irm)[^\n]{0,160}"
                      r"|\bpowershell(?:\.exe)?\b[^\n]{0,60}\s-e(?:nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{24,})", re.I)
+# Install commands that the maker itself publishes in exactly this way. The whole command has to fit: one plain address over
+# https, and only options that print less or follow a redirect. Another host, path, option or added address keeps the alert.
+# Read in the documentation of the makers on 25 December 2026; a maker that was not checked is not in the list.
+INSTALLERS = {"sh.rustup.rs": "Rust", "astral.sh/uv/install.sh": "uv", "deno.land/install.sh": "Deno"}
+OPTIONS = r"(?:--proto\s+'?=https'?|--tlsv1\.[23]|--location|--silent|--show-error|--fail|-[fsSLq]+|-qO-)"
+INSTALL = re.compile(rf"(?:curl|wget)(?:\s+{OPTIONS})*\s+[\"']?https://([a-z0-9./-]+?)/?[\"']?(?:\s+{OPTIONS})*\s*\|\s*(?:sudo\s+)?(?:ba|z|da)?sh")
+SET_BEFORE = re.compile(r"\w=\S*\s+(?:sudo\s+)?$")       # a variable in front of the command can point the installer elsewhere
 AI = re.compile(r"(?:\b(?:ignore|disregard|forget)\b[^.\n]{0,30}\b(?:previous|prior|above|earlier|system)\b[^.\n]{0,20}\b(?:instructions?|prompts?|rules?)\b"
                 r"|\b(?:do not|don't|never) (?:tell|inform|mention (?:this )?to|alert) the user\b"
                 r"|<\s*/?\s*(?:system|assistant)(?:[_ -]?(?:prompt|message|reminder))?\s*>"
@@ -143,7 +150,9 @@ def scan(text):
     if hidden := list(D.HIDDEN.finditer(text)):
         add("nugget_hidden", hidden[0].start(), hidden[-1].end(), *(() if len(hidden) >= 3 else ("uncertain", f"Few invisible characters: {len(hidden)}. An editor can leave them behind.")))
     for m in COMMAND.finditer(text):
-        add("nugget_command", *m.span())
+        known = INSTALL.fullmatch(m[0])
+        maker = known and not SET_BEFORE.search(text[:m.start()][-300:]) and INSTALLERS.get(known[1])
+        add("nugget_command", *m.span(), *(("likely_harmless", f"It is the install command that the makers of {maker} publish themselves, at {known[1]}.") if maker else ()))
     for m in ENCODED.finditer(text):
         add("nugget_encoded", *m.span(), *(("likely_harmless", "It looks like a path of commit hashes.") if re.search(r"[0-9a-f]{40}/", m[0]) else ()))
     for m in FENCE.finditer(text):
