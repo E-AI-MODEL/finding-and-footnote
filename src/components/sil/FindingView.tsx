@@ -19,6 +19,7 @@ import { WhatNow } from "./WhatNow";
 import { Working } from "./Working";
 import { silentGaps } from "@/lib/sil.gold";
 import { onlyCve, startPoints } from "@/lib/sil.start";
+import { resultTrail } from "@/lib/sil.trail";
 import { StartHere } from "./StartHere";
 import { Unusual } from "./Unusual";
 import { BriefView } from "./BriefView";
@@ -214,7 +215,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
         <HighAlert finding={finding} className="mb-5" />
-        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} />
+        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} />
         {search.problem && (
           <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}

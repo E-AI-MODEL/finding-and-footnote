@@ -112,7 +112,7 @@ export function whatChanged(c: Comparison): string | null {
 }
 
 // ---------------------------------------------------------------- one vulnerability, several ratings
-const LEVEL: Record<string, number> = { critical: 4, important: 3, high: 3, moderate: 2, medium: 2, low: 1 };
+export const LEVEL: Record<string, number> = { critical: 4, important: 3, high: 3, moderate: 2, medium: 2, low: 1 };
 type Evidence = Finding["evidence"][number];
 type Said = { publisher: string; word: string; url: string };
 export type Rating = { record: string; said: Said[]; text: string; reason: { publisher: string; text: string; url: string } | null };

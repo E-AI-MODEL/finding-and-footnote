@@ -1,32 +1,9 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 function calm(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** Pulls its content a little towards a mouse pointer that comes near. Touch leaves it alone. */
-export function Magnetic({ children, className }: { children: ReactNode; className?: string }) {
-  const inner = useRef<HTMLSpanElement>(null);
-  function move(event: ReactPointerEvent<HTMLSpanElement>) {
-    const el = inner.current;
-    if (!el || event.pointerType !== "mouse" || calm()) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - (box.left + box.width / 2)) * 0.3;
-    const y = (event.clientY - (box.top + box.height / 2)) * 0.3;
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  }
-  function rest() {
-    if (inner.current) inner.current.style.transform = "";
-  }
-  return (
-    <span onPointerMove={move} onPointerLeave={rest} className={cn("inline-grid", className)}>
-      <span ref={inner} className="inline-grid transition-transform duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)]">
-        {children}
-      </span>
-    </span>
-  );
 }
 
 /** A list whose rows (class tilt-row) lean with the speed of scrolling and settle when it stops. */

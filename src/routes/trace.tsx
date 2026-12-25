@@ -5,8 +5,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
-import { Magnetic, ProgressRing } from "@/components/sil/motion";
+import { ProgressRing } from "@/components/sil/motion";
 import { PageHero } from "@/components/sil/PageHero";
+import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 import { Working } from "@/components/sil/Working";
 import { Suggestions } from "@/components/sil/Suggestions";
 import { dossierCode, findIdentifiers } from "@/lib/sil.format";
@@ -113,7 +114,7 @@ function SignalTrace() {
       <section aria-label="Trace a record">
       {gap && trimmed === q && <p className="mb-3 text-sm leading-relaxed text-muted-foreground">The open question from your Discovery goes along with this trace.</p>}
       <form onSubmit={submit} role="search" noValidate>
-        <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1 overflow-hidden rounded-lg border border-input bg-card pl-2 focus-within:outline-2 focus-within:outline-ring">
+        <div className="sil-front-input sil-front-input-wide">
           <input
             ref={field}
             id="query"
@@ -131,7 +132,6 @@ function SignalTrace() {
             suppressHydrationWarning
             onChange={(event) => setQuestion(event.target.value)}
             placeholder="Product name or CVE ID"
-            className="h-full w-full bg-transparent px-2 text-[17px] outline-hidden placeholder:text-muted-foreground"
           />
           {question !== "" && !starting ? (
             <button
@@ -141,20 +141,19 @@ function SignalTrace() {
                 setQuestion("");
                 field.current?.focus();
               }}
-              className="press grid size-10 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="press grid w-11 cursor-pointer place-items-center text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
           ) : (
             <span />
           )}
-          <Magnetic>
             {busyRun ? (
               <Link
                 to="/result/$id"
                 params={{ id: busyRun.id }}
                 aria-label={round > 0 ? `Research round ${round} of up to 3. Open the check` : "Preparing research. Open the check"}
-                className="press grid size-[54px] place-items-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90"
+                className="press grid w-[54px] place-items-center rounded-r-lg bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <ProgressRing share={null}>
                   {round > 0 && <span className="font-mono text-[13px] font-medium tabular-nums">{round}</span>}
@@ -164,14 +163,10 @@ function SignalTrace() {
               <button
                 type="submit"
                 disabled={(tooShort && !caseCode) || starting}
-                aria-label={starting ? "Starting" : "Start trace"}
-                className="press grid size-[54px] cursor-pointer place-items-center rounded-lg bg-brand text-brand-foreground hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-45 data-[busy=true]:opacity-100"
-                data-busy={starting}
               >
-                {starting ? <ProgressRing share={null} /> : <ArrowRight className="size-5" aria-hidden="true" />}
+                Trace <ArrowRight size={15} aria-hidden="true" />
               </button>
             )}
-          </Magnetic>
         </div>
         <p className="mt-2 min-h-5 text-xs text-muted-foreground" aria-live="polite">
           {busyRun
@@ -212,6 +207,7 @@ function SignalTrace() {
           )}
         </div>
       </form>
+      <div className="mt-4"><WorkspaceFigure workspace="/trace" /></div>
       <Suggestions disabled={starting || Boolean(busyRun)} onPick={search} />
       </section>
 
