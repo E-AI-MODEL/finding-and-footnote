@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { AskResults } from "@/components/sil/AskResults";
-import { PageHero } from "@/components/sil/PageHero";
+import { PageHero, Panel } from "@/components/sil/PageHero";
 import { Notice } from "@/components/sil/controls";
 import { TiltList } from "@/components/sil/motion";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
@@ -65,10 +65,9 @@ function RunsPage() {
       </PageHero>
       <div className="page-panels">
       {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}
-      <div className="panel"><div className="panel-body">
-      <div>
+      <Panel id="open-title" title="Open a report">
         <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
-          Open a report (JSON)
+          Choose a file (JSON)
           <input
             type="file"
             accept="application/json,.json"
@@ -86,10 +85,10 @@ function RunsPage() {
             This file is not a SIL Explorer report, or it is damaged. It was not opened.
           </p>
         )}
-      </div>
+      </Panel>
 
       {runs.isPending && (
-        <ul className="mt-6 grid gap-2" aria-label="Loading results">
+        <ul className="grid gap-2" aria-label="Loading results">
           <RunRowSkeleton />
           <RunRowSkeleton />
           <RunRowSkeleton />
@@ -112,31 +111,24 @@ function RunsPage() {
         </div>
       )}
       {active.length > 0 && (
-        <section aria-labelledby="running" className="mt-7 animate-in fade-in duration-500">
-          <h2 id="running" className="text-sm font-semibold">
-            In progress ({active.length})
-          </h2>
-          <TiltList className="mt-3 grid gap-2">
+        <Panel id="running" title={`In progress (${active.length})`}>
+          <TiltList className="grid gap-2">
             {active.map((run) => (
               <RunRow key={run.id} run={run} saved={saved.has(run.id)} />
             ))}
           </TiltList>
-        </section>
+        </Panel>
       )}
       {done.length > 0 && (
-        <section aria-labelledby="done" className="mt-7 animate-in fade-in duration-500">
-          <h2 id="done" className="text-sm font-semibold">
-            Done ({done.length})
-          </h2>
-          <TiltList className="mt-3 grid gap-2">
+        <Panel id="done" title={`Done (${done.length})`}>
+          <TiltList className="grid gap-2">
             {done.map((run) => (
               <RunRow key={run.id} run={run} saved={saved.has(run.id)} />
             ))}
           </TiltList>
-        </section>
+        </Panel>
       )}
       <ExportPage name="results" data={{ schema: "sil-explorer/page/v1", page: "results", runs: items, saved: [...saved] }} disabled={!runs.data?.ok} />
-      </div></div>
       </div>
     </div>
   );

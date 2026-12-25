@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/source")({
           upstream = await fetch(target, {
             redirect: "manual",
             headers: { Accept: "application/json, text/plain", "User-Agent": "SIL-Explorer/1 (public research, read-only)" },
-            signal: AbortSignal.timeout(20_000),
+            signal: AbortSignal.timeout(new URL(target).hostname === "vulnerability.circl.lu" ? 8_000 : 20_000),
           });
         } catch {
           return new Response("Source not reachable", { status: 502 });

@@ -15,7 +15,7 @@ MAX_FOUND = 60
 IDENT = re.compile(r"(?:CVE-\d{4}-\d{4,}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3})", re.I)
 HOSTS = {"services.nvd.nist.gov": "NVD", "cveawg.mitre.org": "the CVE Program", "api.osv.dev": "OSV.dev", "api.first.org": "FIRST EPSS",
          "www.cisa.gov": "the CISA list of exploited vulnerabilities", "euvdservices.enisa.europa.eu": "EUVD",
-         "api.msrc.microsoft.com": "Microsoft MSRC", "access.redhat.com": "Red Hat", "ubuntu.com": "Ubuntu", "ftp.suse.com": "SUSE", "gitlab.com": "Exploit-DB"}
+         "api.msrc.microsoft.com": "Microsoft MSRC", "access.redhat.com": "Red Hat", "ubuntu.com": "Ubuntu", "ftp.suse.com": "SUSE", "gitlab.com": "Exploit-DB", "vulnerability.circl.lu": "CIRCL"}
 
 
 def reading(host, path, params=()):

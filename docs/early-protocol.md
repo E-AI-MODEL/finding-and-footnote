@@ -19,6 +19,26 @@ Does Nuggets show a vulnerability that is used in attacks before CISA puts it on
 - VulnCheck keeps its own list of exploited vulnerabilities and says that it is on average weeks ahead of CISA. A lead on CISA is therefore no lead on everybody. Comparing with that list needs an account; it is a second round with the same rules.
 - Terra Security studied incomplete fixes over all CVE records in 2026. That kind of news is not unique to this app. What this app adds is a check for one record that anybody can run, with the versions and files behind it. Whether nobody else offers that has not been established.
 
+## Changed on 25 December 2026, still before the first live run
+
+`attacked` now also takes what Microsoft lists as exploited, what the severity code of a record says (E:A, E:F, E:H), and what other lists add that CIRCL in Luxembourg passes on. The rules above stay as they are. What stands on another list was found by that list, not by this app; the item names it.
+
+## What was tried and left out
+
+CISA's own note "Exploitation: active" in a CVE record looked like an early sign, because it stands there hours before the record's own KEV mark. Against the real release times of the list it is no lead: for 55 additions since 7 December 2026 it came later in most cases, with a median of 0.9 hours after the list.
+
+## Attacked before, critical again
+
+`fresh` picks critical records that need no account and no click, of a maker on CISA's list, products that were attacked before first, three makers at most. `backend/scripts/early_look_back.py` measures it with the code of the app. The rule was chosen on the last period; the other two were not used for that.
+
+| Period of 2026 | Records shown | On the list later | One in | Median lead |
+|---|---|---|---|---|
+| 1 June to 14 October | 973 | 20 | 49 | 6.5 days |
+| 1 January to 31 May | 306 | 11 | 28 | 7 days |
+| 15 October to 20 December (chosen on) | 310 | 11 | 28 | 3 days |
+
+The rule before this one (large makers, at most three a day) found 9 in the first period and one in 214. Two limits: the look-back reads every record, while a run follows ten, and it counts ratings in CVSS 4 that the run cannot search for. A sign that comes true once in 28 to 49 times is a reason to check whether you use the product, not a prediction.
+
 ## Look-back, not evidence of a lead
 
 Discovery was replayed for 16 days, 10 up to and including 25 December 2026, once a day at 16:30 UTC over three days, on the public history of the CVE list. NVD's answers were rebuilt from that history.

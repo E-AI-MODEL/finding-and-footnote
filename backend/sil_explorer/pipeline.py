@@ -319,6 +319,7 @@ class QuestionPipeline(P.Pipeline):
             tasks, self.pending = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}], []
             self.run_tasks(tasks)
             fixes.listing(self)
+            fixes.explain(self)
             self._save()
             self.hooks.news(self)
         self.round = 1
@@ -327,7 +328,8 @@ class QuestionPipeline(P.Pipeline):
             look(lambda: self.news_of_one(self.scope["identifiers"][0]))
         else:
             look(lambda: early.notice(self))
-            look(lambda: fixes.notice(self, quick=True))
+            look(lambda: (early.ask_lists(self), fixes.notice(self, quick=True)))
+            early.ask_heard(self)
         self.stop_reason = "news_read" if self.can_act() else "budget_or_runtime"
         return self.finalize()
 
@@ -356,6 +358,7 @@ class QuestionPipeline(P.Pipeline):
             self.judging = True
             fixes.ask_own(self)
             fixes.collect(self)
+            fixes.explain(self)
             gold.collect(self)          # judged after the research, so it never steers it
             nuggets.collect(Reader(self))
         self.hooks.phase("checking")
@@ -440,6 +443,12 @@ class QuestionPipeline(P.Pipeline):
             status = super().execute(task)
             fixes.notice(self)          # stands on its own: a correction can be found also when no new record could be read
             early.notice(self)
+            early.ask_lists(self)
+            # What only another list or an earlier attack points at is read at once. In the round itself it would push the strongest news out,
+            # and a round without any of the news would fill up with slow NVD requests.
+            news = [t for t in self.pending if t.get("route") == "cve" and t.get("priority") == 1]
+            self.pending = [t for t in self.pending if t not in news]
+            self.run_tasks(news, cap=NEWS_BUDGET["max_tasks_per_round"])
             if not (self.publications or {}).get("read_records"):
                 return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
             leads = {p["id"]: p["lead"] for p in self.publications["publications"]}

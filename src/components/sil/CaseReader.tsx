@@ -14,16 +14,6 @@ const day = (value: string) => new Date(`${value}T00:00:00Z`).toLocaleDateString
 const records = recordLabels.map((name, i) => ({ name, value: TRACED.stages[i]?.value ?? "", state: i === 2 ? ("differs" as const) : ("same" as const) }));
 const Wire = () => <TrailWire records={records} label="Three records compared. The first two show the new date. The third still shows the old date. Lines are comparisons, not evidence of delivery." />;
 
-/** The drawing on its own, for a phone: no dates and no story, and the whole drawing opens the case. */
-export function CaseFigure() {
-  return (
-    <Link to="/how-it-works" search={{ case: TRACED.id }} className="sil-case-reader sil-case-figure" aria-label={`Open case ${TRACED.id}: one deadline, three records`}>
-      <Wire />
-      <span className="sil-case-figure-names">{recordLabels.map((name) => <span key={name}>{name}</span>)}</span>
-    </Link>
-  );
-}
-
 export function CaseReader({ full = false }: { full?: boolean }) {
   return (
     <section className="sil-case-reader" aria-label="One deadline, three records">

@@ -5,18 +5,27 @@ import type { Finding } from "./sil.schema";
 
 export type News = NonNullable<Finding["fixes"]>[number];
 
-export const LEVELS = [["alert", "High alert"], ["early", "Early, from the publisher itself"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
+export const LEVELS = [["alert", "High alert"], ["early", "Early news"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
 
 export const newsHead = (n: News): string => (LEVELS.find(([level]) => level === n.level)?.[1] ?? "News").toUpperCase();
 
-/** What to know, in the order in which someone decides: what it is, how much it matters, who says so, who is behind, what to do. */
-export function newsRows(n: News): [string, string][] {
+export type NewsRow = [label: string, text: string, sources?: { publisher: string; url: string }[]];
+
+/** What stands open on a card: enough to decide. The rest is one tap away. */
+export const DECIDE: readonly string[] = ["What is it", "Why it matters", "What to do", "Who says so", "How well known"];
+
+/** What to know, in the order in which someone decides: what the product is, what happened, how much it matters, what to do, who says so and who is behind. */
+export function newsRows(n: News): NewsRow[] {
   const behind = n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ");
-  return [["What happened", n.happened], ["Why it matters", n.impact], ["Who says so", n.said], ...(behind ? [["Still behind", behind] satisfies [string, string]] : []), ["What to do", n.do]];
+  const from = (of: "what" | "who") => (n.about ?? []).filter((s) => s.of === of);
+  return [...(n.what ? [["What is it", n.what, from("what")] satisfies NewsRow] : []), ["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who, from("who")] satisfies NewsRow] : []), ...(n.heard ? [["How well known", n.heard] satisfies NewsRow] : []), ...(behind ? [["Still behind", behind] satisfies NewsRow] : [])];
 }
+
+/** The day of the news: when it was published, or when a record was corrected. */
+export const newsDay = (n: News): string => { const at = (n.kind === "attacked" || n.kind === "fresh" ? n.steps[0] : n.steps.at(-1))?.at ?? ""; return formatMoment(at.slice(0, 10)) ?? at.slice(0, 10); };
 
 /** The top of a report file. */
 export function newsLines(finding: Finding): string[] {
-  return (finding.fixes ?? []).flatMap((n) => [`> # ${newsHead(n)}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text]) => [`> **${label}:** ${text}`, ">"]),
+  return (finding.fixes ?? []).flatMap((n) => [`> # ${newsHead(n)}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text, sources]) => [`> **${label}:** ${text}${sources?.length ? ` (${sources.map((s) => `${s.publisher}: ${s.url}`).join("; ")})` : ""}`, ">"]),
     ...n.steps.map((s) => `> - ${formatMoment(s.at.slice(0, 10)) ?? s.at}: ${s.text}${s.url ? ` ${s.url}` : ""}`), ...[...n.confirmed, ...n.behind].map((p) => `> - ${p.publisher}: ${p.text}${p.url ? ` ${p.url}` : ""}`), ""]);
 }

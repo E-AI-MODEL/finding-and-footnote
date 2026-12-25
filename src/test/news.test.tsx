@@ -5,11 +5,14 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { NewsView } from "@/components/sil/NewsView";
+import { SeverityScale } from "@/components/sil/SeverityScale";
+import { CHECKS } from "@/components/sil/WhichOne";
 import { brief } from "@/lib/sil.brief";
 import { findingForAssistant } from "@/lib/sil.handoff";
 import { repeatRun } from "@/lib/sil.format";
 import { runTitle } from "@/lib/sil.labels";
 import { newsRows } from "@/lib/sil.news";
+import { FUNCTIONS } from "@/lib/sil.places";
 import { copySummary, findingToExport, findingToMarkdown, readReport, verifyAuditDigest } from "@/lib/sil.report";
 import { findingSchema } from "@/lib/sil.schema";
 import rawEarly from "./fixtures/early.json";
@@ -31,8 +34,10 @@ describe("news", () => {
     const [n] = finding.fixes ?? [];
     if (!n) throw new Error("no news");
     expect(n.title).toBe("Updated Apache ActiveMQ Broker to 6.2.3 for CVE-2026-34197? It is still open to CVE-2026-45505.");
-    expect(newsRows(n).map(([label]) => label)).toEqual(["What happened", "Why it matters", "Who says so", "Still behind", "What to do"]);
-    const rows = new Map(newsRows(n));
+    expect(newsRows(n).map(([label]) => label)).toEqual(["What is it", "What happened", "Why it matters", "What to do", "Who says so", "Who is that", "Still behind"]);
+    const rows = new Map(newsRows(n).map(([label, text]) => [label, text] as const));
+    expect(rows.get("What is it")).toMatch(/^Apache ActiveMQ is an open source Java-based message broker/);
+    expect(rows.get("Who is that")).toContain("a non-profit foundation, run almost entirely by volunteers");
     expect(rows.get("Why it matters")).toContain("CISA lists the earlier one, CVE-2026-34197, as used in attacks.");
     expect(rows.get("What to do")).toContain("6.2.6");
   });
@@ -44,7 +49,21 @@ describe("news", () => {
     rerender(<NewsView finding={{ fixes: [1, 2, 3, 4, 5].map((k) => ({ ...n, id: `f:${k}`, level: "single" as const })) }} />);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("region", { name: "One source so far" })).toBeTruthy();
-    expect(screen.getByText("2 more")).toBeTruthy();
+    expect(screen.getByText("2 more: one source so far")).toBeTruthy();
+  });
+  it("opens with what somebody needs to decide, and keeps the rest behind one tap", () => {
+    const { container } = render(<NewsView finding={finding} />);
+    const card = container.querySelector("li");
+    const labels = [...(card?.querySelectorAll("dt") ?? [])].map((dt) => [dt.textContent, dt.closest("details, [data-disclosure]") !== null || dt.closest(".sil-card-fold") !== null]);
+    expect(labels.filter(([, folded]) => !folded).map(([label]) => label)).toEqual(["What is it", "Why it matters", "What to do", "Who says so"]);
+    expect(labels.filter(([, folded]) => folded).map(([label]) => label)).toEqual(["What happened", "Who is that", "Still behind"]);
+  });
+  it("links what it says about a product and an organisation to its source, and refuses a file that links elsewhere", () => {
+    render(<NewsView finding={finding} />);
+    expect(screen.getByRole("link", { name: /^endoflife\.date/ }).getAttribute("href")).toBe("https://endoflife.date/apache-activemq");
+    const file = JSON.stringify(findingToExport(finding));
+    expect(readReport(file)).not.toBeNull();
+    expect(readReport(file.replaceAll("https://endoflife.date/apache-activemq", "https://example.org/"))).toBeNull();
   });
   it("survives a saved report and breaks the checksum when it is changed", async () => {
     expect(readReport(JSON.stringify(findingToExport(finding)))?.fixes).toEqual(finding.fixes);
@@ -69,8 +88,8 @@ describe("early news", () => {
     expect(brief(early).headline).toBe("Already used in attacks: CVE-2026-159194 in Forgejo. CISA's list does not have it.");
     render(<NewsView finding={early} />);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("region", { name: "Early, from the publisher itself" })).toBeTruthy();
-    expect(findingToMarkdown(early).startsWith("> # EARLY, FROM THE PUBLISHER ITSELF: Already used in attacks")).toBe(true);
+    expect(screen.getByRole("region", { name: "Early news" })).toBeTruthy();
+    expect(findingToMarkdown(early).startsWith("> # EARLY NEWS: Already used in attacks")).toBe(true);
   });
   it("opens files from before the list of records existed, and keeps the new ones whole", () => {
     expect(readReport(JSON.stringify(findingToExport(early)))?.fixes).toEqual(early.fixes);
@@ -85,5 +104,27 @@ describe("Nuggets as a function of its own", () => {
     expect(repeatRun({ ...scope, identifiers: [] })).toEqual({ question: "", nuggets: { cve: null } });
     expect(repeatRun({ ...scope, identifiers: ["CVE-2026-34197"] })).toEqual({ question: "", nuggets: { cve: "CVE-2026-34197" } });
     expect(runTitle({ identifiers: [], keywords: [], mode: "nuggets" })).toBe("Nuggets");
+  });
+});
+
+describe("how severe, who has it and who says it", () => {
+  it("shows the level in words next to the colour, and says so when there is none", () => {
+    const { rerender, container } = render(<SeverityScale rating="High (8.8)" />);
+    expect(screen.getByText("High, 8.8 out of 10")).toBeTruthy();
+    expect(container.querySelectorAll("[data-on]")).toHaveLength(3);
+    rerender(<SeverityScale rating={null} />);
+    expect(screen.getByText("No severity rating yet")).toBeTruthy();
+    expect(container.querySelectorAll("[data-on]")).toHaveLength(0);
+  });
+  it("draws which record lags behind, and still opens an item from before the drawing existed", () => {
+    render(<NewsView finding={early0} />);
+    expect(screen.getByRole("img", { name: /CISA's list: Does not have it \(differs\)/ })).toBeTruthy();
+    expect(screen.getByText(/It is not the maker: that is Forgejo/)).toBeTruthy();
+    const older = { fixes: early0.fixes?.map(({ trail: _trail, who: _who, ...n }) => n) };
+    const { container } = render(<NewsView finding={older} />);
+    expect(container.querySelectorAll("svg.sil-reader-wire")).toHaveLength(0);
+  });
+  it("uses one name for each function in the menu, on the home page and in the explanation", () => {
+    expect(CHECKS.map((c) => [c.to, c.name, c.when])).toEqual(FUNCTIONS.map((f) => [f.to, f.label, f.detail]));
   });
 });

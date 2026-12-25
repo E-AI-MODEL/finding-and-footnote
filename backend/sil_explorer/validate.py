@@ -37,7 +37,7 @@ import sil_sources as NativeSources  # noqa: E402
 
 PUBLIC_HOSTS = {"github.com", "api.github.com", "raw.githubusercontent.com", "nvd.nist.gov", "services.nvd.nist.gov",
                 "www.cve.org", "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov",
-                "google.github.io", "docs.github.com"} | X.HOSTS
+                "google.github.io", "docs.github.com", "msrc.microsoft.com"} | X.HOSTS
 OUTCOMES = {"in_progress", "completed", "partial", "no_sources", "no_difference", "insufficient_evidence",
             "source_unavailable", "rate_limited", "timeout", "cancelled"}
 STATUSES = {"difference_observed", "change_observed", "equal_in_examined_records", "not_directly_comparable", "none"}

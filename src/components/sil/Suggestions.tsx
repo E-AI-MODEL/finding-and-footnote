@@ -4,6 +4,7 @@ import { ArrowRight, X } from "lucide-react";
 
 import { formatMoment } from "@/lib/sil.format";
 import { newestSchema, TOPICS, trendingSchema } from "@/lib/sil.themes";
+import { Panel } from "./PageHero";
 
 async function readCisa() {
   const reply = await fetch("/api/trending");
@@ -22,7 +23,7 @@ type Actions = { disabled: boolean; onPick: (query: string) => void };
 
 function RowList({ items, disabled, onPick, close = false }: Actions & { items: Row[]; close?: boolean }) {
   return (
-    <ul className="border-t" aria-label="Recent vulnerability records">
+    <ul className="[&>li:last-child]:border-b-0" aria-label="Recent vulnerability records">
       {items.map(({ cve, label, source, detail }) => {
         const button = (
           <button type="button" disabled={disabled} onClick={() => onPick(cve)}
@@ -63,8 +64,8 @@ export function Suggestions({ disabled, onPick }: Actions) {
   const pending = cisa.isPending || newest.isPending;
 
   return (
-    <section className="mt-4" aria-labelledby="sil-recent-suggestions">
-      <h2 id="sil-recent-suggestions" className="mb-1.5 text-sm font-semibold">Recent vulnerabilities</h2>
+    <>
+    <Panel id="sil-recent-suggestions" title="Recent vulnerabilities">
       {unique.length > 0 ? <RowList items={unique.slice(0, 3)} disabled={disabled} onPick={onPick} />
         : <p role="status" className="text-sm text-muted-foreground">
           {pending ? "Loading recent records…" : "No recent records available. You can still search above."}
@@ -91,8 +92,9 @@ export function Suggestions({ disabled, onPick }: Actions) {
           </Dialog.Portal>
         </Dialog.Root>
       )}
-      <h2 id="sil-topics" className="mt-6 text-sm font-semibold">No CVE number? Pick a topic</h2>
-      <ul aria-labelledby="sil-topics" className="mt-2 flex flex-wrap gap-2">
+    </Panel>
+    <Panel id="sil-topics" title="No CVE number? Pick a topic">
+      <ul aria-labelledby="sil-topics" className="flex flex-wrap gap-2">
         {TOPICS.map(({ label, query }) => (
           <li key={query}>
             <button type="button" disabled={disabled} onClick={() => onPick(query)}
@@ -101,6 +103,7 @@ export function Suggestions({ disabled, onPick }: Actions) {
         ))}
       </ul>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">“Exploited now” also answers “zero-day”. It checks what CISA lists as exploited; not every zero-day is on that list.</p>
-    </section>
+    </Panel>
+    </>
   );
 }

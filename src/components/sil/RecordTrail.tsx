@@ -23,15 +23,24 @@ export function TrailWire({ records, label }: { records: readonly TrailRecord[];
   );
 }
 
-/** The drawing with its frame, the name and value of each record, and one line that says what it shows. */
+/** The drawing with the name and value of each record below it, for inside a frame. */
+export function Drawing({ records }: { records: readonly TrailRecord[] }) {
+  const said = records.map((r) => `${r.name}: ${r.value}${r.state === "differs" ? " (differs)" : ""}`).join("; ");
+  return (
+    <div className="sil-drawing" data-count={records.length}>
+      <TrailWire records={records} label={`${said}.`} />
+      <div className="sil-trail-names" style={{ gridTemplateColumns: `repeat(${records.length}, minmax(0, 1fr))` }} aria-hidden="true">
+        {records.map((r) => <span key={r.name} data-marked={marked(r) || undefined}>{r.name}<span className="sil-trail-value">{r.value}</span></span>)}
+      </div>
+    </div>
+  );
+}
+
+/** The drawing with its frame, and one line that says what it shows. */
 export function RecordTrail({ trail, children }: { trail: Trail; children?: ReactNode }) {
-  const said = trail.records.map((r) => `${r.name}: ${r.value}${r.state === "differs" ? " (differs)" : ""}`).join("; ");
   return (
     <figure className="sil-case-reader sil-trail">
-      <TrailWire records={trail.records} label={`${said}.`} />
-      <div className="sil-trail-names" style={{ gridTemplateColumns: `repeat(${trail.records.length}, minmax(0, 1fr))` }} aria-hidden="true">
-        {trail.records.map((r) => <span key={r.name} data-marked={marked(r) || undefined}>{r.name}<span className="sil-trail-value">{r.value}</span></span>)}
-      </div>
+      <Drawing records={trail.records} />
       <figcaption>{trail.note}{children}</figcaption>
     </figure>
   );

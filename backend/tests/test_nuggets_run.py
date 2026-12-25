@@ -48,6 +48,14 @@ class Alone(unittest.TestCase):
         self.assertLessEqual(sum(host == "services.nvd.nist.gov" for _, host, _ in world.calls), 6)
         self.assertFalse(any("/search/" in path or "agent" in path for _, _, path in world.calls))
 
+    def test_how_often_it_was_named_is_a_number_without_posts(self):
+        world = E.World()
+        f, shown, _ = go(world)
+        self.assertIn("Named 17 times in public posts and pages", f["fixes"][0]["heard"])
+        asked = [dict(q) for q in world.asked]
+        self.assertTrue(asked and all((q["per_page"], q["page"]) == (1, 100000) for q in asked))
+        self.assertLessEqual(len(asked), 4)
+
     def test_one_cve_costs_a_handful_of_questions(self):
         f, _, p = go(F.ActiveMQ(), "CVE-2026-34197", ref=F.T.REF)
         self.assertEqual([(n["level"], n["record"]) for n in f["fixes"]], [("alert", "CVE-2026-45505")])
@@ -57,6 +65,15 @@ class Alone(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             long = E.Q.inquiry_run(tmp, E.World())[2]
         self.assertEqual([n["title"] for n in go(E.World())[0]["fixes"]], [n["title"] for n in long["fixes"]])
+
+    def test_many_entries_on_other_lists_push_nothing_out(self):
+        """In Discovery the lookups for other lists once filled the round, and the strongest news fell out."""
+        lists = [(f"CVE-2030-{n}", "previdian", "2030-01-24T00:40:31Z") for n in range(1000, 1040)]
+        with tempfile.TemporaryDirectory() as tmp:
+            long = E.Q.inquiry_run(tmp, E.World(lists=lists))[2]
+        alone = go(E.World(lists=lists))[0]
+        self.assertEqual([n["title"] for n in alone["fixes"]], [n["title"] for n in long["fixes"]])
+        self.assertEqual(long["fixes"][0]["record"], "CVE-2026-159194")
 
     def test_only_three_days_or_one_cve(self):
         for bad in (scope(days=30), scope("CVE-2026-1111", "CVE-2026-2222"), scope("GHSA-x")):

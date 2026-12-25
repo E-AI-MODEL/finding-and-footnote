@@ -3,14 +3,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, X } from "lucide-react";
 
 import { DOSSIER } from "@/data/dossier";
+import { FUNCTIONS, GROUPS, SAVED } from "@/lib/sil.places";
 
-const PLACES = [
-  { to: "/nuggets", label: "Nuggets", detail: "Security news you may have missed", holds: [] },
-  { to: "/trace", label: "Signal Trace", detail: "Follow a vulnerability across sources", holds: [] },
-  { to: "/inquiry", label: "Discovery", detail: "Find changes worth checking", holds: [] },
-  { to: "/agent-trace", label: "Agent Trace", detail: "Compare stated rules and recorded activity", holds: [] },
-  { to: "/results", label: "Saved results", detail: "Open or import a report", holds: ["/result"] },
-] as const;
+const PLACES = [...FUNCTIONS.map((f) => ({ ...f, holds: [] as string[] })), { ...SAVED, holds: ["/result"] }];
 
 const within = (path: string, place: string) => path === place || path.startsWith(`${place}/`);
 
@@ -25,30 +20,36 @@ export function MainNav() {
         <Menu.Overlay className="sil-menu-overlay" />
         <Menu.Content className="sil-menu-drawer" aria-describedby={undefined}>
           <div className="sil-menu-head">
-            <Menu.Title className="text-xl font-semibold">Project SIL</Menu.Title>
+            <Menu.Title className="text-xl font-semibold"><Menu.Close asChild><Link to="/">Project SIL<span className="sr-only">, home</span></Link></Menu.Close></Menu.Title>
             <Menu.Close type="button" className="sil-menu-button" aria-label="Close menu">
               <X size={20} strokeWidth={1.5} aria-hidden="true" />
             </Menu.Close>
           </div>
           <nav aria-label="Main">
-            {PLACES.map(({ to, label, detail, holds }) => {
-              const current = [to, ...holds].some((held) => within(path, held));
-              return (
-                <Menu.Close key={to} asChild>
-                  <Link to={to} aria-current={current ? (path === to ? "page" : "location") : undefined} className="sil-menu-link">
-                    <span className="font-semibold">{label}</span>
-                    <span className="text-sm text-muted-foreground">{detail}</span>
-                  </Link>
-                </Menu.Close>
-              );
-            })}
-            <div className="sil-menu-research">
+            {GROUPS.map((group) => (
+              <section key={group} className="sil-menu-group" aria-label={group}>
+                <p className="sil-section-tag">{group}</p>
+                {PLACES.filter((p) => p.group === group).map(({ to, label, detail, holds }) => {
+                  const current = [to, ...holds].some((held) => within(path, held));
+                  return (
+                    <Menu.Close key={to} asChild>
+                      <Link to={to} aria-current={current ? (path === to ? "page" : "location") : undefined} className="sil-menu-link">
+                        <span className="font-semibold">{label}</span>
+                        <span className="text-sm text-muted-foreground">{detail}</span>
+                      </Link>
+                    </Menu.Close>
+                  );
+                })}
+              </section>
+            ))}
+            <section className="sil-menu-group" aria-label="Background">
+              <p className="sil-section-tag">Background</p>
               <Menu.Close asChild><Link to="/archive" className="sil-menu-link">Research cases</Link></Menu.Close>
               <a href={DOSSIER.pdf} target="_blank" rel="noopener noreferrer" className="sil-menu-link">
                 <span className="flex items-center gap-2">Research dossier (PDF) <ArrowUpRight size={14} aria-hidden="true" /></span>
               </a>
               <Menu.Close asChild><Link to="/how-it-works" className="sil-menu-link">How it works</Link></Menu.Close>
-            </div>
+            </section>
           </nav>
         </Menu.Content>
       </Menu.Portal>

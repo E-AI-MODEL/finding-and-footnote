@@ -464,15 +464,21 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
 // Mirror of PUBLIC_HOSTS in backend/sil_explorer/validate.py: a report file is untrusted, so its links are checked again.
 const PUBLIC_HOSTS = new Set([
   "github.com", "api.github.com", "raw.githubusercontent.com", "nvd.nist.gov", "services.nvd.nist.gov", "www.cve.org",
-  "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov", "google.github.io", "docs.github.com", "euvdservices.enisa.europa.eu", "api.msrc.microsoft.com",
-  "access.redhat.com", "ubuntu.com", "ftp.suse.com", "gitlab.com",
+  "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov", "google.github.io", "docs.github.com", "euvdservices.enisa.europa.eu", "api.msrc.microsoft.com", "msrc.microsoft.com",
+  "access.redhat.com", "ubuntu.com", "ftp.suse.com", "gitlab.com", "vulnerability.circl.lu",
 ]);
 
-function safeUrl(value: string | null): boolean {
+// Where a card may say what a product is, or how large an organisation is: the lists of backend/sil_explorer/products.py and organisations.py.
+const ABOUT_HOSTS = new Set([
+  ...PUBLIC_HOSTS, "endoflife.date", "formulae.brew.sh", "tradingeconomics.com", "stockanalysis.com", "mitre.github.io", "apache.org", "discuss.python.org", "nodejs.org",
+  "www.reveliolabs.com", "en.wikipedia.org", "builtin.com", "tracxn.com", "www.zoominfo.com", "www.sap.com", "bullfincher.io",
+]);
+
+function safeUrl(value: string | null, hosts = PUBLIC_HOSTS): boolean {
   if (value === null) return true;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && PUBLIC_HOSTS.has(url.hostname) && url.username === "" && url.password === "" && (url.port === "" || url.port === "443");
+    return url.protocol === "https:" && hosts.has(url.hostname) && url.username === "" && url.password === "" && (url.port === "" || url.port === "443");
   } catch {
     return false;
   }
@@ -500,6 +506,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
   links.push(...(f.chains ?? []).flatMap((c) => c.stations.map((s) => s.url || null)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
+  if ((f.fixes ?? []).some((n) => (n.about ?? []).some((x) => !safeUrl(x.url, ABOUT_HOSTS)))) return null;
   links.push(...(f.fixes ?? []).flatMap((n) => [...n.steps, ...n.confirmed, ...n.behind].map((x) => x.url || null)));
   links.push(...(f.stories ?? []).flatMap((s) => [...s.steps, ...s.places].map((x) => x.url || null)));
   links.push(...(f.carried?.asked ?? []).map((row) => row.url));
@@ -515,7 +522,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
   }
   const refs = new Set(f.evidence.map((e) => e.ref));
   const known = f.comparisons.every((c) => c.panels.every((p) => p.evidence_ref === null || refs.has(p.evidence_ref)));
-  return links.every(safeUrl) && known ? { finding: f, engine: parsed.data.engine ?? null } : null;
+  return links.every((link) => safeUrl(link)) && known ? { finding: f, engine: parsed.data.engine ?? null } : null;
 }
 
 export function readReport(text: string): Finding | null {

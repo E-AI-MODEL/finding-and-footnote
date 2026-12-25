@@ -48,7 +48,7 @@
   {
    "publisher": "GitHub",
    "host": "api.github.com",
-   "retrieved": 4,
+   "retrieved": 5,
    "problems": []
   },
   {
@@ -226,7 +226,7 @@
    "report_reproduced": true
   },
   "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
-  "sha256_outcome": "f23b66aafb93ad429256f3d55bcb4c5f140f1db21bb1575c5966a0d60016c157"
+  "sha256_outcome": "932ec0a08e2d5668cc92628a8412e596d824d8b396c9d3b2babd87ecc9b79b56"
  },
  "review": {
   "state": "completed",
@@ -301,7 +301,7 @@
   }
  ],
  "counts": {
-  "requests": 18,
+  "requests": 19,
   "observations": 16,
   "comparisons": 0,
   "different": 0,
@@ -309,7 +309,7 @@
   "rounds": 3
  },
  "nugget_scan": {
-  "files": 6,
+  "files": 7,
   "found": 0,
   "ordinary": 0,
   "not_read": [],
@@ -327,11 +327,42 @@
    ],
    "title": "Updated Apache ActiveMQ Broker to 6.2.3 for CVE-2026-34197? It is still open to CVE-2026-45505.",
    "happened": "CVE-2026-34197 named 6.2.3 as fixed. CVE-2026-45505, published on 1 June 2026, counts that version as affected, up to 6.2.6.",
-   "impact": "Rated high (8.8) by CISA. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",
+   "impact": "Rated high (8.8) by CISA. An attacker comes in over the network with an ordinary account and can then read data that is not theirs, change data and make it stop working. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",
    "said": "Apache published CVE-2026-45505 on 1 June 2026. The version lists of both records confirm it.",
    "do": "The later record names 6.2.6 as the first version without this problem. Check which version you run.",
    "rating": "High (8.8)",
    "exploited": true,
+   "who": "Apache Software Foundation, USA: a non-profit foundation, run almost entirely by volunteers, with about 10,000 people who may change its code (2026). It makes the product itself.",
+   "what": "Apache ActiveMQ is an open source Java-based message broker that supports a number of transport protocols, such as STOMP, MQTT, or AMQP. It runs on a server. A message broker passes messages from one program to another.",
+   "about": [
+    {
+     "publisher": "endoflife.date",
+     "url": "https://endoflife.date/apache-activemq",
+     "of": "what"
+    },
+    {
+     "publisher": "Apache annual report",
+     "url": "https://apache.org/foundation/docs/FY2026AnnualReport.pdf",
+     "of": "who"
+    }
+   ],
+   "trail": [
+    {
+     "name": "CVE-2026-34197",
+     "value": "6.2.3 fixed",
+     "state": "same"
+    },
+    {
+     "name": "CVE-2026-45505",
+     "value": "6.2.3 affected",
+     "state": "differs"
+    },
+    {
+     "name": "Fixed now",
+     "value": "6.2.6",
+     "state": "same"
+    }
+   ],
    "steps": [
     {
      "at": "2026-04-07T07:50:10.958Z",
@@ -361,7 +392,8 @@
      "url": "https://cveawg.mitre.org/api/cve/CVE-2026-34197",
      "sha256": "982a6554407066865f182d092a2912b8b5acb112ad99fef4f4f437b230711aab"
     }
-   ]
+   ],
+   "heard": null
   }
  ]
 }

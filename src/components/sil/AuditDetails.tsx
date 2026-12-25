@@ -117,7 +117,7 @@ export async function exportAudit(finding: Finding, id: string, engine?: ReportE
 
 export function ExportPage({ name, data, disabled = false, onExport, label = "Export page (raw JSON)", hint }: { name: string; data?: unknown; disabled?: boolean; onExport?: () => void; label?: string; hint?: string }) {
   return (
-    <div className="mt-8 border-t pt-4 pb-4">
+    <div className="panel mt-6 !pt-3">
       <button type="button" disabled={disabled} className="rounded-lg border border-input bg-card px-4 py-2 text-sm font-medium disabled:opacity-50"
         onClick={() => {
           if (onExport) { onExport(); return; }

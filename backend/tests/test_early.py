@@ -9,6 +9,7 @@ import test_evidence_quality as Q
 import test_story as T
 from ngbse.public_transport import ApiReply
 from sil_explorer import early
+from sil_explorer import external_sources as X
 
 REAL = json.loads((Path(__file__).parent / "fixtures" / "attacked.json").read_text())
 
@@ -40,11 +41,39 @@ class Said(unittest.TestCase):
             with self.subTest(text):
                 self.assertIsNone(early.attacked("CVE-2099-1", doc(text)))
 
-    def test_who_is_large_is_a_count_of_cisa(self):
-        feed = {"vulnerabilities": [{"vendorProject": "Adobe"}] * 10 + [{"vendorProject": "Small Inc."}] * 9}
-        self.assertEqual(early.large(feed), {"adobe": ("Adobe", 10)})
-        self.assertEqual(early._own("psirt@adobe.com", early.large(feed)), "adobe")
-        self.assertIsNone(early._own("psirt@adobe.example-mail.org".replace("adobe.", "notadobe."), early.large(feed)))
+    def test_what_makers_wrote_in_2026_counts_too(self):
+        for text in ("Palo Alto Networks has become aware of exploit attempts on unpatched PAN-OS devices without mitigations applied.", "The Cisco PSIRT is aware of attempted exploitation of this vulnerability in the wild.",
+                     "ServiceNow detected limited exploitation of this vulnerability prior to remediation.", "Sekoia has observed exploitation attempts against this endpoint since late November."):
+            with self.subTest(text):
+                self.assertTrue(early.attacked("CVE-2099-1", doc(text)))
+
+    def test_the_severity_code_speaks_when_the_text_does_not(self):
+        coded = lambda version, vector: {"containers": {"cna": {"metrics": [{version: {"vectorString": vector}}]}}}      # noqa: E731
+        self.assertEqual(early.marked(coded("cvssV4_0", "CVSS:4.0/AV:N/E:A")), "attacked")
+        self.assertEqual(early.marked(coded("cvssV3_1", "CVSS:3.1/AV:N/E:F/RL:O/RC:C")), "code")
+        for version, vector in (("cvssV3_1", "CVSS:3.1/AV:N/E:U/RL:O"), ("cvssV3_1", "CVSS:3.1/AV:N/E:P"), ("cvssV4_0", "CVSS:4.0/AV:N/E:P"), ("cvssV4_0", "CVSS:4.0/AV:N/E:X"), ("cvssV3_1", "CVSS:3.1/AV:N")):
+            self.assertIsNone(early.marked(coded(version, vector)), vector)
+
+    def test_attacked_before(self):
+        feed = {"vulnerabilities": [{"vendorProject": "Mitel", "product": "MiCollab", "cveID": "CVE-1"}, {"vendorProject": "Mitel", "product": "MiCollab", "cveID": "CVE-2"}, {"vendorProject": "Apache", "product": "Apache"}, {"vendorProject": "D-Link", "product": "Multiple Products"}]}
+        makers = early.makers_on(feed)
+        self.assertEqual(makers["mitel"], ("Mitel", 2, {"micollab": ("MiCollab", 2)}))
+        self.assertEqual((makers["apache"][2], makers["dlink"][2]), ({}, {}))
+        self.assertEqual(early.makers_on(feed, {"CVE-1"})["mitel"][1], 1)          # a record is no reason for itself
+        made = lambda vendor, product: {"containers": {"cna": {"affected": [{"vendor": vendor, "product": product}]}}}      # noqa: E731
+        self.assertEqual(early.before(made("Mitel", "MiCollab"), makers), ("mitel", "micollab"))
+        self.assertEqual(early.before(made("Mitel", "Other"), makers), ("mitel", None))
+        self.assertIsNone(early.before(made("Somebody", "MiCollab"), makers))
+        self.assertEqual(early._own("psirt@apache.org", makers), "apache")
+        self.assertIsNone(early._own("psirt@notapache.org", makers))
+
+    def test_only_an_open_door_counts(self):
+        rating = lambda vector, score=9.8: ("Critical", "X", vector, score)      # noqa: E731
+        self.assertTrue(early.open_door(rating("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U")))
+        for r in (rating("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U"), rating("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U"), rating("CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U"), rating("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U", 8.8), None):
+            self.assertFalse(early.open_door(r))
+
+    def test_names_without_a_legal_form(self):
         self.assertEqual(early.plain("Apache Software Foundation"), "apache")
 
 
@@ -62,8 +91,9 @@ class Score(unittest.TestCase):
 class World(Q.Published):
     """A Discovery of three days in which the real Forgejo record and a real Adobe record were published. The dates are moved to the test's own time."""
 
-    def __init__(self, listed=False, feed=True):
+    def __init__(self, listed=False, feed=True, guide=(), lists=()):
         super().__init__()
+        self.guide, self.lists, self.asked = list(guide), list(lists), []
         self.listed, self.feed, self.docs2 = listed, feed, copy.deepcopy(REAL)
         for d in self.docs2.values():
             d["cveMetadata"].update(datePublished="2030-01-24T10:00:00.000Z", dateUpdated="2030-01-24T10:00:00.000Z")
@@ -75,9 +105,20 @@ class World(Q.Published):
         if host == "services.nvd.nist.gov" and q.get("keywordSearch") == "exploited in the wild":
             return self.ok({"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2026-159194", "sourceIdentifier": "cve@mitre.org", "descriptions": [{"lang": "en", "value": "as exploited in the wild"}]}}]})
         if host == "services.nvd.nist.gov" and q.get("cvssV3Severity") == "CRITICAL":
-            return self.ok({"totalResults": 2, "vulnerabilities": [{"cve": {"id": i, "sourceIdentifier": s}} for i, s in (("CVE-2026-121278", "psirt@adobe.com"), ("CVE-2026-1", "someone@else.example"))]})
+            assert q["cvssV3Metrics"] == "AV:N/PR:N/UI:N"
+            return self.ok({"totalResults": 2, "vulnerabilities": [{"cve": {"id": i, "sourceIdentifier": s, "descriptions": [{"lang": "en", "value": "A flaw in Mitel MiCollab" if i == "CVE-2026-155121" else "A flaw"}]}} for i, s in (("CVE-2026-121278", "psirt@adobe.com"), ("CVE-2026-155121", "cve@mitre.org"), ("CVE-2026-1", "someone@else.example"))]})
+        if host == "api.msrc.microsoft.com" and path.endswith("/vulnerability"):
+            assert X.allowed(host, path, params), params
+            return self.ok({"value": self.guide})
+        if host == "vulnerability.circl.lu":
+            assert X.allowed(host, path, params), params
+            if path == "/api/sighting/":
+                self.asked.append(params)
+                return self.ok({"metadata": {"count": 17, "page": 100000, "per_page": 1}, "data": []})
+            entry = lambda i, s, at: {"vulnerability": {"vulnId": i}, "status": {"exploited": True}, "timestamps": {"asserted_at": at, "first_seen_at": at}, "evidence": [{"source": s}]}      # noqa: E731
+            return self.ok({"metadata": {"count": len(self.lists)}, "data": [entry(*x) for x in self.lists]})
         if host == "www.cisa.gov":
-            rows = [{"cveID": f"CVE-2020-{n}", "vendorProject": "Adobe", "product": "x", "dateAdded": "2021-01-01"} for n in range(1000, 1012)] + ([{"cveID": "CVE-2026-159194", "vendorProject": "Forgejo", "product": "Forgejo", "dateAdded": "2030-01-25"}] if self.listed else [])
+            rows = [{"cveID": f"CVE-2020-{n}", "vendorProject": "Adobe", "product": "x", "dateAdded": "2021-01-01"} for n in range(1000, 1012)] + [{"cveID": f"CVE-2021-{n}", "vendorProject": "Mitel", "product": "MiCollab", "dateAdded": "2021-01-01"} for n in range(1000, 1003)] + ([{"cveID": "CVE-2026-159194", "vendorProject": "Forgejo", "product": "Forgejo", "dateAdded": "2030-01-25"}] if self.listed else [])
             return self.ok({"title": "x", "catalogVersion": "1", "dateReleased": "2030-01-25T15:00:00.000Z", "count": len(rows), "vulnerabilities": rows}) if self.feed else ApiReply("unreachable")
         return super().__call__(method, host, path, params=params, **kw)
 
@@ -100,11 +141,32 @@ class InDiscovery(unittest.TestCase):
         self.assertEqual(len({s["sha256"] for s in n["steps"]}), 2)
         self.assertIn("one source", n["said"])
 
-    def test_a_large_maker_with_something_critical(self):
+    def test_attacked_before_and_critical_again(self):
         n = self.go(World())[0]["fresh"]
-        self.assertEqual((n["level"], n["record"], n["rating"][:8]), ("early", "CVE-2026-121278", "Critical"))
-        self.assertTrue(n["title"].startswith("Adobe has just published a critical vulnerability in "))
-        self.assertIn("CISA's list holds 12 earlier vulnerabilities of Adobe", n["impact"])
+        self.assertEqual((n["level"], n["record"], n["rating"][:8]), ("early", "CVE-2026-155121", "Critical"))          # the Adobe record needs an account, so it is not one
+        self.assertTrue(n["title"].startswith("Critical vulnerability without login in MiCollab"))
+        self.assertTrue(n["title"].endswith("Earlier ones in MiCollab were used in attacks."))
+        self.assertIn("CISA's list holds 3 earlier vulnerabilities of Mitel, 3 of them in MiCollab.", n["impact"])
+        self.assertIn("20 of them", n["impact"])          # how often such a sign came true stands next to it
+
+    def test_microsofts_own_list_is_a_source(self):
+        n = self.go(World(guide=[{"cveNumber": "CVE-2026-121278", "exploited": "Yes", "releaseDate": "2030-01-24T08:00:00-08:00"}, {"cveNumber": "CVE-2026-1", "exploited": "No"}]))[1]["fixes"]
+        [n] = [x for x in n if x["record"] == "CVE-2026-121278"]
+        self.assertEqual((n["kind"], n["level"]), ("attacked", "early"))
+        self.assertIn("Microsoft's own guide lists it as exploited.", n["happened"])
+
+    def test_reports_that_repeat_each_other_are_one_voice(self):
+        n = self.go(World(lists=[("CVE-2026-159194", "previdian", "2030-01-24T00:40:31Z")]))[0]["attacked"]
+        self.assertEqual((n["level"], [p["publisher"] for p in n["confirmed"]]), ("early", ["Previdian"]))
+        n = self.go(World(lists=[("CVE-2026-159194", "shadowserver", "2030-01-24T00:40:31Z")]))[0]["attacked"]
+        self.assertEqual((n["level"], [p["publisher"] for p in n["confirmed"]]), ("alert", ["Shadowserver"]))          # seen on its own systems
+
+    def test_what_only_another_list_says_is_named_as_that(self):
+        world = World(lists=[("CVE-2026-121278", "previdian", "2030-01-24T00:40:31Z"), ("CVE-2026-121278", "cisa-kev", "2030-01-24T00:40:31Z"), ("GHSA-1", "previdian", "2030-01-24T00:40:31Z")])
+        [n] = [x for x in self.go(world)[1]["fixes"] if x["record"] == "CVE-2026-121278"]
+        self.assertTrue(n["title"].startswith("Reported as used in attacks: "))
+        self.assertIn("The record itself does not mention it.", n["happened"])
+        self.assertEqual(n["level"], "early")
 
     def test_cisa_makes_it_a_high_alert(self):
         n = self.go(World(listed=True))[0]["attacked"]
