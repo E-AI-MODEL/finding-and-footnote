@@ -141,9 +141,23 @@ class BrowserHooks(Hooks):
         self.reading = live.reading(host, path, params)
         self.send("running")
 
+    def news(self, pipeline):
+        """Shows the news that is ready. It went through the same validation as the end result."""
+        self.pipeline = pipeline
+        try:
+            finding, _ = validate(pipeline.dir, build(pipeline, final=False, run_id=self.rid), pipeline.cfg["lineage_edges"], final=False)
+        except Exception as exc:  # noqa: BLE001  a preview failure must not end the live run
+            LOGGER.warning("Interim news unavailable (%s)", type(exc).__name__)
+            return
+        if finding and finding.get("fixes"):
+            self.partial = True
+            self.send("running", finding=finding)
+
     def progress(self, pipeline):
         self.pipeline = pipeline
         self.send("running")
+        if self.scope.get("mode") == "nuggets":
+            return
         obs = sum(len(v) for v in pipeline.obs.values())
         if obs == self.last_obs or time.monotonic() - self.last_partial < PARTIAL_INTERVAL or pipeline.round < 1:
             return

@@ -277,13 +277,15 @@ export async function forgetQuestions(): Promise<void> {
 }
 
 /** `gap` hands one open question of an earlier Discovery to a trace; a Discovery takes them all along. */
-export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: DiscoveryDays; gap?: string } }): Promise<Reply<{ id: string; state: "queued" }>> {
+export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: DiscoveryDays; gap?: string; nuggets?: { cve: string | null } } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
   if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
   engine ??= boot();
   const target = engine;
-  const answer = data.inquiryDays === undefined
+  const bare = { focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, not_examined: [] };
+  if (data.nuggets?.cve && !/^CVE-\d{4}-\d{4,}$/.test(data.nuggets.cve)) return fail("rejected");
+  const answer = data.nuggets ? { ok: true, value: JSON.stringify({ ...bare, mode: "nuggets", identifiers: data.nuggets.cve ? [data.nuggets.cve] : [], window_days: 3 }) } as const : data.inquiryDays === undefined
     ? await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000)
     : { ok: true, value: JSON.stringify({mode: "inquiry", identifiers: [], focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, ...(data.inquiryDays === 0.5 ? { window_days: 1, window_hours: 12 } : { window_days: data.inquiryDays }), not_examined: []}) } as const;
   if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");

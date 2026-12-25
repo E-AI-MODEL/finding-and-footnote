@@ -90,19 +90,23 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 
 ### News: somebody did what the record said, and is still affected
 
-`backend/sil_explorer/fixes.py` tells three kinds of news. It stands above everything else, with what happened, why it matters, who says so, who is still behind and what to do.
+`backend/sil_explorer/fixes.py` and `early.py` tell five kinds of news. It stands above everything else, with what happened, why it matters, who says so, who is still behind and what to do.
 
 | Kind | What it means |
 |---|---|
 | `withdrawn` | A version that the record named as the fix is counted as affected now |
 | `incomplete` | A later record says that the fix of an earlier one was not enough, came back or brought a new problem |
 | `now_affected` | A product that the record called not affected is called affected now |
+| `attacked` | The record itself says that it is used in attacks. CISA's list stands next to it: it confirms, or it does not have it |
+| `fresh` | A maker that stands on CISA's list ten times or more has just published a critical vulnerability of its own |
 
+- **Nuggets on its own.** The page Nuggets asks only the questions that can hold news: about 60 requests over three days, or fewer than 10 for one CVE. What is used in attacks or has just been published is shown while the rest is still read. It uses the same code as Discovery and reads fewer commits (10 instead of 16), so Discovery can find a correction that Nuggets leaves out. NVD allows five requests in thirty seconds without a key; a second check right after the first waits for that.
 - **Where to look (Discovery).** NVD's change log says for which records the author changed the affected versions. The commits in the CVE list that hold them are read so that every author gets a turn. One exact NVD search asks for "incomplete fix" in the window.
 - **Where to look (Signal Trace).** One exact NVD search for the identifier: does a later record speak about its fix? It works for any age of record.
 - **What decides.** Only the CVE records. Versions are read by the rules of the CVE Record Format and in GitHub's notation (`>= 1.0, < 1.5`). What cannot be compared gives no claim, and what was put right again is no news. `validate.py` builds every row again from the captures.
-- **Levels.** *Confirmed*: a second place says so, or the version lists of both records prove the words of one. *High alert*: confirmed, and rated high or critical or known to be used in attacks. *One source so far*: the rest. A second place is not always an independent party; the page names it.
-- **Order.** Used in attacks according to CISA, high alert, rating, newest. No score of our own.
+- **Levels.** *Confirmed*: a second place says so, or the version lists of both records prove the words of one. *High alert*: confirmed, and rated high or critical or known to be used in attacks. *Early*: the publisher itself says so and the usual lists do not confirm it. *One source so far*: the rest. A second place is not always an independent party; the page names it.
+- **Careful stays careful.** "May have been exploited" gives "May already be used in attacks". A denial or a condition gives nothing.
+- **Order.** Used in attacks according to the record or CISA, high alert, rating, newest. No score of our own.
 
 Measured on 25 December 2026 on the whole public CVE list (453,993 records):
 
@@ -116,7 +120,7 @@ Measured on 25 December 2026 on the whole public CVE list (453,993 records):
 
 The reading order was chosen on these same 18 days, so the last figure can be lower on other days. A sample read by its maker is no independent check.
 
-- **Limits.** Per run at most 16 requests for commits, 8 corrected records and 10 pairs. NVD's text search misses what stands only in a title (155 of 554 in the first count). A run that shows no news says nothing about what exists. It does not find zero-days, and it does not say that somebody was attacked.
+- **Limits.** Per run at most 16 requests for commits, 8 corrected records and 10 pairs. NVD's text search misses what stands only in a title (155 of 554 in the first count). Whether the app is early is measured by `docs/early-protocol.md`, with what it misses. A run that shows no news says nothing about what exists. It does not find zero-days, and it does not say that somebody was attacked.
 
 ### Unusual text
 

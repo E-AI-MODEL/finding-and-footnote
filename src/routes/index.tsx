@@ -33,6 +33,7 @@ function HomePage() {
           <p className="sil-home-lede"><strong className="font-semibold text-foreground">Project SIL follows a CVE from source to source.</strong> See where the records differ, what got left behind, and how long it’s been sitting there.</p>
           <HomeTraceSearch />
           <nav className="sil-front-tools" aria-label="Other ways to use Project SIL">
+            <Link to="/nuggets">Nuggets <ArrowUpRight size={13} aria-hidden="true" /></Link>
             <Link to="/trace" hash="sil-recent-suggestions">Recent CVEs <ArrowUpRight size={13} aria-hidden="true" /></Link>
             <Link to="/inquiry">Find changes <ArrowUpRight size={13} aria-hidden="true" /></Link>
             <Link to="/agent-trace">Check agent rules <ArrowUpRight size={13} aria-hidden="true" /></Link>

@@ -29,7 +29,7 @@ def reading(host, path, params=()):
     if (host, path) in X.INDEX_PATHS:
         return "Reading the Metasploit list" if "metasploit" in path else "Reading the Exploit-DB list"
     if host == "services.nvd.nist.gov":
-        return clean(f"Reading NVD{about}. NVD allows one request every 6 seconds, so this takes a while", 160)
+        return clean(f"Reading NVD{about}. NVD limits how often it can be asked, so this can take a moment", 160)
     if host in HOSTS:
         return clean(f"Reading {HOSTS[host]}{about}", 160)
     if path.startswith("/search/"):

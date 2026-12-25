@@ -319,9 +319,11 @@ export const findingSchema = z.strictObject({
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), ordinary: z.number().int().nonnegative().optional(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
   // Somebody did what a record said and is still affected. "alert": confirmed in a second place and rated high, or used in attacks. See backend/sil_explorer/fixes.py.
   fixes: z.array(z.strictObject({
-    id: text(20), kind: z.enum(["withdrawn", "incomplete", "now_affected"]), level: z.enum(["alert", "confirmed", "single"]), record: text(40),
+    id: text(20), kind: z.enum(["withdrawn", "incomplete", "now_affected", "attacked", "fresh"]), level: z.enum(["alert", "early", "confirmed", "single"]), record: text(40),
+    // Every record of an item that holds more than one.
+    records: z.array(text(40)).max(60).optional(),
     title: text(400), happened: text(700), impact: text(500), said: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(),
-    steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).length(2),
+    steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(1).max(2),
     confirmed: z.array(newsPlace).max(6), behind: z.array(newsPlace).max(6),
   })).max(12).optional(),
   // What the run found out, told in fixed sentences from recorded values. See backend/sil_explorer/story.py.

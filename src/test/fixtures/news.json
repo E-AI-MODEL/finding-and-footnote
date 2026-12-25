@@ -226,7 +226,7 @@
    "report_reproduced": true
   },
   "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
-  "sha256_outcome": "2c4cdcfc964938c5481a872fe094af7964e47336c239f274d479bd2365e4333b"
+  "sha256_outcome": "f23b66aafb93ad429256f3d55bcb4c5f140f1db21bb1575c5966a0d60016c157"
  },
  "review": {
   "state": "completed",
@@ -322,6 +322,9 @@
    "kind": "incomplete",
    "level": "alert",
    "record": "CVE-2026-45505",
+   "records": [
+    "CVE-2026-45505"
+   ],
    "title": "Updated Apache ActiveMQ Broker to 6.2.3 for CVE-2026-34197? It is still open to CVE-2026-45505.",
    "happened": "CVE-2026-34197 named 6.2.3 as fixed. CVE-2026-45505, published on 1 June 2026, counts that version as affected, up to 6.2.6.",
    "impact": "Rated high (8.8) by CISA. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",

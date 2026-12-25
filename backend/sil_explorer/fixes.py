@@ -1,6 +1,6 @@
 """News that has not reached everyone: someone did what the record said, and is still affected.
 
-Three kinds, each read from captured CVE records by fixed rules:
+Three kinds here, and two more in early.py, each read from captured CVE records by fixed rules:
   withdrawn    a version that counted as the fix and is counted as affected now;
   incomplete   a later record says in its own words that the fix of an earlier one was not enough, was missed or came back;
   now_affected a product that the record called not affected, and calls affected now.
@@ -19,12 +19,13 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date, timedelta
 from pathlib import Path
 
 from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
-LIST_PAGES, LOG_PAGES, LOG_SIZE = 5, 4, 2000
+READS_QUICK, LIST_PAGES, LOG_PAGES, LOG_SIZE = 10, 5, 4, 2000
 HISTORY, SEARCH = "/rest/json/cvehistory/2.0", "/rest/json/cves/2.0"
 KEV_CHECK = re.compile(r"^Used in attacks: capture ([0-9a-f]{64})$")
 UPDATED = re.compile(r"-\s*\d+ updated CVEs?:([^\n]*)")
@@ -145,13 +146,14 @@ def _texts(doc):
 
 
 # ---------------------------------------------------------------- 1. where to look
-def _log(p, start, until):
+def _log(p, start, until, quick=False):
     """{record: author} for the records whose affected versions their author changed in the window, from NVD's change log. None when it did not answer."""
     out, source = {}, p.source("https://services.nvd.nist.gov" + HISTORY, "NVD CVE Change History API", "nvd")
-    for page in range(LOG_PAGES):
+    at, total = 0, 0
+    for page in range(2 if quick else LOG_PAGES):
         if not p.can_act():
             break
-        cap = p.fetcher.get("services.nvd.nist.gov", HISTORY, [("changeStartDate", start), ("changeEndDate", until), ("eventName", "CVE Modified"), ("resultsPerPage", LOG_SIZE), ("startIndex", page * LOG_SIZE)])
+        cap = p.fetcher.get("services.nvd.nist.gov", HISTORY, [("changeStartDate", start), ("changeEndDate", until), ("eventName", "CVE Modified"), ("resultsPerPage", LOG_SIZE), ("startIndex", at)])
         p.finish(p.reserve(source, f"affected versions changed, part {page + 1}"), "no_result" if cap.status == "observed" else cap.status, [])
         try:
             doc = cap.json() if cap.status == "observed" else {}
@@ -163,7 +165,10 @@ def _log(p, start, until):
             return out or None
         if cap.status != "observed":
             return out or None
-        if (page + 1) * LOG_SIZE >= (doc.get("totalResults") or 0):
+        total = doc.get("totalResults") or 0
+        # NVD lists the oldest change first. Who is in a hurry reads the first part and the newest one.
+        at = max(LOG_SIZE, total - LOG_SIZE) if quick else at + LOG_SIZE
+        if at >= total:
             break
     return out
 
@@ -259,7 +264,7 @@ def ask_own(p):
                 p.execute({"kind": "lookup", "route": "cve", "target": other, "priority": 0, "reason": "What did the earlier record name as the fix?"})
 
 
-def notice(p):
+def notice(p, quick=False):
     """Discovery: read the commits that hold a change of affected versions, and ask NVD for records about an incomplete fix."""
     import sil_publications as B
     stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")      # noqa: E731
@@ -270,9 +275,9 @@ def notice(p):
         updated = {i for cap in caps if cap.status == "observed" for c in cap.json() for m in UPDATED.findall((c.get("commit") or {}).get("message") or "") for i in CVE.findall(m)}
     except (ValueError, KeyError, TypeError, AttributeError):
         return
-    changed = _log(p, stamp(start), stamp(until))
+    changed = _log(p, stamp(start), stamp(until), quick)
     source, hints = p.source("https://github.com/CVEProject/cvelistV5/commits", "CVE Program record (CVEProject/cvelistV5 git)", "cve-program"), {}
-    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), READS)
+    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), READS_QUICK if quick else READS)
     for sha in chosen:
         for page in range(1, -(-len(named[sha]) // 100) + 1):
             if not p.can_act():
@@ -327,7 +332,7 @@ def _versions(state, captures):
     return {k: [v[t] for t in sorted(v)] for k, v in out.items()}
 
 
-PUBLISHERS = {"GitHub_M": "GitHub", "redhat": "Red Hat", "apache": "Apache", "microsoft": "Microsoft", "siemens": "Siemens", "hackerone": "HackerOne", "PSF": "the Python Software Foundation", "rapid7": "Rapid7", "openssl": "OpenSSL", "mitre": "MITRE", "openjs": "the OpenJS Foundation"}
+PUBLISHERS = {"GitHub_M": "GitHub", "redhat": "Red Hat", "apache": "Apache", "microsoft": "Microsoft", "siemens": "Siemens", "hackerone": "HackerOne", "PSF": "the Python Software Foundation", "rapid7": "Rapid7", "openssl": "OpenSSL", "mitre": "MITRE", "openjs": "the OpenJS Foundation", "adobe": "Adobe", "oracle": "Oracle", "cisco": "Cisco", "apple": "Apple", "fortinet": "Fortinet", "ibm": "IBM", "jpcert": "JPCERT/CC", "mozilla": "Mozilla"}
 
 
 def _author(doc):
@@ -352,12 +357,12 @@ def _metrics(doc):
 
 
 def _rating(doc):
-    """(rating in words, who gave it, the CVSS vector), or None."""
+    """(rating in words, who gave it, the CVSS vector, the score), or None."""
     for who, m in _metrics(doc):
         for k in ("cvssV4_0", "cvssV3_1", "cvssV3_0"):
             v = m.get(k)
             if isinstance(v, dict) and v.get("baseSeverity"):
-                return f"{str(v['baseSeverity']).capitalize()}{f' ({v['baseScore']})' if v.get('baseScore') is not None else ''}", who, str(v.get("vectorString") or "")
+                return f"{str(v['baseSeverity']).capitalize()}{f' ({v['baseScore']})' if v.get('baseScore') is not None else ''}", who, str(v.get("vectorString") or ""), v.get("baseScore") if isinstance(v.get("baseScore"), (int, float)) else None
     return None
 
 
@@ -444,7 +449,16 @@ def collect(p):
         source = p.source("https://api.github.com/search/issues", "GitHub issue search", "github-search")
         said = f"capture {cap.sha256}" if cap.status == "observed" else f"search failed, {cap.status}"
         p.finish(p.reserve(source, f"Fix check {row['key']}: {said}"), "no_result", [])
-    if (found or linked) and p.can_act():
+    listing(p, bool(found or linked))
+
+
+def listing(p, needed=False):
+    """CISA's list, once, when something was found that it can say something about. The answer is bound to the journal."""
+    from . import early
+    state, captures = p.ledger.read()["state"], p.dir / "captures"
+    if any(KEV_CHECK.match(str(a["query"])) for a in state["attempts"].values()) or not p.can_act():
+        return
+    if needed or early.any_attack(state, captures) or any(early.MARK.match(str(a["query"])) for a in state["attempts"].values()) or rows(state, captures) or pairs(state, captures):
         import sil_sources as S
         cap = p.fetcher.get(*S.KEV_FEED, [])
         p.finish(p.reserve(p.source("https://" + "".join(S.KEV_FEED), "CISA KEV feed (cisa.gov)", "cisa-kev"), f"Used in attacks: capture {cap.sha256}" if cap.status == "observed" else "Used in attacks: list not read"),
@@ -599,7 +613,8 @@ def _incomplete(row):
 
 def report(state, captures):
     """Every row as news: what happened, how much it matters, who says so, who is behind, what to do, and the files behind it."""
-    feed, _ = _captured(state, captures, KEV_CHECK)
+    from . import early
+    feed, digest = _captured(state, captures, KEV_CHECK)
     linked, out = pairs(state, captures), []
     for row in [*rows(state, captures), *linked]:
         text = _incomplete(row) if row["kind"] == "incomplete" else _withdrawn(row, state, captures) if row["kind"] == "withdrawn" else _now_affected(row)
@@ -610,17 +625,21 @@ def report(state, captures):
         verb = f"published {row['record']}" if row["kind"] == "incomplete" else "corrected the record"
         said = f"{_up(row['author'])} {verb} on {_day(text['steps'][1]['at'])}." + (
             " The version lists of both records confirm it." if row["kind"] == "incomplete" and places else f" It is also in {_list(places)}." if places else " No second place was found yet, so this stands on one source.")
-        out.append({"id": "f:" + row["key"], "kind": row["kind"], "level": "alert" if places and heavy else "confirmed" if places else "single", "record": row["record"],
+        out.append({"id": "f:" + row["key"], "kind": row["kind"], "level": "alert" if places and heavy else "confirmed" if places else "single", "record": row["record"], "records": (row.get("also") or [row["record"]])[:60],
                     "title": clean(text["title"], 400), "happened": clean(text["happened"], 700), "impact": clean(_impact(row["doc"], rating, listed, row.get("other"), earlier), 500), "said": clean(said, 400), "do": clean(text["do"], 400),
                     "rating": clean(rating[0], 40) if rating else None, "exploited": True if listed or earlier else listed, "steps": text["steps"], "confirmed": text["confirmed"][:6], "behind": text["behind"][:6]})
-    # The order uses facts that others state, in this fixed turn: used in attacks according to CISA, confirmed by a second place, the rating, and then the newest.
-    out.sort(key=lambda r: r["steps"][1]["at"], reverse=True)
-    out.sort(key=lambda r: (r["exploited"] is not True, r["level"] != "alert", r["level"] != "confirmed" and _level((r["rating"],) if r["rating"] else None) > 1, _level((r["rating"],) if r["rating"] else None)))
+    out += [{"id": "f:" + sha256(f"{r['record']}|{r['kind']}".encode())[:12], **r, **{k: clean(r[k], n) for k, n in (("title", 400), ("happened", 700), ("impact", 500), ("said", 400), ("do", 400))}, "rating": clean(r["rating"], 40) if r["rating"] else None}
+            for r in early.rows(state, captures, feed if isinstance(feed, dict) else None, digest)]
+    # The order uses facts that others state, in this fixed turn: used in attacks according to the record or CISA, confirmed in a second place and heavy,
+    # the rating, and then the newest.
+    level = lambda r: _level((r["rating"],) if r["rating"] else None)      # noqa: E731
+    out.sort(key=lambda r: r["steps"][-1]["at"] if r["kind"] not in {"attacked", "fresh"} else r["steps"][0]["at"], reverse=True)
+    out.sort(key=lambda r: (r["exploited"] is not True and r["kind"] != "attacked", r["level"] != "alert", r["level"] != "confirmed" and level(r) > 1, level(r)))
     return out[:MAX_ROWS]
 
 
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

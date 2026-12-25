@@ -110,5 +110,5 @@ export function runStateText(run: RunStatus): string {
 export function runTitle(scope: Pick<RunStatus["scope"], "identifiers" | "keywords"> & {mode?: string}): string {
   if (scope.identifiers.length > 0) return scope.identifiers.join(", ");
   if (scope.keywords.length > 0) return scope.keywords.join(" ");
-  return scope.mode === "inquiry" ? "Agent Discovery" : "Recent changes";
+  return scope.mode === "nuggets" ? "Nuggets" : scope.mode === "inquiry" ? "Agent Discovery" : "Recent changes";
 }
