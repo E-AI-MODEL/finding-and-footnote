@@ -76,6 +76,7 @@
  ],
  "coverage": [],
  "sources": [],
+ "projects": [],
  "verdict": null,
  "steps": [
   {
@@ -922,14 +923,15 @@
  ],
  "unplaced": [],
  "limits": [
-  "No record from EUVD, Microsoft MSRC. It can be absent there, or the source did not answer.",
+  "No public issue or pull request that names CVE-2025-55182 was read. A project can have acted without naming it, or the search did not answer.",
+  "No record from EUVD, Microsoft MSRC, the GitHub search for issues, the GitHub search for pull requests. It can be absent there, or the source did not answer.",
   "A record shows who published a value and sometimes with which program. Whether a person or an agent decided on it is only visible when it is named.",
   "“Likely” rests on the pattern of the times alone. The entries that show it are listed with the step."
  ],
  "journal": {
   "events": 114,
-  "head": "6114a129ec07f79f68552268924c8b7da9c04d4577c3adf5648fd151b393ca0f",
+  "head": "5b03a322cb271e74a5b8853ca1b33df6541b25d13473b051f562ab9e6c3ac06e",
   "observations": 68
  },
- "sha256": "d17fab9456dbaf39632a8c4bbc4a8f64b9f46cdf6812eb06488a5804f90f8e9d"
+ "sha256": "6baf5c3d410116b93d55f5e63cf724394bd25f35035b6a03caa73cd80697e15d"
 }

@@ -43,6 +43,12 @@ def cve_id(text):
     return m[0] if m else None
 
 
+def chosen(page):
+    """(CVE, project) from `CVE-…` or `CVE-…@owner/name`. The project is the one that the reader wants to follow."""
+    number, _, repo = str(page).partition("@")
+    return cve_id(number), repo or None
+
+
 def _at(value):
     """A UTC time, also from NVD's times, which carry no zone and are UTC. A plain day stays a day at midnight."""
     try:
@@ -129,7 +135,7 @@ def gone(changes):
 class Record:
     found, unread = True, []
 
-    def __init__(self, trace, cve, fetcher, now, note, unusable):
+    def __init__(self, trace, cve, fetcher, now, note, unusable, repo=None):
         self.t, self.cve, self.fetcher, self.now, self.note = trace, cve, fetcher, now, note
         self.steps, self.limits, self.n, self.missed, self.origin = [], [], 0, [], {}
         self.own, self.held = None, None      # the CVE record itself and the reply that holds it
@@ -141,7 +147,7 @@ class Record:
         self.follow = None
         if not self.steps:
             raise unusable(f"No public source gave a record of {cve}. Check the number, or try again in a moment.")
-        self.follow = F.Follow(self, F.fixed_versions(self.own))
+        self.follow = F.Follow(self, F.fixed_versions(self.own), repo)
         self.steps.sort(key=lambda s: s["at"] or "")
         self.overview()
         self.behind()

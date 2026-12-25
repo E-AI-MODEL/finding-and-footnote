@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
 import { PageHero, Panel } from "@/components/sil/PageHero";
+import { TraceProjects } from "@/components/sil/TraceProjects";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { Working } from "@/components/sil/Working";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
@@ -80,7 +81,7 @@ function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[]
   );
 }
 
-function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => void }) {
+function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: string) => void; follow: (repo: string) => void }) {
   const [all, setAll] = useState(false);
   const asked = new Map(trace.questions.map((q) => [q.id, q]));
   // With many pages the ones whose last change touched no rule stand apart, so the changes are not buried.
@@ -110,6 +111,7 @@ function Result({ trace, open }: { trace: AgentTrace; open: (source: string) => 
         </dl>
         {first && <p className="border-t pt-3 text-[15px] leading-relaxed break-words"><span className="font-semibold">Start here: </span>{first.question} <span className="text-muted-foreground">{first.next}</span></p>}
       </Panel>
+      {trace.projects.length > 0 && <TraceProjects projects={trace.projects} follow={follow} />}
       {v && (
         <Panel id="both-title" title="What can both be true">
           <p className="max-w-2xl text-[17px] leading-relaxed break-words">{v.both}</p>
@@ -206,7 +208,7 @@ function AgentTracePage() {
   const busy = note !== null;
   const log = request && !request.example ? request.log : null;
   const page = request?.page ?? "";
-  const repo = page.startsWith("repo:") ? page.slice(5) : page.startsWith("cve:") ? page.slice(4) : "";
+  const repo = page.startsWith("repo:") ? page.slice(5) : page.startsWith("cve:") ? (page.slice(4).split("@")[0] ?? "") : "";
   const [typed, setTyped] = useState(repo);
   // A choice starts the trace at once; there is no second step to confirm it.
   function trace(nextLog: typeof log, nextPage: string) {
@@ -239,7 +241,7 @@ function AgentTracePage() {
       </PageHero>
       {problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{problem}</p>}
       <div className="page-panels">
-        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} />}
+        {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} follow={(name) => trace(log, `cve:${repo}@${name}`)} />}
         <Panel id="trace-start-title" title={made ? "Start another trace" : "Sources"}>
           <div className="sm:grid sm:grid-cols-2 sm:gap-x-8">
             <div>
@@ -270,7 +272,7 @@ function AgentTracePage() {
             </div>
           </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, what fell out along the way, and what public projects did with it. For a repository: who wrote the work, the agents that run there, what they may change, and where text from outside could steer them.{" "}
+            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, what fell out along the way, and which public projects name it. You choose which project to follow. For a repository: who wrote the work, the agents that run there, what they may change, and where text from outside could steer them.{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

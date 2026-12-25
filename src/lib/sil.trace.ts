@@ -31,6 +31,9 @@ export const agentTraceSchema = z.strictObject({
   coverage: z.array(z.strictObject({ id: text(60), name: text(160), pages: count, changed_at: text(40), policy: count, start: count, control: count, action: count })).max(15),
   // Per linked repository: how much of its recent work carries the trace of an agent.
   sources: z.array(z.strictObject({ repo: text(140), pulls: count.nullable(), named: count, likely: count, commits: count.nullable(), commits_named: count })).max(16),
+  // Per project that names the CVE: what is visible there. A suggestion rests on these facts; the reader chooses which one is followed.
+  projects: z.array(z.strictObject({ repo: text(140), title: text(160), url: z.string().max(600).startsWith("https://github.com/"), issues: count, answers: count, pulls: count, merged: count,
+    flag: z.boolean(), many: z.boolean(), suggested: z.boolean(), followed: z.boolean() })).max(200),
   verdict: z.strictObject({ label: text(40), access: text(300), access_state: state, agent: text(300), agent_state: state, both: text(500), basis: z.array(text(40)).max(10) }).nullable(),
   steps: z.array(stepSchema).max(1100),
   questions: z.array(questionSchema).max(5000),
@@ -58,6 +61,7 @@ export function traceOutcome(trace: Pick<AgentTrace, "steps" | "questions">): { 
 export type AgentTrace = z.infer<typeof agentTraceSchema>;
 export type TraceStep = AgentTrace["steps"][number];
 export type TraceQuestion = AgentTrace["questions"][number];
+export type TraceProject = AgentTrace["projects"][number];
 export type TraceRequest = { example: AgentTrace["example"]; log: { name: string; text: string } | null; page: string | null };
 export const traceReplySchema = z.discriminatedUnion("ok", [
   z.strictObject({ ok: z.literal(true), trace: agentTraceSchema }),
@@ -106,6 +110,14 @@ export const ofRead = (found: number, read: number | null): string => (read === 
 /** The number of a vulnerability from what was typed, or null. */
 export const cveId = (typed: string): string | null => /^CVE-\d{4}-\d{4,7}$/.exec(typed.trim().toUpperCase())?.[0] ?? null;
 
+/** What is visible in a project, in words. These facts are also the reason for a suggestion. */
+export const projectFacts = (p: TraceProject): string[] => [
+  ...(p.flag ? ["a program kept a security flag"] : []),
+  ...(p.issues > 0 ? [`${several(p.issues, "issue", "issues")}${p.answers > 0 ? ` with ${several(p.answers, "answer", "answers")}` : ", no answers"}`] : []),
+  ...(p.pulls > 0 ? [`${several(p.pulls, "pull request", "pull requests")}, ${p.merged > 0 ? `${p.merged} merged` : "none merged"}`] : []),
+  ...(p.many ? ["a list of many vulnerabilities"] : []),
+];
+
 /** owner/name from a pasted address, or null. The engine checks it again. */
 export function repoName(typed: string): string | null {
   const found = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/.exec(typed.trim());
@@ -150,6 +162,8 @@ export function traceToMarkdown(trace: AgentTrace): string {
       ...trace.coverage.map((c) => `| ${c.name} | ${c.policy} | ${c.start} | ${c.control} | ${c.action} | ${c.changed_at.slice(0, 10)} |`), ""] : []),
     ...(trace.sources.length > 0 ? ["## Agents in the linked sources", "", "| Repository | Pull requests of an agent | More likely | Commits of an agent |", "| --- | ---: | ---: | ---: |",
       ...trace.sources.map((s) => `| ${s.repo} | ${ofRead(s.named, s.pulls)} | ${s.pulls === null ? "not read" : s.likely} | ${ofRead(s.commits_named, s.commits)} |`), ""] : []),
+    ...(trace.projects.length > 0 ? ["## Public projects that name it", "", "Suggested rests on what is visible: an answer, a merged pull request or a kept security flag. It says nothing about importance.", "", "| Project | Visible | Mark |", "| --- | --- | --- |",
+      ...trace.projects.map((p) => `| [${p.repo}](${p.url}) | ${projectFacts(p).join("; ")} | ${[p.followed ? "followed" : "", p.suggested ? "suggested" : ""].filter(Boolean).join(", ")} |`), ""] : []),
     ...(trace.steps.some(insideRepo) ? ["## What agents do in this repository", "", ...trace.steps.filter(insideRepo).flatMap(told)] : []),
     "## Timeline", "",
     ...trace.steps.filter((s) => !insideRepo(s)).flatMap(told),
