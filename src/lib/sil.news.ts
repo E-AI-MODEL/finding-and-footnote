@@ -5,7 +5,7 @@ import type { Finding } from "./sil.schema";
 
 export type News = NonNullable<Finding["fixes"]>[number];
 
-export const LEVELS = [["alert", "High alert"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
+export const LEVELS = [["alert", "High alert"], ["early", "Early, from the publisher itself"], ["confirmed", "Confirmed"], ["single", "One source so far"]] as const satisfies readonly (readonly [News["level"], string])[];
 
 export const newsHead = (n: News): string => (LEVELS.find(([level]) => level === n.level)?.[1] ?? "News").toUpperCase();
 

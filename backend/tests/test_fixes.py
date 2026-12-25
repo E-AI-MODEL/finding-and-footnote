@@ -142,7 +142,7 @@ class InARun(unittest.TestCase):
 
     def test_a_builder_cannot_add_news(self):
         step = {"at": "2026-12-22", "text": "t", "url": "", "sha256": "a" * 64}
-        made_up = {"id": "n1", "level": "alert", "record": "CVE-2026-1", "kind": "withdrawn", "title": "Everything is on fire", "happened": "x", "impact": "x", "said": "x", "do": "Run", "rating": None, "exploited": True, "steps": [step, step], "confirmed": [], "behind": []}
+        made_up = {"id": "n1", "records": [], "level": "alert", "record": "CVE-2026-1", "kind": "withdrawn", "title": "Everything is on fire", "happened": "x", "impact": "x", "said": "x", "do": "Run", "rating": None, "exploited": True, "steps": [step, step], "confirmed": [], "behind": []}
         def spoil(raw): raw["fixes"] = [made_up]
         self.assertNotIn("fixes", T.run(T.Real(), spoil)[1])
 
@@ -229,7 +229,7 @@ class Order(unittest.TestCase):
         with patch.object(fixes, "rows", return_value=[row(1, "LOW", 1.0), row(2, "HIGH", 8.0), row(3, "LOW", 2.0), row(4, "CRITICAL", 9.8), row(5, "MEDIUM", 5.0)]), patch.object(fixes, "pairs", return_value=[]), \
                 patch.object(fixes, "_others", side_effect=lambda r, *_: place if r["key"] in "25" else []), patch.object(fixes, "_nvd", return_value=None), \
                 patch.object(fixes, "_exploited", side_effect=lambda r, *_: r == "CVE-1"):
-            self.assertEqual([(r["record"], r["level"]) for r in fixes.report({"attempts": {}}, "")], [("CVE-1", "single"), ("CVE-2", "alert"), ("CVE-4", "single"), ("CVE-5", "confirmed"), ("CVE-3", "single")])
+            self.assertEqual([(r["record"], r["level"]) for r in fixes.report({"attempts": {}, "observations": {}}, "")], [("CVE-1", "single"), ("CVE-2", "alert"), ("CVE-4", "single"), ("CVE-5", "confirmed"), ("CVE-3", "single")])
 
 
 class Encoded(unittest.TestCase):

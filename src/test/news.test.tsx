@@ -10,6 +10,7 @@ import { findingForAssistant } from "@/lib/sil.handoff";
 import { newsRows } from "@/lib/sil.news";
 import { copySummary, findingToExport, findingToMarkdown, readReport, verifyAuditDigest } from "@/lib/sil.report";
 import { findingSchema } from "@/lib/sil.schema";
+import rawEarly from "./fixtures/early.json";
 import rawInquiry from "./fixtures/inquiry.json";
 import raw from "./fixtures/news.json";
 
@@ -56,5 +57,21 @@ describe("the contract with the engine", () => {
     const limit = Number(/"max_requests": (\d+)/.exec(readFileSync("backend/sil_explorer/inquiry.py", "utf8"))?.[1]);
     expect(limit).toBeGreaterThan(0);
     for (const n of [limit, 180]) expect(findingSchema.safeParse({ ...rawInquiry, inquiry: { ...rawInquiry.inquiry, request_limit: n } }).success).toBe(true);
+  });
+});
+
+describe("early news", () => {
+  const early = findingSchema.parse(rawEarly);
+  it("leads with what the record says about attacks, and is no high alert while one source says it", () => {
+    expect(brief(early).headline).toBe("Already used in attacks: CVE-2026-159194 in Forgejo. CISA's list does not have it.");
+    render(<NewsView finding={early} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("region", { name: "Early, from the publisher itself" })).toBeTruthy();
+    expect(findingToMarkdown(early).startsWith("> # EARLY, FROM THE PUBLISHER ITSELF: Already used in attacks")).toBe(true);
+  });
+  it("opens files from before the list of records existed, and keeps the new ones whole", () => {
+    expect(readReport(JSON.stringify(findingToExport(early)))?.fixes).toEqual(early.fixes);
+    const older = { ...rawEarly, fixes: rawEarly.fixes.map(({ records: _records, ...n }) => n) };
+    expect(findingSchema.safeParse(older).success).toBe(true);
   });
 });

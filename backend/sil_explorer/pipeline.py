@@ -23,7 +23,7 @@ from pathlib import Path
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
-from . import fixes
+from . import early, fixes
 from . import gold
 from .reading import Reader, read_once_per_head
 from . import nuggets
@@ -391,6 +391,7 @@ class QuestionPipeline(P.Pipeline):
         if kind == "publications":
             status = super().execute(task)
             fixes.notice(self)          # stands on its own: a correction can be found also when no new record could be read
+            early.notice(self)
             if not (self.publications or {}).get("read_records"):
                 return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
             leads = {p["id"]: p["lead"] for p in self.publications["publications"]}
