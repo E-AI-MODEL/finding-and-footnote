@@ -59,6 +59,7 @@ One publisher can be two stations. NVD takes in the CVE record (N09) and keeps i
 - **A break:** the change reached one step and stopped before another.
 - **A return:** a value went back to what it was before.
 - **A party:** someone nobody names stands at the start of the chain.
+  Order in time is no cause, so two ordinary explanations are tested first: GitHub has not reviewed the advisory (a program then fills it from NVD), or a third source had the same reference earlier.
 - **An omission:** a step leaves out what the steps around it name, without any change.
 
 The conditions stand at the top of that file. Every chain stays in the report, also without a nugget, with the condition it misses. A nugget that an earlier result on the same device already held says so.

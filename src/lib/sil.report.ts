@@ -2,6 +2,8 @@
 // and the complete data bundle. All three are built here from the same finding and carry the same evidence numbers.
 import { deferredTasks, sameKind } from "./sil.groups";
 import { carriedLines } from "./sil.carried";
+import type { InquiryLog } from "./sil.inquiry";
+import { publicationsLines } from "./sil.publications";
 import { goldLines, silentGaps } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
 import { z } from "zod";
@@ -217,6 +219,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     `${ALWAYS} Everything below is the evidence behind this summary.`,
     "",
     ...goldLines(finding),
+    ...publicationsLines(finding),
     ...carriedLines(finding),
     "### Full answer and scope",
     "",
@@ -416,6 +419,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     ...(finding.gold ? { gold: finding.gold } : {}),
     ...(finding.chains ? { chains: finding.chains } : {}),
     ...(finding.carried ? { carried: finding.carried } : {}),
+    ...(finding.publications ? { publications: finding.publications } : {}),
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
     ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
     evidence: finding.evidence.map((e) => ({
@@ -495,7 +499,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "publications", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }
@@ -531,10 +535,30 @@ async function digest(text: string): Promise<string> {
 export async function verifyAuditDigest(finding: Finding): Promise<boolean> {
   if (!finding.integrity) return finding.schema !== "sil-explorer/finding/v3";
   if (await digest(canonicalAudit({ comparisons: finding.comparisons, evidence: finding.evidence })) !== finding.integrity.sha256_audit) return false;
+  if (finding.integrity.sha256_outcome !== undefined) {
+    const covered = Object.fromEntries(Object.entries(finding).filter(([key]) => key !== "comparisons" && key !== "evidence" && key !== "integrity"));
+    const told = { engine_commit: finding.integrity.engine_commit, finding: covered, sha256_audit: finding.integrity.sha256_audit, verification: finding.integrity.verification };
+    if (await digest(canonicalAudit(told)) !== finding.integrity.sha256_outcome) return false;
+  } else if (finding.integrity.engine_commit !== undefined || finding.publications) {
+    return false;       // both came together with the outcome digest, so a file without it was changed
+  }
   if (finding.inquiry) {
     const {sha256, ...payload} = finding.inquiry;
     if (await digest(canonicalAudit(payload)) !== sha256) return false;
   }
   return (await Promise.all(finding.evidence.map(async e => e.value_full === null || e.value_full === undefined ?
     e.value_sha256 === null : await digest(e.value_full) === e.value_sha256))).every(Boolean);
+}
+
+/** Everything Discovery keeps on the device: all runs, all questions and the reviewer's notes, with one checksum over the whole. */
+export async function historyExport(board: InquiryLog) {
+  const contents: unknown = JSON.parse(JSON.stringify(board));
+  return {
+    schema: "sil-explorer/inquiry-log/v1",
+    holds: "all runs and questions of Discovery on this device",
+    runs: board.findings.map((f) => ({ run_id: f.run_id, observed_at: f.observed_at, questions: f.inquiry?.inquiries.length ?? 0, sha256_audit: f.integrity?.sha256_audit ?? null, sha256_outcome: f.integrity?.sha256_outcome ?? null })),
+    question_count: board.entries.length,
+    sha256_log: await digest(canonicalAudit(contents)),
+    ...board,
+  };
 }

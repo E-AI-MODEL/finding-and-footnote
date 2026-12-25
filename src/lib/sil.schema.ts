@@ -53,6 +53,9 @@ export const integritySchema = z.strictObject({
   limit: z.number().int().min(1).max(2048),
   full_values_unavailable: z.number().int().nonnegative(),
   sha256_audit: z.string().regex(/^[0-9a-f]{64}$/),
+  // Binds the conclusions to that evidence and to the engine that made them. Results kept from before this field existed have none.
+  sha256_outcome: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  engine_commit: z.string().regex(/^[0-9a-f]{40}$/).optional(),
   verification: z.strictObject({
     state: z.enum(["pending", "verified"]),
     journal_ok: z.boolean().nullable(),
@@ -309,6 +312,13 @@ export const findingSchema = z.strictObject({
   })).max(2048).optional(),
   // How much was read for this, also when nothing was found.
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
+  // What was new in the CVE list, how much of it was read, and which publications were looked at further.
+  publications: z.strictObject({
+    listed_records: z.number().int().nonnegative(), read_records: z.number().int().nonnegative(), listed_updates: z.number().int().nonnegative(), read_updates: z.number().int().nonnegative(),
+    cut_off: z.boolean(), publications: z.number().int().nonnegative(),
+    followed: z.array(z.strictObject({ author: text(80), address: text(600), records: z.number().int().positive(), lead: text(40), products: z.array(text(120)).max(5),
+      own_product: z.boolean(), critical_open: z.boolean(), first_at: text(40) })).max(8),
+  }).optional(),
   // Questions of an earlier Discovery that travelled along, and what became of them. See backend/sil_explorer/carried.py.
   carried: z.strictObject({
     from_run: text(40), readable: z.boolean(), total: z.number().int().nonnegative(), waiting: z.number().int().nonnegative(), no_step: z.number().int().nonnegative(), expired: z.number().int().nonnegative(),
@@ -325,7 +335,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const chains = new Set((f.chains ?? []).filter((c) => c.missing === null).map((c) => c.id));

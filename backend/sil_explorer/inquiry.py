@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timedelta
 from .public import not_followed
+from .audit import cvss_base
 from .conclude import MINOR, clean, effective, sha256
 from . import agent_docs as D
 from . import nuggets as N
@@ -16,7 +17,7 @@ use_ngbse()
 from ngbse.gaps import detect
 
 LIMIT = 2048      # bounds the report, not the reader: the page folds the list
-BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 100, "max_searches": 16}
+BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 115, "max_searches": 16, "publication_reads": 12}
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
 RELATED = {"representation_divergence", "delivery_gap"}
@@ -24,7 +25,7 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
 # A changed page about an AI product is ordinary news of its maker; it never stands above a gap between security records.
-PRIORITY = {"kev_removal": 0, "silent_gap": 1, "agent_rule_removed": 6, "agent_hidden_text": 6, **{kind: 4 for kind in N.ORDER}, "nugget_email": 7, "agent_statement_added": 7, "agent_rule_changed": 6, "agent_rule_added": 6, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+PRIORITY = {"kev_removal": 0, "silent_gap": 1, "agent_rule_removed": 6, "agent_hidden_text": 6, **{kind: 4 for kind in N.ORDER}, "nugget_email": 7, "severity_context": 6, "agent_statement_added": 7, "agent_rule_changed": 6, "agent_rule_added": 6, "agent_wording": 7, "source_difference": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
             "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
 # Where a new identifier should appear next, by the origin the native source model gives.
 NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
@@ -65,6 +66,55 @@ def shared_changes(finding):
         if len({r[1] for r in found}) >= CLUSTER_MIN and found[-1][0] - found[0][0] <= CLUSTER_SPAN:
             out.append({"where": where, "records": sorted({r[1] for r in found}), "basis": sorted({o for r in found for o in r[2]}),
                         "minutes": max(1, round((found[-1][0] - found[0][0]).total_seconds() / 60))})
+    return out
+
+
+def one_per_record(rows):
+    """E-mail addresses in one record are one question. Every address stays a find of its own, with its passage, in the result."""
+    groups, out = defaultdict(list), []
+    for row in rows:
+        if row["kind"] == "nugget_email":
+            groups[row["record"], row["places"][0]["publisher"] if row["places"] else ""].append(row)
+        else:
+            out.append(row)
+    for (record, publisher), same in groups.items():
+        if len(same) == 1:
+            out += same
+            continue
+        unsure = sum(r["status"] != "likely_harmless" for r in same)
+        where = ", ".join(x for x in (publisher, record) if x)
+        out.append({**same[0], "print": digest(sorted(r["print"] for r in same)), "basis": sorted({b for r in same for b in r["basis"]}),
+                    "question": f"{len(same)} e-mail addresses stand in {where}. Is each of them meant to be public there?",
+                    "rationale": f"{len(same) - unsure} of them look like contact or example addresses; for {unsure} that is not clear. Each address stands with its passage under the unusual text of this result."})
+    return out
+
+
+STANDING = {"E": {"H": "that working exploit code is widely available", "F": "that working exploit code exists", "P": "that a proof of concept exists", "U": "that no exploit is known"},
+            "RL": {"O": "that an official fix exists", "T": "that there is a temporary fix", "W": "that there is a workaround", "U": "that there is no fix"},
+            "RC": {"C": "that the report is confirmed", "R": "that the report is likely but not confirmed", "U": "that the report is not confirmed"}}
+
+
+def standing(vector):
+    """What a CVSS 3 vector says about how things stand now, next to its base metrics. A metric set to X says nothing."""
+    parts = dict(p.split(":", 1) for p in str(vector).split("/")[1:] if ":" in p)
+    return [said for key, values in STANDING.items() if (said := values.get(parts.get(key)))]
+
+
+def severity_context(obs):
+    """Records whose author says how things stand now, while NVD shows only the same base metrics."""
+    latest = {}
+    for oid, o in obs.items():
+        if o["field"] in {"cna_cvssv3_1_vector", "nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector"}:
+            key = (o["record"], o["field"])
+            if key not in latest or str(o["version_at"]) > str(obs[latest[key]]["version_at"]):
+                latest[key] = oid
+    out = []
+    for (record, field), oid in sorted(latest.items()):
+        told = standing(obs[oid]["value"]) if field.startswith("cna_") else []
+        copies = [c for name in ("nvd_cvss31_secondary_vector", "nvd_cvss31_primary_vector") if (c := latest.get((record, name)))]
+        same = [c for c in copies if cvss_base(obs[c]["value"]) and cvss_base(obs[c]["value"]) == cvss_base(obs[oid]["value"])]
+        if told and same and not any(standing(obs[c]["value"]) for c in copies):
+            out.append({"record": record, "told": told[0] if len(told) == 1 else ", ".join(told[:-1]) + " and " + told[-1], "basis": [oid, *same]})
     return out
 
 
@@ -112,7 +162,7 @@ def candidates(snapshot, result, finding, run_dir):
         signature = digest([origin, key, subject, fields, sorted({digest([state["sources"][o["source_id"]]["reference"], o["record"], o["field"], o["version_at"], o["value"]]) for o in relevant})])
         loss = next(iter(classes & LOSS_FORMS)) if len(classes & LOSS_FORMS) == 1 else None
         related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
-        if origin in N.ORDER or origin in {"source_access", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
+        if origin in N.ORDER or origin in {"source_access", "severity_context", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
             loss = related = None
         loss = suspected or loss
         out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
@@ -143,8 +193,13 @@ def candidates(snapshot, result, finding, run_dir):
             add("source_difference", c["id"], f"Why do {a} and {b} show a different {c['field_label']} for {c['record']}?",
                 "Check who made each assessment and when; look for a dated correction before calling either value outdated.", basis, c["record"],
                 rationale="Two sources state different values. Which one applies is not established.")
-    for row in N.questions(run_dir, state):
+    for row in one_per_record(N.questions(run_dir, state)):
         add(row["kind"], row["print"], row["question"], row["next"], row["basis"], row["record"], rationale=row["rationale"])
+    for row in severity_context(obs):
+        add("severity_context", digest([row["record"], row["told"]]), f"The author of {row['record']} also says {row['told']}. NVD shows the same base severity without that part. Can a reader still find it?",
+            "Look whether NVD, or another copy that was read, says the same in another place, such as a link to the fix.", row["basis"], row["record"],
+            rationale="Both vectors have the same base metrics, so the base score does not differ. The part that says how things stand now is only in the CVE record. "
+                      "Harmless if a reader finds it elsewhere on the same page.")
     gaps = detect(snapshot)
     for row in D.questions(gaps, obs, finding["evidence"]):
         add(row["kind"], digest([row["gap"].topic_key, row["kind"], *([row["part"]] if row.get("part") else [])]), row["question"], row["expected"], row["basis"], row["record"],

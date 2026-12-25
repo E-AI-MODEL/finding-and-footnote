@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 
+from . import PINNED_COMMIT
 from .conclude import clean, sha256
 
 # The public safety cap is distinct from the validator's input bound.
@@ -128,6 +129,16 @@ def review_block(result, questions):
             a["tasks"] += d["tasks"]
     return {"state": "completed" if result is not None else "pending", "blindspots": rows,
             "follow_up_tasks": questions, "gatekeeper": list(decisions.values())}
+
+
+def outcome_digest(finding):
+    """The audit digest covers the values. This one binds what was concluded from them: the answer, the chains, the nuggets, the
+    questions and the review, together with the evidence and the engine that made them. It proves no truth and signs nothing;
+    it shows whether an export still says what was said."""
+    covered = {k: x for k, x in finding.items() if k not in {"comparisons", "evidence", "integrity"}}
+    commit, audit = PINNED_COMMIT, finding["integrity"]
+    told = json.dumps({"engine_commit": commit, "finding": covered, "sha256_audit": audit["sha256_audit"], "verification": audit["verification"]}, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+    return {**audit, "engine_commit": commit, "sha256_outcome": sha256(told.encode())}
 
 
 def integrity(comparisons, evidence, *, generated, rejected, omitted, limit, verification):

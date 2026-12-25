@@ -42,9 +42,11 @@ ALLOWED_HOSTS = frozenset({"api.github.com", "raw.githubusercontent.com", "api.o
 BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests": 110, "max_model_calls": 0,
            "max_runtime_seconds": 270, "max_tasks_per_round": 24, "initial_advisories": 6, "history_lookups": 4,
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
-           "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2}
+           "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2,
+           "publication_reads": 0, "publication_followups": 2}      # only Discovery reads the publications
 INQUIRY_WINDOWS = {(1, 12), (3, None), (7, None), (30, None)}      # days, and hours when the period is shorter than a day
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
+NVD_SAMPLE = 10
 NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time limit
 ORIGIN_LOOKUPS = 2       # advisories whose new references are looked up in the CVE record; three requests each
 MAX_BISECT = 9
@@ -311,7 +313,6 @@ class QuestionPipeline(P.Pipeline):
         sc, tasks = self.scope, []
         if sc["mode"] == "inquiry":
             return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
-                    {"kind": "inquiry-cve", "target": "newest-identifiers", "priority": 0, "reason": "Identifiers the CVE Program published or changed last"},
                     {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
                     {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
         focus = set(sc["focus"])
@@ -380,8 +381,13 @@ class QuestionPipeline(P.Pipeline):
             refs = [o for o in task["explains"] if state["observations"].get(o, {}).get("field") == "references"]
             task = {**task, "gap_id": gold.gap_of(state, refs, "temporal_change")}
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
-        if kind == "inquiry-cve":
-            return self.newest_identifiers()
+        if kind == "publications":
+            status = super().execute(task)
+            if not (self.publications or {}).get("read_records"):
+                return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
+            leads = {p["id"]: p["lead"] for p in self.publications["publications"]}
+            self.pending.extend({"kind": "ghsa-for-cve", "target": leads[i], "priority": 1, "reason": "Does this source carry the publication yet?"} for i in self.publications["followed"])
+            return status
         if kind in {"inquiry-kev", "inquiry-nvd"}:
             return self.inquiry_listing(kind)
         if kind == D.GROUP:
@@ -447,12 +453,16 @@ class QuestionPipeline(P.Pipeline):
         kev = kind == "inquiry-kev"
         host, path = S.KEV_FEED if kev else ("services.nvd.nist.gov", "/rest/json/cves/2.0")
         params = [] if kev else [("lastModStartDate", self.window.start.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")),
-                                  ("lastModEndDate", self.window.reference.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")), ("resultsPerPage", 10)]
+                                  ("lastModEndDate", self.window.reference.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")), ("resultsPerPage", NVD_SAMPLE)]
         source = self.source(f"https://{host}{path}", "CISA KEV feed (cisa.gov)" if kev else "NVD CVE API 2.0", "cisa-kev" if kev else "nvd")
         aid = self.reserve(source, kind)
         cap, reps = None, []
         try:
             cap = self.fetcher.get(host, path, params)
+            if not kev and cap.status == "observed" and type(total := cap.json().get("totalResults")) is int and total > NVD_SAMPLE:
+                # NVD lists the oldest identifiers first, so the first page of a busy window held only old records.
+                last = self.fetcher.get(host, path, [*params, ("startIndex", total - NVD_SAMPLE)])
+                cap = last if last.status == "observed" else cap
             if cap.status == "observed":
                 doc = cap.json()
                 if kev:

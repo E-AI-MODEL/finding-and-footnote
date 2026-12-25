@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-PINNED_COMMIT = "ffd67e1260a62d64e3945123979da1fd83015d93"
+PINNED_COMMIT = "5f409caf411a2de976a39162d1347145586879f2"
 API_VERSION = "v1"
 
 

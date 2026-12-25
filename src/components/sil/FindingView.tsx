@@ -13,6 +13,7 @@ import { ComparisonView } from "./ComparisonView";
 import { scanText } from "@/lib/sil.alert";
 import { HighAlert } from "./HighAlert";
 import { CarriedView } from "./CarriedView";
+import { PublicationsView } from "./PublicationsView";
 import { exportChoices } from "./ExportMenu";
 import { GoldView } from "./GoldView";
 import { WhatNow } from "./WhatNow";
@@ -248,6 +249,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         </WhatNow>
       )}
       {stands && gold}
+      {finding.publications && <div className="mt-6"><PublicationsView finding={finding} /></div>}
       {finding.carried && <div className="mt-6"><CarriedView finding={finding} /></div>}
       <div className="panel mt-6 [&>details:last-child]:border-b-0">
         <div className="panel-head">

@@ -15,14 +15,15 @@ from urllib.parse import urlsplit
 from . import use_ngbse
 from . import agent_docs as D
 from . import carried
+from .chain import SAME_LIMITS, same_limits
 from . import external_sources as X
 from . import gold
 from . import nuggets
 from . import origin
 from .inquiry import report as inquiry_report
 from .conclude import derive
-from .audit import audit_value, classification, comparison_limit, integrity, review_block, MAX_VALUE, cvss_base
-from .public import (FIELD, REVERSED, REVISION_CHANNELS, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, clean, expand, fragment, sha256, version_tokens)
+from .audit import audit_value, classification, comparison_limit, integrity, outcome_digest, review_block, MAX_VALUE, cvss_base
+from .public import (FIELD, REVERSED, REVISION_CHANNELS, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, publications, clean, expand, fragment, sha256, version_tokens)
 
 use_ngbse()
 from ngbse.ledger import Ledger  # noqa: E402
@@ -102,7 +103,7 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
            "open_questions": arr({"text": text(4000), "record": text(40), "subject": opt(text(20))}, 256), "evidence": arr(EVIDENCE, 2 * MAX_COMPARISONS * 4),
            "integrity": opt({"complete": B, "generated": N, "validated": N, "rejected": N, "retained": N,
                              "evidence_count": N, "omitted_by_safety_limit": N, "omitted_ids": arr(text(20), MAX_COMPARISONS),
-                             "omitted_reason": opt(text(30)), "limit": N, "full_values_unavailable": N, "sha256_audit": text(64),
+                             "omitted_reason": opt(text(30)), "limit": N, "full_values_unavailable": N, "sha256_audit": text(64), "sha256_outcome": optional(text(64)), "engine_commit": optional(text(40)),
                              "verification": {"state": text(20), "journal_ok": opt(B), "captures_ok": opt(B),
                                               "revisions_recomputed": opt(B), "report_reproduced": opt(B)}}),
            "review": opt({"state": text(20), "blindspots": arr({"id": text(80), "record": text(40), "level": text(100),
@@ -117,9 +118,12 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
            **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N, optional).items()},
+           "publications": optional({"listed_records": N, "read_records": N, "listed_updates": N, "read_updates": N, "cut_off": B, "publications": N,
+                                     "followed": arr({"author": text(80), "address": text(600), "records": N, "lead": text(40), "products": arr(text(120), 5),
+                                                      "own_product": B, "critical_open": B, "first_at": text(40)}, 8)}),
            "carried": optional(carried.schema(text, arr, opt, N, B)),
            "nugget_scan": optional({"files": N, "found": N, "shown": N, "not_read": arr({"url": text(600), "reason": text(200)}, 4096)}),
-           "inquiry_channels": optional(arr({"ref": text(20), "channel": text(40)}, 16384)),
+           "inquiry_channels": optional(arr({"ref": text(20), "channel": text(160)}, 16384)),
            "inquiry": optional({"schema": text(40), "run_id": text(40), "window_days": N, "candidates": N, "evaluated": N,
                                "omitted_by_budget": N, "deferred": arr({"id": text(64), "origin_id": text(100), "subject": opt(text(40)), "question": text(600)}, 16384),
                                "deferred_tasks": arr({"reason": text(300), "subject": text(300)}, 16384), "stop_reason": text(80), "requests": N, "request_limit": N, "runtime_limit_seconds": N, "sha256": text(64),
@@ -364,6 +368,10 @@ class Validator:
                 alias, cve = (a, b) if a.startswith("GHSA-") else (b, a)
                 if not self.names_cve(alias, cve):
                     return "a hand-over compares one record with itself"
+        elif c["kind"] == "side_by_side" and SAME_LIMITS in c["notes"]:
+            told = {ev["field"]: expand(ev["recorded_value"], ev["sha256"], p["channel"], p["record"], ev["field"], self.captures) for p in panels if (ev := evidence.get(p["evidence_ref"]))}
+            if not same_limits(told.get("cna_affected"), told.get("cpe_ranges")):
+                return "the two version lists do not name the same limits"
         elif c["kind"] == "plain":
             fa, fb = (evidence[p["evidence_ref"]] for p in panels)
             if rel["type"] != "compared" or c["timing"] is not None:
@@ -597,11 +605,16 @@ def validate(run_dir, finding, edges, *, final):
     if rows:
         # An address outside the source list is no link, but the find stays.
         finding["nuggets"] = [{**row, "places": [{**p, "url": p["url"] if url_ok(p["url"]) else ""} for p in row["places"]]} for row in rows]
+    # Taken from the verified run itself, whose check rebuilds the publications from the captured commits.
+    finding.pop("publications", None)
+    if result and (told := publications(result.get("publications"))):
+        finding["publications"] = told
     finding.pop("carried", None)
     if final and (told := carried.report(run_dir, result)):
         finding["carried"] = told
     gold.attach(finding, v.snapshot["state"], comparisons, v.captures, result, url_ok)
     if final and finding["scope"]["mode"] == "inquiry":
         finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
+    finding["integrity"] = outcome_digest(finding)          # last: it covers everything that was derived above
     report["schema_problems"] = check_schema(finding, FINDING)
     return (None if report["schema_problems"] else finding), report

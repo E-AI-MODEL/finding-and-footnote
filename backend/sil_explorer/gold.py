@@ -6,7 +6,7 @@ the chain (chain.py), not a pair of records. A chain holds a nugget only when al
 
   1. the change itself was seen, with a date, and the engine recorded a gap for it;
   2. the chain shows something that no station shows by itself: the change reached one step and stopped before another, a value
-     went back to what it was before, a party nobody names stands at the start, or a step leaves out what the steps around it
+     went back to what it was before, a party that the later record does not name had it first, or a step leaves out what the steps around it
      name (a silent gap, silence.py: there is no change, so condition 1 is the recorded gap alone);
   3. ordinary explanations are ruled out: the usual refresh time has passed, and it did not take its ordinary route;
   4. the engine planted a seed for the gap, and no pull request came back that may hold the reason;
@@ -31,15 +31,15 @@ FAILED = re.compile(r"^Known check ([0-9a-f]{12}): search failed, ([a-z_]+)$")
 SEPARATE = " Whether anyone was misled or harmed is a separate question and is not established."
 WHY = {"break": "It shows between which two steps of the chain the change got stuck. No station says so itself.",
        "return": "It shows that the chain moved twice for one value. Each version by itself looks final.",
-       "party": "It shows a party that shaped the advisory and that the advisory does not name.",
+       "party": "It shows whose addition stood in the CVE record first. The advisory gained the same one later and does not name that party.",
        "omission": "It shows a step that leaves out what the steps around it name. No change points at it, so comparing versions cannot show it."}
 OTHERWISE = {"break": "The step can keep its own value on purpose, or still have the change in its queue.",
              "return": "The first change can have been a mistake that was put right.",
-             "party": "Both can have taken the reference from a third place, at different moments.",
+             "party": "Both can have taken the reference from a third place, at different moments. The order in time does not show who took it from whom.",
              "omission": silence.OTHERWISE}
 NEXT = {"break": "Ask the owner of the step where it stopped whether that is meant, and look at the same chain again in a few days.",
         "return": "Look for the publisher's reason, and check whether a copy still holds the value in between.",
-        "party": "Compare the reasons that both records give, and check whether this party shaped other advisories too.",
+        "party": "Compare the reasons that both records give, and look at when a third source first showed the reference.",
         "omission": silence.NEXT}
 
 
@@ -101,6 +101,10 @@ def collect(p):
         if _missing(row) or query is None or checked == MAX_CHECKS or not p.can_act(searches=True):
             continue
         checked += 1
+        if kind_of(row) == "party":         # the other explanation is a third place that had it first; NVD's change log gives dates
+            p.execute({"kind": "lookup", "route": "nvd-history", "target": row["stations"][0]["record"], "gap_id": row["gap"], "priority": 1, "reason": "Did a third source show the same reference first?"})
+            if not p.can_act(searches=True):
+                return
         cap = p.fetcher.get("api.github.com", "/search/issues", [("q", query), ("per_page", 1)])
         try:
             total = cap.json()["total_count"] if cap.status == "observed" else None
@@ -182,6 +186,9 @@ def report(state, comparisons, captures, reference, reviews):
         if missing:
             continue
         held = [s["publisher"] for s in row["stations"] if s["state"] in {"stopped", "leaves_out"}]
+        if kind == "party":
+            seen = row.get("seen") or []
+            known += (f" Also listed by {', '.join(seen)}, with no earlier date in what was read." if seen else " No third source that lists it was read, so a common origin is not ruled out.")
         rows.append({"id": "g:" + row["key"], "chain": cid, "kind": kind, "record": row["record"], "title": row["title"], "why": WHY[kind] + SEPARATE,
                      "otherwise": OTHERWISE[kind], "known": known, "next": NEXT[kind], "stopped": len(held), "trail": trail})
     return rows, chains

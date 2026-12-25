@@ -18,6 +18,7 @@ import { WhatNow } from "@/components/sil/WhatNow";
 import { plainQuestion, topQuestions } from "@/lib/sil.plain";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { CarriedView } from "@/components/sil/CarriedView";
+import { PublicationsView } from "@/components/sil/PublicationsView";
 import { GoldView } from "@/components/sil/GoldView";
 import { HighAlert } from "@/components/sil/HighAlert";
 import { PageHero, Panel } from "@/components/sil/PageHero";
@@ -28,7 +29,7 @@ import { ExportPage } from "@/components/sil/AuditDetails";
 import { cancelRun, forgetQuestions, getRunResult, listRuns, startRun, waitingQuestions } from "@/lib/sil.engine";
 import { emptyInquiryLog, inquiryStatus, matchesInquiryAgent, readInquiryLog, reviewInquiry, rememberInquiryFinding, reviewStatusSchema, type InquiryEntry, type InquiryStatus } from "@/lib/sil.inquiry";
 import { endedText, isActive, PROBLEM } from "@/lib/sil.labels";
-import { verifyAuditDigest } from "@/lib/sil.report";
+import { historyExport, verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding } from "@/lib/sil.schema";
 import { deliverFile } from "@/lib/sil.actions";
 
@@ -153,7 +154,7 @@ function InquiryBoard() {
   const alerting = running ? (interim.data?.ok ? interim.data.data.finding : null) : recent;
   // Three or more of the same kind fold under one heading; the first one shows what they are about.
   const group = (same: InquiryEntry[]) => same.length < 3 ? same.map(card) :
-    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0] && plainQuestion(same[0].item.open_question, same[0].item.subject)}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
+    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "questions about e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0] && plainQuestion(same[0].item.open_question, same[0].item.subject)}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
       <div className="space-y-4 p-2">{same.map(card)}</div>
     </Disclosure>;
   const first = topQuestions(recent?.inquiry?.inquiries ?? [], settled).flatMap(q => board.entries.find(e => e.item.id === q.id) ?? []);
@@ -171,7 +172,7 @@ function InquiryBoard() {
   }
   async function exportBoard() {
     try {if (!await Promise.all(board.findings.map(verifyAuditDigest)).then(all => all.every(Boolean))) throw new Error("Digest mismatch");
-      await deliverFile(new Blob([JSON.stringify({schema: "sil-explorer/inquiry-log/v1", ...board}, null, 2)], {type: "application/json;charset=utf-8"}), "sil-explorer-agent-discovery.json");}
+      await deliverFile(new Blob([JSON.stringify(await historyExport(board), null, 2)], {type: "application/json;charset=utf-8"}), "sil-explorer-discovery-all-runs.json");}
     catch {toast.error("Export refused: verification failed or export unavailable");}
   }
   const discovering = busy?.scope.mode === "inquiry" ? busy : undefined;
@@ -243,6 +244,7 @@ function InquiryBoard() {
       <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>
     </Disclosure>}
+    {recent?.publications && <PublicationsView finding={recent} />}
     {recent?.carried && <Disclosure label={`Asked again from last time (${recent.carried.asked.length})`} className="panel p-1.5"><div className="px-2 pb-2"><CarriedView finding={recent} /></div></Disclosure>}
     {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} open questions on this device</button> :
     <Panel id="inquiry-board-title" title="All open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
@@ -286,7 +288,8 @@ function InquiryBoard() {
       </div>
     </Disclosure>}
     <CredentialCheck />
-    <ExportPage name="inquiry" disabled={log.isError || !board.findings.length} onExport={() => {void exportBoard()}}/>
+    <ExportPage name="inquiry" label={`Export all runs and questions (${board.findings.length} ${board.findings.length === 1 ? "run" : "runs"}, raw JSON)`}
+      hint="Everything Discovery keeps on this device: every run, every question and your own notes. For one result only, choose “Keep the evidence” above." disabled={log.isError || !board.findings.length} onExport={() => {void exportBoard()}}/>
     </div>
   </div>;
 }
