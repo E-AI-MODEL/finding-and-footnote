@@ -1,0 +1,26 @@
+name: reading-live
+# One live, read-only measurement on this branch only. Public sources, no secrets of the project.
+on:
+  push:
+    branches: [measure/reading-live]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sh backend/scripts/fetch_ngbse.sh
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+      - run: python experiments/reading/run.py
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+          PYTHONPATH: backend
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
