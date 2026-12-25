@@ -67,6 +67,8 @@ FOCUS_FIELDS = {"deadline": {"due_date", "cisa_action_due"},
 FIELD_SUBJECT = {name: subject for subject, names in FOCUS_FIELDS.items() for name in names}
 # The channels whose older versions are read, and the part of the address that tells them apart in the journal.
 REVISION_CHANNELS = {"advisory-db-git": "/github/advisory-database/", "kev-git": "/cisagov/kev-data/", "cvelist-git": "/CVEProject/cvelistV5/"}
+# A first value here is the ordinary next step of a new record; only another value is a change. The engine keeps the same rule.
+FIRST_IS_NO_CHANGE = {"adp_ssvc"}
 NON_SUBSTANTIVE = {"published_at", "github_reviewed_at", "adp_containers", "cna_updated_at"}
 MAX_QUESTIONS, MAX_RECORDS = 256, 2048
 REPO = re.compile(r"\[relation\] ([A-Za-z0-9][A-Za-z0-9_.-]{0,60}/[A-Za-z0-9_.-]{1,80}) issue #\d+ ")
@@ -343,6 +345,8 @@ class Builder:
             if len(versions) < 2:
                 continue
             old, new = versions[-2], versions[-1]
+            if rev["version_at"] != new["version_at"]:
+                continue        # the engine also keeps older corrections of a CVE record; earlier_steps() shows those with their own two versions
             bracket = self.p.kev_brackets.get(ident, {}) if channel == "kev-git" else {}
             notes = ["The timestamp is when the change was recorded, not when the source decided on it."]
             if bracket.get("note") == "changed" and not bracket.get("adjacent"):
@@ -380,6 +384,8 @@ class Builder:
         for old, new in zip(versions, versions[1:]):
             for name in sorted((set(old["fields"]) | set(new["fields"])) - NON_SUBSTANTIVE, key=lambda f: (not self.relevant(f), f)):
                 if old["fields"].get(name, [None])[0] == new["fields"].get(name, [None])[0]:
+                    continue
+                if name in FIRST_IS_NO_CHANGE and name not in old["fields"]:
                     continue
                 a = self.panel("earlier", old["fields"][name][1]) if name in old["fields"] else self.absent_panel("earlier", ident, channel, old)
                 b = self.panel("later", new["fields"][name][1]) if name in new["fields"] else self.absent_panel("later", ident, channel, new)
