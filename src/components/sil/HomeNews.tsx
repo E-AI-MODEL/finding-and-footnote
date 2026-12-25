@@ -52,7 +52,7 @@ export function HomeNews() {
         </>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="button" disabled={starting || !ready} onClick={() => void start()} className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-brand px-5 text-[15px] font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65">Get the news <ArrowRight size={17} aria-hidden="true" /></button>
+        <button type="button" disabled={starting || !ready} onClick={() => void start()} className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg action px-5 text-[15px] font-semibold disabled:opacity-65">Get the news <ArrowRight size={17} aria-hidden="true" /></button>
         {n && <Link to="/nuggets" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Read this one</Link>}
       </div>
     </section>

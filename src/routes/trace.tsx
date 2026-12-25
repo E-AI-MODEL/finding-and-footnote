@@ -153,7 +153,7 @@ function SignalTrace() {
                 to="/result/$id"
                 params={{ id: busyRun.id }}
                 aria-label={round > 0 ? `Research round ${round} of up to 3. Open the check` : "Preparing research. Open the check"}
-                className="press grid w-[54px] place-items-center rounded-r-lg bg-primary text-primary-foreground hover:bg-primary/90"
+                className="press grid w-[54px] place-items-center rounded-r-lg action"
               >
                 <ProgressRing share={null}>
                   {round > 0 && <span className="font-mono text-[13px] font-medium tabular-nums">{round}</span>}

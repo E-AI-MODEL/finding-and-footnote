@@ -33,7 +33,7 @@ export const Route = createFileRoute("/result/$id")({
   component: RunPage,
 });
 
-const primary = "press inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90";
+const primary = "press inline-flex h-10 items-center justify-center rounded-lg action px-4 text-sm font-medium";
 const secondary = "press inline-flex h-10 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent";
 
 /** While a check runs, what is ready so far waits behind one line, so the status stays the only thing to read. */

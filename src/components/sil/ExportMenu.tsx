@@ -25,7 +25,7 @@ export function exportChoices(finding: Finding, id: string, engine?: ReportEngin
 export function ExportMenu({ finding, id, onAgain, engine, imported = false }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; onAgain: (() => void) | null; imported?: boolean }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+      <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg action px-3.5 text-[13px] font-medium">
         Export
         <ChevronDown className="size-4" aria-hidden="true" />
       </DropdownMenuTrigger>

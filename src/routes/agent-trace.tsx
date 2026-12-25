@@ -256,7 +256,7 @@ function AgentTracePage() {
             <div>
               <p className="text-sm leading-6 font-medium">Your log <span className="font-normal text-muted-foreground">(recorded activity)</span></p>
               <div className="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3">
-                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:bg-brand/90 focus-within:ring-3 focus-within:ring-ring">
+                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg action px-4 text-sm font-medium focus-within:ring-3 focus-within:ring-ring">
                   {log ? "Choose another file" : "Choose a file"}
                   <input type="file" accept=".json,.jsonl,.ndjson,.csv,application/json,text/csv" disabled={busy} className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void choose(file); event.target.value = ""; }} />
                 </label>

@@ -129,9 +129,9 @@ export function SquashSwitch({ checked, onChange, children }: { checked: boolean
         id={id}
         checked={checked}
         onCheckedChange={onChange}
-        className="group inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-input bg-secondary px-[3px] transition-colors data-[state=checked]:border-primary data-[state=checked]:bg-primary"
+        className="group inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-input bg-secondary px-[3px] transition-colors data-[state=checked]:border-[var(--dossier-red)] data-[state=checked]:bg-card"
       >
-        <SwitchPrimitive.Thumb className="block h-5 w-5 rounded-full bg-card shadow-sm transition-[width,transform] duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)] group-active:w-7 data-[state=checked]:translate-x-5 group-active:data-[state=checked]:translate-x-3" />
+        <SwitchPrimitive.Thumb className="block h-5 w-5 rounded-full border border-input bg-card transition-[width,transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)] group-active:w-7 data-[state=checked]:translate-x-5 data-[state=checked]:border-transparent data-[state=checked]:bg-[var(--dossier-red)] group-active:data-[state=checked]:translate-x-3" />
       </SwitchPrimitive.Root>
       <label htmlFor={id} className="cursor-pointer text-sm">
         {children}

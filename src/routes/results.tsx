@@ -27,7 +27,7 @@ export const Route = createFileRoute("/results")({
   component: RunsPage,
 });
 
-const newQuestion = "press inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90";
+const newQuestion = "press inline-flex h-11 items-center justify-center gap-2 rounded-lg action px-5 text-sm font-medium";
 
 function RunsPage() {
   const runs = useQuery({
