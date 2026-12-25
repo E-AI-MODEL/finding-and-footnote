@@ -52,3 +52,11 @@ What was lost: for CVE-2026-115775 `eea/eea-ai-mission-aipossible`, with a compl
 The change: after a kept flag and projects with both an issue and a pull request, projects with an issue (answered first) and projects with a pull request (merged first) take turns. Whether an issue was completed or linked is not used in the order, so condition 3 stays a check from outside.
 
 The same advisories, order, groups, counts and four conditions. The walk goes on after the CVEs of round 1, so all ten are new. There is no round 3 on this change: when a condition fails, that is the outcome.
+
+# Outcome of round 2
+
+`result-2.json`, ten new CVEs, no failed requests. Acted: old 17 of 27, new 22 of 27, hash 15 of 28. Better on 3 CVEs, worse on 0, the same on 7. Issue facts alone: old 15, new 14.
+
+**Condition 3 fails again, by one project. By the rule fixed beforehand PR #30 is not clearly better.** The gain is in projects that merged a pull request naming the CVE. That is real action, but it is also what the new way looks for. It found no more projects with a completed or linked issue. All gain is in the group with more than 20 issues; in the other group the totals are equal (7 and 7).
+
+Not measured: whether the trace that comes out tells the reader more. The projects were counted, not read.
