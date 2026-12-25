@@ -34,6 +34,7 @@ import { endedText, isActive, PROBLEM } from "@/lib/sil.labels";
 import { historyExport, verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding } from "@/lib/sil.schema";
 import { deliverFile } from "@/lib/sil.actions";
+import { useReady } from "@/lib/sil.ready";
 
 export const Route = createFileRoute("/inquiry")({ head: () => ({meta: [{title: "Agent Discovery | SIL Explorer"}]}), component: InquiryBoard });
 const statusTone: Record<InquiryStatus, string> = {
@@ -124,6 +125,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
 
 function InquiryBoard() {
   const client = useQueryClient();
+  const ready = useReady();
   const navigate = useNavigate();
   const search = useStartSearch();
   const [days, setDays] = useState<DiscoveryDays>(3);
@@ -204,7 +206,7 @@ function InquiryBoard() {
           {days === 0.5 && <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">Shows what is new. Whether NVD lags behind can only be judged after 72 hours. CISA gives a day without a time, so its list is read per day.</p>}
         </fieldset>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <button type="button" disabled={starting || Boolean(busy)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65 sm:flex-none" onClick={() => {void start()}}>
+          <button type="button" disabled={starting || !ready || Boolean(busy)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65 sm:flex-none" onClick={() => {void start()}}>
             Start discovery
           </button>
         </div>

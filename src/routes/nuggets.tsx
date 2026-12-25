@@ -14,6 +14,7 @@ import { cancelRun, startRun } from "@/lib/sil.engine";
 import { formatMoment } from "@/lib/sil.format";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
+import { useReady } from "@/lib/sil.ready";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
 
 const ABOUT = "Security news you may have missed: attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before.";
@@ -43,6 +44,7 @@ function Outcome({ finding, cve }: { finding: Finding; cve: string | null }) {
 
 function Nuggets() {
   const client = useQueryClient();
+  const ready = useReady();
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [typed, setTyped] = useState("");
@@ -98,7 +100,7 @@ function Nuggets() {
       <PageHero title="Nuggets"><p>{ABOUT}</p></PageHero>
       <div className="page-panels">
         <Panel id="get-title" title="News of the last 3 days">
-          <button type="button" disabled={blocked} onClick={() => void start(null)} className="press inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65">Get the news <ArrowRight className="ml-2 size-5" strokeWidth={1.75} aria-hidden="true" /></button>
+          <button type="button" disabled={blocked || !ready} onClick={() => void start(null)} className="press inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65">Get the news <ArrowRight className="ml-2 size-5" strokeWidth={1.75} aria-hidden="true" /></button>
           <p className="mt-2 text-sm text-muted-foreground">The first news shows while it is still looking.</p>
           {blocked && <p role="status" className="mt-2 text-sm">Another check is running. Wait until it is done, or stop it first.</p>}
           {failed && <p role="alert" className="mt-2 text-sm leading-relaxed">{failed.title}. {failed.text}</p>}

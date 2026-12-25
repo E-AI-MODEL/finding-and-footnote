@@ -11,6 +11,7 @@ import { LEVELS } from "@/lib/sil.news";
 import { NewsTop } from "./NewsView";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
+import { useReady } from "@/lib/sil.ready";
 
 // The real records of June 2026, for a first visit: what this app finds, not an invented example.
 const FIRST = [{ name: "CVE-2026-34197", value: "6.2.3 fixed", state: "same" }, { name: "CVE-2026-45505", value: "6.2.3 affected", state: "differs" }, { name: "Fixed now", value: "6.2.6", state: "same" }] as const;
@@ -18,6 +19,7 @@ const FIRST = [{ name: "CVE-2026-34197", value: "6.2.3 fixed", state: "same" }, 
 /** The home page opens with the news: the latest on this device, or one real case. One tap gets new news. */
 export function HomeNews() {
   const client = useQueryClient();
+  const ready = useReady();
   const navigate = useNavigate();
   const [starting, setStarting] = useState(false);
   const runs = useRuns();
@@ -47,7 +49,7 @@ export function HomeNews() {
         </>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="button" disabled={starting} onClick={() => void start()} className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-brand px-5 text-[15px] font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65">Get the news <ArrowRight size={17} aria-hidden="true" /></button>
+        <button type="button" disabled={starting || !ready} onClick={() => void start()} className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg bg-brand px-5 text-[15px] font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65">Get the news <ArrowRight size={17} aria-hidden="true" /></button>
         {n && <Link to="/nuggets" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Read this one</Link>}
       </div>
     </section>
