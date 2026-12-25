@@ -39,6 +39,7 @@ FIELD = {**D.LABEL, "due_date": "Remediation due date", "cisa_action_due": "Reme
          "forensic_triage": "Forensic triage", "severity": "Severity", "cvss_v3_vector": "CVSS v3 vector",
          "cvss_v4_vector": "CVSS v4 vector", "cwes": "Weakness (CWE)", "withdrawn_at": "Withdrawn at",
          "cve_id": "CVE ID", "epss_percentage": "EPSS score", "cna_affected": "Affected products and versions",
+         "cna_default_status": "Status without a version", "adp_ssvc": "CISA assessment (SSVC)",
          "affected": "Affected packages and versions", "affected_events": "Affected packages and versions",
          "affected_db_specific": "Additional version details", "cpe_ranges": "Affected versions (CPE)",
          "cpe_criteria": "Affected products (CPE)", "references": "References", "references_count": "Reference count",

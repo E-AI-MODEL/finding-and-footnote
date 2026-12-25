@@ -28,7 +28,8 @@ PAGES = {"redhat": "https://access.redhat.com/security/cve/{0}", "ubuntu": "http
 # Programs that look for or repair vulnerabilities with a language model. Matched as a whole name in credits and program names.
 # Claude, Devin and Jules are first names too: alone in a credit, after "with" or before a product word they are a program.
 AGENTS = re.compile(r"\b(Big Sleep|CodeMender|XBOW|AISLE|ZeroPath|Aardvark|Codex(?: Security)?|Claude (?:Code|Opus|Sonnet|Haiku|Mythos|Fable)|GitHub Copilot|ChatGPT|GPT-\d[\w.-]*|Gemini \d[\w.]*|Buttercup|Atlantis CRS"
-                    r"|(?:(?<=^)|(?<=with )|(?<=using )|(?<=via ))(?:Claude|Devin|Jules|Gemini|Copilot)(?=$|[ ]?[(,;.]| AI\b))")
+                    r"|(?:(?<=^)|(?<=with )|(?<=using )|(?<=via ))(?:Claude|Devin|Jules|Gemini|Copilot)(?=$|[ ]?[(,;.]| AI\b)"
+                    r"|(?:(?<=with )|(?<=using )|(?<=via ))(?:Claude|Devin|Jules|Gemini|Copilot)(?= and\b))")
 SHOWN = 40
 # What NVD's history calls a step, and where it stands in the trace.
 EVENTS = (("New CVE Received", "start"), ("Initial Analysis", "control"), ("Reanalysis", "control"), ("Modified Analysis", "control"))

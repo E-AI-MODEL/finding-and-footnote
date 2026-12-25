@@ -157,7 +157,7 @@ class RecordTests(unittest.TestCase):
         told = " ".join(lead(t, "Agent"))
         self.assertIn("Big Sleep", told)
         self.assertNotIn("Dupont", told)
-        for text, found in (("Found with Claude, by Kim", True), ("Claude", True), ("Claude Code", True), ("Jean-Claude", False), ("Devin Smith of Acme", False), ("Kim (using ChatGPT)", True)):
+        for text, found in (("Found with Claude, by Kim", True), ("Kim in collaboration with Claude and Acme Research", True), ("Claude and Marie", False), ("with Claude Dupont", False), ("Claude", True), ("Claude Code", True), ("Jean-Claude", False), ("Devin Smith of Acme", False), ("Kim (using ChatGPT)", True)):
             self.assertEqual(bool(V.AGENTS.search(text)), found, text)
         self.assertFalse([q for q in asked(t) if q.startswith("Which part")])
 

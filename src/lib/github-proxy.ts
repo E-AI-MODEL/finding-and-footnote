@@ -28,6 +28,7 @@ const RULES: Rule[] = [
   // The list of issues also holds GitHub's record of the app that opened a pull request.
   { match: /^\/repos\/([^/]+\/[^/]+)\/issues$/, keys: ["state", "sort", "direction", "per_page"], checkRepo: true },
   { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}$/, keys: [], checkRepo: true },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}\/comments$/, keys: ["per_page"], checkRepo: true },
   { match: /^\/search\/(issues|commits|repositories)$/, keys: ["q", "per_page", "sort"], search: true },
 ];
 

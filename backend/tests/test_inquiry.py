@@ -11,7 +11,7 @@ from sil_explorer.interpret import interpret
 from sil_explorer.pipeline import QuestionPipeline
 from sil_explorer.public import build
 from sil_explorer.validate import validate
-from sil_explorer.inquiry import digest
+from sil_explorer.inquiry import digest, target_of
 
 
 class DiscoveryWorld(World):
@@ -32,6 +32,11 @@ def inquiry_run(tmp, world=None):
 
 
 class InquiryTests(unittest.TestCase):
+    def test_a_batch_of_http_references_has_one_place(self):
+        places = {target_of(f"WEB http://www.openwall.com/lists/oss-security/2026/12/24/{n}") for n in (16, 17, 18)}
+        self.assertEqual(places, {"www.openwall.com/lists/oss-security"})
+        self.assertIsNone(target_of("WEB ftp://example.org/x"))
+
     def test_native_discovery_and_verified_provenance(self):
         with tempfile.TemporaryDirectory() as tmp:
             p, raw, f, report = inquiry_run(tmp)
