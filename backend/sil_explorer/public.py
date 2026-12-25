@@ -14,7 +14,7 @@ from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
 from . import nuggets
-from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256  # noqa: F401  (re-exported)
+from .conclude import CHANNEL_GROUP, GROUP_LABEL, clean, derive, low, sha256, stated_severity  # noqa: F401  (re-exported)
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
@@ -263,6 +263,8 @@ class Builder:
     def answers_question(self, c):
         """Same field, same record and the publications the question names. Anything else is beside the question."""
         fields = {c["field"]} | {self.evidence[p["evidence_ref"]]["field"] for p in c["panels"] if p["evidence_ref"] in self.evidence}
+        if stated_severity(c):
+            fields.add("severity")          # the text changed what it says about the severity, whatever the severity field shows
         if self.focus_fields and not self.focus_fields & fields:
             return False
         if self.asked and not ({c["record"]} | {p["record"] for p in c["panels"]}) & self.asked:

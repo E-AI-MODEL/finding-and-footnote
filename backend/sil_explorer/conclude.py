@@ -8,6 +8,7 @@ Texts are fixed English templates filled with recorded values; no model writes a
 from __future__ import annotations
 
 import hashlib
+import re
 
 from .interpret import PUBLISHERS
 from .external_sources import PUBLISHERS as EXTRA_PUBLISHERS
@@ -30,6 +31,10 @@ FIELD_NAME = {"due_date": "the remediation due date", "cisa_action_due": "the re
               "references_count": "the reference count", "listed": "the CISA KEV listing", "summary": "the summary", "affected_versions": "the affected versions"}
 # Words two publishers use for one severity level. A difference in wording only is not a difference in assessment.
 SEVERITY_LEVEL = {"moderate": "medium"}
+LEVELS = ("low", "medium", "high", "critical")
+# A severity that a text states about itself: "**Severity**: Critical (CVSS 9.9)". The score is read after a version such as "CVSS 3.1".
+STATED = re.compile(r"\bseverity\b[*_\s]{0,4}[:|][*_\s|]{0,6}(critical|high|medium|moderate|low)\b"
+                    r"(?:[^\n\w]{0,4}cvss(?:[ :]*v?[234](?:\.\d)?(?=[^\d.]))?[^\n\d]{0,20}(\d{1,2}\.\d)\b)?", re.I)
 DIFFERS = {"different", "earlier_value_shown", "both_values_shown"}
 NO_RESULT = {"no_sources": "No sources were found for this query.",
              "insufficient_evidence": "Sources were found, but nothing that can be compared.",
@@ -90,6 +95,31 @@ def who(panel):
     return name if panel["channel"] == "github-issue" or " (" not in name else name[:name.index(" (")]
 
 
+def stated_severity(c):
+    """(before, after, "lowered" or "raised") when a description now states another severity about itself. A text that
+    names more than one level is not guessed at."""
+    if c["kind"] != "revision" or c["field"] != "details_sha" or not all(p["value_present"] for p in c["panels"]):
+        return None
+    found = [{(m[1].lower(), m[2] or "") for m in STATED.finditer(str(p["value"]))} for p in (c["panels"][0], c["panels"][-1])]
+    if any(len(x) != 1 for x in found):
+        return None
+    (old, old_score), (new, new_score) = (next(iter(x)) for x in found)
+    rank = [LEVELS.index(SEVERITY_LEVEL.get(x, x)) for x in (old, new)]
+    if rank[0] == rank[1]:
+        return None
+    show = [f"{level.capitalize()}{f' ({score})' if score else ''}" for level, score in ((old, old_score), (new, new_score))]
+    return (*show, "lowered" if rank[1] < rank[0] else "raised")
+
+
+def taken_back(c):
+    """A source took its record back: off the list of exploited vulnerabilities, withdrawn or rejected."""
+    if c["kind"] != "revision":
+        return False
+    value = str(c["panels"][-1]["value"]) if c["panels"][-1]["value_present"] else ""
+    return (c["field"] == "listed" and value == "false" or c["field"] == "withdrawn_at" and value not in {"", "null", "absent", "empty"}
+            or c["field"] == "state" and value.upper() == "REJECTED")
+
+
 def statement(c):
     """One sentence that says what this comparison shows, and nothing more."""
     panels, rec, name = c["panels"], c["record"], name_of(c)
@@ -102,6 +132,12 @@ def statement(c):
     if kind == "revision":
         if c["field"] == "listed":
             text = f"{rec} is {'no longer' if b['value'] == 'false' else 'now'} listed in {a['publisher']}."
+        elif c["field"] == "withdrawn_at" and taken_back(c):
+            text = f"{a['publisher']} withdrew {rec} on {en_date(b['value'][:10])}."
+        elif c["field"] == "state" and taken_back(c):
+            text = f"{a['publisher']} rejected {rec}."
+        elif found := stated_severity(c):
+            text = f"{a['publisher']} {found[2]} the severity in the description of {rec} from {found[0]} to {found[1]}."
         elif whitespace_only(c):
             text = f"{a['publisher']} changed only the spacing in {name} of {rec}."
         elif short and a["value_present"] and b["value_present"]:
@@ -142,10 +178,10 @@ def whitespace_only(c):
     return a == b
 
 
-def _rank(c, asked_specific, open_search=False):
+def _rank(c, asked_specific, open_search=False, compared=False):
     kind, result = c["kind"], effective(c)
-    if kind == "revision" and c["field"] == "listed":
-        return (-1, 0, False, c["id"])          # an entry that joined or left the catalogue always leads
+    if kind == "revision" and (c["field"] == "listed" or taken_back(c)):
+        return (-1, 0, False, c["id"])          # a record that joined or left the catalogue, or was taken back, always leads
     two = kind in {"lineage", "plain"} and result != "not_directly_comparable"
     if two and result == "different":
         n = 0
@@ -160,9 +196,11 @@ def _rank(c, asked_specific, open_search=False):
     else:
         n = 5
     same_house = two and group_of(c["panels"][0]) == group_of(c["panels"][-1])
-    weight = 3 if whitespace_only(c) else 1 if c["field"] in MINOR else 0
-    if open_search and two and result == "equal":
-        weight = 2                              # "what changed recently" is not answered by two equal copies
+    # A change or a difference that says something goes before two equal copies, which would hide it. A question that
+    # names two sources asks whether they agree, so there "equal" is the answer.
+    news = kind == "revision" or (two or kind == "mention") and result in DIFFERS
+    weight = (4 if whitespace_only(c) else 0 if stated_severity(c) else
+              1 if c["field"] == "details_sha" and news else (1 if open_search else 3) if c["field"] in MINOR else 0 if news or compared else 2)
     return (weight, n, same_house, c["id"])
 
 
@@ -171,7 +209,7 @@ def trails(comps, scope):
     specific = bool(scope.get("fields") or scope.get("publishers"))
     spread = scope.get("mode") != "identifier"      # an open search shows different records, not three facts of one
     open_search = scope.get("mode") == "inquiry" or (scope.get("mode") == "topic" and not specific)
-    asked = sorted((c for c in comps if c["relevant"]), key=lambda c: _rank(c, specific, open_search))
+    asked = sorted((c for c in comps if c["relevant"]), key=lambda c: _rank(c, specific, open_search, len(scope.get("publishers") or []) >= 2))
     out, seen = [], set()
     for c in asked:
         key = c["record"] if spread else (c["record"], c["field"], c["kind"] == "revision")
