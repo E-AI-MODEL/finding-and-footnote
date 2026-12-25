@@ -87,7 +87,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
     {q.answer && <p className="text-[15px] leading-relaxed break-words"><span className="font-semibold">Answer: </span>{q.answer}</p>}
     {found && <NuggetBody nugget={found} />}
     {nugget && <dl className="grid gap-2 text-sm leading-relaxed break-words sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</dl>}
-    <div className="flex flex-wrap gap-2 text-sm font-medium text-brand">{q.subject && !agentPage && <button type="button" disabled={blocked} onClick={() => {if (q.subject) look(q.subject, waits)}} className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-primary-foreground hover:bg-primary/90 disabled:opacity-60">Look into this <ArrowRight className="size-3.5" aria-hidden="true" /></button>}
+    <div className="flex flex-wrap gap-2 text-sm font-medium text-brand">{q.subject && !agentPage && <button type="button" disabled={blocked} onClick={() => {if (q.subject) look(q.subject, waits)}} className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg action px-4 disabled:opacity-60">Look into this <ArrowRight className="size-3.5" aria-hidden="true" /></button>}
       {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {q.subject && cveId(q.subject) && <Link to="/agent-trace" search={{cve: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Projects that name it <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}</div>
@@ -117,7 +117,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
       <label>Verification result <select className="mt-1 block w-full rounded border bg-background p-2" value={evidenceId} onChange={e => setEvidenceId(e.target.value)}><option value="">No separate result selected</option>{runs.filter(r => r.id !== entry.run_id).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
       <label>Review note<textarea className="mt-1 block w-full rounded border bg-background p-2" value={note} maxLength={2000} onChange={e => setNote(e.target.value)} /></label>
       <p className="text-xs text-muted-foreground">Confirmed and refuted are reviewer decisions, requiring a separate verified investigation of the same subject. They do not automatically establish a SIL loss.</p>
-      <button className="w-fit rounded-lg bg-brand px-4 py-2 font-medium text-brand-foreground disabled:opacity-50" disabled={saving || !note.trim()} onClick={() => {void saveReview()}}>Save review</button></div>
+      <button className="w-fit rounded-lg action px-4 py-2 font-medium disabled:opacity-50" disabled={saving || !note.trim()} onClick={() => {void saveReview()}}>Save review</button></div>
     </Disclosure>
     </div>
   </article>;
@@ -201,13 +201,13 @@ function InquiryBoard() {
         <fieldset className="w-full min-w-0 sm:w-auto">
           <legend className="mb-2 text-xs font-medium text-muted-foreground">Time period</legend>
           <div className="grid grid-cols-4 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
-            {DISCOVERY_DAYS.map(n => <button key={n} type="button" aria-pressed={days === n} disabled={starting || Boolean(busy)} onClick={() => setDays(n)} className={`min-h-12 px-1 text-sm font-medium transition-colors sm:px-4 disabled:opacity-65 ${days === n ? "bg-brand text-brand-foreground" : "hover:bg-accent"}`}>{n < 7 ? `${n * 24} hours` : `${n} days`}</button>)}
+            {DISCOVERY_DAYS.map(n => <button key={n} type="button" aria-pressed={days === n} disabled={starting || Boolean(busy)} onClick={() => setDays(n)} className={`min-h-12 px-1 text-sm font-medium transition-colors sm:px-4 disabled:opacity-65 ${days === n ? "chosen" : "hover:bg-accent"}`}>{n < 7 ? `${n * 24} hours` : `${n} days`}</button>)}
           </div>
           {days === 0.5 && <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">Shows what is new. Whether NVD lags behind can only be judged after 72 hours. CISA gives a day without a time, so its list is read per day.</p>}
         </fieldset>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <button type="button" disabled={starting || !ready || Boolean(busy)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65 sm:flex-none" onClick={() => {void start()}}>
-            Start discovery
+          <button type="button" disabled={starting || !ready || Boolean(busy)} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg action px-5 py-3 text-sm font-semibold disabled:opacity-65 sm:flex-none" onClick={() => {void start()}}>
+            Start discovery <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -270,7 +270,7 @@ function InquiryBoard() {
             <p id="inquiry-agent-help" className="mt-1 text-xs text-muted-foreground">Matches words in saved questions only. It does not start a search or verify agent activity.</p>
           </div>
           <div role="group" aria-label="Filter by review status" className="flex flex-wrap gap-1.5">
-            {(["all", ...reviewStatusSchema.options] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {setFilter(value); setShowAll(false)}} className={`min-h-9 rounded-lg border px-3 text-xs font-medium capitalize ${filter === value ? "border-brand bg-brand text-brand-foreground" : "bg-card hover:bg-accent"}`}>{value} <span className="ml-0.5 font-mono">{value === "all" ? agentMatches.length : agentMatches.filter(e => inquiryStatus(e) === value).length}</span></button>)}
+            {(["all", ...reviewStatusSchema.options] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => {setFilter(value); setShowAll(false)}} className={`min-h-9 rounded-lg border px-3 text-xs font-medium capitalize ${filter === value ? "chosen" : "bg-card hover:bg-accent"}`}>{value} <span className="ml-0.5 font-mono">{value === "all" ? agentMatches.length : agentMatches.filter(e => inquiryStatus(e) === value).length}</span></button>)}
           </div>
         </div>
       </Disclosure>}

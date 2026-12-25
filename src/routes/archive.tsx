@@ -180,7 +180,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
                     type="button"
                     disabled={search.busy !== null}
                     onClick={() => search.start(recheck.query)}
-                    className="press inline-flex h-10 cursor-pointer items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="press inline-flex h-10 cursor-pointer items-center rounded-lg action px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {recheck.issues.length > 0 || recheck.skipped > 0 ? "Start limited check" : "Start check"}
                   </button>
@@ -308,7 +308,7 @@ function HistoryPage() {
             aria-expanded={filtersOpen}
             aria-controls="filters"
             onClick={() => setFiltersOpen(!filtersOpen)}
-            className={`press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${active > 0 ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card hover:bg-accent"}`}
+            className={`press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium ${active > 0 ? "chosen" : "border-input bg-card hover:bg-accent"}`}
           >
             Filters{active > 0 && ` (${active})`}
           </button>

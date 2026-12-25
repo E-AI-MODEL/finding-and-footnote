@@ -249,7 +249,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>
           {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
             <div>
-              <Link to="/inquiry" className="press inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Look into the open questions</Link>
+              <Link to="/inquiry" className="press inline-flex min-h-11 items-center rounded-lg action px-4 text-sm font-medium">Look into the open questions</Link>
               <p className="mt-1.5 text-sm text-muted-foreground">Three to start with. Each opens a new check with one tap.</p>
             </div>
           )}

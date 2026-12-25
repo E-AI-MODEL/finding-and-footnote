@@ -55,7 +55,7 @@ export function AskResults({ ids }: { ids: string[] }) {
         <label htmlFor="ask-question" className="text-sm leading-relaxed text-muted-foreground">Search everything you found before. You get the passages with their source, not a new text.</label>
         <div className="mt-2 flex gap-2">
           <input id="ask-question" type="search" enterKeyHint="search" autoComplete="off" maxLength={300} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="When is CVE-2026-1234 due?" className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-base sm:text-sm" />
-          <button type="submit" disabled={search.isPending || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:bg-brand/90 disabled:opacity-60">Ask</button>
+          <button type="submit" disabled={search.isPending || typed.trim() === ""} className="min-h-11 shrink-0 rounded-lg action px-4 text-sm font-medium disabled:opacity-60">Ask</button>
         </div>
       </form>
       {offered.data && offered.data.length > 0 && (

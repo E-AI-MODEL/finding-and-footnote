@@ -75,7 +75,7 @@ export function Remember() {
         <fieldset disabled={!ready} className="mt-4 border-t pt-4">
           <legend className="float-left mb-2 w-full font-semibold">Look for news by itself</legend>
           <div className="clear-both mt-2 grid grid-cols-3 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
-            {EVERY.map(([hours, label]) => <button key={hours} type="button" aria-pressed={kept.every === hours} onClick={() => remember({ every: hours, tried: null, ...(hours === 0 ? { notify: false } : {}) })} className={`min-h-12 cursor-pointer px-1 text-sm font-medium transition-colors ${kept.every === hours ? "bg-brand text-brand-foreground" : "hover:bg-accent"}`}>{label}</button>)}
+            {EVERY.map(([hours, label]) => <button key={hours} type="button" aria-pressed={kept.every === hours} onClick={() => remember({ every: hours, tried: null, ...(hours === 0 ? { notify: false } : {}) })} className={`min-h-12 cursor-pointer px-1 text-sm font-medium transition-colors ${kept.every === hours ? "chosen" : "hover:bg-accent"}`}>{label}</button>)}
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">This works while the site is open, also in another tab. Closed? Then nothing is checked, and it catches up when you open it again.</p>
         </fieldset>
