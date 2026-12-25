@@ -1,0 +1,42 @@
+# Which projects does Agent Trace follow? Protocol
+
+Written and committed before any CVE below was chosen or searched. PR #30 changed the choice of projects after one case,
+`CVE-2026-143945`. That case is left out here. The question: does the change also help on CVEs nobody looked at?
+
+## Choice of CVEs
+
+1. All advisories in `github/advisory-database`, `advisories/github-reviewed/2026`, published from 2026-10-01 up to and including 2026-12-18, severity HIGH or CRITICAL, not withdrawn, with a CVE number.
+2. Order: SHA-256 of `which-projects|<CVE>`, ascending.
+3. Walk that order and count the public issues that name the CVE. Take the first 5 with more than 20 ("many") and the first 5 with 1 to 20 ("few"). Stop after 200 candidates. A group that is not full is reported as such and not filled in another way.
+
+"Many" is where the old limit of 20 results can cut something off. "Few" is where the change should make little difference.
+
+## Three ways to choose
+
+- **old**: the code of `5b769e8` (live now).
+- **new**: the code of `affc125` (PR #30).
+- **hash**: three projects from what the new way collected, in the order of a hash. This shows what chance gives.
+
+The real selection code of both versions runs on real search replies. Only the reading of each project afterwards is replaced by the counts below.
+
+## What is counted
+
+A followed project **acted** when at least one of these stands in GitHub, for something that names the CVE:
+
+- a merged pull request;
+- an issue closed as completed;
+- an issue linked to a pull request.
+
+The new way sorts on merged pull requests itself, so that part is partly circular. The last two are therefore also counted alone (**issue facts**). Merged pull requests opened by a bot are counted separately.
+A project without any of these is counted as **no visible action**. That does not say that nothing happened.
+
+## Decision, fixed beforehand
+
+PR #30 is clearly better when all of these hold; otherwise it is changed or withdrawn:
+
+1. at least 3 more followed projects acted than with the old way, over all CVEs;
+2. it is better on more CVEs than it is worse;
+3. it is at least as high as the old way on issue facts alone;
+4. it is higher than the hash way.
+
+Failed requests are reported as failed and never counted as "no action". Ten CVEs show a direction, not a general rate.
