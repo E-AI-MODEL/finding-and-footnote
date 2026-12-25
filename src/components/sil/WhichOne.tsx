@@ -8,7 +8,7 @@ export const CHECKS = [
   {
     to: "/nuggets", name: "Nuggets", id: "01",
     when: "Security news you may have missed", action: "Open Nuggets",
-    benefit: "Attacks that a record mentions, fixes that turned out not to be enough, and what large makers have just published. In plain words, with what to do.",
+    benefit: "Attacks that a record mentions, fixes that turned out not to be enough, and critical flaws in products that were attacked before. In plain words, with what to do.",
   },
   {
     to: "/inquiry", name: "Discovery", id: "02",

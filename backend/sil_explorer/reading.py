@@ -6,6 +6,7 @@ text: reading it again finds the same words, and in a browser it took the whole 
 """
 from __future__ import annotations
 
+import pickle
 import re
 import time
 from collections import deque
@@ -43,21 +44,48 @@ class Reader:
 
 
 def read_once_per_head(ledger):
-    """Let a running check rebuild its journal only when an event was added. A run asks for the state hundreds of times, and in a browser
-    replaying every event each time took longer than the sources. Appending still verifies the whole chain, and the final check
-    opens the file again with a reader of its own."""
-    fresh, kept = ledger.read, {}
+    """Let a running check go on from the events that it has verified, instead of from the first event at every step. A run adds an event
+    some two hundred times, and replaying the whole journal each time took longer than the sources.
 
-    def read(anchor=None):
-        if anchor is not None:
-            return fresh(anchor)
-        with closing(ledger._connect()) as conn:
-            head = conn.execute("SELECT seq, digest FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+    Every event is still verified by the engine's own rules when it is added, and before each step the file must end at the event
+    that was verified last. When it does not, everything is read again from the start. The final check does not use this: it opens the
+    file with a reader of its own and replays the whole chain. What `read` gives is a copy, so a caller never sees it change."""
+    whole, add, kept = ledger._load, ledger.append_many, {}
+
+    def head_of(conn):
+        return conn.execute("SELECT seq, digest FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+
+    def load(conn):
+        head = head_of(conn)
         if head is None or kept.get("head") != head:
-            kept.update(snapshot=fresh(), head=head)
+            snapshot = whole(conn)
+            kept.clear()
+            kept.update(snapshot=snapshot, head=head)
         return kept["snapshot"]
 
-    ledger.read = read
+    def append_many(entries, expected_head=None):
+        try:
+            results = add(entries, expected_head)         # applies the new events to the kept state, by the engine's own rules
+        except BaseException:
+            kept.clear()          # a refused event may have left half a change behind
+            raise
+        snapshot = kept["snapshot"]
+        snapshot["events"].extend(sorted((e for e in {e["seq"]: e for e in results}.values() if e["seq"] > snapshot["head"]["count"]), key=lambda e: e["seq"]))
+        last = snapshot["events"][-1]
+        snapshot["head"] = {"count": last["seq"], "digest": last["digest"]}
+        kept.update(head=(last["seq"], last["digest"]), copy=None)
+        return results
+
+    def read(anchor=None):
+        with closing(ledger._connect()) as conn:
+            conn.execute("BEGIN")
+            snapshot = load(conn)
+            if kept.get("copy") is None:
+                kept["copy"] = pickle.loads(pickle.dumps(snapshot, pickle.HIGHEST_PROTOCOL))
+            ledger._check_anchor(kept["copy"], anchor)
+            return kept["copy"]
+
+    ledger._load, ledger.append_many, ledger.read = load, append_many, read
 
 
 NVD, BURST, PERIOD = "services.nvd.nist.gov", 5, 31.0      # NVD allows five requests in thirty seconds without a key

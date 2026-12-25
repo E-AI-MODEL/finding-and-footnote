@@ -328,7 +328,8 @@ class QuestionPipeline(P.Pipeline):
             look(lambda: self.news_of_one(self.scope["identifiers"][0]))
         else:
             look(lambda: early.notice(self))
-            look(lambda: fixes.notice(self, quick=True))
+            look(lambda: (early.ask_lists(self), fixes.notice(self, quick=True)))
+            early.ask_heard(self)
         self.stop_reason = "news_read" if self.can_act() else "budget_or_runtime"
         return self.finalize()
 
@@ -442,6 +443,7 @@ class QuestionPipeline(P.Pipeline):
             status = super().execute(task)
             fixes.notice(self)          # stands on its own: a correction can be found also when no new record could be read
             early.notice(self)
+            early.ask_lists(self)
             if not (self.publications or {}).get("read_records"):
                 return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
             leads = {p["id"]: p["lead"] for p in self.publications["publications"]}

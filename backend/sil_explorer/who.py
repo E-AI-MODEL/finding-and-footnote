@@ -18,6 +18,14 @@ FORMS = ((re.compile(r"\b(?:Foundation|Association|e\.V)\b"), "a foundation or a
          (re.compile(r"\b(?:Inc|Incorporat(?:ed|ion)|LLC|Ltd|LTD|Limited|GmbH|Corp|Corporation|Co|S\.p\.A|S\.?A\.?S?|SASU|B\.?V|N\.V|AG|AB|Oy|Pty|S\.?r\.?l|SRL|S\.?L|SLU|SE|PLC|PBC|K\.K|LLP|Company|ApS|A/S|AS|a\.s|s\.? ?r\.? ?o|Kft|KG|Sp\. z o\.o)(?=[\s,.)]|$)"), "a commercial company"))
 
 
+_ANY_CASE = {k.lower(): k for k in LIST}
+
+
+def _row(short):
+    """The entry in the list. The list and the records do not always agree on capitals."""
+    return LIST.get(short) or LIST.get(_ANY_CASE.get(str(short).lower(), ""))
+
+
 def _plain(name):
     return re.sub(r"[^a-z0-9]", "", re.sub(r"\b(?:inc|incorporated|llc|ltd|corp|corporation|company|foundation|software|systems|project|gmbh|the)\b\.?", "", str(name).lower()))
 
@@ -27,7 +35,7 @@ def own_product(short, vendors):
     names = {_plain(v) for v in vendors} - {"", "na", "unknown"}
     if not names:
         return None
-    row = LIST.get(short)
+    row = _row(short)
     ours = {_plain(short.removesuffix("_M"))} | ({_plain(row[0])} if row else set())
     return bool({n for n in names for o in ours if o and (n == o or (len(o) > 3 and (n.startswith(o) or o.startswith(n) and len(n) > 3)))})
 
@@ -55,7 +63,7 @@ def _maker(vendors):
 
 def about(short, name, vendors):
     """Two or three sentences about the publisher of a record: what kind of organisation, how large, and whether it made the product."""
-    own, row, maker = own_product(short, vendors), LIST.get(short), _maker(vendors)
+    own, row, maker = own_product(short, vendors), _row(short), _maker(vendors)
     if row:
         place = f", {row[1]}" if row[1] and row[1] not in {"n/a", "N/A"} else ""
         kind = _is(facts(short, row[0]), row[0], row[2])
@@ -76,7 +84,7 @@ def about(short, name, vendors):
 
 def sources(short, vendors):
     """[(publisher, address)] of the kinds and sizes in `about`."""
-    row, maker = LIST.get(short), _maker(vendors)
+    row, maker = _row(short), _maker(vendors)
     found = [facts(short, row[0]) if row else None, facts(maker) if maker and own_product(short, vendors) is False else None]
     return list(dict.fromkeys(f[2] for f in found if f))
 

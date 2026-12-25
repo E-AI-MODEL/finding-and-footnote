@@ -16,7 +16,7 @@ import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
 
-const ABOUT = "Security news you may have missed: attacks that a record mentions, fixes that were not enough, and what large makers have just published.";
+const ABOUT = "Security news you may have missed: attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before.";
 
 export const Route = createFileRoute("/nuggets")({
   head: () => ({ meta: [{ title: "Nuggets | SIL Explorer" }, { name: "description", content: ABOUT }] }),

@@ -464,8 +464,8 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
 // Mirror of PUBLIC_HOSTS in backend/sil_explorer/validate.py: a report file is untrusted, so its links are checked again.
 const PUBLIC_HOSTS = new Set([
   "github.com", "api.github.com", "raw.githubusercontent.com", "nvd.nist.gov", "services.nvd.nist.gov", "www.cve.org",
-  "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov", "google.github.io", "docs.github.com", "euvdservices.enisa.europa.eu", "api.msrc.microsoft.com",
-  "access.redhat.com", "ubuntu.com", "ftp.suse.com", "gitlab.com",
+  "cveawg.mitre.org", "osv.dev", "api.osv.dev", "api.first.org", "www.cisa.gov", "google.github.io", "docs.github.com", "euvdservices.enisa.europa.eu", "api.msrc.microsoft.com", "msrc.microsoft.com",
+  "access.redhat.com", "ubuntu.com", "ftp.suse.com", "gitlab.com", "vulnerability.circl.lu",
 ]);
 
 // Where a card may say what a product is, or how large an organisation is: the lists of backend/sil_explorer/products.py and organisations.py.

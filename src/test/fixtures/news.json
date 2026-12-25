@@ -226,7 +226,7 @@
    "report_reproduced": true
   },
   "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
-  "sha256_outcome": "a2c7483a22a27dca5c6fb5aa93f8b635fe5e0df522ae03fe2cb27a87942daf19"
+  "sha256_outcome": "932ec0a08e2d5668cc92628a8412e596d824d8b396c9d3b2babd87ecc9b79b56"
  },
  "review": {
   "state": "completed",
@@ -392,7 +392,8 @@
      "url": "https://cveawg.mitre.org/api/cve/CVE-2026-34197",
      "sha256": "982a6554407066865f182d092a2912b8b5acb112ad99fef4f4f437b230711aab"
     }
-   ]
+   ],
+   "heard": null
   }
  ]
 }

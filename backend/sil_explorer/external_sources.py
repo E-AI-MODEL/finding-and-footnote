@@ -25,7 +25,7 @@ PUBLISHERS = {
     "metasploit": "Metasploit", "cisa-ics": "CISA ICS",
 }
 HOSTS = {"euvdservices.enisa.europa.eu", "api.msrc.microsoft.com", "access.redhat.com",
-         "ubuntu.com", "ftp.suse.com", "gitlab.com"}
+         "ubuntu.com", "ftp.suse.com", "gitlab.com", "vulnerability.circl.lu"}
 INDEX_LIMIT = 16 * 1024 * 1024
 INDEX_PATHS = {("gitlab.com", "/exploit-database/exploitdb/-/raw/main/files_exploits.csv"),
                ("raw.githubusercontent.com", "/rapid7/metasploit-framework/master/db/modules_metadata_base.json")}
@@ -70,6 +70,12 @@ def allowed(host, path, params=()):
     if host == "euvdservices.enisa.europa.eu":
         q = dict(params)
         return path == "/api/search" and len(params) == 3 and set(q) == {"text", "page", "size"} and bool(CVE.fullmatch(str(q["text"]))) and str(q["page"]) == "0" and str(q["size"]) == "10"
+    if (host, path) == ("api.msrc.microsoft.com", "/sug/v2.0/en-US/vulnerability"):      # what Microsoft lists as exploited since a day
+        return [str(k) for k, _ in params] == ["$filter", "$top"] and bool(re.fullmatch(r"exploited eq 'Yes' and releaseDate gt \d{4}-\d\d-\d\dT00:00:00Z", str(params[0][1]))) and str(params[1][1]) == "50"
+    if host == "vulnerability.circl.lu":      # which records other lists added since a day, and how often one record was named: only the number
+        q = [(str(k), str(v)) for k, v in params]
+        return (path == "/api/kev/" and len(q) == 2 and q[1] == ("per_page", "100") and q[0][0] == "date_from" and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", q[0][1]))) or \
+            (path == "/api/sighting/" and q[1:] == [("per_page", "1"), ("page", "100000")] and q[0][0] == "vuln_id" and bool(CVE.fullmatch(q[0][1])))
     if params:
         return False
     patterns = {

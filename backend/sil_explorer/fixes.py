@@ -466,6 +466,15 @@ def listing(p, needed=False):
                  "no_result" if cap.status == "observed" else cap.status, [])
 
 
+def mentions(record, counted):
+    """How well known it is already, as a number that somebody else counts."""
+    if record not in counted:
+        return None
+    n, day = counted[record]
+    times = "not been named" if n == 0 else f"been named {'once' if n == 1 else f'{n:,} times'}"
+    return clean(f"Up to {_day(day)} it had {times} in public posts and pages that CIRCL in Luxembourg follows, such as Bluesky, Mastodon and Telegram. For comparison: the Exchange vulnerability of 7 December 2026 stood at 429 on 25 December.", 400)
+
+
 def explain(p):
     """Ask GitHub what the projects in the news are, for the records that no open list explains better."""
     state, captures = p.ledger.read()["state"], p.dir / "captures"
@@ -673,6 +682,8 @@ def report(state, captures):
             for r in early.rows(state, captures, feed if isinstance(feed, dict) else None, digest, found)]
     # The order uses facts that others state, in this fixed turn: used in attacks according to the record or CISA, confirmed in a second place and heavy,
     # the rating, and then the newest.
+    counted = early.heard(state, captures)
+    out = [{**r, "heard": mentions(r["record"], counted)} for r in out]
     level = lambda r: _level((r["rating"],) if r["rating"] else None)      # noqa: E731
     out.sort(key=lambda r: r["steps"][-1]["at"] if r["kind"] not in {"attacked", "fresh"} else r["steps"][0]["at"], reverse=True)
     out.sort(key=lambda r: (r["exploited"] is not True and r["kind"] != "attacked", r["level"] != "alert", r["level"] != "confirmed" and level(r) > 1, level(r)))
@@ -682,5 +693,5 @@ def report(state, captures):
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

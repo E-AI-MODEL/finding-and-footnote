@@ -15,7 +15,7 @@ export type NewsRow = [label: string, text: string, sources?: { publisher: strin
 export function newsRows(n: News): NewsRow[] {
   const behind = n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ");
   const from = (of: "what" | "who") => (n.about ?? []).filter((s) => s.of === of);
-  return [...(n.what ? [["What is it", n.what, from("what")] satisfies NewsRow] : []), ["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who, from("who")] satisfies NewsRow] : []), ...(behind ? [["Still behind", behind] satisfies NewsRow] : [])];
+  return [...(n.what ? [["What is it", n.what, from("what")] satisfies NewsRow] : []), ["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who, from("who")] satisfies NewsRow] : []), ...(n.heard ? [["How well known", n.heard] satisfies NewsRow] : []), ...(behind ? [["Still behind", behind] satisfies NewsRow] : [])];
 }
 
 /** The day of the news: when it was published, or when a record was corrected. */
