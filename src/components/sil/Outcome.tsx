@@ -11,7 +11,7 @@ import { Panel } from "./PageHero";
 export function Outcome({ finding, id }: { finding: Finding; id: string }) {
   return (
     <Panel id="outcome" title="What came out" aside={formatMoment(finding.observed_at) ?? undefined}>
-      <p className="text-lg leading-snug font-semibold break-words">{brief(finding).headline}</p>
+      {!finding.fixes?.length && <p className="text-lg leading-snug font-semibold break-words">{brief(finding).headline}</p>}
       <dl className="mt-3">
         {outcomeRows(finding).map((row) => (
           <div key={row.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t py-2.5 text-[15px] leading-snug">

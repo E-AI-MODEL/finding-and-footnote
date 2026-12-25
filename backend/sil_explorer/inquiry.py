@@ -18,7 +18,7 @@ use_ngbse()
 from ngbse.gaps import detect
 
 LIMIT = 2048      # bounds the report, not the reader: the page folds the list
-BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 115, "max_searches": 16, "publication_reads": 12, "whole_histories": 2}
+BUDGET = {"max_requests": 180, "max_runtime_seconds": 360, "max_actions": 135, "max_searches": 16, "publication_reads": 12, "whole_histories": 2}
 IDENT = re.compile(r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2})\b")
 LOSS_FORMS = {"temporal_loss", "semantic_loss", "instruction_loss"}
 RELATED = {"representation_divergence", "delivery_gap"}

@@ -21,15 +21,15 @@ describe("unusual text", () => {
     const key = /ghp_\w+/.exec(finding.nuggets?.[0]?.passage ?? "")?.[0] ?? "";
     expect(key).toHaveLength(40);
     expect(brief(finding).found[0]).toMatch(/^Exploited according to CISA: CVE-2030-12345 .*Due date for US federal agencies/);
-    expect(brief(finding).found[1]).toContain("High alert: something that looks like a working key");
+    expect(brief(finding).found[1]).toContain("To check: something that looks like a working key");
     for (const text of [findingToMarkdown(finding), findingForAssistant(finding), JSON.stringify(findingToExport(finding))]) expect(text).toContain(key);
     expect(findingToMarkdown(finding)).toContain("### Unusual text");
   });
 
-  it("raise a high alert as the first thing in every export", () => {
-    expect(findingToMarkdown(finding).startsWith("> # HIGH ALERT")).toBe(true);
-    expect(findingForAssistant(finding).startsWith("> # HIGH ALERT")).toBe(true);
-    expect(copySummary(finding).startsWith("HIGH ALERT")).toBe(true);
+  it("ask for a check as the first thing in every export", () => {
+    expect(findingToMarkdown(finding).startsWith("> # TO CHECK, NOT CONFIRMED YET")).toBe(true);
+    expect(findingForAssistant(finding).startsWith("> # TO CHECK, NOT CONFIRMED YET")).toBe(true);
+    expect(copySummary(finding).startsWith("TO CHECK, NOT CONFIRMED YET")).toBe(true);
     expect(Object.keys(findingToExport(finding)).slice(0, 2)).toEqual(["schema", "high_alert"]);
   });
 

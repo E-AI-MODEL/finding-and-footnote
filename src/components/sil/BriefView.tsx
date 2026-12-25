@@ -10,11 +10,11 @@ const PARTS = [
 ] as const;
 
 /** The first screen of a result: the answer in one line and three short lists. Everything below it is the evidence. */
-export function BriefView({ brief, subject, state, trail }: { brief: Brief; subject: string; state: string; trail: Trail | null }) {
+export function BriefView({ brief, subject, state, trail, quiet = false }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean }) {
   return (
     <div className="sil-result-brief">
       <p className="sil-section-tag">{subject}</p>
-      <h1 className="mt-1.5 text-2xl leading-tight font-semibold text-pretty break-words sm:text-3xl">{brief.headline}</h1>
+      <h1 className={quiet ? "sr-only" : "mt-1.5 text-2xl leading-tight font-semibold text-pretty break-words sm:text-3xl"}>{brief.headline}</h1>
       {trail && <div className="mt-4"><RecordTrail trail={trail} /></div>}
       <div className="mt-4">
         {PARTS.map(([key, title]) => brief[key].length > 0 && (

@@ -22,13 +22,14 @@ import { silentGaps } from "@/lib/sil.gold";
 import { onlyCve, startPoints } from "@/lib/sil.start";
 import { resultTrail } from "@/lib/sil.trail";
 import { StartHere } from "./StartHere";
+import { NewsView } from "./NewsView";
 import { StoryView } from "./StoryView";
 import { Unusual } from "./Unusual";
 import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
 import { SquashSwitch } from "./controls";
 import { DeepSearch } from "./DeepSearch";
-import { DisclosureSummary } from "./Disclosure";
+import { Disclosure, DisclosureSummary } from "./Disclosure";
 import { EvidenceList } from "./EvidenceList";
 import { useStartSearch } from "./Leads";
 import { KeyFacts } from "./Summary";
@@ -207,6 +208,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   if (search.busy !== null) return <Working title="Getting ready" now="Starting the next check." />;
   const gold = <div className="mt-6"><GoldView finding={finding} /></div>;
   // Without a nugget or a silent gap there is nothing here to act on, so it stands below the evidence.
+  const told = new Set((finding.fixes ?? []).map((n) => n.record));   // what the news tells already is not told twice
   const stands = (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0;
   const show = (part: "gold" | "differences") => {
     if (part !== "gold") toggle(part, true);
@@ -216,8 +218,9 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   return (
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
+        <NewsView finding={finding} />
         <HighAlert finding={finding} className="mb-5" />
-        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} />
+        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} quiet={summary.headline === finding.fixes?.[0]?.title} />
         {search.problem && (
           <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}
@@ -231,7 +234,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         )}
       </section>
 
-      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView finding={finding} /></div>}
+      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => !told.has(s.record)) }} /></div>}
+      {told.size > 0 && (finding.stories ?? []).some((s) => told.has(s.record)) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
       {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
       {!active && finding.final && (
         <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>
@@ -321,7 +325,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
       </Fold>
 
       {finding.nugget_scan && (
-        <Fold id="unusual" title="Unusual text" count={finding.nuggets?.length ?? 0} opened={isOpen("unusual")} onToggle={toggle}>
+        <Fold id="unusual" title="Raw text finds" count={finding.nuggets?.length ?? 0} opened={isOpen("unusual")} onToggle={toggle}>
           <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Text inside a source that nobody asked for, such as a key or a command. A reason to look, not proof of an attack or a leak. {scanText(finding)}</p>
           <Unusual finding={finding} />
         </Fold>

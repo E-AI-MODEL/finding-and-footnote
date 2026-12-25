@@ -187,6 +187,7 @@ export const outcomeSchema = z.enum([
   "cancelled",
 ]);
 
+const newsPlace = z.strictObject({ publisher: text(160), text: text(300), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) });
 const inquiryId = z.string().regex(/^[0-9a-f]{64}$/);
 export const inquiryItemSchema = z.strictObject({
   id: inquiryId, subject: text(40).nullable(), origin: text(80), origin_id: text(100),
@@ -315,7 +316,13 @@ export const findingSchema = z.strictObject({
     question: text(600), others: text(600), why: text(300), harmless: text(200), next: text(600),
   })).max(2048).optional(),
   // How much was read for this, also when nothing was found.
-  nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
+  nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), ordinary: z.number().int().nonnegative().optional(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
+  // A version that counted as the fix and no longer does. "alert" only when a second source confirms it. See backend/sil_explorer/fixes.py.
+  fixes: z.array(z.strictObject({
+    id: text(20), level: z.enum(["alert", "news"]), record: text(40), title: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(), author: text(80),
+    steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).length(2),
+    confirmed: z.array(newsPlace).max(6), behind: z.array(newsPlace).max(6),
+  })).max(12).optional(),
   // What the run found out, told in fixed sentences from recorded values. See backend/sil_explorer/story.py.
   stories: z.array(z.strictObject({
     id: text(20), kind: z.enum(["no_version", "turned", "versions", "fix", "products", "context", "arrival"]), record: text(40), title: text(400), means: text(900),
@@ -346,7 +353,7 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.stories || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.fixes || f.stories || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
   const chains = new Set((f.chains ?? []).filter((c) => c.missing === null).map((c) => c.id));

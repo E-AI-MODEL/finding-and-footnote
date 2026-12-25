@@ -5,12 +5,14 @@ downloads and runs a file, text aimed at an AI model, a key, a pasted chat. Each
 are we the only ones who noticed it, why did it draw attention, what would make it harmless. Everything is read as
 data. Nothing is run, opened or followed.
 
-Every find is reported with its passage, whatever its kind. A find that is weak or probably harmless is not left out;
-it gets a status that says so. What was not read is named. To see whether others
+Every find is reported with its passage. A find that is weak or probably harmless gets a status that says so. One thing is only
+counted: an ordinary contact address, such as a no-reply address or the field that names the source of a record. Encoded text is
+put together and decoded as data, and what stands in it is read like the rest. What was not read is named. To see whether others
 noticed it, the text is searched on GitHub as it was found, also a key or a line of a chat.
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 from pathlib import Path
@@ -119,7 +121,45 @@ def visible(text):
     return re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", lambda m: f"[U+{ord(m[0]):04X}]", D.HIDDEN.sub(lambda m: f"[U+{ord(m[0]):04X}]", text))
 
 
-def scan(text):
+DEEPEST = 2         # text inside encoded text inside encoded text; deeper is not read
+
+
+def blocks(text):
+    """[(start, end)] of encoded text. Lines of one block are one text, so a long one is not found again for every line."""
+    out = []
+    for m in ENCODED.finditer(text):
+        if out and not text[out[-1][1]:m.start()].strip():
+            out[-1][1] = m.end()
+        else:
+            out.append([*m.span()])
+    # The last line of a block is often shorter than what counts as encoded text by itself.
+    for row in out:
+        if tail := re.match(r"\s+[A-Za-z0-9+/]{4,}={0,2}(?![\w+/=])", text[row[1]:]):
+            if "=" in tail[0] or not (len(re.sub(r"\s", "", text[row[0]:row[1]] + tail[0])) % 4):
+                row[1] += tail.end()
+    return [tuple(r) for r in out]
+
+
+def decoded(block):
+    """The text behind Base64, or None when it is something else. Read as data; nothing in it is run or followed."""
+    raw = re.sub(r"\s", "", block)
+    try:
+        text = base64.b64decode(raw + "=" * (-len(raw) % 4), validate=True).decode("utf-8")
+    except ValueError:
+        return None
+    return text if sum(c.isprintable() or c in "\r\n\t" for c in text) >= 0.97 * len(text) else None
+
+
+def _fields(text):
+    """The names in a JSON object, which tell what a program keeps there."""
+    try:
+        doc = json.loads(text) if text else None
+    except ValueError:
+        return None
+    return ", ".join(clean(k, 40) for k in list(doc)[:5]) if isinstance(doc, dict) and doc else None
+
+
+def scan(text, depth=0):
     """[(kind, matched text, start, end, status, reason)]: every match in one text. Doubt gives a status, never silence."""
     out = []
 
@@ -153,8 +193,17 @@ def scan(text):
         known = INSTALL.fullmatch(m[0])
         maker = known and not SET_BEFORE.search(text[:m.start()][-300:]) and INSTALLERS.get(known[1])
         add("nugget_command", *m.span(), *(("likely_harmless", f"It is the install command that the makers of {maker} publish themselves, at {known[1]}.") if maker else ()))
-    for m in ENCODED.finditer(text):
-        add("nugget_encoded", *m.span(), *(("likely_harmless", "It looks like a path of commit hashes.") if re.search(r"[0-9a-f]{40}/", m[0]) else ()))
+    for start, end in blocks(text):
+        inside = decoded(text[start:end])
+        if inside is not None and depth < DEEPEST:
+            # The find is what stands in the encoded text, at the place of that text. The passage shows it decoded.
+            for kind, found, _, _, status, reason in scan(inside, depth + 1):
+                if kind != "nugget_encoded" and not (kind == "nugget_email" and status == "likely_harmless"):
+                    out.append((kind, found, start, end, status, f"It stands inside encoded text, which was decoded as data and not run. {reason}"))
+        kept = _fields(inside)
+        add("nugget_encoded", start, end, *(("likely_harmless", "It looks like a path of commit hashes.") if re.search(r"[0-9a-f]{40}/", text[start:end]) else
+                                            ("likely_harmless", f"Decoded, it is data that a program keeps for itself: {kept}.") if kept else
+                                            ("likely_harmless", "Decoded, it is readable text.") if inside is not None else ()))
     for m in FENCE.finditer(text):
         if ACTIVE.search(m[2]):
             add("nugget_code", *m.span(), "uncertain", "Code is normal in an advisory. What it does was not checked.")
@@ -199,7 +248,8 @@ def _scan_file(digest, data, url, record):
             data = json.dumps(entries, ensure_ascii=False).encode()
         for whole, at, name in _texts(data, url, record):
             for kind, text, a, b, status, reason in scan(whole):
-                passage, note = passage_of(kind, whole, a, b)
+                # What stood inside encoded text is shown decoded: the raw letters tell a reader nothing.
+                passage, note = passage_of(kind, whole, a, b) if text in whole[a:b] else (text, "")
                 rows.append((kind, text, passage, status, reason + note, at, name))
     return _SCANNED[key]
 
@@ -235,7 +285,7 @@ def _files(run_dir, state):
 
 def find(run_dir, state):
     """(every nugget, what was read). From bytes that still match their hash. The same text is one row with every place it stands."""
-    seen, read, missed, opened = {}, 0, [], set()
+    seen, read, missed, opened, ordinary = {}, 0, [], set(), set()
     for (digest, record), (url, publisher, basis, dated) in sorted(_files(run_dir, state).items(), key=lambda x: (not x[1][2], x[0][1], x[1][0], x[0][0])):
         blob = Path(run_dir) / "captures" / f"{digest}.bin"
         if not blob.is_file() or sha256(data := blob.read_bytes()) != digest:
@@ -247,6 +297,9 @@ def find(run_dir, state):
             missed.append({"url": clean(url, 600), "reason": "A list of the whole field. Only the entries that name a checked record were read."})
         for kind, text, passage, status, reason, at, name in _scan_file(digest, data, url, record):
             mark = fingerprint(kind, text)
+            if kind == "nugget_email" and status == "likely_harmless":
+                ordinary.add(text.lower())         # usual stuff: counted, never a find
+                continue
             row = seen.setdefault((kind, mark), {"kind": kind, "print": mark, "text": text, "passage": passage, "status": status, "reason": reason, "basis": [], "places": []})
             place = {"publisher": clean(publisher if basis else _publisher(at, publisher), 160), "record": name or "", "url": clean(at, 600), "sha256": digest,
                      **({"version_at": dated} if dated else {})}
@@ -263,7 +316,7 @@ def find(run_dir, state):
             row.update(status="likely_harmless", reason="The same command stands in the maker's own documentation of an AI product; the other places repeat it.")
     order = ("unverified", "uncertain", "likely_harmless")
     return (sorted(seen.values(), key=lambda r: (order.index(r["status"]), ORDER.index(r["kind"]), r["print"])),
-            {"files": read, "found": len(seen), "not_read": missed})
+            {"files": read, "found": len(seen), "ordinary": len(ordinary), "not_read": missed})
 
 
 def phrase(text, least=16):

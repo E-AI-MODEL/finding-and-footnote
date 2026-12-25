@@ -1,0 +1,793 @@
+{
+ "schema": "sil-explorer/finding/v3",
+ "run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "final": true,
+ "origin": "live_research",
+ "outcome": "completed",
+ "evidence_status": "change_observed",
+ "observed_at": "2026-12-25T14:00:00+00:00",
+ "scope": {
+  "mode": "identifier",
+  "identifiers": [
+   "CVE-2026-12345"
+  ],
+  "focus": [],
+  "keywords": [],
+  "examined_records": [
+   "CVE-2026-12345"
+  ],
+  "window_days": 30,
+  "fields": [],
+  "publishers": [],
+  "directed": false,
+  "records": [
+   "CVE-2026-12345"
+  ],
+  "matched": 0
+ },
+ "answer": "CVE Program changed “affected products and versions” of CVE-2026-12345. The source does not state why it made this change.",
+ "conclusion": {
+  "outcome": "changed",
+  "relation": "same_record",
+  "loss": "not_claimed",
+  "sentence": "CVE Program changed “affected products and versions” of CVE-2026-12345.",
+  "limit": "The source does not state why it made this change.",
+  "relation_text": "Two versions of the same record at CVE Program.",
+  "relation_url": null,
+  "reach": "Checked: CVE-2026-12345.",
+  "trails": [
+   "c:8d5af8548731"
+  ]
+ },
+ "comparisons": [
+  {
+   "id": "c:8d5af8548731",
+   "kind": "revision",
+   "result": "changed",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "record": "CVE-2026-12345",
+   "relevant": true,
+   "relation": {
+    "type": "same_record",
+    "directed": true,
+    "label": "Later version of the same record",
+    "documentation": null,
+    "edge": null
+   },
+   "panels": [
+    {
+     "role": "earlier",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-12345",
+     "value": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.15\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+     "value_present": true,
+     "published_at": "2026-09-29T17:46:01.811000+00:00",
+     "effective_at": "2026-12-10T00:27:36.767000+00:00",
+     "observed_at": "2026-12-25T16:43:03.100499+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json",
+     "evidence_ref": "ev:30346c636b19"
+    },
+    {
+     "role": "later",
+     "publisher": "CVE Program (Archive)",
+     "channel": "cvelist-git",
+     "record": "CVE-2026-12345",
+     "value": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.16\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+     "value_present": true,
+     "published_at": "2026-09-29T17:46:01.811000+00:00",
+     "effective_at": "2026-12-22T17:33:29.286000+00:00",
+     "observed_at": "2026-12-25T16:43:03.100066+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+     "evidence_ref": "ev:a8a5fc1d6f47"
+    }
+   ],
+   "timing": null,
+   "freshness": "Changed in the last 7 days",
+   "notes": [
+    "The timestamp is when the change was recorded, not when the source decided on it."
+   ],
+   "analysis": null,
+   "statement": "CVE Program changed “affected products and versions” of CVE-2026-12345.",
+   "sil_classification": {
+    "observed_difference": true,
+    "suspected_loss_type": null,
+    "loss_established": false,
+    "evidence_strength": "observed",
+    "cvss_base_comparison": null,
+    "loss_form": null,
+    "related_phenomenon": null
+   }
+  }
+ ],
+ "records": [
+  {
+   "id": "r:1da5402ec9",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json"
+  }
+ ],
+ "links": [],
+ "sources": [
+  {
+   "publisher": "Red Hat",
+   "host": "access.redhat.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub",
+   "host": "api.github.com",
+   "retrieved": 7,
+   "problems": []
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "host": "api.msrc.microsoft.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "OSV.dev",
+   "host": "api.osv.dev",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "CVE Program",
+   "host": "cveawg.mitre.org",
+   "retrieved": 1,
+   "problems": []
+  },
+  {
+   "publisher": "EUVD",
+   "host": "euvdservices.enisa.europa.eu",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "SUSE",
+   "host": "ftp.suse.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "Exploit-DB",
+   "host": "gitlab.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub (files)",
+   "host": "raw.githubusercontent.com",
+   "retrieved": 3,
+   "problems": []
+  },
+  {
+   "publisher": "NVD",
+   "host": "services.nvd.nist.gov",
+   "retrieved": 2,
+   "problems": []
+  },
+  {
+   "publisher": "Ubuntu",
+   "host": "ubuntu.com",
+   "retrieved": 0,
+   "problems": []
+  }
+ ],
+ "coverage": [
+  {
+   "publisher": "CISA KEV",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub Advisory Database",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CVE Program",
+   "state": "examined",
+   "versions": 3,
+   "detail": "3 versions checked"
+  },
+  {
+   "publisher": "NVD",
+   "state": "examined",
+   "versions": 1,
+   "detail": "1 version checked"
+  },
+  {
+   "publisher": "OSV.dev",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub issues",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No issues found that name this"
+  },
+  {
+   "publisher": "EUVD",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Red Hat",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Ubuntu",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "SUSE",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Exploit-DB",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Metasploit",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CISA ICS",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No linked advisory in the captured records"
+  }
+ ],
+ "not_established": [
+  "Which source a security team used, and what that team saw or did.",
+  "Whether what a source states is technically correct. You see only what it states.",
+  "Why the source changed the record."
+ ],
+ "open_questions": [
+  {
+   "text": "Why was “affected products and versions” of CVE-2026-12345 changed? The source gives no reason.",
+   "record": "CVE-2026-12345",
+   "subject": "versions"
+  }
+ ],
+ "evidence": [
+  {
+   "ref": "ev:04815bd181aa",
+   "observation": "obs:04815bd181aaca07c6056f8d830f7b57",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "version_at": "2026-12-22T17:33:29.286000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json#sha256=1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8;pointer=/cna_default_status;commit=0000000000000000000000000000000000000002",
+   "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8",
+   "retrieved_at": "2026-12-25T16:43:03.100066+00:00",
+   "commit": "0000000000000000000000000000000000000002",
+   "fragment": null,
+   "value_full": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "value_display": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "value_sha256": "e22f78d21eb127e2e5b0419b83706016b8f1b4a9506f76591a1882ec1515763e",
+   "value_len": 60,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:30346c636b19",
+   "observation": "obs:30346c636b195ba6833ddac1f7c2d853",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:103fbb5c544ed6f690ad371a2bbb97630f6aa52e4c32ade96cff817b7b3e4759",
+   "version_at": "2026-12-10T00:27:36.767000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json#sha256=4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb;pointer=/cna_affected;commit=0000000000000000000000000000000000000001",
+   "sha256": "4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb",
+   "retrieved_at": "2026-12-25T16:43:03.100499+00:00",
+   "commit": "0000000000000000000000000000000000000001",
+   "fragment": null,
+   "value_full": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.15\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+   "value_display": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.15\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+   "value_sha256": "103fbb5c544ed6f690ad371a2bbb97630f6aa52e4c32ade96cff817b7b3e4759",
+   "value_len": 459,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:4a476dd7128a",
+   "observation": "obs:4a476dd7128a1eb0e6d71cd1bdd54670",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-10T00:27:36.767000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json#sha256=4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb;pointer=/state;commit=0000000000000000000000000000000000000001",
+   "sha256": "4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb",
+   "retrieved_at": "2026-12-25T16:43:03.100499+00:00",
+   "commit": "0000000000000000000000000000000000000001",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:5d9d5eece461",
+   "observation": "obs:5d9d5eece461a5b731f73199e9d363f7",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "version_at": "2026-12-10T00:27:36.767000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json#sha256=4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb;pointer=/cna_default_status;commit=0000000000000000000000000000000000000001",
+   "sha256": "4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb",
+   "retrieved_at": "2026-12-25T16:43:03.100499+00:00",
+   "commit": "0000000000000000000000000000000000000001",
+   "fragment": null,
+   "value_full": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "value_display": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "value_sha256": "e22f78d21eb127e2e5b0419b83706016b8f1b4a9506f76591a1882ec1515763e",
+   "value_len": 60,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:68cfebc12603",
+   "observation": "obs:68cfebc126039cc3961ca7a8e226bd0a",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-22T17:33:29.286000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json#sha256=1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8;pointer=/state;commit=0000000000000000000000000000000000000002",
+   "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8",
+   "retrieved_at": "2026-12-25T16:43:03.100066+00:00",
+   "commit": "0000000000000000000000000000000000000002",
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:7663433c54f7",
+   "observation": "obs:7663433c54f75107c3f147362220b7ab",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-12345",
+   "field": "cna_default_status",
+   "field_label": "Status without a version",
+   "recorded_value": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "version_at": "2026-12-22T17:33:29.286000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-12345",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-12345#sha256=1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8;pointer=/cna_default_status",
+   "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8",
+   "retrieved_at": "2026-12-25T16:43:03.100066+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "value_display": "[[\"Python Software Foundation\",\"CPython\",null,\"unaffected\"]]",
+   "value_sha256": "e22f78d21eb127e2e5b0419b83706016b8f1b4a9506f76591a1882ec1515763e",
+   "value_len": 60,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:a8a5fc1d6f47",
+   "observation": "obs:a8a5fc1d6f47ad73732d7d3d7d2edbb1",
+   "publisher": "CVE Program (Archive)",
+   "record": "CVE-2026-12345",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:f5ed0f61b3812c4f5331b2c22d02624376078c4a88f4520b35a1cf152f59bd77",
+   "version_at": "2026-12-22T17:33:29.286000+00:00",
+   "source_url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+   "locator": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json#sha256=1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8;pointer=/cna_affected;commit=0000000000000000000000000000000000000002",
+   "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8",
+   "retrieved_at": "2026-12-25T16:43:03.100066+00:00",
+   "commit": "0000000000000000000000000000000000000002",
+   "fragment": null,
+   "value_full": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.16\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+   "value_display": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.16\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+   "value_sha256": "f5ed0f61b3812c4f5331b2c22d02624376078c4a88f4520b35a1cf152f59bd77",
+   "value_len": 459,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:adf0fee80860",
+   "observation": "obs:adf0fee80860b4f37874a4b512554fc8",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-12345",
+   "field": "cna_affected",
+   "field_label": "Affected products and versions",
+   "recorded_value": "sha256:f5ed0f61b3812c4f5331b2c22d02624376078c4a88f4520b35a1cf152f59bd77",
+   "version_at": "2026-12-22T17:33:29.286000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-12345",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-12345#sha256=1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8;pointer=/cna_affected",
+   "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8",
+   "retrieved_at": "2026-12-25T16:43:03.100066+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.16\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+   "value_display": "[[\"Python Software Foundation\",\"CPython\",null,[\"{\\\"lessThan\\\":\\\"3.12.16\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.13.18\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.13.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.14.9\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.14.0\\\",\\\"versionType\\\":\\\"python\\\"}\",\"{\\\"lessThan\\\":\\\"3.15.0rc3\\\",\\\"status\\\":\\\"affected\\\",\\\"version\\\":\\\"3.15.0a1\\\",\\\"versionType\\\":\\\"python\\\"}\"]]]",
+   "value_sha256": "f5ed0f61b3812c4f5331b2c22d02624376078c4a88f4520b35a1cf152f59bd77",
+   "value_len": 459,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:dd66da795bed",
+   "observation": "obs:dd66da795bed00942f87dc3446d38063",
+   "publisher": "CVE Program",
+   "record": "CVE-2026-12345",
+   "field": "state",
+   "field_label": "Record state",
+   "recorded_value": "PUBLISHED",
+   "version_at": "2026-12-22T17:33:29.286000+00:00",
+   "source_url": "https://cveawg.mitre.org/api/cve/CVE-2026-12345",
+   "locator": "https://cveawg.mitre.org/api/cve/CVE-2026-12345#sha256=1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8;pointer=/state",
+   "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8",
+   "retrieved_at": "2026-12-25T16:43:03.100066+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "PUBLISHED",
+   "value_display": "PUBLISHED",
+   "value_sha256": "9466f57050053c595fb5b7a8ad1767dbecca63033f5a69db97268f640f6cd648",
+   "value_len": 9,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  },
+  {
+   "ref": "ev:e1fa676609da",
+   "observation": "obs:e1fa676609dabc2f30fe516aad527d9d",
+   "publisher": "NVD",
+   "record": "CVE-2026-12345",
+   "field": "cpe_ranges",
+   "field_label": "Affected versions (CPE)",
+   "recorded_value": "[]",
+   "version_at": "2026-12-25T00:21:04.250000+00:00",
+   "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-12345",
+   "locator": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-12345#sha256=142ad9b06f127d9b76364fd138468118522f4ffc8446a38aa2dcfbdf5c0a49d4;pointer=/cpe_ranges",
+   "sha256": "142ad9b06f127d9b76364fd138468118522f4ffc8446a38aa2dcfbdf5c0a49d4",
+   "retrieved_at": "2026-12-25T16:43:03.109735+00:00",
+   "commit": null,
+   "fragment": null,
+   "value_full": "[]",
+   "value_display": "[]",
+   "value_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "value_len": 2,
+   "truncated_for_display": false,
+   "recovery": "complete"
+  }
+ ],
+ "integrity": {
+  "complete": true,
+  "generated": 1,
+  "validated": 1,
+  "rejected": 0,
+  "retained": 1,
+  "evidence_count": 10,
+  "omitted_by_safety_limit": 0,
+  "omitted_ids": [],
+  "omitted_reason": null,
+  "limit": 2048,
+  "full_values_unavailable": 0,
+  "sha256_audit": "9ba7973c24bd0feaf0b8b6798a90873beea560289c88114ac4928e5783c30a38",
+  "verification": {
+   "state": "verified",
+   "journal_ok": true,
+   "captures_ok": true,
+   "revisions_recomputed": true,
+   "report_reproduced": true
+  },
+  "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
+  "sha256_outcome": "5dabad24567f7f54b870341eabaa85b61255f71ee41754a7dedcb5afc0083e20"
+ },
+ "review": {
+  "state": "completed",
+  "blindspots": [
+   {
+    "id": "SIL-run-001",
+    "record": "CVE-2026-12345",
+    "level": "observed_information_difference",
+    "self_review": true,
+    "independent_validation": false,
+    "level_reasons": [
+     "A dated source-side change of an existing record; information change, not loss."
+    ],
+    "alternative_explanations": [
+     "Legitimate correction or reassessment by the publisher (expected behaviour, not loss)",
+     "Format or schema migration that changes representation without changing meaning",
+     "Bulk metadata refresh (e.g. EPSS or reference updates) rather than a substantive reassessment"
+    ],
+    "counter_checks": [
+     "downstream mention search returned 0 part(y/ies)"
+    ],
+    "evidence_limits": [
+     "Commit time is when the repository recorded the change, not when the publisher decided it.",
+     "The reason for the revision is not established unless a documented change record was found.",
+     "No local decision, executed action or verified security outcome was observed.",
+     "Publisher representations are recorded as served; authenticity is not verified."
+    ],
+    "chain_functions": [
+     "N06"
+    ]
+   }
+  ],
+  "follow_up_tasks": [
+   {
+    "text": "Why was “affected products and versions” of CVE-2026-12345 changed? The source gives no reason.",
+    "record": "CVE-2026-12345",
+    "subject": "versions"
+   }
+  ],
+  "gatekeeper": [
+   {
+    "round": 2,
+    "gap_type": "temporal_change",
+    "decision": "review_question",
+    "gaps": 1,
+    "tasks": 0
+   },
+   {
+    "round": 2,
+    "gap_type": "temporal_change",
+    "decision": "tasked",
+    "gaps": 1,
+    "tasks": 5
+   }
+  ]
+ },
+ "external_sources": [
+  {
+   "channel": "euvd",
+   "publisher": "EUVD",
+   "record": "CVE-2026-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "msrc",
+   "publisher": "Microsoft MSRC",
+   "record": "CVE-2026-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "redhat",
+   "publisher": "Red Hat",
+   "record": "CVE-2026-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "ubuntu",
+   "publisher": "Ubuntu",
+   "record": "CVE-2026-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "suse",
+   "publisher": "SUSE",
+   "record": "CVE-2026-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "exploitdb",
+   "publisher": "Exploit-DB",
+   "record": "CVE-2026-12345",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "metasploit",
+   "publisher": "Metasploit",
+   "record": "CVE-2026-12345",
+   "status": "no_match",
+   "detail": "No exact CVE match in the checked response",
+   "panels": []
+  },
+  {
+   "channel": "cisa-ics",
+   "publisher": "CISA ICS",
+   "record": "CVE-2026-12345",
+   "status": "not_linked",
+   "detail": "No captured record links to a CISA ICS advisory",
+   "panels": []
+  }
+ ],
+ "counts": {
+  "requests": 20,
+  "observations": 30,
+  "comparisons": 1,
+  "different": 1,
+  "equal": 0,
+  "rounds": 2
+ },
+ "nugget_scan": {
+  "files": 8,
+  "found": 0,
+  "ordinary": 1,
+  "not_read": [],
+  "shown": 0
+ },
+ "chains": [
+  {
+   "id": "k:c44c0379c5de",
+   "record": "CVE-2026-12345",
+   "subject": "versions",
+   "label": "Affected products and versions",
+   "title": "The CVE record of CVE-2026-12345 changed its versions on 22 December 2026: fixed in 3.12.16.",
+   "phenomena": [],
+   "missing": "It is still within the usual refresh time.",
+   "stations": [
+    {
+     "function": "N05",
+     "step": "Registration",
+     "publisher": "CVE Program (Archive)",
+     "record": "CVE-2026-12345",
+     "state": "changed",
+     "value": "Fixed in 3.12.16",
+     "version_at": "2026-12-22T17:33:29.286000+00:00",
+     "url": "https://github.com/CVEProject/cvelistV5/blob/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+     "observation": "obs:a8a5fc1d6f47ad73732d7d3d7d2edbb1",
+     "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8"
+    },
+    {
+     "function": "N09",
+     "step": "Distribution and ingestion",
+     "publisher": "NVD, copy of the CVE record",
+     "record": "CVE-2026-12345",
+     "state": "waiting",
+     "value": "Does not show the new versions",
+     "version_at": "2026-12-25T00:21:04.250000+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-12345",
+     "observation": "obs:e1fa676609dabc2f30fe516aad527d9d",
+     "sha256": "142ad9b06f127d9b76364fd138468118522f4ffc8446a38aa2dcfbdf5c0a49d4"
+    },
+    {
+     "function": "N07",
+     "step": "Enrichment",
+     "publisher": "NVD, its own product list (CPE)",
+     "record": "CVE-2026-12345",
+     "state": "not_comparable",
+     "value": "No product list yet: NVD has not analysed this record",
+     "version_at": "2026-12-25T00:21:04.250000+00:00",
+     "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-12345",
+     "observation": "obs:e1fa676609dabc2f30fe516aad527d9d",
+     "sha256": "142ad9b06f127d9b76364fd138468118522f4ffc8446a38aa2dcfbdf5c0a49d4"
+    }
+   ],
+   "comparison_ids": [
+    "c:8d5af8548731"
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "id": "f:cb14bbdf7b87",
+   "level": "alert",
+   "record": "CVE-2026-12345",
+   "title": "Updated CPython to 3.12.15? It is still affected by CVE-2026-12345.",
+   "do": "The record now names 3.12.16 as the first version without this problem. Check which version you run.",
+   "rating": "Medium (5.9)",
+   "exploited": null,
+   "author": "PSF",
+   "steps": [
+    {
+     "at": "2026-12-10T00:27:36.767000+00:00",
+     "text": "The record gave 3.12.15 as the end of the affected range, so that version counted as fixed.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json",
+     "sha256": "4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb"
+    },
+    {
+     "at": "2026-12-22T17:33:29.286000+00:00",
+     "text": "The record counts 3.12.15 as affected, up to 3.12.16.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+     "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8"
+    }
+   ],
+   "confirmed": [
+    {
+     "publisher": "psf/advisory-database",
+     "text": "Names the record with both versions: “CVE-2026-12345 issue with affected versions”",
+     "url": "https://github.com/psf/advisory-database/issues/199",
+     "sha256": "309ac35d22bfed17aa044e7e6b39f2be8f2f4cb7bde9971dc78d866c0f1a188b"
+    }
+   ],
+   "behind": []
+  }
+ ],
+ "stories": [
+  {
+   "id": "s:143422941cd3",
+   "kind": "versions",
+   "record": "CVE-2026-12345",
+   "title": "The CVE record of CVE-2026-12345 replaced its affected versions: before 3.12.15, from 3.13.0 and before 3.13.18, from 3.14.0 and before 3.14.9 and from 3.15.0a1 and before 3.15.0rc3 became before 3.12.16, from 3.13.0 and before 3.13.18, from 3.14.0 and before 3.14.9 and from 3.15.0a1 and before 3.15.0rc3.",
+   "means": "A check on before 3.12.15 gives another answer than before 22 December 2026, 17:33 UTC.",
+   "steps": [
+    {
+     "at": "2026-12-10T00:27:36.767000+00:00",
+     "text": "The record was published. It named CPython: only the listed versions are affected (before 3.12.15, from 3.13.0 and before 3.13.18, from 3.14.0 and before 3.14.9 and from 3.15.0a1 and before 3.15.0rc3).",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000001/cves/2026/12xxx/CVE-2026-12345.json",
+     "sha256": "4685eca40e9954dcccec3dceb26ae81e2624539ddb06c78543818547ef3738cb"
+    },
+    {
+     "at": "2026-12-22T17:33:29.286000+00:00",
+     "text": "CPython: before 3.12.15, from 3.13.0 and before 3.13.18, from 3.14.0 and before 3.14.9 and from 3.15.0a1 and before 3.15.0rc3 became before 3.12.16, from 3.13.0 and before 3.13.18, from 3.14.0 and before 3.14.9 and from 3.15.0a1 and before 3.15.0rc3.",
+     "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/0000000000000000000000000000000000000002/cves/2026/12xxx/CVE-2026-12345.json",
+     "sha256": "1b166d9c1207de40c16d84d5668ab843f9b952d57fc95c55c9aac61def0b84e8"
+    }
+   ],
+   "places": [
+    {
+     "publisher": "NVD",
+     "text": "No product list of its own yet (status: Awaiting Analysis).",
+     "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-12345",
+     "observation": "obs:e1fa676609dabc2f30fe516aad527d9d",
+     "sha256": "142ad9b06f127d9b76364fd138468118522f4ffc8446a38aa2dcfbdf5c0a49d4"
+    }
+   ],
+   "open": [
+    {
+     "question": "Will the product list of NVD name the same versions?",
+     "how": "Read the NVD record again after its analysis and compare."
+    },
+    {
+     "question": "Why was the record changed?",
+     "how": "The record gives no reason. The author can say."
+    }
+   ],
+   "checked": [
+    "2 dated versions of the record were read.",
+    "Another order, name or notation of the same statement was not counted as a change."
+   ]
+  }
+ ]
+}

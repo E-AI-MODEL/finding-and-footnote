@@ -88,14 +88,26 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 - A nugget keeps its trail of journal IDs, its stations with date and hash, another explanation and a next step. Loss, harm and effect are never part of it.
 - `validate.py` reads all of it again from the journal and the captures; the builder cannot plant one.
 
-### Unusual text and high alerts
+### News: the fix that turned out not to be one
+
+`backend/sil_explorer/fixes.py` looks for a version that a CVE record named as the fix and later calls affected. People who made that update can think they are safe. It stands above everything else, with what happened, why it matters, who says so, who is still behind and what to do.
+
+- **How it is found.** Discovery reads a few large commits in the CVE list. A changed upper bound is only a hint; the two versions of the record decide, read by the rules of the CVE Record Format. Versions that cannot be compared give no news, and neither does a record that was put right again.
+- **High alert or news.** High alert only when a second source confirms it in a file of the run: a public issue that names the record and both versions, or NVD with the corrected version. Otherwise it is news from one source and says so.
+- **Order.** On CISA's list of exploited vulnerabilities, confirmed by a second source, the author's rating, newest. No score of our own.
+- **Second does not mean independent.** An issue in the author's own repository counts as a second place to read it, and the page names that place.
+- **Limits.** At most three records are followed and two are searched for per run. It does not say that somebody was attacked, or that nobody else knows.
+
+### Unusual text
 
 `backend/sil_explorer/nuggets.py` reads the free text of the captured files (GitHub issues, advisories, CVE and NVD descriptions, the watched agent pages) and looks for text that nobody asked for: a key, a pasted chat or list of phone numbers, text aimed at an AI model, a command that downloads and runs code, invisible characters, encoded text, active code. The field names keep their old name, `nuggets`, so saved reports stay readable.
 
 - **Order of the questions.** Are we the only ones who noticed? Why does it matter? What would make it harmless? What to do next.
 - **Every find is reported with its passage.** A weak or probably harmless find gets that status with the reason, and stays. Invisible characters are written as their code, such as `[U+200B]`.
-- **High alert.** A possible key, a private conversation, orders to an AI model and a download-and-run command stand at the top of the page and first in every export, with their status, unless that status is "probably harmless".
+- **To check, not confirmed yet.** A possible key, a private conversation, orders to an AI model and a download-and-run command stand at the top of the page and first in every export, with their status, unless that status is "probably harmless".
 - **Documentation of AI products.** Such pages describe tags, commands and prompts themselves, so those finds are probably harmless there. A key or a private chat on such a page still raises the alert. A command that such a page publishes is also probably harmless where someone repeats it word for word; another command, or text for an AI model in someone else's issue, still raises the alert.
+- **Ordinary addresses.** An e-mail address that is probably harmless, such as noreply@ or a contact in an advisory, is only counted.
+- **Encoded text.** Lines that belong together are one find. What Base64 holds is read as data, never run.
 - **Large public lists.** Of the Metasploit and Exploit-DB lists only the entries that name a checked record are read. The scan names both lists as not read in full.
 - **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found.
 - **Limits.** Found by form, never tried, run or opened. Attachments and comments under an issue are not retrieved. A passage over 20,000 characters shows its start and its full length.

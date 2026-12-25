@@ -23,6 +23,7 @@ from pathlib import Path
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import fixes
 from . import gold
 from .reading import Reader
 from . import nuggets
@@ -52,7 +53,7 @@ NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time
 ORIGIN_LOOKUPS = 2       # advisories whose new references are looked up in the CVE record; three requests each
 MAX_BISECT = 9
 # Discovery used all its room and then could not ask whether others already know a finding. This much is kept for that.
-KEPT_FOR_CHECKS = {"actions": 3, "requests": 3, "seconds": 15}
+KEPT_FOR_CHECKS = {"actions": 5, "requests": 5, "seconds": 15}
 # Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
 # longer walk is kept for questions about status or about CISA itself.
 KEV_LOOKBACK, KEV_LOOKBACK_ASKED = 3, 8
@@ -304,6 +305,7 @@ class QuestionPipeline(P.Pipeline):
         if not self.was_cancelled:
             self.external_checks = X.collect(self)
             self.judging = True
+            fixes.collect(self)
             gold.collect(self)          # judged after the research, so it never steers it
             nuggets.collect(Reader(self))
         self.hooks.phase("checking")
@@ -386,6 +388,7 @@ class QuestionPipeline(P.Pipeline):
             status = super().execute(task)
             if not (self.publications or {}).get("read_records"):
                 return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
+            fixes.notice(self)
             leads = {p["id"]: p["lead"] for p in self.publications["publications"]}
             self.pending.extend({"kind": "ghsa-for-cve", "target": leads[i], "priority": 1, "reason": "Does this source carry the publication yet?"} for i in self.publications["followed"])
             return status
