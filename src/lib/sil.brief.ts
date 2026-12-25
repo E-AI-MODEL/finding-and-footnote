@@ -188,7 +188,8 @@ export function brief(finding: Finding): Brief {
   const rated = ratings(finding);
   // Two copies that agree are no headline while other sources rate the same vulnerability differently.
   const apart = quiet && groups.changes.length === 0 ? rated[0] : undefined;
-  const title = urgent.length > 0
+  const alertNews = (finding.fixes ?? [])[0];
+  const title = alertNews ? alertNews.title : urgent.length > 0
     ? `CISA lists ${records.length > 3 ? `${records.length} of the checked vulnerabilities` : list(records)} as exploited${passed > 0 ? `; the due date ${passed === records.length ? "" : `of ${passed} `}has passed` : ""}${off.length > 0 ? `, and took ${offName} off that list` : ""}.`
     : off.length > 0 ? `CISA took ${offName} off its list of exploited vulnerabilities.`
       : quiet && silent[0] ? silent[0].title
@@ -209,8 +210,6 @@ export function brief(finding: Finding): Brief {
   const warnings = finding.final ? sourceWarnings(finding) : [];
   const questions = finding.inquiry?.inquiries ?? [];
   const agents = questions.filter((q) => q.origin.startsWith("agent_"));
-  // Addresses are counted apart, so an ordinary contact address never leads the summary.
-  const addresses = (finding.nuggets ?? []).filter((n) => n.kind === "nugget_email");
   const alarms = highAlerts(finding);
   const gold = finding.gold ?? [];
   // A list of possible explanations is no starting point for someone who opens the result.
@@ -219,8 +218,9 @@ export function brief(finding: Finding): Brief {
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
   const alarm = alarms[0];
-  const stories = (finding.stories ?? []).filter((s) => s.title !== title);
+  const stories = (finding.stories ?? []).filter((s) => s.title !== title && !(finding.fixes ?? []).some((n) => n.record === s.record));
   const found = [
+    ...(finding.fixes ?? []).slice(1).map((n) => n.title),
     ...gold.map((n) => `Golden nugget: ${n.title}`),
     ...silent.slice(0, 2).map((c) => `Silently missing: ${c.title}`),
     ...(silent.length > 2 ? [`${plural(silent.length - 2, "more record leaves", "more records leave")} out products that their own text names.`] : []),
@@ -229,7 +229,7 @@ export function brief(finding: Finding): Brief {
     ...former.slice(0, 2),
     ...(former.length > 2 ? [`${plural(former.length - 2, "more changed fact")} ${former.length === 3 ? "has" : "have"} a source that still shows the former value, listed under Facts followed over the chain.`] : []),
     ...(added.length > 0 ? [`New on the CISA list of exploited vulnerabilities, but not compared in this run: ${list(added)}.`] : []),
-    ...(alarm ? [`High alert: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
+    ...(alarm ? [`To check: ${alarm.what}, in ${alarm.places[0]?.publisher ?? "a source"}${alarm.record ? `, ${alarm.record}` : ""}.${alarms.length > 1 ? ` There ${alarms.length === 2 ? "is 1 more" : `are ${alarms.length - 1} more`}.` : ""}`] : []),
     ...rated.slice(0, 1).map((r) => `${r === apart ? "" : `Rated differently, ${r.record}: `}${r.text}`),
     ...(rated.length > 1 ? [`${plural(rated.length - 1, "more vulnerability", "more vulnerabilities")} ${rated.length === 2 ? "is" : "are"} rated differently too: ${list(rated.slice(1, 4).map((r) => r.record))}${rated.length > 4 ? ` and ${rated.length - 4} more` : ""}.`] : []),
     ...stories.map((s) => s.title),
@@ -237,8 +237,6 @@ export function brief(finding: Finding): Brief {
     ...(urgent.length === 0 && listed && exploited ? [`CISA lists this vulnerability as exploited${exploited.value.replace(/^Yes, on CISA KEV/, "")}${due ? `, with ${due.value} as due date for US federal agencies` : ""}.`] : []),
     ...(agents.length > 0 ? [`${plural(agents.length, "question")} ${agents.length === 1 ? "is" : "are"} about documented rules for AI agents.`] : []),
     ...counted(finding),
-    // An ordinary contact address is no news, so it comes last.
-    ...(addresses.length > 0 ? [`${plural(addresses.length, "e-mail address", "e-mail addresses")} found in the sources, listed under Unusual text.`] : []),
   ];
 
   const uncertain = [
@@ -256,7 +254,7 @@ export function brief(finding: Finding): Brief {
           : groups.changes.length > 0 ? ["The source does not say why it changed the record."]
             : groups.equal.length > 0 ? ["Equal values do not confirm each other when one source copies the other."]
               : agents.length > 0 ? ["A changed text does not show whether the product changed, or how an agent behaves."]
-                : ["Finding nothing here does not mean that nothing is wrong elsewhere."]),
+                : finding.fixes?.length ? [] : ["Finding nothing here does not mean that nothing is wrong elsewhere."]),
   ];
 
   const severity = rated.length > 0 || groups.discrepancies.some((c) => c.field === "severity" || c.field.includes("cvss"));

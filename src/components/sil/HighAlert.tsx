@@ -2,14 +2,14 @@ import { highAlerts, nuggetName, otherNuggets } from "@/lib/sil.alert";
 import { NuggetBody } from "./NuggetBody";
 import type { Finding } from "@/lib/sil.schema";
 
-/** Stands above everything else on a page as soon as a run finds it, also while the run is still going. */
+/** Text that can do harm, recognised by its form. It is shown early, but only news that a second source confirms is a high alert (NewsView). */
 export function HighAlert({ finding, className = "" }: { finding: Finding; className?: string }) {
   const alerts = highAlerts(finding);
   const others = otherNuggets(finding).length;
   if (alerts.length === 0) return null;
   return (
-    <section role="alert" aria-label="High alert" className={`border-y border-border bg-background ${className}`}>
-      <p className="py-3 text-base font-semibold">High alert{alerts.length > 1 && ` (${alerts.length})`}</p>
+    <section role="alert" aria-label="To check" className={`border-y border-border bg-background ${className}`}>
+      <p className="py-3 text-base font-semibold">To check, not confirmed yet{alerts.length > 1 && ` (${alerts.length})`}</p>
       <ul className="divide-y divide-border">
         {alerts.map((n) => (
           <li key={n.question} className="py-3">

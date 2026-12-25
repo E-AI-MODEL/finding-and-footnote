@@ -57,7 +57,7 @@ export const stepStatus = (t: Gold["trail"][number]): string => (t.step === "gap
 export function goldText(finding: Pick<Finding, "gold" | "chains">): string | null {
   if (!finding.chains || (finding.gold ?? []).length > 0) return null;
   const n = finding.chains.filter((c) => !isSilent(c)).length;
-  return `No golden nugget in this run. ${n === 0 ? "No changed fact could be followed over the chain." : `${n === 1 ? "One changed fact was" : `${n} changed facts were`} followed over the chain, and nothing stood out.`} That is a normal outcome.${silentGaps(finding).length > 0 ? ` ${silentGaps(finding).length === 1 ? "One silent gap stands" : `${silentGaps(finding).length} silent gaps stand`} in the chain below.` : ""}`;
+  return `No golden nugget in this run. ${n === 0 ? "No changed fact could be followed over the chain." : `${n === 1 ? "One changed fact was" : `${n} changed facts were`} followed over the chain, and none met the conditions of a golden nugget.`} That is a normal outcome.${silentGaps(finding).length > 0 ? ` ${silentGaps(finding).length === 1 ? "One silent gap stands" : `${silentGaps(finding).length} silent gaps stand`} in the chain below.` : ""}`;
 }
 
 function stationLines(c: Chain): string[] {

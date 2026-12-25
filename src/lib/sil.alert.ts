@@ -1,4 +1,4 @@
-// A high alert: a source holds something that can do harm as it stands. It is shown before anything else, on the
+// To check: a source holds something that can do harm as it stands. It has not been confirmed by a second source; news that has is in sil.news.ts. It is shown before anything else, on the
 // screen and in every export, in the words of the source. The kind decides the colour, never whether a passage is shown:
 // the finds that raise no alarm stand in the same report with their passage, and the alert says how many there are.
 // A find that is probably harmless, such as the documentation of an AI product that describes its own tags, is no alarm.
@@ -30,7 +30,7 @@ export const placeText = (p: Nugget["places"][number]): string => [p.publisher, 
 export function scanText(finding: Pick<Finding, "nugget_scan">): string | null {
   const s = finding.nugget_scan;
   if (!s) return null;
-  return `${s.files} captured files read for unusual text; ${s.found} found${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} ${s.not_read.length === 1 ? "file was" : "files were"} not read in full` : ""}. Attachments and comments under an issue are not retrieved.`;
+  return `${s.files} captured files read for unusual text; ${s.found} found${s.ordinary ? `, and ${s.ordinary} ordinary contact ${s.ordinary === 1 ? "address" : "addresses"} only counted` : ""}${s.shown < s.found ? `, ${s.shown} shown here` : ""}${s.not_read.length > 0 ? `; ${s.not_read.length} ${s.not_read.length === 1 ? "file was" : "files were"} not read in full` : ""}. Attachments and comments under an issue are not retrieved.`;
 }
 
 export const nuggetName = (n: Nugget): string => NAME[n.kind];
@@ -50,7 +50,7 @@ export function alertLines(finding: Finding): string[] {
   const alerts = highAlerts(finding);
   if (alerts.length === 0) return [];
   return [
-    `> # HIGH ALERT`,
+    `> # TO CHECK, NOT CONFIRMED YET`,
     ...alerts.flatMap((n) => [
       ">",
       `> **${nuggetName(n)}**`,

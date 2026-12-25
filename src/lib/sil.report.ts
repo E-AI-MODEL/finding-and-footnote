@@ -4,6 +4,7 @@ import { deferredTasks, sameKind } from "./sil.groups";
 import { carriedLines } from "./sil.carried";
 import type { InquiryLog } from "./sil.inquiry";
 import { publicationsLines } from "./sil.publications";
+import { newsHead, newsLines, newsRows } from "./sil.news";
 import { storyLines } from "./sil.story";
 import { goldLines, silentGaps } from "./sil.gold";
 import { alertLines, highAlerts, nuggetName, nuggetStatus, otherNuggets, passageBlock, placeText, scanText, isBareAddress } from "./sil.alert";
@@ -101,12 +102,14 @@ function coverageLine(coverage: readonly Coverage[]): string {
 
 /** The text behind "Copy summary": the conclusion never travels without its limitation and its sources. */
 export function copySummary(finding: Finding, imported = false): string {
+  const news = (finding.fixes ?? [])[0];
+  if (news) return [`${newsHead(news)}: ${news.title}`, ...newsRows(news).map(([label, text]) => `${label}: ${text}`), ...news.steps.map((x) => x.url).filter(Boolean)].join("\n");
   const c = finding.conclusion;
   if (!c) return imported ? finding.answer + "\nOpened from a report file; not rechecked." : finding.answer;
   const numbers = evidenceNumbers(finding);
   const others = otherNuggets(finding).length;
   const lines = [
-    ...highAlerts(finding).map((n) => `HIGH ALERT: ${nuggetName(n)}. ${nuggetStatus(n)}\n${n.passage}\n${n.places.map(placeText).join("\n")}`),
+    ...highAlerts(finding).map((n) => `TO CHECK, NOT CONFIRMED YET: ${nuggetName(n)}. ${nuggetStatus(n)}\n${n.passage}\n${n.places.map(placeText).join("\n")}`),
     ...(others > 0 ? [`${others} other ${others === 1 ? "find" : "finds"} of unusual text; see "Unusual text" in the report.`] : []),
     ...(finding.gold ?? []).map((n) => `Golden nugget: ${n.title}`),
     ...silentGaps(finding).slice(0, 3).map((c) => `Silently missing: ${c.title}`),
@@ -206,6 +209,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
   const times = timeline(finding);
   const summary = brief(finding);
   const lines = [
+    ...newsLines(finding),
     ...alertLines(finding),
     `# SIL Explorer report: ${reportTitle(finding)}`,
     "",
@@ -422,6 +426,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     ...(finding.chains ? { chains: finding.chains } : {}),
     ...(finding.carried ? { carried: finding.carried } : {}),
     ...(finding.publications ? { publications: finding.publications } : {}),
+    ...(finding.fixes ? { fixes: finding.fixes } : {}),
     ...(finding.stories ? { stories: finding.stories } : {}),
     ...(finding.nuggets ? { nuggets: finding.nuggets } : {}),
     ...(finding.nugget_scan ? { nugget_scan: finding.nugget_scan } : {}),
@@ -495,6 +500,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
   ];
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
   links.push(...(f.chains ?? []).flatMap((c) => c.stations.map((s) => s.url || null)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
+  links.push(...(f.fixes ?? []).flatMap((n) => [...n.steps, ...n.confirmed, ...n.behind].map((x) => x.url || null)));
   links.push(...(f.stories ?? []).flatMap((s) => [...s.steps, ...s.places].map((x) => x.url || null)));
   links.push(...(f.carried?.asked ?? []).map((row) => row.url));
   links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));
@@ -503,7 +509,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "publications", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "publications", "fixes", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }
@@ -543,7 +549,7 @@ export async function verifyAuditDigest(finding: Finding): Promise<boolean> {
     const covered = Object.fromEntries(Object.entries(finding).filter(([key]) => key !== "comparisons" && key !== "evidence" && key !== "integrity"));
     const told = { engine_commit: finding.integrity.engine_commit, finding: covered, sha256_audit: finding.integrity.sha256_audit, verification: finding.integrity.verification };
     if (await digest(canonicalAudit(told)) !== finding.integrity.sha256_outcome) return false;
-  } else if (finding.integrity.engine_commit !== undefined || finding.publications || finding.stories) {
+  } else if (finding.integrity.engine_commit !== undefined || finding.publications || finding.stories || finding.fixes) {
     return false;       // both came together with the outcome digest, so a file without it was changed
   }
   if (finding.inquiry) {

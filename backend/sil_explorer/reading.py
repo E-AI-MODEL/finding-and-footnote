@@ -7,6 +7,7 @@ text: reading it again finds the same words, and in a browser it took the whole 
 from __future__ import annotations
 
 import re
+from contextlib import closing
 from types import SimpleNamespace
 
 ONE_TEXT = ("publication:", "commit_mention:")
@@ -37,3 +38,21 @@ class Reader:
 
     def __getattr__(self, name):
         return getattr(self._pipeline, name)
+
+
+def read_once_per_head(ledger):
+    """Let a running check rebuild its journal only when an event was added. A run asks for the state hundreds of times, and in a browser
+    replaying every event each time took longer than the sources. Appending still verifies the whole chain, and the final check
+    opens the file again with a reader of its own."""
+    fresh, kept = ledger.read, {}
+
+    def read(anchor=None):
+        if anchor is not None:
+            return fresh(anchor)
+        with closing(ledger._connect()) as conn:
+            head = conn.execute("SELECT seq, digest FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+        if head is None or kept.get("head") != head:
+            kept.update(snapshot=fresh(), head=head)
+        return kept["snapshot"]
+
+    ledger.read = read

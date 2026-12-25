@@ -23,8 +23,9 @@ from pathlib import Path
 from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
+from . import fixes
 from . import gold
-from .reading import Reader
+from .reading import Reader, read_once_per_head
 from . import nuggets
 from . import silence
 from .inquiry import BUDGET as INQUIRY_BUDGET
@@ -52,7 +53,7 @@ NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time
 ORIGIN_LOOKUPS = 2       # advisories whose new references are looked up in the CVE record; three requests each
 MAX_BISECT = 9
 # Discovery used all its room and then could not ask whether others already know a finding. This much is kept for that.
-KEPT_FOR_CHECKS = {"actions": 3, "requests": 3, "seconds": 15}
+KEPT_FOR_CHECKS = {"actions": 5, "requests": 5, "seconds": 15}
 # Earlier mirror versions read when an entry is missing from the current one. Each is a full catalogue file, so the
 # longer walk is kept for questions about status or about CISA itself.
 KEV_LOOKBACK, KEV_LOOKBACK_ASKED = 3, 8
@@ -180,6 +181,7 @@ class QuestionPipeline(P.Pipeline):
                 return underlying(method, host, path, **kwargs)
         super().__init__(build_config(scope, budgets), run_dir, transport=request,
                          arm="ngbse", previous=previous, **kw)
+        read_once_per_head(self.ledger)
         get = self.fetcher.get
 
         def told(host, path, params=(), **kwargs):
@@ -304,6 +306,8 @@ class QuestionPipeline(P.Pipeline):
         if not self.was_cancelled:
             self.external_checks = X.collect(self)
             self.judging = True
+            fixes.ask_own(self)
+            fixes.collect(self)
             gold.collect(self)          # judged after the research, so it never steers it
             nuggets.collect(Reader(self))
         self.hooks.phase("checking")
@@ -321,6 +325,8 @@ class QuestionPipeline(P.Pipeline):
             self.track(ident, "named in the question")
             if S.CVE.fullmatch(ident):
                 tasks += self._cve_tasks(ident, focus, priority=0, groups=wanted_groups(sc))
+                if not focus and "cve" in wanted_groups(sc):
+                    tasks.append({"kind": "later-fixes", "target": ident, "priority": 1, "reason": "Was the fix of this record enough, according to later records?"})
             else:
                 tasks.append({"kind": "lookup", "route": "advisory", "target": ident, "priority": 0,
                               "reason": "advisory named in the question"})
@@ -384,6 +390,7 @@ class QuestionPipeline(P.Pipeline):
         self.hooks.phase("searching" if kind in SEARCH_KINDS else "fetching")
         if kind == "publications":
             status = super().execute(task)
+            fixes.notice(self)          # stands on its own: a correction can be found also when no new record could be read
             if not (self.publications or {}).get("read_records"):
                 return self.newest_identifiers()         # the list of commits did not answer: the last update list on another host still can
             leads = {p["id"]: p["lead"] for p in self.publications["publications"]}
@@ -397,6 +404,8 @@ class QuestionPipeline(P.Pipeline):
             return self.kev_entry(task["target"])
         if kind == "ghsa-for-cve":
             return self.ghsa_for_cve(task["target"])
+        if kind == "later-fixes":
+            return fixes.ask_one(self, task["target"])
         if kind == "nvd-keyword":
             return self.keyword_search(task["query"])
         if kind == "ghsa-for-package":

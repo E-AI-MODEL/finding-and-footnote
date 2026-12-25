@@ -18,6 +18,7 @@ import { WhatNow } from "@/components/sil/WhatNow";
 import { plainQuestion, topQuestions } from "@/lib/sil.plain";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { CarriedView } from "@/components/sil/CarriedView";
+import { NewsView } from "@/components/sil/NewsView";
 import { StoryView } from "@/components/sil/StoryView";
 import { PublicationsView } from "@/components/sil/PublicationsView";
 import { GoldView } from "@/components/sil/GoldView";
@@ -227,8 +228,9 @@ function InquiryBoard() {
         </p>}
       </div>}
     </Panel>
+    {recent && <NewsView finding={recent} />}
     {alerting && <HighAlert finding={alerting} />}
-    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView finding={recent} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
+    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView finding={{ stories: (recent.stories ?? []).filter((s) => !(recent.fixes ?? []).some((n) => n.record === s.record)) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>
@@ -285,7 +287,7 @@ function InquiryBoard() {
         <div className="space-y-4">{sameKind(aboutAgents, e => e.item).map(group)}</div>
       </div>
     </Disclosure>}
-    {nuggets.length > 0 && <Disclosure label={`Unusual text in the sources (${nuggets.length})`} className="panel p-1.5">
+    {nuggets.length > 0 && <Disclosure label={`Raw text finds (${nuggets.length})`} className="panel p-1.5">
       <div className="px-2 pb-2">
         <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">Text that nobody asked for, such as a command, a key or an e-mail address. A reason to look, not proof of an attack or a leak.</p>
         <div className="space-y-4">{sameKind(nuggets, e => e.item).map(group)}</div>

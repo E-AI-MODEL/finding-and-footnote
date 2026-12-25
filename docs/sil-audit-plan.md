@@ -88,14 +88,46 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 - A nugget keeps its trail of journal IDs, its stations with date and hash, another explanation and a next step. Loss, harm and effect are never part of it.
 - `validate.py` reads all of it again from the journal and the captures; the builder cannot plant one.
 
-### Unusual text and high alerts
+### News: somebody did what the record said, and is still affected
+
+`backend/sil_explorer/fixes.py` tells three kinds of news. It stands above everything else, with what happened, why it matters, who says so, who is still behind and what to do.
+
+| Kind | What it means |
+|---|---|
+| `withdrawn` | A version that the record named as the fix is counted as affected now |
+| `incomplete` | A later record says that the fix of an earlier one was not enough, came back or brought a new problem |
+| `now_affected` | A product that the record called not affected is called affected now |
+
+- **Where to look (Discovery).** NVD's change log says for which records the author changed the affected versions. The commits in the CVE list that hold them are read so that every author gets a turn. One exact NVD search asks for "incomplete fix" in the window.
+- **Where to look (Signal Trace).** One exact NVD search for the identifier: does a later record speak about its fix? It works for any age of record.
+- **What decides.** Only the CVE records. Versions are read by the rules of the CVE Record Format and in GitHub's notation (`>= 1.0, < 1.5`). What cannot be compared gives no claim, and what was put right again is no news. `validate.py` builds every row again from the captures.
+- **Levels.** *Confirmed*: a second place says so, or the version lists of both records prove the words of one. *High alert*: confirmed, and rated high or critical or known to be used in attacks. *One source so far*: the rest. A second place is not always an independent party; the page names it.
+- **Order.** Used in attacks according to CISA, high alert, rating, newest. No score of our own.
+
+Measured on 25 December 2026 on the whole public CVE list (453,993 records):
+
+| Question | Result |
+|---|---|
+| Records of 2026 that say an earlier fix was not enough | 498 pairs, 268 proven by the versions of both records |
+| Earlier records that name their successor | 2 of 498 |
+| Reading a random sample of 45 pairs | 45 were about a fix that fell short, came back or caused harm; one had the wrong label, corrected since |
+| Withdrawn or newly affected, in 18 days | 26 of 24,846 changed records |
+| Found within 16 reads, windows of 3 days | about 65 % (50 of 77 over overlapping windows). The first version of this check found none |
+
+The reading order was chosen on these same 18 days, so the last figure can be lower on other days. A sample read by its maker is no independent check.
+
+- **Limits.** Per run at most 16 requests for commits, 8 corrected records and 10 pairs. NVD's text search misses what stands only in a title (155 of 554 in the first count). A run that shows no news says nothing about what exists. It does not find zero-days, and it does not say that somebody was attacked.
+
+### Unusual text
 
 `backend/sil_explorer/nuggets.py` reads the free text of the captured files (GitHub issues, advisories, CVE and NVD descriptions, the watched agent pages) and looks for text that nobody asked for: a key, a pasted chat or list of phone numbers, text aimed at an AI model, a command that downloads and runs code, invisible characters, encoded text, active code. The field names keep their old name, `nuggets`, so saved reports stay readable.
 
 - **Order of the questions.** Are we the only ones who noticed? Why does it matter? What would make it harmless? What to do next.
 - **Every find is reported with its passage.** A weak or probably harmless find gets that status with the reason, and stays. Invisible characters are written as their code, such as `[U+200B]`.
-- **High alert.** A possible key, a private conversation, orders to an AI model and a download-and-run command stand at the top of the page and first in every export, with their status, unless that status is "probably harmless".
+- **To check, not confirmed yet.** A possible key, a private conversation, orders to an AI model and a download-and-run command stand at the top of the page and first in every export, with their status, unless that status is "probably harmless".
 - **Documentation of AI products.** Such pages describe tags, commands and prompts themselves, so those finds are probably harmless there. A key or a private chat on such a page still raises the alert. A command that such a page publishes is also probably harmless where someone repeats it word for word; another command, or text for an AI model in someone else's issue, still raises the alert.
+- **Ordinary addresses.** An e-mail address that is probably harmless, such as noreply@ or a contact in an advisory, is only counted.
+- **Encoded text.** Lines that belong together are one find. What Base64 holds is read as data, never run.
 - **Large public lists.** Of the Metasploit and Exploit-DB lists only the entries that name a checked record are read. The scan names both lists as not read in full.
 - **Attention from others.** At most three exact searches in public GitHub issues per run; each find says why it was or was not searched. The text is searched as it was found.
 - **Limits.** Found by form, never tried, run or opened. Attachments and comments under an issue are not retrieved. A passage over 20,000 characters shows its start and its full length.
