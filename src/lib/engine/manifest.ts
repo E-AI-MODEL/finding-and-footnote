@@ -4,7 +4,7 @@ export type EngineManifest = { repository: string; commit: string; engine: Engin
 
 export const manifest: EngineManifest = {
   "repository": "E-AI-MODEL/NGBSE20.3",
-  "commit": "7b17a062ae45171e9f1fb7fc56bf55c25dcac53c",
+  "commit": "5f409caf411a2de976a39162d1347145586879f2",
   "engine": [
     {
       "path": "ngbse/__init__.py",
@@ -253,8 +253,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_pipeline.py",
-      "sha256": "5269ba7648b1cc5c808e0b878b53f374f9abd3c1612677d940ec6ad9407a3372",
-      "size": 169334
+      "sha256": "3509b2c308ff65510e5e394892852572f2e5d1ef73700b92d469f7442e4e142e",
+      "size": 169521
     },
     {
       "path": "experiments/sil-reproduction/sil_publications.py",
@@ -263,8 +263,8 @@ export const manifest: EngineManifest = {
     },
     {
       "path": "experiments/sil-reproduction/sil_readable.py",
-      "sha256": "17d4abade9d2f5ea472c66370538ce13c35afee78f637aaeb672d9842f108500",
-      "size": 32696
+      "sha256": "700210ab2bddfb38b5ca5dc49ea8df376fdad3c9b9fd432effb934f83ed64e81",
+      "size": 33013
     },
     {
       "path": "experiments/sil-reproduction/sil_readable_v1.py",
