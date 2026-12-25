@@ -361,7 +361,7 @@ def _attack(group, state, feed, digest, found, own, others):
             "said": (f"Microsoft says so in its Security Update Guide." if certain == "guide" else f"{F._list(lists_)} {'say' if lists_[1:] else 'says'} so, not the record." if certain == "list" else f"{F._up(author)} says so in the {'records' if many else 'record'}.") + (f" It is also in {F._list(more)}." if (more := [c["publisher"] for c in confirmed if certain != "list" or c["publisher"] not in lists_]) else "" if sure else " No second place was found yet, so this stands on one source."),
             "do": (f"The {'records name' if many else 'record names'} {_some(fixed, 4)} as the first {'version' if len(fixed) == 1 else 'versions'} without this problem. Update, and look for signs of misuse from before the update." if fixed else
                    "No fixed version could be read from the record. Check what the maker advises, and look for signs of misuse."),
-            "rating": rating[0] if rating else None, "exploited": listed, "confirmed": confirmed, "behind": behind, "who": F._who(doc), **F._known(doc, found, next(iter(_products(doc)), None)),
+            "rating": rating[0] if rating else None, "exploited": listed, "confirmed": confirmed, "behind": behind, "who": F._who(doc), **F._known(doc, found, next(iter(_products(doc)), None), [g[1][1] for g in group]),
             "trail": [F._dot("Microsoft" if certain == "guide" else lists_[0] if certain == "list" else "CVE record", DOT[certain]), *([F._dot("CISA's list", "Has it" if listed else "Does not have it", "same" if listed else "differs")] if digest and dated and listed is not None else []),
                       F._dot("Fixed in", _some(fixed, 2)) if fixed else F._dot("Fixed in", "Ask the maker", "unseen")],
             "steps": [first, *([second] if digest and dated and listed is not None else [])]}
@@ -387,7 +387,7 @@ def _fresh(group, makers, state, feed, digest, found):
             "impact": f"{F._impact(doc, rating, listed)} {held} {RATE}",
             "said": f"{name} itself, as the maker." if own else f"{F._up(author)}, about a product of {name}.",
             "do": f"Check whether you use {_some(products, 3) if products else name}." + (f" The {'records name' if many else 'record names'} {_some(fixed, 4)} as fixed." if fixed else " Look at the advisory of the maker for the fixed version."),
-            "rating": rating[0], "exploited": listed, "confirmed": [], "behind": _nvd_place(state, record), "who": F._who(doc), **F._known(doc, found, next(iter(_products(doc)), None)),
+            "rating": rating[0], "exploited": listed, "confirmed": [], "behind": _nvd_place(state, record), "who": F._who(doc), **F._known(doc, found, next(iter(_products(doc)), None), [r[1][1] for r in group]),
             "trail": [F._dot("CISA's list", f"{products_[known][1]} in this product before" if known else f"{entries} from {name} before"), F._dot("New", rating[0], "differs"), F._dot("Fixed in", _some(fixed, 2)) if fixed else F._dot("Fixed in", "Ask the maker", "unseen")],
             "steps": [F._step(newest, f"{F._up(author)} published {record}, rated {rating[0]}.", published), {"at": str(feed.get("dateReleased") or "")[:10], "text": clean(held.replace("CISA's list holds", "CISA's list of this day holds"), 400), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest}]}
 

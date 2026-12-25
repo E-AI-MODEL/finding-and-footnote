@@ -324,6 +324,8 @@ export const findingSchema = z.strictObject({
     records: z.array(text(40)).max(60).optional(),
     // Who published it, and the drawing: which record says what. Absent in files from before 26 December 2026.
     who: text(700).optional(), what: opt(600).optional(), heard: opt(400).optional(),
+    // What the records call the software, and a short name for it. The visitor's own list is held against this on the device (sil.remember.ts).
+    names: z.array(text(200)).max(24).optional(), use: opt(80).optional(),
     // Where the lines about the product and about the publisher come from.
     about: z.array(z.strictObject({ publisher: text(160), url: text(600), of: z.enum(["what", "who"]) })).max(6).optional(), trail: z.array(z.strictObject({ name: text(40), value: text(40), state: z.enum(["same", "differs", "unseen"]) })).min(2).max(3).optional(),
     title: text(400), happened: text(700), impact: text(500), said: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(),

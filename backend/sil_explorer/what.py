@@ -198,6 +198,32 @@ def _around(n):
     return f"{n:,}" if n < 100 else f"{round(n, -1 if n < 1000 else -2):,}"
 
 
+def names(docs):
+    """What these records call the software, maker first: "Apache Software Foundation Apache Tomcat". The visitor's own list is held against
+    it on the device. A plugin also carries the name of the program that it is a part of."""
+    out = []
+    for doc in docs:
+        for key, _ in _entries(doc):
+            product = _plainly(key[1] or key[2])
+            part = _part(doc, product)
+            out.append(clean(f"{'' if who._plain(key[0]) in NOBODY else key[0]} {product}{f' {part[1]}' if part else ''}".strip(), 200))
+    return list(dict.fromkeys(out))[:24]
+
+
+def use(doc, product=None):
+    """The short name for the button "I use this", or None when it would not be found again in `names`."""
+    from . import fixes
+    entries = _entries(doc)
+    if not entries:
+        return None
+    key = next((k for k, _ in entries if fixes._name(k) == product), entries[0][0])
+    plain = _plainly(key[1] or key[2])
+    said = lambda text: {w.lower() for w in re.findall(r"[A-Za-z0-9]+", str(text))}      # noqa: E731
+    title = known(key[0], key[1] or key[2].split("/")[-1])
+    short = clean(title if title and said(title) <= said(f"{key[0]} {plain}") else plain, 80)
+    return short if said(short) and said(short) <= said(names([doc])[0] if len(entries) == 1 else " ".join(names([doc]))) else None
+
+
 def describe(doc, found, product=None):
     """{"text", "sources": [{"publisher", "url"}]} about this product of the record, or about the first one that it names."""
     from . import fixes

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { isActive } from "@/lib/sil.labels";
 import { listRuns } from "@/lib/sil.engine";
+import { useRemembered } from "@/lib/sil.remember";
 import { useTrace } from "@/lib/sil.trace.store";
 
 const PAGES = ["/", "/nuggets", "/trace", "/inquiry", "/agent-trace", "/results", "/archive", "/how-it-works"] as const;
@@ -38,6 +39,9 @@ export function RunStrip() {
     refetchInterval: (query) => (query.state.data?.ok && query.state.data.data.runs.some(isActive) ? 2000 : 5000) });
   const run = runs.data?.ok ? runs.data.data.runs.find(isActive) : undefined;
   const busy = Boolean(run) || trace.note !== null;
+  // A search that the app started by itself is not something to hold a visitor back for.
+  const { auto } = useRemembered();
+  const theirs = trace.note !== null || (run !== undefined && run.id !== auto);
   useAwake(busy);
   // The other pages are fetched early. After a new version is published an open tab can no longer fetch the old ones;
   // it would then load itself again and lose the work.
@@ -46,11 +50,11 @@ export function RunStrip() {
     return () => window.clearTimeout(timer);
   }, [router]);
   useEffect(() => {
-    if (!busy) return;
+    if (!theirs) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [busy]);
+  }, [theirs]);
 
   const inquiry = run?.scope.mode === "inquiry";
   const nuggets = run?.scope.mode === "nuggets";

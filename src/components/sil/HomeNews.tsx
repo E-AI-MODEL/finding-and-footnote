@@ -8,6 +8,7 @@ import { startRun } from "@/lib/sil.engine";
 import { isActive, PROBLEM } from "@/lib/sil.labels";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { LEVELS } from "@/lib/sil.news";
+import { mineIn, useRemembered } from "@/lib/sil.remember";
 import { NewsTop } from "./NewsView";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
@@ -23,7 +24,9 @@ export function HomeNews() {
   const navigate = useNavigate();
   const [starting, setStarting] = useState(false);
   const runs = useRuns();
-  const n = useResult(lastNews(runs))?.fixes?.[0];
+  const { software } = useRemembered();
+  const news = useResult(lastNews(runs))?.fixes ?? [];
+  const n = news.find((item) => mineIn(item, software).length > 0) ?? news[0];
   const busy = runs.some(isActive);
   async function start() {
     setStarting(true);

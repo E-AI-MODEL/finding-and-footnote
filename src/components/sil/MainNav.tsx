@@ -29,6 +29,14 @@ export function MainNav() {
             {GROUPS.map((group) => (
               <section key={group} className="sil-menu-group" aria-label={group}>
                 <p className="sil-section-tag">{group}</p>
+                {group === "Yours" && (
+                  <Menu.Close asChild>
+                    <Link to="/nuggets" hash="remember" className="sil-menu-link">
+                      <span className="font-semibold">Remember</span>
+                      <span className="text-sm text-muted-foreground">Your software first, and when to look</span>
+                    </Link>
+                  </Menu.Close>
+                )}
                 {PLACES.filter((p) => p.group === group).map(({ to, label, detail, holds }) => {
                   const current = [to, ...holds].some((held) => within(path, held));
                   return (
