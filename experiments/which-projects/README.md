@@ -40,3 +40,15 @@ PR #30 is clearly better when all of these hold; otherwise it is changed or with
 4. it is higher than the hash way.
 
 Failed requests are reported as failed and never counted as "no action". Ten CVEs show a direction, not a general rate.
+
+# Outcome of round 1
+
+`result.json`. Over ten CVEs 10 of 28 followed projects acted with the old way, 25 of 28 with the new way and 11 of 30 by hash. On issue facts alone the new way had 7, the old way 8. **Condition 3 fails, so by the rule above PR #30 is not clearly better.** Much of the gain is the circular part: the new way sorts on merged pull requests.
+
+What was lost: for CVE-2026-115775 `eea/eea-ai-mission-aipossible`, with a completed issue, a linked issue and merged pull requests; for CVE-2026-119179 `Losant/cosa` and `Losant/edge-agent`, each with a completed issue. All three were in the replies. Merged version updates came before them.
+
+# Round 2, written before its CVEs were chosen or searched
+
+The change: after a kept flag and projects with both an issue and a pull request, projects with an issue (answered first) and projects with a pull request (merged first) take turns. Whether an issue was completed or linked is not used in the order, so condition 3 stays a check from outside.
+
+The same advisories, order, groups, counts and four conditions. The walk goes on after the CVEs of round 1, so all ten are new. There is no round 3 on this change: when a condition fails, that is the outcome.

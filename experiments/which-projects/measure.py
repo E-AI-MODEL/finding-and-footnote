@@ -1,4 +1,4 @@
-"""Runs the protocol in README.md. Needs `gh`. Usage: measure.py ADVISORIES OLD_TREE NEW_TREE WORK_DIR ENGINE"""
+"""Runs the protocol in README.md. Needs `gh`. Usage: measure.py ADVISORIES OLD_TREE NEW_TREE WORK_DIR ENGINE [RESULT_OF_AN_EARLIER_ROUND]"""
 import hashlib, importlib, json, os, pathlib, subprocess, sys, time, types, urllib.request
 
 ADV, OLD, NEW, WORK, ENGINE = map(pathlib.Path, sys.argv[1:6])
@@ -36,6 +36,9 @@ def candidates():
 def choose():
     order, ids = candidates()
     many, few, walked = [], [], []
+    if len(sys.argv) > 6:                      # a second round goes on where the first one stopped
+        earlier = {c for c, _ in json.loads(pathlib.Path(sys.argv[6]).read_text())["chosen"]["walked"]}
+        order = [c for c in order if c not in earlier]
     for cve in order[:200]:
         d = search(f'"{cve}" is:issue -org:E-AI-MODEL', n=20)
         total = d["total_count"] if d else None
@@ -46,7 +49,7 @@ def choose():
             few.append(cve)
         if len(many) == len(few) == 5:
             break
-    return {"population": len(order), "walked": walked, "many": many, "few": few}
+    return {"population": len(ids), "walked": walked, "many": many, "few": few}
 
 
 def record(cve):
@@ -129,7 +132,7 @@ def main():
     rule = {"1_three_more": total["new"]["acted"] - total["old"]["acted"] >= 3, "2_better_on_more": better > worse,
             "3_issue_facts": total["new"]["issue_facts"] >= total["old"]["issue_facts"], "4_above_hash": total["new"]["acted"] > total["hash"]["acted"]}
     out = {"chosen": chosen, "rows": rows, "totals": total, "better": better, "worse": worse, "same": len(diff) - better - worse, "rule": rule, "clearly_better": all(rule.values())}
-    (HERE / "result.json").write_text(json.dumps(out, indent=1) + "\n")
+    (HERE / ("result-2.json" if len(sys.argv) > 6 else "result.json")).write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps({k: out[k] for k in ("totals", "better", "worse", "same", "rule", "clearly_better")}, indent=1))
 
 

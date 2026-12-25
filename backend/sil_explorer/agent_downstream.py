@@ -7,6 +7,7 @@ shown and never called a cause. What a source does not say becomes a question, n
 """
 from __future__ import annotations
 
+import itertools
 import re
 import types
 
@@ -69,7 +70,7 @@ class Follow:
         for rows, made in by.values():
             rows[:] = self.about_it(rows)
             made.sort(key=lambda r: (not r["merged"], r["ids"], r["number"]))
-        order = sorted((k for k in by if any(by[k])), key=lambda k: self.place(k, *by[k]))
+        order = self.order(by)
         for repo in order[:THREADS]:
             # The first search can be cut off, so the project itself is asked for the rest of its issues.
             rows = self.about_it({r["number"]: r for r in [*by[repo][0], *self.search("issue", repo)[0]] if r["repo"] == repo}.values())
@@ -77,7 +78,7 @@ class Follow:
         followed, rest = min(len(order), THREADS), [k for k in order[THREADS:]]
         if len(by) > followed or more_issues or more_pulls:
             self.r.limits.append(clean(f"Public issues or pull requests that name {r.cve} were found in {'at least ' if more_issues or more_pulls else ''}{len(by)} {'repository' if len(by) == 1 else 'repositories'}. Followed: {followed}. Not followed: {len(by) - followed}"
-                                       + (f", such as {', '.join(rest[:8])}" if rest else "") + ". First come projects where a program kept a security flag for the version that ends it, then those with both an issue and a pull request, then those that merged one.", 1000))
+                                       + (f", such as {', '.join(rest[:8])}" if rest else "") + ". First come projects where a program kept a security flag for the version that ends it, then those with both an issue and a pull request, then in turn one with an issue and one with a pull request.", 1000))
         elif not by:
             self.r.limits.append(f"No public issue or pull request that names {r.cve} was read. A project can have acted without naming it, or the search did not answer.")
 
@@ -87,9 +88,19 @@ class Follow:
         return sorted((r for r in rows if r["kept"] or r["ids"] <= LISTED), key=lambda r: (not r["kept"], r["ids"], -r["comments"], r["number"]))
 
     @staticmethod
-    def place(repo, issues, pulls):
-        """Which project comes first: the one where most of the chain can be read. Plain facts in a fixed order, no score."""
-        return (not any(r["kept"] for r in issues), not (issues and pulls), not any(p["merged"] for p in pulls), not any(r["comments"] for r in issues), min((r["ids"] for r in [*issues, *pulls]), default=0), repo.lower())
+    def order(by):
+        """Which projects come first. Plain facts in a fixed order, no score.
+
+        A kept security flag, then an issue together with a pull request. After that an issue and a pull request take turns:
+        merged version updates are many and would push out the issues, where people and programs say what they did and why."""
+        fewest = lambda k: (min(r["ids"] for r in [*by[k][0], *by[k][1]]), k.lower())
+        keys = sorted((k for k in by if any(by[k])), key=fewest)
+        kept = [k for k in keys if any(r["kept"] for r in by[k][0])]
+        both = sorted((k for k in keys if k not in kept and all(by[k])), key=lambda k: not any(p["merged"] for p in by[k][1]))
+        told = sorted((k for k in keys if k not in kept and not by[k][1]), key=lambda k: not any(r["comments"] for r in by[k][0]))
+        made = sorted((k for k in keys if not by[k][0]), key=lambda k: not any(p["merged"] for p in by[k][1]))
+        turns = [k for pair in itertools.zip_longest(told, made) for k in pair if k]
+        return [*kept, *both, *turns]
 
     def kept(self, body):
         """[(label, item, row, flags, versions)]: what a program kept in this text about the version that ends this CVE."""

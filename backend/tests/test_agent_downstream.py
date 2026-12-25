@@ -153,11 +153,11 @@ class Downstream(unittest.TestCase):
         self.assertEqual([q.get("sort") for q in issues], ["comments", "comments"])
         self.assertIn(f"repo:{REPO}", issues[1]["q"])
 
-    def test_without_a_kept_state_plain_facts_decide(self):
+    def test_an_answered_issue_is_not_pushed_out_by_version_updates(self):
         row = lambda **k: {"kept": False, "comments": 0, "ids": 1, "merged": False, **k}
-        both, merged, talk, bare = ([row()], [row()]), ([row()], [row(merged=True)]), ([row(comments=9)], []), ([row()], [])
-        order = sorted({"d": bare, "c": talk, "b": both, "z": merged}.items(), key=lambda x: F.Follow.place(x[0], *x[1]))
-        self.assertEqual([k for k, _ in order], ["z", "b", "c", "d"])
+        by = {"a/silent": ([row()], []), "z/answered": ([row(comments=2)], []), "y/both": ([row()], [row()]), "x/kept": ([row(kept=True)], []), "b/open": ([], [row()]), "w/nothing": ([], []),
+              **{f"c/update{n}": ([], [row(merged=True)]) for n in range(3)}}
+        self.assertEqual(F.Follow.order(by), ["x/kept", "y/both", "z/answered", "c/update0", "a/silent", "c/update1", "c/update2", "b/open"])
 
     def test_no_answer_is_no_absence_and_costs_no_record(self):
         w = Projects()
