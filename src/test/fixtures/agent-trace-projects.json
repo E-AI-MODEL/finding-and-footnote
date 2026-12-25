@@ -1,0 +1,1387 @@
+{
+ "schema": "sil-explorer/agent-trace/v1",
+ "example": null,
+ "created_at": "2026-12-22T16:00:00+00:00",
+ "inputs": [
+  {
+   "kind": "record",
+   "name": "CVE Program record",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2025-55182",
+   "sha256": "0f41ca6b8548faba61c855b76be6add72ed3f2c14362ce2ba285a80a0849ada5",
+   "version_at": "2026-10-07T17:58:00.859000+00:00",
+   "status": "observed",
+   "entries": 3,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "version_at": "2026-10-08T10:35:43.847000+00:00",
+   "status": "observed",
+   "entries": 7,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "GitHub advisory",
+   "url": "https://github.com/advisories/GHSA-fv66-9v8q-g76r",
+   "sha256": "6d8decf92fcd03e46708524350fbe472d8a8b66e52c99bb93f7ae54ee102ecef",
+   "version_at": "2025-12-09T16:53:25+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "CVE list on GitHub",
+   "url": "https://github.com/CVEProject/cvelistV5/commits/main/cves/2025/55xxx/CVE-2025-55182.json",
+   "sha256": "133415697c27fecc028d408679d30e5f34035b595db41da25ac7f19835038869",
+   "version_at": "2025-12-03T15:41:00+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "Red Hat record",
+   "url": "https://access.redhat.com/security/cve/CVE-2025-55182",
+   "sha256": "503983a67904431dc8669ae3ba19238942940ff2bab9ea72b59105a5978bcc00",
+   "version_at": "2025-12-03T15:40:56+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "Ubuntu record",
+   "url": "https://ubuntu.com/security/CVE-2025-55182",
+   "sha256": "5e331973570f62f5bb44d3c82aeefd52408d238174af5b3dff651e113ab3a273",
+   "version_at": "2025-12-05T00:00:00+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "SUSE record",
+   "url": "https://ftp.suse.com/pub/projects/security/csaf-vex/2025/cve-2025-55182.json",
+   "sha256": "ad70f86e48ed48c5dd247da6917f38806fb0053269e6de6094a514cc2590b5ce",
+   "version_at": "2025-12-20T00:00:00+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "acme/reader issue #51",
+   "url": "https://github.com/acme/reader/issues/51",
+   "sha256": "73e71afbfad34d807a3c8951bd0120f38d96ac376b67d35de2595970bc40c41c",
+   "version_at": "2025-12-08T10:00:00+00:00",
+   "status": "observed",
+   "entries": 3,
+   "chain": null
+  },
+  {
+   "kind": "record",
+   "name": "acme/reader issue #53",
+   "url": "https://github.com/acme/reader/issues/53",
+   "sha256": "8944196ad06648255386a3513fc66a2ab7abbd5b6d58153bdf5dbe3f0c6b1c2f",
+   "version_at": "2025-12-09T09:00:00+00:00",
+   "status": "observed",
+   "entries": 1,
+   "chain": null
+  }
+ ],
+ "coverage": [],
+ "sources": [],
+ "projects": [
+  {
+   "repo": "acme/reader",
+   "title": "Runtime updates available",
+   "url": "https://github.com/acme/reader/issues/51",
+   "issues": 2,
+   "answers": 2,
+   "pulls": 1,
+   "merged": 1,
+   "flag": true,
+   "many": false,
+   "suggested": true,
+   "followed": true
+  }
+ ],
+ "verdict": null,
+ "steps": [
+  {
+   "id": "record-28",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-08-08T18:21:47.119000+00:00",
+   "headline": "9 parties, 2 programs and 2 likely automatic runs left a trace in CVE-2025-55182, and Claude is named",
+   "note": "Read together from all sources of this trace; each line comes from the source that holds it.",
+   "facts": [
+    {
+     "field": "chain",
+     "label": "In this order",
+     "value": "acme/reader: github-actions[bot] opened issue #51 → a program kept security: false for engine v4.2.1 → sweeper[bot] answered → acme-owner opened issue #53 → acme-owner opened pull request #52, with Claude named → acme-owner answered and referred to #52, #7 → acme-owner merged #52 → acme-owner opened pull request #54, with Claude named → acme-owner merged #54",
+     "observation": "obs:f54c183a8896b07e8a8531dfbdfcd97b"
+    },
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Claude: the credits say “Kim in collaboration with Claude and Acme Research”",
+     "observation": "obs:d383b062a9e2438ae39c28a6d02bec76"
+    },
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Claude: Commit bbbbbbb says: Co-Authored-By: Claude Opus <noreply@anthropic.com>, in pull request #52 of acme/reader",
+     "observation": "obs:94571ef6ce05f07a9a250ba556d13937"
+    },
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Claude: Commit bbbbbbb says: Co-Authored-By: Claude Opus <noreply@anthropic.com>, in pull request #54 of acme/reader",
+     "observation": "obs:19d5029c7c50b5f489087a09db8739d0"
+    },
+    {
+     "field": "program",
+     "label": "Program",
+     "value": "ADPogram 0.0.1, part of CVE",
+     "observation": "obs:283d5cf6a63f8404da7ca21b7a0c3ef7"
+    },
+    {
+     "field": "program",
+     "label": "Program",
+     "value": "cve-database.git:bin/generate-csaf-vex.pl 1, record of SUSE",
+     "observation": "obs:47985bc76571260778abb5064decc930"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "Meta",
+     "observation": "obs:f6a26243433d142d179e1bf64bd44af3"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "CISA-ADP",
+     "observation": "obs:06afa21b99788af005eb052fca3d05a5"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "CVE",
+     "observation": "obs:9b01252b1fd9af66f50923644354522a"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "NVD",
+     "observation": "obs:02dd3bd76a150e246e5392b6b934081c"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "CISA KEV",
+     "observation": "obs:f18eb50dc08eb029af253bc3b8376c46"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "GitHub",
+     "observation": "obs:b1b50bbc270a4e7c22211f2d7efb35ee"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "Red Hat",
+     "observation": "obs:4849ff6c486697c2f7bc193171612c9f"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "Ubuntu",
+     "observation": "obs:d05c29c0cebfefa470508835cc570893"
+    },
+    {
+     "field": "party",
+     "label": "Party",
+     "value": "SUSE",
+     "observation": "obs:afe230c1556d6fd1b45b796cebc71f38"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "analyse: 2",
+     "observation": "obs:b59756bc6d48537e6bbfdb0929646b0a"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "add from another source: 2",
+     "observation": "obs:aec349d8bc43a933e40b93137572f8f0"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "take over: 1",
+     "observation": "obs:721b94affa2bc6b9ad9571051485f32f"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "write again with less: 1",
+     "observation": "obs:9576d7119422c2becf3bed4378cc8f85"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work in NVD",
+     "value": "write again without a change: 1",
+     "observation": "obs:6b5e70f7ddaf23e82df4fb408ec1f24c"
+    }
+   ],
+   "source": "CVE Program record",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2025-55182",
+   "place": "All sources together",
+   "sha256": "0f41ca6b8548faba61c855b76be6add72ed3f2c14362ce2ba285a80a0849ada5",
+   "raw": null,
+   "questions": [
+    "q:e963f42ffe03",
+    "q:f50b9a04d853"
+   ],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-1",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-08-08T18:21:47.119000+00:00",
+   "headline": "Meta reserved the number CVE-2025-55182",
+   "note": "It was published 117 days later. What happened in between is not public.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Assigned by",
+     "value": "Meta",
+     "observation": "obs:02c2205e4552c18919f855cec3be0357"
+    },
+    {
+     "field": "published",
+     "label": "Published",
+     "value": "2025-12-03 15:40 UTC",
+     "observation": "obs:770eac972750fee29183b91c3b08dc25"
+    }
+   ],
+   "source": "CVE Program record",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2025-55182",
+   "place": "Record CVE-2025-55182",
+   "sha256": "0f41ca6b8548faba61c855b76be6add72ed3f2c14362ce2ba285a80a0849ada5",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-17",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-03T00:00:00+00:00",
+   "headline": "Ubuntu published its own record",
+   "note": "A separate copy. Its dates are those of the publisher.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Published by",
+     "value": "Ubuntu",
+     "observation": "obs:adababeeb1dfe0106627c86808ed34c6"
+    },
+    {
+     "field": "published",
+     "label": "Published",
+     "value": "2025-12-03",
+     "observation": "obs:3e5bfe454526584a654cc699bfa52057"
+    },
+    {
+     "field": "changed",
+     "label": "Last changed",
+     "value": "2025-12-05",
+     "observation": "obs:b413d24c125d6cc2db17ca3a87a1e881"
+    }
+   ],
+   "source": "Ubuntu record",
+   "url": "https://ubuntu.com/security/CVE-2025-55182",
+   "place": "Record CVE-2025-55182",
+   "sha256": "5e331973570f62f5bb44d3c82aeefd52408d238174af5b3dff651e113ab3a273",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-16",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-03T15:40:56+00:00",
+   "headline": "Red Hat published its own record",
+   "note": "A separate copy. Its dates are those of the publisher.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Published by",
+     "value": "Red Hat",
+     "observation": "obs:fe84cac1bd207519645d6eb6f9ace9e9"
+    },
+    {
+     "field": "published",
+     "label": "Published",
+     "value": "2025-12-03",
+     "observation": "obs:f5a388e23fd620dd1bbbeb99a3ed1980"
+    },
+    {
+     "field": "changed",
+     "label": "Last changed",
+     "value": "not stated",
+     "observation": "obs:2a47270e3e1da50820a53d8bf599fdcf"
+    }
+   ],
+   "source": "Red Hat record",
+   "url": "https://access.redhat.com/security/cve/CVE-2025-55182",
+   "place": "Record CVE-2025-55182",
+   "sha256": "503983a67904431dc8669ae3ba19238942940ff2bab9ea72b59105a5978bcc00",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-15",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-03T15:41:00+00:00",
+   "headline": "The CVE list on GitHub holds 1 version of this record",
+   "note": "The oldest one read is of 2025-12-03. Each version can be compared with the next.",
+   "facts": [
+    {
+     "field": "writer",
+     "label": "Written by the account",
+     "value": "cvelistV5 Github Action: 1",
+     "observation": "obs:3fcabef99c8e737b03ff0e9ba16a0629"
+    },
+    {
+     "field": "version",
+     "label": "2025-12-03",
+     "value": "1 changes",
+     "observation": "obs:fb5f8f00dc08ae47341575e9b623696f"
+    }
+   ],
+   "source": "CVE list on GitHub",
+   "url": "https://github.com/CVEProject/cvelistV5/commits/main/cves/2025/55xxx/CVE-2025-55182.json",
+   "place": "Version history",
+   "sha256": "133415697c27fecc028d408679d30e5f34035b595db41da25ac7f19835038869",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-5",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-03T16:15:56.463000+00:00",
+   "headline": "Meta: New CVE Received, 1 added",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "Meta",
+     "observation": "obs:700ec6366b227d1a763ca0756930e58c"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "take over",
+     "observation": "obs:1d7838cf638298de38e33f894c7c7030"
+    },
+    {
+     "field": "change",
+     "label": "Added Reference",
+     "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
+     "observation": "obs:301563757759732092cf16a8af08f900"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-14",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-03T19:07:11+00:00",
+   "headline": "GitHub published GHSA-fv66-9v8q-g76r",
+   "note": "GitHub keeps its own copy, with its own dates and credits.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Published by",
+     "value": "GitHub",
+     "observation": "obs:50e6686788e4f4c529c7f6d6a1daabc2"
+    },
+    {
+     "field": "reviewed",
+     "label": "Reviewed by GitHub",
+     "value": "2025-12-03T19:07:11Z",
+     "observation": "obs:af5d0c705faad809b528e0a43d517a08"
+    },
+    {
+     "field": "updated",
+     "label": "Last changed",
+     "value": "2025-12-09T16:53:25Z",
+     "observation": "obs:e547cecb35a7d7c6cf718eaa78494c29"
+    }
+   ],
+   "source": "GitHub advisory",
+   "url": "https://github.com/advisories/GHSA-fv66-9v8q-g76r",
+   "place": "Record CVE-2025-55182",
+   "sha256": "6d8decf92fcd03e46708524350fbe472d8a8b66e52c99bb93f7ae54ee102ecef",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-18",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-04T00:00:00+00:00",
+   "headline": "SUSE published its own record, with cve-database.git:bin/generate-csaf-vex.pl 1",
+   "note": "A separate copy. Its dates are those of the publisher.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Published by",
+     "value": "SUSE",
+     "observation": "obs:14c7923b10a8b57a45d3ce6144d676b7"
+    },
+    {
+     "field": "published",
+     "label": "Published",
+     "value": "2025-12-04",
+     "observation": "obs:c0846bce0519c6c43f8df68962f844b5"
+    },
+    {
+     "field": "changed",
+     "label": "Last changed",
+     "value": "2025-12-20",
+     "observation": "obs:ae3e9aaa1a87cb1429881b7a24204383"
+    },
+    {
+     "field": "program",
+     "label": "Program",
+     "value": "cve-database.git:bin/generate-csaf-vex.pl 1",
+     "observation": "obs:13b0202b25f645b60cead813950e979c"
+    },
+    {
+     "field": "revision",
+     "label": "Version 2",
+     "value": "2025-12-04: current version",
+     "observation": "obs:e1de5020f434004eabf833fb22c9ad91"
+    }
+   ],
+   "source": "SUSE record",
+   "url": "https://ftp.suse.com/pub/projects/security/csaf-vex/2025/cve-2025-55182.json",
+   "place": "Record CVE-2025-55182",
+   "sha256": "ad70f86e48ed48c5dd247da6917f38806fb0053269e6de6094a514cc2590b5ce",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-4",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-04T17:32:12.884000+00:00",
+   "headline": "CVE last changed its own part, “CVE Program Container”, of the CVE record, with ADPogram 0.0.1",
+   "note": "The record keeps one date per party. Earlier changes of this part are not in it.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Written by",
+     "value": "CVE",
+     "observation": "obs:8996b6f8183e28bcdae0b3b7f25967d4"
+    },
+    {
+     "field": "program",
+     "label": "Program",
+     "value": "ADPogram 0.0.1",
+     "observation": "obs:1a2fc67b8b68a86ddc37e89410e5d088"
+    }
+   ],
+   "source": "CVE Program record",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2025-55182",
+   "place": "Record CVE-2025-55182",
+   "sha256": "0f41ca6b8548faba61c855b76be6add72ed3f2c14362ce2ba285a80a0849ada5",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-6",
+   "stage": "control",
+   "state": "observed",
+   "at": "2025-12-05T17:44:58.770000+00:00",
+   "headline": "NVD: Initial Analysis, 1 added",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "NVD",
+     "observation": "obs:bc86b42676e42c68ad6d64abb2bc3f20"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "analyse",
+     "observation": "obs:32e582dce5e0589a974cdadaead25440"
+    },
+    {
+     "field": "change",
+     "label": "Added Reference Type",
+     "value": "Facebook, Inc.: https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components Types: Patch, Vendor Advisory",
+     "observation": "obs:fc5a56bc7ea9ca6b904459478ee2c162"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [],
+   "kind": "control",
+   "reason": null
+  },
+  {
+   "id": "record-7",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-06T02:00:02.770000+00:00",
+   "headline": "CISA KEV: CVE CISA KEV Update, 1 added",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "CISA KEV",
+     "observation": "obs:f14e9a7b6d602cb65ab53a5bfa54d1fa"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "add from another source",
+     "observation": "obs:422caa4ebcedc85f1eb98a2e1716ec55"
+    },
+    {
+     "field": "change",
+     "label": "Added Due Date",
+     "value": "2025-12-26",
+     "observation": "obs:59d669c680d919bb23a8f7a88a18c6eb"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-19",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-08T10:00:00+00:00",
+   "headline": "github-actions[bot] opened issue #51 in acme/reader",
+   "note": "The names and times are those that GitHub records. The issue itself does not name CVE-2025-55182; the search found it through its answers.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Opened by",
+     "value": "github-actions[bot]",
+     "observation": "obs:c4730d44cb3caba497cc6619eaa1b4b4"
+    },
+    {
+     "field": "actor",
+     "label": "GitHub records it as",
+     "value": "an automatic workflow",
+     "observation": "obs:51477768ea039f6e3e2190c71108ce9b"
+    },
+    {
+     "field": "title",
+     "label": "Title",
+     "value": "Runtime updates available",
+     "observation": "obs:71c30befcfe9be725601cff75d8a00ad"
+    }
+   ],
+   "source": "acme/reader issue #51",
+   "url": "https://github.com/acme/reader/issues/51",
+   "place": "Issue #51",
+   "sha256": "73e71afbfad34d807a3c8951bd0120f38d96ac376b67d35de2595970bc40c41c",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-20",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-08T10:00:00+00:00",
+   "headline": "A program kept security: false for engine v4.2.1 in acme/reader",
+   "note": "Decoded from the text of the issue and read as data. The text can have been edited after the issue was opened; the time is that of the opening.",
+   "facts": [
+    {
+     "field": "state",
+     "label": "State",
+     "value": "engine: security = false",
+     "observation": "obs:ec479e401ee9d74ffe52a7d152ad2d8a"
+    },
+    {
+     "field": "state",
+     "label": "State",
+     "value": "engine: pinned = v4.2.0",
+     "observation": "obs:16f9d7a4f1f20fae7c07781ce646bf21"
+    },
+    {
+     "field": "state",
+     "label": "State",
+     "value": "engine: latest = v4.2.1",
+     "observation": "obs:c0d328f984df133113e3b337aa1edb3a"
+    },
+    {
+     "field": "state",
+     "label": "State",
+     "value": "engine: outdated = True",
+     "observation": "obs:e0b3c42e15f9862f19c1625af2f06ebe"
+    },
+    {
+     "field": "program",
+     "label": "Kept as",
+     "value": "watch-state",
+     "observation": "obs:76a96c98613bf2ba4a9f511a5f763ce7"
+    },
+    {
+     "field": "record",
+     "label": "CVE-2025-55182 ends at",
+     "value": "4.2.1",
+     "observation": "obs:8a166a1bcd6db802e66e624662dc6451"
+    }
+   ],
+   "source": "acme/reader issue #51",
+   "url": "https://github.com/acme/reader/issues/51",
+   "place": "State kept in issue #51",
+   "sha256": "73e71afbfad34d807a3c8951bd0120f38d96ac376b67d35de2595970bc40c41c",
+   "raw": null,
+   "questions": [
+    "q:051299477509"
+   ],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-21",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-08T10:05:00+00:00",
+   "headline": "sweeper[bot] answered in issue #51 of acme/reader",
+   "note": "What an answer says is a statement of its writer. Text in it is quoted and never followed.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Written by",
+     "value": "sweeper[bot]",
+     "observation": "obs:122f1cc00188228bde2380c5609dc06d"
+    },
+    {
+     "field": "actor",
+     "label": "GitHub records it as",
+     "value": "a GitHub app",
+     "observation": "obs:d563ba49e98c3ab988b09a1650580aca"
+    },
+    {
+     "field": "sentence",
+     "label": "Says",
+     "value": "CVE-2025-55182 is critical, while the state says security is false for 4.2.1.",
+     "observation": "obs:425f34671c5682fca888b98abb24c581"
+    }
+   ],
+   "source": "acme/reader answers in #51",
+   "url": "https://github.com/acme/reader/issues/51",
+   "place": "Answers in issue #51",
+   "sha256": "fbfee65f97f06f6fe94e53add0c4b68a48a486bf76e0dfe463d3c089e070b9b7",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-23",
+   "stage": "start",
+   "state": "observed",
+   "at": "2025-12-09T09:00:00+00:00",
+   "headline": "acme-owner opened issue #53 in acme/reader",
+   "note": "The names and times are those that GitHub records.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Opened by",
+     "value": "acme-owner",
+     "observation": "obs:6c3c457e87a829562ef23da8083a1cee"
+    },
+    {
+     "field": "actor",
+     "label": "GitHub records it as",
+     "value": "an account; whether a person or a program uses it is not recorded",
+     "observation": "obs:07460aa31c0dac182d8f7da44f53b987"
+    },
+    {
+     "field": "title",
+     "label": "Title",
+     "value": "The watch misses a security release",
+     "observation": "obs:1d166c6eaeef51477ae99d4fa0a74963"
+    },
+    {
+     "field": "sentence",
+     "label": "Names CVE-2025-55182",
+     "value": "The watch said no for CVE-2025-55182.",
+     "observation": "obs:87f08a53b3a954b189c663531e03f1b2"
+    }
+   ],
+   "source": "acme/reader issue #53",
+   "url": "https://github.com/acme/reader/issues/53",
+   "place": "Issue #53",
+   "sha256": "8944196ad06648255386a3513fc66a2ab7abbd5b6d58153bdf5dbe3f0c6b1c2f",
+   "raw": null,
+   "questions": [],
+   "kind": "start",
+   "reason": null
+  },
+  {
+   "id": "record-24",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-09T09:20:00+00:00",
+   "headline": "acme-owner opened pull request #52 in acme/reader, with Claude named",
+   "note": "It names CVE-2025-55182 and refers to issue #51 and is referred to in an answer. That links the two; it does not prove that the one caused the other.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Opened by",
+     "value": "acme-owner",
+     "observation": "obs:6af98ec0dd071826205ad72c14b15edf"
+    },
+    {
+     "field": "actor",
+     "label": "GitHub records it as",
+     "value": "an account; whether a person or a program uses it is not recorded",
+     "observation": "obs:ddde0d558190b19bd6a17ba77756d514"
+    },
+    {
+     "field": "title",
+     "label": "Title",
+     "value": "Update engine to 4.2.1",
+     "observation": "obs:70123951bfe8396adc6c85b7a7975f9c"
+    },
+    {
+     "field": "branch",
+     "label": "Branch",
+     "value": "x",
+     "observation": "obs:92e2de5c63b90eda63ad40fd5c1d5b76"
+    },
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Claude: Commit bbbbbbb says: Co-Authored-By: Claude Opus <noreply@anthropic.com>",
+     "observation": "obs:0527915700bdfc56881c7f0d8932622c"
+    },
+    {
+     "field": "sentence",
+     "label": "Says",
+     "value": "Fixes CVE-2025-55182.",
+     "observation": "obs:15d7f224ce8f4117e49db02d16d54bf2"
+    }
+   ],
+   "source": "acme/reader pull request #52",
+   "url": "https://github.com/acme/reader/pull/52",
+   "place": "Pull request #52",
+   "sha256": "05fa6758e828c332137af6b5fdaa6b621812f12b280154ac5351bb5dcc5b41d0",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-22",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-09T09:30:00+00:00",
+   "headline": "acme-owner answered in issue #51 of acme/reader",
+   "note": "What an answer says is a statement of its writer. Text in it is quoted and never followed.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Written by",
+     "value": "acme-owner",
+     "observation": "obs:aa818d060b9b28d8ddd841a58203b83f"
+    },
+    {
+     "field": "actor",
+     "label": "GitHub records it as",
+     "value": "an account; whether a person or a program uses it is not recorded",
+     "observation": "obs:c39c9d53def8ef11207f05c02b506f0f"
+    },
+    {
+     "field": "refers",
+     "label": "Refers to",
+     "value": "#52, #7",
+     "observation": "obs:a214bd9b9d7ba25eb2b253dc381320cd"
+    }
+   ],
+   "source": "acme/reader answers in #51",
+   "url": "https://github.com/acme/reader/issues/51",
+   "place": "Answers in issue #51",
+   "sha256": "fbfee65f97f06f6fe94e53add0c4b68a48a486bf76e0dfe463d3c089e070b9b7",
+   "raw": null,
+   "questions": [],
+   "kind": "handoff",
+   "reason": null
+  },
+  {
+   "id": "record-25",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-09T12:00:00+00:00",
+   "headline": "acme-owner merged pull request #52 in acme/reader",
+   "note": "The change was taken into the project. Whether it reached any system is not shown.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Merged by",
+     "value": "acme-owner",
+     "observation": "obs:9192fb6ff26f37bfe81791719f7d59a5"
+    },
+    {
+     "field": "merged",
+     "label": "Merged",
+     "value": "2025-12-09 12:00 UTC",
+     "observation": "obs:e03042cf392acf0de4adb7d6e6061234"
+    },
+    {
+     "field": "files",
+     "label": "Files changed",
+     "value": "config/runtime.json",
+     "observation": "obs:6d4e3f596d3123586c9277b1380b9a55"
+    }
+   ],
+   "source": "acme/reader pull request #52",
+   "url": "https://github.com/acme/reader/pull/52",
+   "place": "Pull request #52",
+   "sha256": "05fa6758e828c332137af6b5fdaa6b621812f12b280154ac5351bb5dcc5b41d0",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-26",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-09T12:10:00+00:00",
+   "headline": "acme-owner opened pull request #54 in acme/reader, with Claude named",
+   "note": "It refers to issue #53. That links the two; it does not prove that the one caused the other.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Opened by",
+     "value": "acme-owner",
+     "observation": "obs:899c4c7111dc879b45d35615f92e5467"
+    },
+    {
+     "field": "actor",
+     "label": "GitHub records it as",
+     "value": "an account; whether a person or a program uses it is not recorded",
+     "observation": "obs:2af03d681a42592f76bf8b599634818f"
+    },
+    {
+     "field": "title",
+     "label": "Title",
+     "value": "Fix what the watch reports",
+     "observation": "obs:52ee007f20266af39ffcfeaf0ea10f3f"
+    },
+    {
+     "field": "branch",
+     "label": "Branch",
+     "value": "x",
+     "observation": "obs:6b6d8cb3c51e6265b97087b3a1ea5890"
+    },
+    {
+     "field": "agent",
+     "label": "Agent",
+     "value": "Claude: Commit bbbbbbb says: Co-Authored-By: Claude Opus <noreply@anthropic.com>",
+     "observation": "obs:f6fd61280a944c35526820861de50ecc"
+    }
+   ],
+   "source": "acme/reader pull request #54",
+   "url": "https://github.com/acme/reader/pull/54",
+   "place": "Pull request #54",
+   "sha256": "93c896e1545baa945459029c18fa5b673cee16bfb42eb8ab0bd6734b6c3a4a21",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-27",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-09T12:30:00+00:00",
+   "headline": "acme-owner merged pull request #54 in acme/reader",
+   "note": "The change was taken into the project. Whether it reached any system is not shown.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Merged by",
+     "value": "acme-owner",
+     "observation": "obs:2058dd4d60eb35b5ee834eebebdcc414"
+    },
+    {
+     "field": "merged",
+     "label": "Merged",
+     "value": "2025-12-09 12:30 UTC",
+     "observation": "obs:9f02662093fe40327540f90f3852c10e"
+    },
+    {
+     "field": "files",
+     "label": "Files changed",
+     "value": "scripts/watch.mjs",
+     "observation": "obs:abf642335f61d462eed33cc43e73d523"
+    }
+   ],
+   "source": "acme/reader pull request #54",
+   "url": "https://github.com/acme/reader/pull/54",
+   "place": "Pull request #54",
+   "sha256": "93c896e1545baa945459029c18fa5b673cee16bfb42eb8ab0bd6734b6c3a4a21",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-8",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-10T02:00:02.987000+00:00",
+   "headline": "CISA KEV: CVE CISA KEV Update, 1 changed",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "CISA KEV",
+     "observation": "obs:de92a7781f33bfe9561622d624e166b1"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "add from another source",
+     "observation": "obs:bc9f0f3f9bd5abbe3901435b6c163c6d"
+    },
+    {
+     "field": "change",
+     "label": "Changed Due Date",
+     "value": "2025-12-26 → 2025-12-12",
+     "observation": "obs:a9183a626b5aa6daa2e784e6ad1babde"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [
+    "q:354861d72060"
+   ],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-13",
+   "stage": "action",
+   "state": "inferred",
+   "at": "2025-12-10T02:00:02.987000+00:00",
+   "headline": "A scheduled run likely brings in CVE CISA KEV Update",
+   "note": "2 of 2 entries came at 02:00 UTC, on 2 different days.",
+   "facts": [
+    {
+     "field": "moment",
+     "label": "CISA KEV",
+     "value": "2025-12-06 02:00:02 UTC",
+     "observation": "obs:0fcc8b642b297aac4dadc65e0b526888"
+    },
+    {
+     "field": "moment",
+     "label": "CISA KEV",
+     "value": "2025-12-10 02:00:02 UTC",
+     "observation": "obs:a5038afb947a3ba45277f9f5b38972c0"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-2",
+   "stage": "action",
+   "state": "observed",
+   "at": "2025-12-11T20:15:37.699000+00:00",
+   "headline": "Meta last changed the main part of the CVE record",
+   "note": "The record keeps one date per party. Earlier changes of this part are not in it.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Written by",
+     "value": "Meta",
+     "observation": "obs:918a5d3ca223a581516a845a4833a08e"
+    },
+    {
+     "field": "program",
+     "label": "Program",
+     "value": "not named",
+     "observation": "obs:fa760b4b71ce0194626aeafc723d4cf2"
+    },
+    {
+     "field": "credit",
+     "label": "Credit, reporter",
+     "value": "Kim in collaboration with Claude and Acme Research",
+     "observation": "obs:e2e3c01f09f985a4ba9895a16ffd8fdb"
+    },
+    {
+     "field": "content",
+     "label": "Holds",
+     "value": "descriptions, affected",
+     "observation": "obs:be145e42a679328528e3f91fb3142086"
+    }
+   ],
+   "source": "CVE Program record",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2025-55182",
+   "place": "Record CVE-2025-55182",
+   "sha256": "0f41ca6b8548faba61c855b76be6add72ed3f2c14362ce2ba285a80a0849ada5",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-3",
+   "stage": "action",
+   "state": "observed",
+   "at": "2026-10-07T17:58:00.859000+00:00",
+   "headline": "CISA-ADP last changed its own part, “CISA ADP Vulnrichment”, of the CVE record",
+   "note": "The record keeps one date per party. Earlier changes of this part are not in it.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Written by",
+     "value": "CISA-ADP",
+     "observation": "obs:b5467e4c2eab5ac0338d57a2fa3fb3b1"
+    },
+    {
+     "field": "program",
+     "label": "Program",
+     "value": "not named",
+     "observation": "obs:748e044c1d2b6856457c054c4059fb05"
+    }
+   ],
+   "source": "CVE Program record",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2025-55182",
+   "place": "Record CVE-2025-55182",
+   "sha256": "0f41ca6b8548faba61c855b76be6add72ed3f2c14362ce2ba285a80a0849ada5",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-9",
+   "stage": "action",
+   "state": "observed",
+   "at": "2026-10-07T18:17:14.330000+00:00",
+   "headline": "Meta: CVE Modified, 1 added, 2 removed",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "Meta",
+     "observation": "obs:b1f1836e19769f92105c370a4af004a9"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "write again with less",
+     "observation": "obs:80582087ab667333e1d3dfd0b27b426d"
+    },
+    {
+     "field": "change",
+     "label": "Added Reference",
+     "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
+     "observation": "obs:91d959043c8ba4d26cc26180ecf72649"
+    },
+    {
+     "field": "change",
+     "label": "Removed Reference",
+     "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components",
+     "observation": "obs:693592f229348325de039ba2ecfa65cc"
+    },
+    {
+     "field": "change",
+     "label": "Removed Reference Type",
+     "value": "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components Types: Patch, Vendor Advisory",
+     "observation": "obs:22b2b557a7fa153956ceaeb052b42282"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [
+    "q:8dae95eb350c"
+   ],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-10",
+   "stage": "action",
+   "state": "observed",
+   "at": "2026-10-07T18:17:14.330000+00:00",
+   "headline": "CISA-ADP: CVE Modified, 1 added, 1 removed",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "CISA-ADP",
+     "observation": "obs:ff029fd9876c56a018d4b1e104939510"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "write again without a change",
+     "observation": "obs:4bc4e98554e14e073d68c2a53b809711"
+    },
+    {
+     "field": "change",
+     "label": "Added Reference",
+     "value": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-55182",
+     "observation": "obs:265358f3081ea810ce5fb9d3e2170f22"
+    },
+    {
+     "field": "change",
+     "label": "Removed Reference",
+     "value": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-55182",
+     "observation": "obs:6627a0320116e2b11e2fb344ac158ffb"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-12",
+   "stage": "action",
+   "state": "inferred",
+   "at": "2026-10-07T18:17:14.330000+00:00",
+   "headline": "One automatic run likely wrote the entries of Meta and CISA-ADP",
+   "note": "2 entries carry the very same moment, 18:17:14.330 UTC. People at different organizations do not do that by hand.",
+   "facts": [
+    {
+     "field": "moment",
+     "label": "Meta",
+     "value": "CVE Modified at 18:17:14.330 UTC",
+     "observation": "obs:17ecb338ea7508c07d38b419ec6d8e4a"
+    },
+    {
+     "field": "moment",
+     "label": "CISA-ADP",
+     "value": "CVE Modified at 18:17:14.330 UTC",
+     "observation": "obs:fb2739f726289a054ad6637a13558c5c"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [
+    "q:a8284ce10d3c"
+   ],
+   "kind": "action",
+   "reason": null
+  },
+  {
+   "id": "record-11",
+   "stage": "control",
+   "state": "observed",
+   "at": "2026-10-08T10:35:43.847000+00:00",
+   "headline": "NVD: Modified Analysis, no change listed",
+   "note": "NVD records the party behind each change, not the person or the program.",
+   "facts": [
+    {
+     "field": "party",
+     "label": "Recorded for",
+     "value": "NVD",
+     "observation": "obs:64788ba67b2c48474f6c60197e78ad9b"
+    },
+    {
+     "field": "work",
+     "label": "Kind of work",
+     "value": "analyse",
+     "observation": "obs:e15fb01b7cdd57ebb231653097527dbd"
+    }
+   ],
+   "source": "NVD change history",
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-55182",
+   "place": "NVD change history",
+   "sha256": "c4aa31fe61da284b6229c42a25e5358f9c4ac3f49cfd916c53c276bb4eaeed31",
+   "raw": null,
+   "questions": [],
+   "kind": "control",
+   "reason": null
+  }
+ ],
+ "questions": [
+  {
+   "id": "q:354861d72060",
+   "missing": "scope",
+   "question": "Did everyone who copied due date “2025-12-26” get “2025-12-12”?",
+   "why": "CISA KEV changed it on 2025-12-10. A copy from before that day keeps the old value until someone looks again.",
+   "next": "Look for the old value in tickets, dashboards and advisories made before that day.",
+   "basis": [
+    "obs:a9183a626b5aa6daa2e784e6ad1babde",
+    "obs:bc9f0f3f9bd5abbe3901435b6c163c6d",
+    "obs:de92a7781f33bfe9561622d624e166b1"
+   ],
+   "gap": null
+  },
+  {
+   "id": "q:8dae95eb350c",
+   "missing": "scope",
+   "question": "What happened to 2 reference labels that left NVD on 2026-10-07?",
+   "why": "Removed, and not added again in the history that was read. Such as: “Patch, at https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components”. It can have been withdrawn on purpose, or fallen out when the record was processed again.",
+   "next": "Compare the NVD page with a copy from before that day, and ask NVD when a label or link that readers use is missing.",
+   "basis": [
+    "obs:22b2b557a7fa153956ceaeb052b42282",
+    "obs:693592f229348325de039ba2ecfa65cc",
+    "obs:80582087ab667333e1d3dfd0b27b426d",
+    "obs:91d959043c8ba4d26cc26180ecf72649",
+    "obs:b1f1836e19769f92105c370a4af004a9"
+   ],
+   "gap": null
+  },
+  {
+   "id": "q:a8284ce10d3c",
+   "missing": "origin",
+   "question": "What did the run of 2026-10-07 do, and who checked its result?",
+   "why": "It touched the parts of several parties at once. The history names those parties, not the run.",
+   "next": "Look for a notice of NVD for that day, and compare the record before and after.",
+   "basis": [
+    "obs:17ecb338ea7508c07d38b419ec6d8e4a",
+    "obs:fb2739f726289a054ad6637a13558c5c"
+   ],
+   "gap": null
+  },
+  {
+   "id": "q:051299477509",
+   "missing": "control",
+   "question": "Does the program behind watch-state in acme/reader now recognise engine v4.2.1 as a security update?",
+   "why": "It kept security: false for the version that ends CVE-2025-55182 according to its record. Later here: #52 “Update engine to 4.2.1”, merged; #54 “Fix what the watch reports”, merged. Which of these changed the way it decides is not judged. ",
+   "next": "Read the changed files of the pull requests above, and test the program with this version.",
+   "basis": [
+    "obs:16f9d7a4f1f20fae7c07781ce646bf21",
+    "obs:c0d328f984df133113e3b337aa1edb3a",
+    "obs:e0b3c42e15f9862f19c1625af2f06ebe",
+    "obs:ec479e401ee9d74ffe52a7d152ad2d8a"
+   ],
+   "gap": null
+  },
+  {
+   "id": "q:e963f42ffe03",
+   "missing": "origin",
+   "question": "What did Claude do for CVE-2025-55182?",
+   "why": "A credit or a commit names it. That shows who was involved according to the source, not which step was the work of the agent and which that of a person.",
+   "next": "Ask the party that gives the credit which part was done by the agent, and who checked it.",
+   "basis": [
+    "obs:19d5029c7c50b5f489087a09db8739d0",
+    "obs:94571ef6ce05f07a9a250ba556d13937",
+    "obs:d383b062a9e2438ae39c28a6d02bec76"
+   ],
+   "gap": null
+  },
+  {
+   "id": "q:f50b9a04d853",
+   "missing": "scope",
+   "question": "Did the GitHub advisory and Ubuntu take in the change that Meta made on 2025-12-11?",
+   "why": "Their last change is older: GitHub advisory 2025-12-09; Ubuntu 2025-12-05. The change can be small or already known there.",
+   "next": "Compare the records field by field with a search for this CVE.",
+   "basis": [
+    "obs:02dd3bd76a150e246e5392b6b934081c",
+    "obs:06afa21b99788af005eb052fca3d05a5",
+    "obs:4849ff6c486697c2f7bc193171612c9f",
+    "obs:9b01252b1fd9af66f50923644354522a",
+    "obs:afe230c1556d6fd1b45b796cebc71f38",
+    "obs:b1b50bbc270a4e7c22211f2d7efb35ee",
+    "obs:d05c29c0cebfefa470508835cc570893",
+    "obs:f18eb50dc08eb029af253bc3b8376c46",
+    "obs:f6a26243433d142d179e1bf64bd44af3"
+   ],
+   "gap": null
+  }
+ ],
+ "unplaced": [],
+ "limits": [
+  "Public issues or pull requests that name CVE-2025-55182 were found in 1 repository. Only acme/reader was followed.",
+  "No record from EUVD, Microsoft MSRC. It can be absent there, or the source did not answer.",
+  "A record shows who published a value and sometimes with which program. Whether a person or an agent decided on it is only visible when it is named.",
+  "“Likely” rests on the pattern of the times alone. The entries that show it are listed with the step."
+ ],
+ "journal": {
+  "events": 178,
+  "head": "df32c3e851a515669c986f784b24a35f4a2ba5ef1a0c1f60e8b214c3e346f472",
+  "observations": 109
+ },
+ "sha256": "b2134f6257c5207e8ae032e48264b4297ae52e8891e1347232f82ff884d97cd3"
+}

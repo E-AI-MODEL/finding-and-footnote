@@ -283,6 +283,29 @@
 .state[data-state="not_established"]::before { border-style: dashed; border-color: var(--signal); }
 .state[data-state="not_established"] { color: var(--signal); }
 
+/* A project that names a CVE. The color marks a suggestion and never stands without the word. */
+.trace-project {
+  --suggested: oklch(.45 .1 165);
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 0.5rem;
+}
+.trace-project[data-suggested] {
+  border-left-color: var(--suggested);
+  background: color-mix(in oklab, var(--suggested) 12%, transparent);
+}
+.trace-suggested {
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--suggested);
+  white-space: nowrap;
+}
+.dark .trace-project { --suggested: oklch(.8 .12 165); }
+
 /* Keep the global header short; page controls belong in their own workspace. */
 .sil-topbar-inner {
   display: grid;

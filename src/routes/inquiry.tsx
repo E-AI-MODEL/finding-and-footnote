@@ -1,5 +1,6 @@
+import { cveId } from "@/lib/sil.trace";
 import { DISCOVERY_DAYS, type DiscoveryDays } from "@/lib/sil.format";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -8,6 +9,8 @@ import type { Nugget } from "@/lib/sil.alert";
 import { useStartSearch } from "@/components/sil/Leads";
 import { exportChoices } from "@/components/sil/ExportMenu";
 import { Outcome } from "@/components/sil/Outcome";
+import { StartHere } from "@/components/sil/StartHere";
+import { startPoints } from "@/lib/sil.start";
 import { Working } from "@/components/sil/Working";
 import { RunProgress } from "@/components/sil/RunProgress";
 import { WhatNow } from "@/components/sil/WhatNow";
@@ -79,6 +82,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
     {nugget && <dl className="grid gap-2 text-sm leading-relaxed break-words sm:grid-cols-3">{nugget.map(([label, text]) => <div key={label} className="tile"><dt className="font-medium">{label}</dt><dd className="mt-1 text-muted-foreground">{text}</dd></div>)}</dl>}
     <div className="flex flex-wrap gap-2 text-sm font-medium text-brand">{q.subject && !agentPage && <button type="button" disabled={blocked} onClick={() => {if (q.subject) look(q.subject, waits)}} className="press inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 text-primary-foreground hover:bg-primary/90 disabled:opacity-60">Look into this <ArrowRight className="size-3.5" aria-hidden="true" /></button>}
       {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
+      {q.subject && cveId(q.subject) && <Link to="/agent-trace" search={{cve: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Projects that name it <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}</div>
     <Disclosure label="Why this question, and its evidence" className="border-t pt-1 text-sm text-muted-foreground">
       <dl className="space-y-3 py-2 leading-relaxed break-words">
@@ -114,6 +118,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
 
 function InquiryBoard() {
   const client = useQueryClient();
+  const navigate = useNavigate();
   const search = useStartSearch();
   const [days, setDays] = useState<DiscoveryDays>(3);
   const [starting, setStarting] = useState(false);
@@ -217,7 +222,7 @@ function InquiryBoard() {
       </div>}
     </Panel>
     {alerting && <HighAlert finding={alerting} />}
-    {recent && <Outcome finding={recent} id={recent.run_id} />}
+    {recent && <><Outcome finding={recent} id={recent.run_id} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>

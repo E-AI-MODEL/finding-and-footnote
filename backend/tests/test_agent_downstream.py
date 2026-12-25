@@ -6,6 +6,8 @@ import unittest
 from test_agent_record import CVE, World, asked, heads, lead
 from sil_explorer import agent_downstream as F
 from sil_explorer import agent_record as V
+from sil_explorer.agent_trace import Unusable
+from sil_explorer.validate import trace_problems
 from ngbse.public_transport import ApiReply
 
 REPO, BOT = "acme/reader", {"login": "github-actions[bot]", "type": "Bot"}
@@ -30,6 +32,11 @@ class Projects(World):
                       54: ("Fix what the watch reports", "Closes #53", "2025-12-09T12:10:00Z", "2025-12-09T12:30:00Z", ["scripts/watch.mjs"]),
                       60: ("Unrelated work", "Mentions #530 only.", "2025-12-09T13:00:00Z", None, [])}
         self.trailer, self.lists, self.hits = "Co-Authored-By: Claude Opus <noreply@anthropic.com>", {}, {"issue": [(REPO, 51), (REPO, 53)], "pr": [(REPO, 52)]}
+        self.searches, self.answered = [], set()
+        self.inside = [(REPO, 51), (REPO, 53)]                # what a search within one repository gives
+
+    def trace(self, page=f"cve:{CVE}@{REPO}"):
+        return super().trace(page)
 
     def ok(self, doc):
         return ApiReply("observed", json.dumps(doc).encode(), "application/json", (), 200)
@@ -51,8 +58,9 @@ class Projects(World):
         if "github" in self.down:
             return ApiReply("rate_limited", http_status=403)
         if path == "/search/issues":
+            self.searches.append(q)
             kind = "pr" if "is:pr" in q["q"] else "issue"
-            rows = [(self.issue(n) if kind == "issue" else self.pull(n)) if repo == REPO else {"html_url": f"https://github.com/{repo}/{'issues' if kind == 'issue' else 'pull'}/{n}", "title": "List", "body": self.lists.get(repo, CVE), "comments": 0} for repo, n in self.hits[kind]]
+            rows = [(self.issue(n) if kind == "issue" else {**self.pull(n), "pull_request": {"merged_at": self.pulls[n][3]}}) if repo == REPO else {"html_url": f"https://github.com/{repo}/{'issues' if kind == 'issue' else 'pull'}/{n}", "title": "List", "body": self.lists.get(repo, CVE), "comments": int(repo in self.answered)} for repo, n in (self.hits[kind] if "repo:" not in q["q"] else [x for x in (self.inside if kind == "issue" else self.hits["pr"]) if f"repo:{x[0]}" in q["q"]])]
             return self.ok({"total_count": len(rows), "items": rows})
         if not path.startswith(f"/repos/{REPO}/"):
             return ApiReply("no_result", http_status=404)
@@ -123,13 +131,68 @@ class Downstream(unittest.TestCase):
         self.assertEqual(lead(t, "Agent"), [])
         self.assertIn("No agent is named", t["steps"][0]["note"])
 
-    def test_a_list_of_many_and_our_own_work_are_not_followed(self):
+    def test_without_a_choice_nothing_is_followed_and_all_is_listed(self):
         w = Projects()
-        w.hits = {"issue": [("some/list", 1)], "pr": []}
+        w.hits["issue"].append(("some/list", 1))
         w.lists["some/list"] = " ".join(f"CVE-2025-{n}" for n in range(10000, 10020)) + CVE
-        t = w.trace()
+        t = w.trace(f"cve:{CVE}")
         self.assertEqual(lead(t, "In this order"), [])
-        self.assertTrue(any("in 1 repository. Followed: 0. Not followed: 1." in x for x in t["limits"]), t["limits"])
+        self.assertFalse([c for c in w.calls if f"/repos/{REPO}/" in c])
+        self.assertTrue(any("in 2 repositories. None was followed yet" in x for x in t["limits"]), t["limits"])
+        first, many = t["projects"]
+        self.assertEqual((first["repo"], first["issues"], first["pulls"], first["merged"], first["flag"], first["suggested"], first["followed"]), (REPO, 2, 1, 1, True, True, False))
+        self.assertEqual((many["repo"], many["many"], many["suggested"]), ("some/list", True, False))
+
+    def test_a_list_of_many_can_still_be_chosen(self):
+        w = Projects()
+        w.issues[51] = (w.issues[51][0], " ".join(f"CVE-2025-{n}" for n in range(10000, 10020)) + CVE, *w.issues[51][2:])
+        w.hits, w.inside = {"issue": [(REPO, 51)], "pr": []}, [(REPO, 51)]
+        t = w.trace()
+        self.assertIn("github-actions[bot] opened issue #51 in " + REPO, heads(t))
+        self.assertEqual((t["projects"][0]["many"], t["projects"][0]["followed"]), (True, True))
+
+    def test_only_the_chosen_project_is_followed(self):
+        w = Projects()
+        w.hits["issue"] += [("aaa/other", 1), ("bbb/other", 2)]
+        t = w.trace()
+        self.assertEqual([p["repo"] for p in t["projects"] if p["followed"]], [REPO])
+        self.assertEqual(len(lead(t, "In this order")), 1)
+        self.assertFalse([c for c in w.calls if "/other/" in c])
+
+    def test_an_issue_that_the_first_search_cut_off_is_found_in_the_project(self):
+        w = Projects()
+        w.hits = {"issue": [], "pr": []}
+        told = " ".join(heads(w.trace()))
+        for step in ("issue #51", "issue #53", "pull request #52", "pull request #54"):
+            self.assertIn(step, told)
+        issues = [q for q in w.searches if "is:issue" in q["q"]]
+        self.assertEqual([q.get("sort") for q in issues], ["comments", "comments"])
+        self.assertIn(f"repo:{REPO}", issues[1]["q"])
+
+    def test_a_suggestion_needs_something_visible_and_is_never_more_than_three(self):
+        w = Projects()
+        w.hits = {"issue": [(f"aaa/silent{n}", n + 1) for n in range(5)], "pr": []}
+        self.assertFalse([p for p in w.trace(f"cve:{CVE}")["projects"] if p["suggested"]])
+        w.answered = {f"aaa/silent{n}" for n in range(5)}
+        self.assertEqual(sum(p["suggested"] for p in w.trace(f"cve:{CVE}")["projects"]), 3)
+
+    def test_an_answered_issue_is_not_pushed_out_by_version_updates(self):
+        row = lambda **k: {"kept": False, "comments": 0, "ids": 1, "merged": False, **k}
+        by = {"a/silent": ([row()], []), "z/answered": ([row(comments=2)], []), "y/both": ([row()], [row()]), "x/kept": ([row(kept=True)], []), "b/open": ([], [row()]), "w/nothing": ([], []),
+              **{f"c/update{n}": ([], [row(merged=True)]) for n in range(3)}}
+        self.assertEqual(F.Follow.order(by), ["x/kept", "y/both", "z/answered", "c/update0", "a/silent", "c/update1", "c/update2", "b/open"])
+
+    def test_a_project_that_does_not_exist_is_told_and_a_wrong_name_is_refused(self):
+        t = Projects().trace(f"cve:{CVE}@nobody/nothing")
+        self.assertTrue(any("Nothing that names" in x and "nobody/nothing" in x for x in t["limits"]))
+        self.assertFalse([p for p in t["projects"] if p["followed"]])
+        with self.assertRaises(Unusable):
+            Projects().trace(f"cve:{CVE}@../../advisories")
+
+    def test_a_suggestion_without_a_reason_breaks_the_contract(self):
+        t = Projects().trace()
+        bad = {**t, "projects": [{**t["projects"][0], "flag": False, "answers": 0, "merged": 0}]}
+        self.assertIn("a suggestion without a visible reason", trace_problems(bad))
 
     def test_no_answer_is_no_absence_and_costs_no_record(self):
         w = Projects()
@@ -138,7 +201,7 @@ class Downstream(unittest.TestCase):
         self.assertIn("Meta reserved the number " + CVE, heads(t))
         self.assertTrue(any("GitHub search for issues" in x for x in t["limits"]))
         w.hits, w.down = {"issue": [], "pr": []}, set()
-        self.assertTrue(any("No public issue or pull request" in x for x in w.trace()["limits"]))
+        self.assertTrue(any("No public issue or pull request" in x for x in w.trace(f"cve:{CVE}")["limits"]))
 
     def test_a_number_that_is_another_issue_is_no_link(self):
         w = Projects()

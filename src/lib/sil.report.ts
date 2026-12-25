@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { manifest } from "./engine/manifest";
 import { ALWAYS, brief } from "./sil.brief";
+import { startPoints } from "./sil.start";
 import { formatMoment, panelLabel, periodText } from "./sil.format";
 import { RESULT, TERMINOLOGY } from "./sil.labels";
 import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
@@ -211,6 +212,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     "",
     `**${summary.headline}**`,
     ...([["What was found", summary.found], ["What is uncertain", summary.uncertain], ["What you can do", summary.next]] as const).flatMap(([title, items]) => (items.length > 0 ? ["", `### ${title}`, "", ...items.map((item) => `- ${item}`)] : [])),
+    ...(finding.final && startPoints(finding).length > 0 ? ["", "### Where to start", "", ...startPoints(finding).map((p) => `- ${p.title} ${p.why}${p.quote ? ` ${p.quote}` : ""}`)] : []),
     "",
     `${ALWAYS} Everything below is the evidence behind this summary.`,
     "",

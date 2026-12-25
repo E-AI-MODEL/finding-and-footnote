@@ -576,7 +576,9 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
         raise Unusable("Choose a page or a log first.")
     t.log, t.page, t.pages, t.zone, t.cut, t.eaiwork = [], None, [], True, 0, False
     repo = R.repo_name(str(page)[5:]) if page and str(page).startswith("repo:") else None
-    cve = V.cve_id(str(page)[4:]) if page and str(page).startswith("cve:") else None
+    cve, project = V.chosen(str(page)[4:]) if page and str(page).startswith("cve:") else (None, None)
+    if project and not (project := R.repo_name(project)):
+        raise Unusable("This is not the name of a public repository on GitHub.")
     records = chosen(str(page)) if page and not repo else []
     if page and not records and not repo and not cve and page != "linked":
         raise Unusable("Give the address of a public repository on GitHub, such as github.com/owner/name." if str(page).startswith("repo:") else "This page is not on the list.")
@@ -590,7 +592,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
         t.close_pages(UNSAID_REPO)
     elif cve:
         fetcher = S.Fetcher(t.dir / "captures", max_requests=V.REQUESTS, transport=transport, use_tokens=False, sleep=sleep or time.sleep)
-        hub = V.Record(t, cve, fetcher, now, note, Unusable)
+        hub = V.Record(t, cve, fetcher, now, note, Unusable, project)
     elif page == "linked":
         fetcher = S.Fetcher(t.dir / "captures", max_requests=3 * len(R.LINKED) + 3, transport=transport, use_tokens=False, sleep=sleep or time.sleep)
         hub = R.Linked(t, fetcher, now, note, Unusable)
@@ -720,7 +722,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     agents = sorted({s["f"]["agent"] for s in t.log if "agent" in s["f"]})
     if len(agents) > 1:
         limits.append(clean(f"The log names {len(agents)} agents. They share one timeline: {', '.join(agents)}.", 1000))
-    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "sources": hub.sources if isinstance(hub, R.Linked) else [], "verdict": _verdict(t.log), "steps": steps, "questions": questions,
+    out = {"schema": SCHEMA_ID, "example": t.example, "created_at": now, "inputs": t.inputs, "coverage": _coverage(t.pages), "sources": hub.sources if isinstance(hub, R.Linked) else [], "projects": hub.follow.projects if isinstance(hub, V.Record) else [], "verdict": _verdict(t.log), "steps": steps, "questions": questions,
            "unplaced": t.unplaced, "limits": limits, "journal": {"events": snapshot["head"]["count"], "head": snapshot["head"]["digest"], "observations": len(state["observations"])}}
     return {**out, "sha256": sha256(json.dumps(out, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode())}
 

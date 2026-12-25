@@ -1,0 +1,728 @@
+{
+ "chosen": {
+  "population": 1032,
+  "walked": [
+   [
+    "CVE-2026-62331",
+    9
+   ],
+   [
+    "CVE-2026-88968",
+    15
+   ],
+   [
+    "CVE-2026-119345",
+    4
+   ],
+   [
+    "CVE-2026-106765",
+    3
+   ],
+   [
+    "CVE-2026-61438",
+    2
+   ],
+   [
+    "CVE-2026-135390",
+    21
+   ],
+   [
+    "CVE-2026-77369",
+    7
+   ],
+   [
+    "CVE-2026-114607",
+    32
+   ],
+   [
+    "CVE-2026-114141",
+    49
+   ],
+   [
+    "CVE-2026-63471",
+    4
+   ],
+   [
+    "CVE-2026-112392",
+    550
+   ],
+   [
+    "CVE-2026-88092",
+    42
+   ]
+  ],
+  "many": [
+   "CVE-2026-135390",
+   "CVE-2026-114607",
+   "CVE-2026-114141",
+   "CVE-2026-112392",
+   "CVE-2026-88092"
+  ],
+  "few": [
+   "CVE-2026-62331",
+   "CVE-2026-88968",
+   "CVE-2026-119345",
+   "CVE-2026-106765",
+   "CVE-2026-61438"
+  ]
+ },
+ "rows": [
+  {
+   "cve": "CVE-2026-135390",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 81,
+   "arms": {
+    "old": [
+     "automate-the-things/go-trusted-platform",
+     "patrickmgarrity/Anthropic-Credited-CVEs",
+     "OpenResilienceInitiative/ORISO-Livekit"
+    ],
+    "new": [
+     "automate-the-things/go-trusted-platform",
+     "OpenResilienceInitiative/ORISO-Livekit",
+     "patrickmgarrity/Anthropic-Credited-CVEs"
+    ],
+    "hash": [
+     "bstone108/File-Sync-Engine",
+     "flatcar/security-triage",
+     "Bvivg/axon"
+    ]
+   },
+   "facts": {
+    "automate-the-things/go-trusted-platform": {
+     "merged": 2,
+     "merged_by_bot": 2,
+     "completed": 1,
+     "linked": 1
+    },
+    "patrickmgarrity/Anthropic-Credited-CVEs": {
+     "merged": 1,
+     "merged_by_bot": 1,
+     "completed": 1,
+     "linked": 0
+    },
+    "OpenResilienceInitiative/ORISO-Livekit": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "bstone108/File-Sync-Engine": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "flatcar/security-triage": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "Bvivg/axon": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-114607",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 115,
+   "arms": {
+    "old": [
+     "jhoogstraat/homelab",
+     "quenchworks/images",
+     "IBM-Labs/agentic-cen-starter"
+    ],
+    "new": [
+     "jhoogstraat/homelab",
+     "mctlhq/mctl-academy",
+     "RobinSartini/EventsHub"
+    ],
+    "hash": [
+     "trylinky/linky",
+     "lalternativefabrique/www",
+     "papra-hq/papra"
+    ]
+   },
+   "facts": {
+    "jhoogstraat/homelab": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 1
+    },
+    "quenchworks/images": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "IBM-Labs/agentic-cen-starter": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "mctlhq/mctl-academy": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 1
+    },
+    "RobinSartini/EventsHub": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "trylinky/linky": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "lalternativefabrique/www": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "papra-hq/papra": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-114141",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 134,
+   "arms": {
+    "old": [
+     "Razzleberrytt/hippie-scientist-site",
+     "Losant/edge-agent",
+     "vectorize-io/vectorize-clients"
+    ],
+    "new": [
+     "Razzleberrytt/hippie-scientist-site",
+     "ignaciojimenez/pastebin-worker",
+     "Losant/edge-agent"
+    ],
+    "hash": [
+     "CherifSy/freeCodeCamp",
+     "Kohnnn/keith-digital-garden",
+     "nexmo-community/send-sms-with-netlify"
+    ]
+   },
+   "facts": {
+    "Razzleberrytt/hippie-scientist-site": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Losant/edge-agent": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "vectorize-io/vectorize-clients": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "ignaciojimenez/pastebin-worker": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "CherifSy/freeCodeCamp": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Kohnnn/keith-digital-garden": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "nexmo-community/send-sms-with-netlify": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-112392",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 122,
+   "arms": {
+    "old": [
+     "IBM/IBM-Z-zOS",
+     "x3nc0n/homeschool-hero",
+     "100latent/sparseml"
+    ],
+    "new": [
+     "eXPerience83/pollenlevels",
+     "FCAR2025/hermes-agent",
+     "ksyunnnn/synsk.me"
+    ],
+    "hash": [
+     "KOSASIH/pi-nexus-autonomous-banking-network",
+     "MendPerformance/gateway-processor-26682",
+     "Eynzof/Hermes-CN-Core"
+    ]
+   },
+   "facts": {
+    "IBM/IBM-Z-zOS": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "x3nc0n/homeschool-hero": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "100latent/sparseml": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "eXPerience83/pollenlevels": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "FCAR2025/hermes-agent": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "ksyunnnn/synsk.me": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "KOSASIH/pi-nexus-autonomous-banking-network": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "MendPerformance/gateway-processor-26682": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "Eynzof/Hermes-CN-Core": {
+     "merged": 37,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-88092",
+   "group": "many",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 91,
+   "arms": {
+    "old": [
+     "aws/aws-lambda-base-images",
+     "the-lambda-watchdog/AWS-Lambda-Security-Reports",
+     "Azure/azure-functions-docker"
+    ],
+    "new": [
+     "ehulle117/tars",
+     "aws/aws-lambda-base-images",
+     "claytono/infra"
+    ],
+    "hash": [
+     "lkurzyniec/netcore-boilerplate",
+     "mrpiracy94/MrStore",
+     "0d000721999/cve-daily-brief"
+    ]
+   },
+   "facts": {
+    "aws/aws-lambda-base-images": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "the-lambda-watchdog/AWS-Lambda-Security-Reports": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "Azure/azure-functions-docker": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "ehulle117/tars": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "claytono/infra": {
+     "merged": 1,
+     "merged_by_bot": 1,
+     "completed": 0,
+     "linked": 0
+    },
+    "lkurzyniec/netcore-boilerplate": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "mrpiracy94/MrStore": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "0d000721999/cve-daily-brief": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-62331",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 10,
+   "arms": {
+    "old": [
+     "sattyamjjain/agent-audit-kit",
+     "golang/vulndb",
+     "piperoll/registry"
+    ],
+    "new": [
+     "sattyamjjain/agent-audit-kit",
+     "pranava0x0/vibe-coding-security",
+     "golang/vulndb"
+    ],
+    "hash": [
+     "piperoll/registry",
+     "benggri/cve-monitoring",
+     "sattyamjjain/agent-audit-kit"
+    ]
+   },
+   "facts": {
+    "sattyamjjain/agent-audit-kit": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "golang/vulndb": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "piperoll/registry": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "pranava0x0/vibe-coding-security": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "benggri/cve-monitoring": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-88968",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 42,
+   "arms": {
+    "old": [
+     "JiRaska/open-bank-oss",
+     "limbowatch/limbowatch",
+     "sattyamjjain/agent-audit-kit"
+    ],
+    "new": [
+     "JiRaska/open-bank-oss",
+     "limbowatch/limbowatch",
+     "HomericIntelligence/AchaeanFleet"
+    ],
+    "hash": [
+     "adudley78/credenzo",
+     "azurekid/AgentTrap",
+     "sattyamjjain/agent-audit-kit"
+    ]
+   },
+   "facts": {
+    "JiRaska/open-bank-oss": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 1
+    },
+    "limbowatch/limbowatch": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "sattyamjjain/agent-audit-kit": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "HomericIntelligence/AchaeanFleet": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "adudley78/credenzo": {
+     "merged": 1,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "azurekid/AgentTrap": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 2,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-119345",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 3,
+   "arms": {
+    "old": [
+     "limbowatch/limbowatch",
+     "golang/vulndb"
+    ],
+    "new": [
+     "limbowatch/limbowatch",
+     "golang/vulndb"
+    ],
+    "hash": [
+     "limbowatch/limbowatch",
+     "flatcar/security-triage",
+     "golang/vulndb"
+    ]
+   },
+   "facts": {
+    "limbowatch/limbowatch": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "golang/vulndb": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 1,
+     "linked": 0
+    },
+    "flatcar/security-triage": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 2,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-106765",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 3,
+   "arms": {
+    "old": [
+     "google/osv.dev",
+     "ossf/osv-schema",
+     "evigauge-org/community"
+    ],
+    "new": [
+     "google/osv.dev",
+     "ossf/osv-schema",
+     "evigauge-org/community"
+    ],
+    "hash": [
+     "ossf/osv-schema",
+     "google/osv.dev",
+     "evigauge-org/community"
+    ]
+   },
+   "facts": {
+    "google/osv.dev": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "ossf/osv-schema": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    },
+    "evigauge-org/community": {
+     "merged": 0,
+     "merged_by_bot": 0,
+     "completed": 0,
+     "linked": 0
+    }
+   }
+  },
+  {
+   "cve": "CVE-2026-61438",
+   "group": "few",
+   "record_read": true,
+   "missed": {
+    "old": [],
+    "new": []
+   },
+   "pool": 1,
+   "arms": {
+    "old": [
+     "sattyamjjain/agent-audit-kit"
+    ],
+    "new": [
+     "sattyamjjain/agent-audit-kit"
+    ],
+    "hash": [
+     "sattyamjjain/agent-audit-kit"
+    ]
+   },
+   "facts": {
+    "sattyamjjain/agent-audit-kit": {
+     "merged": 2,
+     "merged_by_bot": 0,
+     "completed": 2,
+     "linked": 0
+    }
+   }
+  }
+ ],
+ "totals": {
+  "old": {
+   "followed": 27,
+   "acted": 17,
+   "issue_facts": 15,
+   "only_merged_by_bot": 0,
+   "failed_requests": 0,
+   "many": 10,
+   "few": 7
+  },
+  "new": {
+   "followed": 27,
+   "acted": 22,
+   "issue_facts": 14,
+   "only_merged_by_bot": 1,
+   "failed_requests": 0,
+   "many": 15,
+   "few": 7
+  },
+  "hash": {
+   "followed": 28,
+   "acted": 15,
+   "issue_facts": 10,
+   "only_merged_by_bot": 0,
+   "failed_requests": 0,
+   "many": 6,
+   "few": 9
+  }
+ },
+ "better": 3,
+ "worse": 0,
+ "same": 7,
+ "rule": {
+  "1_three_more": true,
+  "2_better_on_more": true,
+  "3_issue_facts": false,
+  "4_above_hash": true
+ },
+ "clearly_better": false
+}

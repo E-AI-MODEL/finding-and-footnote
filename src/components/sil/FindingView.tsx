@@ -18,6 +18,8 @@ import { GoldView } from "./GoldView";
 import { WhatNow } from "./WhatNow";
 import { Working } from "./Working";
 import { silentGaps } from "@/lib/sil.gold";
+import { onlyCve, startPoints } from "@/lib/sil.start";
+import { StartHere } from "./StartHere";
 import { Unusual } from "./Unusual";
 import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
@@ -203,6 +205,11 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   const gold = <div className="mt-6"><GoldView finding={finding} /></div>;
   // Without a nugget or a silent gap there is nothing here to act on, so it stands below the evidence.
   const stands = (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0;
+  const show = (part: "gold" | "differences") => {
+    if (part !== "gold") toggle(part, true);
+    // The part has to be open before the page can move to it.
+    requestAnimationFrame(() => document.getElementById(part)?.scrollIntoView({ block: "start" }));
+  };
   return (
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
@@ -221,6 +228,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         )}
       </section>
 
+      {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
       {!active && finding.final && (
         <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>
           {finding.inquiry && finding.inquiry.inquiries.length > 0 && (

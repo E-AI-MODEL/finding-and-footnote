@@ -37,6 +37,7 @@
   }
  ],
  "sources": [],
+ "projects": [],
  "verdict": null,
  "steps": [
   {
@@ -518,8 +519,8 @@
  ],
  "journal": {
   "events": 70,
-  "head": "d3203096d28b08374de7109bd705d10c4af4a4ed0c21b8fd2c778dcc7435b578",
+  "head": "d3fed08d917fcaa69eac2f2eaf21c1151047db045a74d340969f18086a403d20",
   "observations": 34
  },
- "sha256": "f717c73f0b714a9e6a7c2bef472d19829b2433a7cf5e34f11347a7e64d48107c"
+ "sha256": "158d9363096295f3244e32cf53b5060145e2d74cc15bf5c6fdeeea4bd5157502"
 }

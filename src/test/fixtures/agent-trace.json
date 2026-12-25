@@ -16,6 +16,7 @@
  ],
  "coverage": [],
  "sources": [],
+ "projects": [],
  "verdict": {
   "label": "Source access",
   "access": "Outlook connector: “Connector blocked” at 09:10:00 UTC.",
@@ -352,8 +353,8 @@
  ],
  "journal": {
   "events": 60,
-  "head": "70ecca7bb50f7b6af6cf2af63bc61665cf8da655a87f736c1c40ba8aec9b580e",
+  "head": "7b0e64bbfbdb6d36849df7e4d96925c141adb136b4228dabe2b02e93f35d252e",
   "observations": 39
  },
- "sha256": "61eae2bd7df33b6ecfc1a7ebff63c35bae6daf3f885f7eeb6d35fd773aae4f66"
+ "sha256": "6e3d32ba332fe9ba96efec5d447f16fd5339d0110c32a2bfcd3980111eba93df"
 }
