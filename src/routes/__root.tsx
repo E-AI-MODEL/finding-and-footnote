@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { AutoNews } from "@/components/sil/AutoNews";
 import { MainNav } from "@/components/sil/MainNav";
 import { RunStrip } from "@/components/sil/RunStrip";
 import { Toaster } from "@/components/ui/sonner";
@@ -105,6 +106,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -146,6 +149,7 @@ function RootComponent() {
           <MainNav />
         </div>
         <RunStrip />
+        <AutoNews />
       </header>
       <main id="content" data-wide={wide || undefined} className="sil-main mx-auto min-h-[calc(100dvh-128px)] max-w-[58.5rem] px-4 pb-12 sm:px-5">
         <Outlet />

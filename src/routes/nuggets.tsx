@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { HoldButton } from "@/components/sil/controls";
 import { ExportMenu, exportChoices } from "@/components/sil/ExportMenu";
 import { NewsView } from "@/components/sil/NewsView";
 import { PageHero, Panel } from "@/components/sil/PageHero";
+import { Remember } from "@/components/sil/Remember";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { Working } from "@/components/sil/Working";
 import { cancelRun, startRun } from "@/lib/sil.engine";
@@ -15,6 +16,7 @@ import { formatMoment } from "@/lib/sil.format";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
 import { useReady } from "@/lib/sil.ready";
+import { addSeen, remember, remembered, useRemembered } from "@/lib/sil.remember";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
 
 const ABOUT = "Security news you may have missed: attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before.";
@@ -50,7 +52,10 @@ function Nuggets() {
   const [typed, setTyped] = useState("");
   const all = useRuns();
   const busy = all.find(isActive);
-  const running = busy?.scope.mode === "nuggets" ? busy : undefined;
+  // A search that the app started by itself does not take the page away from somebody who is reading.
+  const { auto } = useRemembered();
+  const byItself = busy !== undefined && busy.id === auto;
+  const running = busy?.scope.mode === "nuggets" && !byItself ? busy : undefined;
   const mine = all.filter((r) => r.scope.mode === "nuggets");
   const newsRun = lastNews(all);
   const newest = mine.find((r) => !isActive(r));
@@ -58,6 +63,14 @@ function Nuggets() {
   const interim = useResult(running);
   const news = useResult(newsRun);
   const one = useResult(lastOne);
+
+  // What stands on this page has been seen: only what comes after it is new. The news of a search by itself is counted first (AutoNews).
+  useEffect(() => {
+    if (!news || news.run_id === auto) return;
+    const kept = remembered();
+    const ids = (news.fixes ?? []).map((n) => n.id);
+    if (kept.unread !== null || ids.some((id) => !kept.seen.includes(id))) remember({ unread: null, seen: addSeen(kept.seen, ids) });
+  }, [news, auto]);
 
   async function start(cve: string | null) {
     setStarting(true);
@@ -102,9 +115,10 @@ function Nuggets() {
         <Panel id="get-title" title="News of the last 3 days">
           <button type="button" disabled={blocked || !ready} onClick={() => void start(null)} className="press inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-brand-foreground hover:bg-brand/90 disabled:opacity-65">Get the news <ArrowRight className="ml-2 size-5" strokeWidth={1.75} aria-hidden="true" /></button>
           <p className="mt-2 text-sm text-muted-foreground">The first news shows while it is still looking.</p>
-          {blocked && <p role="status" className="mt-2 text-sm">Another check is running. Wait until it is done, or stop it first.</p>}
+          {blocked && <p role="status" className="mt-2 text-sm">{byItself ? "Looking for new news now, because you asked for that under Remember. You can keep reading." : "Another check is running. Wait until it is done, or stop it first."}</p>}
           {failed && <p role="alert" className="mt-2 text-sm leading-relaxed">{failed.title}. {failed.text}</p>}
         </Panel>
+        <Remember />
         <Panel id="one-title" title="Already patched something?">
           <form onSubmit={submit}>
             <label htmlFor="nuggets-cve" className="text-sm text-muted-foreground">Check whether that fix was enough.</label>

@@ -65,6 +65,21 @@ class Record(unittest.TestCase):
         self.assertFalse(said("WordPress", "WordPress", "A plugin for WordPress can call this.").startswith("WordPress is a plugin"))
 
 
+class Mine(unittest.TestCase):
+    """The names that the visitor's own list is held against."""
+
+    def test_maker_product_and_the_program_it_is_a_part_of(self):
+        self.assertEqual(what.names([doc("Microsoft", "Microsoft Exchange Server 2019 (KB5)")]), ["Microsoft Microsoft Exchange Server 2019"])
+        self.assertEqual(what.names([doc("mailerlite", "MailerLite", "The MailerLite plugin for WordPress is open."), doc("n/a", "Foo 2.1")]), ["mailerlite MailerLite WordPress", "Foo"])
+        self.assertEqual(what.names([{}]), [])
+
+    def test_the_name_on_the_button_is_found_again(self):
+        self.assertEqual(what.use(doc("Microsoft", "Windows 10 Version 1809")), "Microsoft Windows")
+        self.assertEqual(what.use(doc("Apache Software Foundation", "Apache ActiveMQ Broker")), "Apache ActiveMQ Broker")          # the listed title holds a word that the record does not
+        self.assertEqual(what.use(doc("Forgejo", "Forgejo")), "Forgejo")
+        self.assertIsNone(what.use({}))
+
+
 class Project(unittest.TestCase):
     REF = ("https://github.com/lxsmnsyc/seroval/security/advisories/GHSA-aaaa-bbbb-cccc",)
 

@@ -584,10 +584,11 @@ def _who(doc):
     return clean(who.about(_short(doc), _up(_author(doc)), _vendors(doc)) + _refers(doc), 700)
 
 
-def _known(doc, found, product=None):
+def _known(doc, found, product=None, docs=()):
     """What the product is, and where that and the facts about the publisher come from."""
     said = what.describe(doc, found, product)
-    return {"what": said["text"] if said else None, "about": [{**s, "of": "what"} for s in (said or {}).get("sources") or []] + [{"publisher": a, "url": u, "of": "who"} for a, u in who.sources(_short(doc), _vendors(doc))]}
+    return {"what": said["text"] if said else None, "about": [{**s, "of": "what"} for s in (said or {}).get("sources") or []] + [{"publisher": a, "url": u, "of": "who"} for a, u in who.sources(_short(doc), _vendors(doc))],
+            "names": what.names([doc, *docs]), "use": what.use(doc, product)}
 
 
 def _dot(name, value, state="same"):
@@ -693,5 +694,5 @@ def report(state, captures):
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "names": arr(text(200), 24), "use": opt(text(80)), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)
