@@ -22,7 +22,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import who
+from . import what, who
 from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
@@ -466,6 +466,13 @@ def listing(p, needed=False):
                  "no_result" if cap.status == "observed" else cap.status, [])
 
 
+def explain(p):
+    """Ask GitHub what the projects in the news are, for the records that no open list explains better."""
+    state, captures = p.ledger.read()["state"], p.dir / "captures"
+    seen = _versions(state, captures)
+    what.look(p, [seen[r["record"]][-1][1] for r in report(state, captures) if r["record"] in seen])
+
+
 def _named(text, version):
     return re.search(rf"(?<![\w.]){re.escape(version)}(?![\w]|\.\d)", text) is not None
 
@@ -565,7 +572,13 @@ def _refers(doc):
 
 
 def _who(doc):
-    return clean(who.about(_short(doc), _up(_author(doc)), _vendors(doc)) + _refers(doc), 500)
+    return clean(who.about(_short(doc), _up(_author(doc)), _vendors(doc)) + _refers(doc), 700)
+
+
+def _known(doc, found, product=None):
+    """What the product is, and where that and the facts about the publisher come from."""
+    said = what.describe(doc, found, product)
+    return {"what": said["text"] if said else None, "about": [{**s, "of": "what"} for s in (said or {}).get("sources") or []] + [{"publisher": a, "url": u, "of": "who"} for a, u in who.sources(_short(doc), _vendors(doc))]}
 
 
 def _dot(name, value, state="same"):
@@ -643,7 +656,7 @@ def report(state, captures):
     """Every row as news: what happened, how much it matters, who says so, who is behind, what to do, and the files behind it."""
     from . import early
     feed, digest = _captured(state, captures, KEV_CHECK)
-    linked, out = pairs(state, captures), []
+    linked, out, found = pairs(state, captures), [], what.projects(state, captures)
     for row in [*rows(state, captures), *linked]:
         text = _incomplete(row) if row["kind"] == "incomplete" else _withdrawn(row, state, captures) if row["kind"] == "withdrawn" else _now_affected(row)
         rating, listed = _rating(row["doc"]), _exploited(row["record"], state, feed)
@@ -655,9 +668,9 @@ def report(state, captures):
             " The version lists of both records confirm it." if row["kind"] == "incomplete" and places else f" It is also in {_list(places)}." if places else " No second place was found yet, so this stands on one source.")
         out.append({"id": "f:" + row["key"], "kind": row["kind"], "level": "alert" if places and heavy else "confirmed" if places else "single", "record": row["record"], "records": (row.get("also") or [row["record"]])[:60],
                     "title": clean(text["title"], 400), "happened": clean(text["happened"], 700), "impact": clean(_impact(row["doc"], rating, listed, row.get("other"), earlier), 500), "said": clean(said, 400), "do": clean(text["do"], 400),
-                    "rating": clean(rating[0], 40) if rating else None, "exploited": True if listed or earlier else listed, "who": _who(row["doc"]), "trail": text["trail"], "steps": text["steps"], "confirmed": text["confirmed"][:6], "behind": text["behind"][:6]})
+                    "rating": clean(rating[0], 40) if rating else None, "exploited": True if listed or earlier else listed, "who": _who(row["doc"]), **_known(row["doc"], found, row["product"]), "trail": text["trail"], "steps": text["steps"], "confirmed": text["confirmed"][:6], "behind": text["behind"][:6]})
     out += [{"id": "f:" + sha256(f"{r['record']}|{r['kind']}".encode())[:12], **r, **{k: clean(r[k], n) for k, n in (("title", 400), ("happened", 700), ("impact", 500), ("said", 400), ("do", 400))}, "rating": clean(r["rating"], 40) if r["rating"] else None}
-            for r in early.rows(state, captures, feed if isinstance(feed, dict) else None, digest)]
+            for r in early.rows(state, captures, feed if isinstance(feed, dict) else None, digest, found)]
     # The order uses facts that others state, in this fixed turn: used in attacks according to the record or CISA, confirmed in a second place and heavy,
     # the rating, and then the newest.
     level = lambda r: _level((r["rating"],) if r["rating"] else None)      # noqa: E731
@@ -669,5 +682,5 @@ def report(state, captures):
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(500), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

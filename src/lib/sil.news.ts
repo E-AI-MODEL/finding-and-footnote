@@ -9,10 +9,13 @@ export const LEVELS = [["alert", "High alert"], ["early", "Early news"], ["confi
 
 export const newsHead = (n: News): string => (LEVELS.find(([level]) => level === n.level)?.[1] ?? "News").toUpperCase();
 
-/** What to know, in the order in which someone decides: what it is, how much it matters, what to do, who says so and who is behind. */
-export function newsRows(n: News): [string, string][] {
+export type NewsRow = [label: string, text: string, sources?: { publisher: string; url: string }[]];
+
+/** What to know, in the order in which someone decides: what the product is, what happened, how much it matters, what to do, who says so and who is behind. */
+export function newsRows(n: News): NewsRow[] {
   const behind = n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ");
-  return [["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who] satisfies [string, string]] : []), ...(behind ? [["Still behind", behind] satisfies [string, string]] : [])];
+  const from = (of: "what" | "who") => (n.about ?? []).filter((s) => s.of === of);
+  return [...(n.what ? [["What is it", n.what, from("what")] satisfies NewsRow] : []), ["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who, from("who")] satisfies NewsRow] : []), ...(behind ? [["Still behind", behind] satisfies NewsRow] : [])];
 }
 
 /** The day of the news: when it was published, or when a record was corrected. */
@@ -20,6 +23,6 @@ export const newsDay = (n: News): string => { const at = (n.kind === "attacked" 
 
 /** The top of a report file. */
 export function newsLines(finding: Finding): string[] {
-  return (finding.fixes ?? []).flatMap((n) => [`> # ${newsHead(n)}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text]) => [`> **${label}:** ${text}`, ">"]),
+  return (finding.fixes ?? []).flatMap((n) => [`> # ${newsHead(n)}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text, sources]) => [`> **${label}:** ${text}${sources?.length ? ` (${sources.map((s) => `${s.publisher}: ${s.url}`).join("; ")})` : ""}`, ">"]),
     ...n.steps.map((s) => `> - ${formatMoment(s.at.slice(0, 10)) ?? s.at}: ${s.text}${s.url ? ` ${s.url}` : ""}`), ...[...n.confirmed, ...n.behind].map((p) => `> - ${p.publisher}: ${p.text}${p.url ? ` ${p.url}` : ""}`), ""]);
 }

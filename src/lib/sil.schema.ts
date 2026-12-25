@@ -323,7 +323,9 @@ export const findingSchema = z.strictObject({
     // Every record of an item that holds more than one.
     records: z.array(text(40)).max(60).optional(),
     // Who published it, and the drawing: which record says what. Absent in files from before 26 December 2026.
-    who: text(500).optional(), trail: z.array(z.strictObject({ name: text(40), value: text(40), state: z.enum(["same", "differs", "unseen"]) })).min(2).max(3).optional(),
+    who: text(700).optional(), what: opt(600).optional(),
+    // Where the lines about the product and about the publisher come from.
+    about: z.array(z.strictObject({ publisher: text(160), url: text(600), of: z.enum(["what", "who"]) })).max(6).optional(), trail: z.array(z.strictObject({ name: text(40), value: text(40), state: z.enum(["same", "differs", "unseen"]) })).min(2).max(3).optional(),
     title: text(400), happened: text(700), impact: text(500), said: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(),
     steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(1).max(2),
     confirmed: z.array(newsPlace).max(6), behind: z.array(newsPlace).max(6),

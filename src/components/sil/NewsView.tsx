@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 
 import { formatMoment } from "@/lib/sil.format";
 import { LEVELS, newsDay, newsRows, type News } from "@/lib/sil.news";
@@ -27,7 +28,12 @@ function Card({ n, title, open }: { n: News; title: string; open: boolean }) {
   const facts = (
     <>
       <dl className="mt-3 space-y-2.5 text-[15px] leading-relaxed">
-        {newsRows(n).map(([label, text]) => <div key={label}><dt className="font-semibold">{label}</dt><dd className="break-words">{text}</dd></div>)}
+        {newsRows(n).map(([label, text, sources]) => (
+          <div key={label}>
+            <dt className="font-semibold">{label}</dt>
+            <dd className="break-words">{text}{sources?.length ? <span className="mt-0.5 block text-sm text-muted-foreground">Source: {sources.map((s, i) => <Fragment key={s.url}>{i > 0 && ", "}{source(s.url, s.publisher)}</Fragment>)}</span> : null}</dd>
+          </div>
+        ))}
       </dl>
       <Disclosure label="How we know" className="sil-card-fold mt-3 text-sm">
         <ol className="space-y-3 border-l pb-1 pl-4 leading-relaxed">

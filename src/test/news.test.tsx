@@ -34,8 +34,10 @@ describe("news", () => {
     const [n] = finding.fixes ?? [];
     if (!n) throw new Error("no news");
     expect(n.title).toBe("Updated Apache ActiveMQ Broker to 6.2.3 for CVE-2026-34197? It is still open to CVE-2026-45505.");
-    expect(newsRows(n).map(([label]) => label)).toEqual(["What happened", "Why it matters", "What to do", "Who says so", "Who is that", "Still behind"]);
-    const rows = new Map(newsRows(n));
+    expect(newsRows(n).map(([label]) => label)).toEqual(["What is it", "What happened", "Why it matters", "What to do", "Who says so", "Who is that", "Still behind"]);
+    const rows = new Map(newsRows(n).map(([label, text]) => [label, text] as const));
+    expect(rows.get("What is it")).toMatch(/^Apache ActiveMQ is an open source Java-based message broker/);
+    expect(rows.get("Who is that")).toContain("a non-profit foundation, run almost entirely by volunteers");
     expect(rows.get("Why it matters")).toContain("CISA lists the earlier one, CVE-2026-34197, as used in attacks.");
     expect(rows.get("What to do")).toContain("6.2.6");
   });
@@ -48,6 +50,13 @@ describe("news", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("region", { name: "One source so far" })).toBeTruthy();
     expect(screen.getByText("2 more")).toBeTruthy();
+  });
+  it("links what it says about a product and an organisation to its source, and refuses a file that links elsewhere", () => {
+    render(<NewsView finding={finding} />);
+    expect(screen.getByRole("link", { name: /^endoflife\.date/ }).getAttribute("href")).toBe("https://endoflife.date/apache-activemq");
+    const file = JSON.stringify(findingToExport(finding));
+    expect(readReport(file)).not.toBeNull();
+    expect(readReport(file.replaceAll("https://endoflife.date/apache-activemq", "https://example.org/"))).toBeNull();
   });
   it("survives a saved report and breaks the checksum when it is changed", async () => {
     expect(readReport(JSON.stringify(findingToExport(finding)))?.fixes).toEqual(finding.fixes);

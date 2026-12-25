@@ -106,6 +106,8 @@ The definition, the reference case and the chain as yardstick stand in [golden-n
 - **What decides.** Only the CVE records. Versions are read by the rules of the CVE Record Format and in GitHub's notation (`>= 1.0, < 1.5`). What cannot be compared gives no claim, and what was put right again is no news. `validate.py` builds every row again from the captures.
 - **Levels.** *Confirmed*: a second place says so, or the version lists of both records prove the words of one. *High alert*: confirmed, and rated high or critical or known to be used in attacks. *Early*: the publisher itself says so and the usual lists do not confirm it. *One source so far*: the rest. A second place is not always an independent party; the page names it.
 - **Who and how severe.** Who published a record comes from the CVE Program's own list (`publishers.py`, generated from github.com/CVEProject/cve-website), with whether it makes the product. The scale shows the CVSS level that the record gives; what an attacker can do is read from its vector. Neither says how likely an attack on the reader is.
+- **How large, and commercial or not.** The CVE Program's list does not say. `organisations.py` gives kind and size for the publishers and makers that stand in the news most, written by hand, each with its year and source; the card links to it. For the others the official name can still say "a commercial company" (Inc., GmbH) or "a public body". Without either the card says nothing about it.
+- **What the product is.** `what.py` takes the explanation from the record itself ("X is a tool for ...", "plugin for WordPress"), from endoflife.date and Homebrew (`products.py`, generated), or from the words that the project uses for itself on GitHub, with how many people starred it. A name alone is no proof: the maker or the home page has to fit as well. When nothing fits, the card says whose product it is and that no open list explains it. GitHub is asked once per step, for eight projects at most. A few terms, such as "software forge", get one sentence of our own.
 - **Careful stays careful.** "May have been exploited" gives "May already be used in attacks". A denial or a condition gives nothing.
 - **Order.** Used in attacks according to the record or CISA, high alert, rating, newest. No score of our own.
 
@@ -113,6 +115,9 @@ Measured on 25 December 2026 on the whole public CVE list (453,993 records):
 
 | Question | Result |
 |---|---|
+| Product explained, 48 news items of 16 days | 24: 20 from endoflife.date, 2 from Homebrew, 2 from the project itself. Of the other 24 the card says at most whose product it is; most are commercial software of large makers |
+| Product explained, 498 news items about incomplete fixes | 438 or 88 %: 145 from the record, 140 from endoflife.date, 130 from the project itself, 23 from Homebrew |
+| Size of the publisher known, the same 48 and 498 items | 31 and 346 |
 | Records of 2026 that say an earlier fix was not enough | 498 pairs, 268 proven by the versions of both records |
 | Earlier records that name their successor | 2 of 498 |
 | Reading a random sample of 45 pairs | 45 were about a fix that fell short, came back or caused harm; one had the wrong label, corrected since |

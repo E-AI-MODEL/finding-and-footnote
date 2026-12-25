@@ -319,6 +319,7 @@ class QuestionPipeline(P.Pipeline):
             tasks, self.pending = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}], []
             self.run_tasks(tasks)
             fixes.listing(self)
+            fixes.explain(self)
             self._save()
             self.hooks.news(self)
         self.round = 1
@@ -356,6 +357,7 @@ class QuestionPipeline(P.Pipeline):
             self.judging = True
             fixes.ask_own(self)
             fixes.collect(self)
+            fixes.explain(self)
             gold.collect(self)          # judged after the research, so it never steers it
             nuggets.collect(Reader(self))
         self.hooks.phase("checking")
