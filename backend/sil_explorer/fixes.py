@@ -361,7 +361,7 @@ def _versions(state, captures):
     return {k: [v[t] for t in sorted(v)] for k, v in out.items()}
 
 
-PUBLISHERS = {"GitHub_M": "GitHub", "redhat": "Red Hat", "apache": "Apache", "microsoft": "Microsoft", "siemens": "Siemens", "hackerone": "HackerOne", "PSF": "the Python Software Foundation", "rapid7": "Rapid7", "openssl": "OpenSSL", "mitre": "MITRE", "openjs": "the OpenJS Foundation", "adobe": "Adobe", "oracle": "Oracle", "cisco": "Cisco", "apple": "Apple", "fortinet": "Fortinet", "ibm": "IBM", "jpcert": "JPCERT/CC", "mozilla": "Mozilla"}
+PUBLISHERS = {"GitHub_M": "GitHub", "redhat": "Red Hat", "apache": "Apache", "microsoft": "Microsoft", "siemens": "Siemens", "hackerone": "HackerOne", "PSF": "the Python Software Foundation", "rapid7": "Rapid7", "openssl": "OpenSSL", "mitre": "MITRE", "openjs": "the OpenJS Foundation", "adobe": "Adobe", "oracle": "Oracle", "cisco": "Cisco", "apple": "Apple", "fortinet": "Fortinet", "ibm": "IBM", "jpcert": "JPCERT/CC", "mozilla": "Mozilla", "mongodb": "MongoDB"}
 
 
 def _author(doc):

@@ -474,7 +474,7 @@ const ABOUT_HOSTS = new Set([
   "www.reveliolabs.com", "en.wikipedia.org", "builtin.com", "tracxn.com", "www.zoominfo.com", "www.sap.com", "bullfincher.io",
 ]);
 
-function safeUrl(value: string | null, hosts = PUBLIC_HOSTS): boolean {
+export function safeUrl(value: string | null, hosts = PUBLIC_HOSTS): boolean {
   if (value === null) return true;
   try {
     const url = new URL(value);

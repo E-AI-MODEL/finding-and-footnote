@@ -8,6 +8,7 @@ import { DECIDE, LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/li
 import { matchesIn, placeOf, type Match } from "@/lib/sil.mine";
 import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
+import { CardActions } from "./CardActions";
 import { Disclosure } from "./Disclosure";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
@@ -40,9 +41,11 @@ const Rows = ({ rows }: { rows: NewsRow[] }) => (
 );
 
 /** Your own software first: what the record says about your version. Then three layers: the news with its drawing, what somebody needs to decide, and who says it with the evidence. The first card stands open. */
-function Card({ n, open, isNew, yours, added, onUse }: { n: News; open: boolean; isNew: boolean; yours: Match[]; added: Match[]; onUse: (name: string) => void }) {
+function Card({ n, open, isNew, yours, added, readAt, onUse }: { n: News; open: boolean; isNew: boolean; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
   const title = LEVELS.find(([level]) => level === n.level)?.[1] ?? "News";
   const { use } = n;
+  // With only WordPress on the list, the plugin itself can still be added, and then its version.
+  const asks = Boolean(use) && added.length === 0 && yours.every((m) => m.answer === "wide");
   const rows = newsRows(n);
   const facts = (
     <>
@@ -62,9 +65,13 @@ function Card({ n, open, isNew, yours, added, onUse }: { n: News; open: boolean;
       <NewsTop n={n} title={title} isNew={isNew} />
       {yours.length > 0 && <YourVersion matches={yours} />}
       {open ? facts : <Disclosure label="What it means, and what to do" className="sil-card-fold mt-3 text-sm">{facts}</Disclosure>}
-      {/* With only WordPress on the list, the plugin itself can still be added, and then its version. */}
-      {added.length > 0 ? <YourVersion matches={added} />
-        : use && yours.every((m) => m.answer === "wide") ? <button type="button" onClick={() => onUse(use)} className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-2 border-t pt-2 text-left text-sm font-medium"><Plus className="size-4 shrink-0 text-brand" aria-hidden="true" /><span>I use this<span className="sr-only">: {use}</span></span></button> : null}
+      {added.length > 0 && <YourVersion matches={added} />}
+      {(asks || readAt) && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
+          {asks && use && <button type="button" onClick={() => onUse(use)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium"><Plus className="size-4 shrink-0 text-brand" aria-hidden="true" /><span>I use this<span className="sr-only">: {use}</span></span></button>}
+          {readAt && <CardActions n={n} at={readAt} />}
+        </div>
+      )}
     </li>
   );
 }
@@ -83,7 +90,7 @@ function groups(all: News[], matches: (n: News) => Match[]): Group[] {
 }
 
 /** Stands above everything else. A high alert is confirmed in a second place and rated high, or used in attacks; one source says so. */
-export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & { run_id?: string } }) {
+export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "run_id" | "final" | "observed_at">> }) {
   const { software, packages, fresh } = useRemembered();
   // Added from a card on this page: that card stays where it is while somebody reads, and goes first the next time.
   const [added, setAdded] = useState<string[]>([]);
@@ -91,6 +98,8 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & { run_
   const before = (n: News) => matchesIn(n, { software: settled, packages });
   const parts = groups(finding.fixes ?? [], before);
   const first = parts[0]?.rows[0];
+  // While it is still looking a card can still change, so it can be taken along once the search is done.
+  const readAt = finding.final && finding.observed_at ? finding.observed_at : null;
   const isNew = (n: News) => fresh !== null && fresh.run === finding.run_id && fresh.ids.includes(n.id);
   function use(name: string) {
     if (!setSoftware(name, true)) {
@@ -100,7 +109,7 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & { run_
     setAdded((before) => [...before, name]);
     toast.success(`${name} is on your list. News about it comes first from now on.`);
   }
-  const cards = (part: News[]) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} open={n === first} isNew={isNew(n)} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} onUse={use} />)}</ul>;
+  const cards = (part: News[]) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} open={n === first} isNew={isNew(n)} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} readAt={readAt} onUse={use} />)}</ul>;
   return parts.map(({ name, rows, note }) => (
     <section key={name} aria-label={name} {...(rows.some((n) => n.level === "alert") ? { role: "alert" } : {})} className="mb-5">
       {note && <p className="mb-3 text-[15px]"><span className="font-semibold">{name}.</span> {note}</p>}
