@@ -5,7 +5,7 @@ import { formatMoment } from "./sil.format";
 import { plainQuestion } from "./sil.plain";
 import { isSilent, silentGaps, type Chain, type Station } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
-import { mainStory } from "./sil.story";
+import { mainStory, untold } from "./sil.story";
 import { ratings, ratingTitle, sameBase, whatChanged } from "./sil.reading";
 import type { Comparison, Finding } from "./sil.schema";
 import { fieldLabel, groupComparisons, keyFacts, onlySmall, publisherName, versionsComparisons } from "./sil.summary";
@@ -218,7 +218,7 @@ export function brief(finding: Finding): Brief {
   const recordName = finding.scope.identifiers.length === 1 ? finding.scope.identifiers[0] : undefined;
 
   const alarm = alarms[0];
-  const stories = (finding.stories ?? []).filter((s) => s.title !== title && !(finding.fixes ?? []).some((n) => n.record === s.record));
+  const stories = untold(finding).filter((s) => s.title !== title);
   const found = [
     ...(finding.fixes ?? []).slice(1).map((n) => n.title),
     ...gold.map((n) => `Golden nugget: ${n.title}`),

@@ -45,8 +45,26 @@ def lasted(a, b):
     return f"{minutes // 60} hours" if minutes < 48 * 60 else f"{minutes // 1440} days"
 
 
+# A range that starts and ends at the same version, as the Chrome records have it. The format gives such a range no version at all.
+HOLLOW = re.compile(r"\bfrom (\S+) and before \1(?![\w]|\.\d)")
+
+
 def _versions(statement):
-    return [v for _, listed in statement for v in listed]
+    return [HOLLOW.sub(r"before \1", v) for _, listed in statement for v in listed]
+
+
+def _swap(before, after, most=6):
+    """What a changed list of versions comes down to. The part that stayed is counted, not written out: two long lists with the same beginning
+    looked as if nothing had changed."""
+    gone, came, same = [v for v in before if v not in after], [v for v in after if v not in before], len([v for v in before if v in after])
+    told = (f"{_list(gone, most)} became {_list(came, most)}" if gone and came else f"{_list(gone, most)} went away" if gone else f"{_list(came, most)} came in" if came else "the same versions in another form")
+    return told + (f"; {same} {'line' if same == 1 else 'lines'} stayed the same" if same else "")
+
+
+def _hollow(row):
+    """A sentence for a record whose newest list holds such a range."""
+    at = next((m[1] for p in row["steps"][-1]["says"] for _, listed in p["says"] for v in listed if (m := HOLLOW.search(v))), None)
+    return f" The list writes this as a range that starts and ends at {at}. Read to the letter that holds no version, so a program that only reads the list finds nothing." if at else ""
 
 
 def _step(s, first):
@@ -81,7 +99,7 @@ def _step(s, first):
     if "fix_gone" in by:
         out.append(f"The fixed version of {_list(names('fix_gone'))} disappeared.")
     for before, after, same in _alike(by.get("other_versions", [])):
-        out.append(f"{_list(same)}: {_list(before, 6) or 'no version'} became {_list(after, 8) or 'no version'}.")
+        out.append(f"{_list(same)}: {_swap(list(before), list(after))}.")
     if "unclear" in by:
         out.append(f"The list for {_list(names('unclear'))} changed in a way that cannot be read with certainty.")
     if set(by) == {"renamed"}:
@@ -103,7 +121,7 @@ def _say(packages):
     told = {}
     for p in packages:
         for says, versions in p["says"]:
-            told.setdefault(says, []).append(versions)
+            told.setdefault(says, []).append([HOLLOW.sub(r"before \1", v) for v in versions])
     write = lambda k, v: SAYS[k] + (f" ({_list([x for y in v for x in y], 6)})" if any(v) else "")      # noqa: E731
     return write(*next(iter(told.items()))) if len(told) == 1 else "; ".join(f"for {len(v)}, {write(k, v)}" for k, v in told.items())
 
@@ -117,8 +135,15 @@ def _kind(row):
             "fix" if kinds & {"fix_named", "fix_everywhere"} else "products" if kinds & {"added", "removed"} and row["steps"][0]["packages"] else None)
 
 
+def _rejected(row):
+    """The record was taken back. That goes before what became of its list."""
+    return str(row["steps"][-1]["state"] or "").upper() == "REJECTED"
+
+
 def _title(kind, row):
     record, changes = row["record"], [c for s in row["steps"][1:] for c in s["changes"]]
+    if _rejected(row):
+        return f"The CVE record of {record} was rejected on {day(row['steps'][-1]['at'])}."
     if kind == "no_version":
         start, end = max(row["without_version"], key=lambda p: (p[1] is None, p[1] and datetime.fromisoformat(p[1]) - datetime.fromisoformat(p[0])))
         least = "at least " if start == row["steps"][0]["at"] else ""        # it can have started before the first version that was read
@@ -130,7 +155,7 @@ def _title(kind, row):
     if kind == "versions":
         c = next(c for c in changes if c["kind"] in {"other_versions", "versions_gone", "fix_gone"})
         before, after = _versions(c["before"]), _versions(c["after"])
-        return f"The CVE record of {record} replaced its affected versions: {_list(before, 4) or 'none'} became {_list(after, 4) or 'every version'}."
+        return f"The CVE record of {record} {'changed' if any(v in after for v in before) else 'replaced'} its affected versions: {_swap(before, after, 4) if after else f'{_list(before, 4)} became every version'}."
     if kind == "fix":
         return f"The CVE record of {record} now names a fixed version."
     return f"The CVE record of {record} changed which products it names."
@@ -139,6 +164,8 @@ def _title(kind, row):
 def _means(kind, row):
     """What the statement means for someone who reads the record. Only what follows from the rules of the format."""
     out, changes = [], [(s["at"], c) for s in row["steps"][1:] for c in s["changes"]]
+    if _rejected(row):
+        out.append("The number should not be used any more. A copy of the record from before that day still describes a vulnerability.")
     if kind == "no_version":
         out.append("In a CVE record, a version that is not listed has the default status. Here that default said “affected”, so every version counted. A program that only looks for versions listed as affected found none for those packages.")
     if turned := [(at, c) for at, c in changes if c["kind"] in {"now_not_affected", "now_affected"}]:
@@ -149,8 +176,8 @@ def _means(kind, row):
         gone = [v for v in _versions(c["before"]) if v not in _versions(c["after"])]
         if gone:
             open_end = all(says == "listed_open" for says, _ in c["after"])
-            out.append(f"A check on {_list(gone, 6)} gives another answer than before {moment(at)}." + (" The record says nothing about those versions any more: neither affected nor safe." if open_end else ""))
-    return " ".join(out)
+            out.append(f"A check on versions {_list(gone, 6)} can give another answer than before {moment(at)}." + (" The record says nothing about those versions any more: neither affected nor safe." if open_end and not _hollow(row) else ""))
+    return " ".join(out) + _hollow(row)
 
 
 def _latest(state, channel, record, field):
@@ -239,14 +266,48 @@ def _of_arrival(cve, state):
             "checked": ["The times are the ones that each source gives itself."], "open": []}
 
 
+def _together(rows):
+    """[one row, or several that belong together]: at least three records of one product whose statement changed in the same way at
+    nearly the same time. The limits are those of the open question about changes in bulk (`inquiry.py`), so both say the same."""
+    from .inquiry import CLUSTER_MIN, CLUSTER_SPAN
+    by, out = {}, []
+    for row in rows:
+        by.setdefault((_kind(row), tuple(sorted({p["name"] for p in row["steps"][-1]["says"]}))), []).append(row)
+    for (kind, _), found in by.items():
+        found.sort(key=lambda r: (datetime.fromisoformat(r["steps"][-1]["at"]), r["record"]))
+        while found:
+            start = datetime.fromisoformat(found[0]["steps"][-1]["at"])
+            group = [r for r in found if datetime.fromisoformat(r["steps"][-1]["at"]) - start <= CLUSTER_SPAN]
+            found = found[len(group):]
+            out += [group] if kind in {"versions", "fix", "products"} and len(group) >= CLUSTER_MIN else [[r] for r in group]
+    return out
+
+
+DID = {"versions": "changed their affected versions", "fix": "now name a fixed version", "products": "changed which products they name"}
+
+
+def _of_group(group):
+    """Records that changed together, told once. Every record keeps its own line with its own source."""
+    kind, names = _kind(group[0]), [p["name"] for p in group[0]["steps"][-1]["says"]]
+    at = [datetime.fromisoformat(r["steps"][-1]["at"]) for r in group]
+    span = max(1, round((at[-1] - at[0]).total_seconds() / 60))
+    told = [{"at": r["steps"][-1]["at"], "text": clean(f"{r['record']}: {_step(r['steps'][-1], False)}", 600), "url": r["steps"][-1]["url"] or "", "sha256": r["steps"][-1]["capture"]} for r in group]
+    # Several records in one captured file would make lines that cannot be told apart, so the record leads each line.
+    return {"kind": kind, "record": group[0]["record"], "records": [r["record"] for r in group][:60],
+            "title": f"{len(group)} CVE records of {_list(names, 2)} {DID[kind]}, within {span} minute{'' if span == 1 else 's'}.",
+            "means": "The same kind of change in several records at nearly the same time can be one update of the administration. The records do not give a reason. A check on an earlier copy can give another answer." + _hollow(group[0]),
+            "steps": told[:MAX_STEPS], "places": [], "open": [{"question": "Why were these records changed together?", "how": "The records give no reason. The author can say."}],
+            "checked": [f"{sum(r['versions_read'] for r in group)} dated versions of these {len(group)} records were read.", *([f"The first {MAX_STEPS} are shown."] if len(group) > MAX_STEPS else [])]}
+
+
 def tell(meaning, state, read, fresh=()):
     """Every story in the values of a run. `read` gives the full text of an observation; `fresh` are the new records that were followed."""
     from .inquiry import severity_context
-    rows = [s for row in meaning or [] if (s := _of_versions(row, state, read))]
+    rows = [s for group in _together([r for r in meaning or [] if _kind(r)]) if (s := _of_group(group) if len(group) > 1 else _of_versions(group[0], state, read))]
     rows += [_of_context(row, state) for row in severity_context(state["observations"])]
     rows += [s for cve in fresh if (s := _of_arrival(cve, state))]
     rows.sort(key=lambda s: (ORDER.index(s["kind"]), s["record"]))
-    return [{"id": "s:" + sha256("|".join([s["kind"], s["record"], s["title"]]).encode())[:12], **s, "title": clean(s["title"], 400), "means": clean(s["means"], 900)} for s in rows[:MAX_STORIES]]
+    return [{"id": "s:" + sha256("|".join([s["kind"], s["record"], s["title"]]).encode())[:12], "records": [s["record"]], **s, "title": clean(s["title"], 400), "means": clean(s["means"], 900)} for s in rows[:MAX_STORIES]]
 
 
 def of_run(result, state, captures):
@@ -273,7 +334,7 @@ def used(stories, state):
 
 def schema(text, arr):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
-    return arr({"id": text(20), "kind": text(20), "record": text(40), "title": text(400), "means": text(900),
+    return arr({"id": text(20), "kind": text(20), "record": text(40), "records": arr(text(40), 60), "title": text(400), "means": text(900),
                 "steps": arr({"at": text(40), "text": text(600), "url": text(600), "sha256": text(64)}, MAX_STEPS),
                 "places": arr({"publisher": text(160), "text": text(300), "url": text(600), "observation": text(40), "sha256": text(64)}, 12),
                 "checked": arr(text(300), 6), "open": arr({"question": text(400), "how": text(400)}, 6)}, MAX_STORIES)

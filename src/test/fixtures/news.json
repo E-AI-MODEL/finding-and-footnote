@@ -106,6 +106,12 @@
    "problems": []
   },
   {
+   "publisher": "vulnerability.circl.lu",
+   "host": "vulnerability.circl.lu",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
    "publisher": "CISA",
    "host": "www.cisa.gov",
    "retrieved": 1,
@@ -226,7 +232,7 @@
    "report_reproduced": true
   },
   "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
-  "sha256_outcome": "5bf4d323f933dccc2b99f9fabdc4e09737f3657037bbde04e334ce94d99bcdd8"
+  "sha256_outcome": "97bb8c5f62a901271942ede32e2b6964ff83ece56c4d6e3fdee4fed07d37ac52"
  },
  "review": {
   "state": "completed",
@@ -301,7 +307,7 @@
   }
  ],
  "counts": {
-  "requests": 19,
+  "requests": 20,
   "observations": 16,
   "comparisons": 0,
   "different": 0,
@@ -327,7 +333,7 @@
    ],
    "title": "Updated Apache ActiveMQ Broker to 6.2.3 for CVE-2026-34197? It is still open to CVE-2026-45505.",
    "happened": "CVE-2026-34197 named 6.2.3 as fixed. CVE-2026-45505, published on 1 June 2026, counts that version as affected, up to 6.2.6.",
-   "impact": "Rated high (8.8) by CISA. An attacker comes in over the network with an ordinary account and can then read data that is not theirs, change data and make it stop working. CISA notes that attackers cannot reliably automate the attack. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",
+   "impact": "Rated high (8.8) by CISA. An attacker comes in over the network with an ordinary account and can then read data that is not theirs, change data and make it stop working. CISA noted on 1 June 2026 that attackers cannot reliably automate the attack. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",
    "said": "Apache published CVE-2026-45505 on 1 June 2026. The version lists of both records confirm it.",
    "do": "The later record names 6.2.6 as the first version without this problem. Check which version you run.",
    "rating": "High (8.8)",
@@ -451,13 +457,15 @@
      "at": "2026-04-07T07:50:10.958Z",
      "text": "CVE-2026-34197 was published, with 5.19.4 and 6.2.3 as the end of an affected range.",
      "url": "https://cveawg.mitre.org/api/cve/CVE-2026-34197",
-     "sha256": "982a6554407066865f182d092a2912b8b5acb112ad99fef4f4f437b230711aab"
+     "sha256": "982a6554407066865f182d092a2912b8b5acb112ad99fef4f4f437b230711aab",
+     "file": null
     },
     {
      "at": "2026-06-01T07:22:32.247Z",
      "text": "CVE-2026-45505 says: “Non-parenthesized discovery wrappers such as `masterslave:vm://...,...` and `static:vm://...` incorrectly pass validation allowing bypass of fix in CVE-2026-34197”",
      "url": "https://cveawg.mitre.org/api/cve/CVE-2026-45505",
-     "sha256": "9fdf8b2a7932fdf4a14d0b61daefa507221ec04ae4b45b0430a938871556e629"
+     "sha256": "9fdf8b2a7932fdf4a14d0b61daefa507221ec04ae4b45b0430a938871556e629",
+     "file": null
     }
    ],
    "confirmed": [
@@ -465,7 +473,8 @@
      "publisher": "Version lists of both records",
      "text": "CVE-2026-34197 ends its affected range at 6.2.3, and CVE-2026-45505 counts 6.2.3 as affected.",
      "url": "https://cveawg.mitre.org/api/cve/CVE-2026-45505",
-     "sha256": "9fdf8b2a7932fdf4a14d0b61daefa507221ec04ae4b45b0430a938871556e629"
+     "sha256": "9fdf8b2a7932fdf4a14d0b61daefa507221ec04ae4b45b0430a938871556e629",
+     "file": null
     }
    ],
    "behind": [
@@ -473,7 +482,8 @@
      "publisher": "The record of CVE-2026-34197",
      "text": "Does not name CVE-2026-45505, so whoever reads only that one does not learn about it.",
      "url": "https://cveawg.mitre.org/api/cve/CVE-2026-34197",
-     "sha256": "982a6554407066865f182d092a2912b8b5acb112ad99fef4f4f437b230711aab"
+     "sha256": "982a6554407066865f182d092a2912b8b5acb112ad99fef4f4f437b230711aab",
+     "file": null
     }
    ],
    "heard": null

@@ -20,9 +20,9 @@ export function planSourceRequest(host: string, path: string, query: string): st
     if (path !== "/api/search" || !CVE.test(cve) || p.get("page") !== "0" || p.get("size") !== "10" || [...p].length !== 3) return null;
     return "https://euvdservices.enisa.europa.eu/api/search?" + new URLSearchParams({ text: cve, page: "0", size: "10" });
   }
-  // What other lists of attacks added since a day, and how often one record was named: the number, no posts.
+  // What other lists of attacks added since a day, whether they hold one record, and how often one record was named: the number, no posts.
   if (host === "vulnerability.circl.lu") {
-    if (path === "/api/kev/" && /^date_from=\d{4}-\d\d-\d\d&per_page=100$/.test(query)) return `https://${host}${path}?${query}`;
+    if (path === "/api/kev/" && /^(?:date_from=\d{4}-\d\d-\d\d|vuln_id=CVE-\d{4}-\d{4,})&per_page=100$/.test(query)) return `https://${host}${path}?${query}`;
     if (path === "/api/sighting/" && /^vuln_id=CVE-\d{4}-\d{4,}&per_page=1&page=100000$/.test(query)) return `https://${host}${path}?${query}`;
     return null;
   }

@@ -21,6 +21,7 @@ import { WhatNow } from "./WhatNow";
 import { Working } from "./Working";
 import { silentGaps } from "@/lib/sil.gold";
 import { onlyCve, startPoints } from "@/lib/sil.start";
+import { inNews, recordsOf, untold, type Story } from "@/lib/sil.story";
 import { resultTrail } from "@/lib/sil.trail";
 import { StartHere } from "./StartHere";
 import { NewsView } from "./NewsView";
@@ -210,7 +211,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   if (search.busy !== null) return <Working title="Getting ready" now="Starting the next check." />;
   const gold = <div className="mt-6"><GoldView finding={finding} /></div>;
   // Without a nugget or a silent gap there is nothing here to act on, so it stands below the evidence.
-  const told = new Set((finding.fixes ?? []).map((n) => n.record));   // what the news tells already is not told twice
+  const told = inNews(finding);   // what the news tells already is not told twice
+  const known = (s: Story) => recordsOf(s).every((id) => told.has(id));
   const stands = (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0;
   const show = (part: "gold" | "differences") => {
     if (part !== "gold") toggle(part, true);
@@ -220,8 +222,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   // Nuggets is about the news. What else changed in the same records stays one tap away there.
   const further = (
     <>
-      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => !told.has(s.record)) }} /></div>}
-      {told.size > 0 && (finding.stories ?? []).some((s) => told.has(s.record)) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
+      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView at={at} finding={{ fixes: finding.fixes, stories: untold(finding) }} /></div>}
+      {told.size > 0 && (finding.stories ?? []).some(known) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
       {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
     </>
   );

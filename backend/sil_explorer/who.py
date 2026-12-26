@@ -37,6 +37,9 @@ def own_product(short, vendors):
         return None
     row = _row(short)
     ours = {_plain(short.removesuffix("_M"))} | ({_plain(row[0])} if row else set())
+    # Two names of one organisation: Chrome writes about Google Chrome.
+    if {ALSO[o] for o in ours if o in ALSO} & {ALSO.get(n, n) for n in names}:
+        return True
     return bool({n for n in names for o in ours if o and (n == o or (len(o) > 3 and (n.startswith(o) or o.startswith(n) and len(n) > 3)))})
 
 

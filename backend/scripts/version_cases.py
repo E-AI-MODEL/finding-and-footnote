@@ -26,7 +26,7 @@ def around(entry):
 
 def case(doc, limit=ENTRIES):
     out = []
-    for raw in ((doc.get("containers") or {}).get("cna") or {}).get("affected") or []:
+    for raw in fixes.affected(doc):          # with a range that holds no version read by the text of the record
         entry = next(iter(versions.listed([{"cveMetadata": doc["cveMetadata"], "containers": {"cna": {"affected": [raw]}}}])), None)
         if entry and len(out) < limit:
             out.append({"entry": entry, "raw": {k: raw[k] for k in ("defaultStatus", "versions") if k in raw}, "said": [[v, *fixes.status(raw, v)] for v in around(entry)]})

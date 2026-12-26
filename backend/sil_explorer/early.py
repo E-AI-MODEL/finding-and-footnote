@@ -2,7 +2,8 @@
 
 Two kinds, both decided on captured files:
   attacked  the maker or the record itself says that the vulnerability is used in attacks: in a sentence, in Microsoft's own guide
-            ("Exploited: Yes"), or in the severity code of the record, where E:A means attacked and E:F or E:H that attack code works.
+            ("Exploited: Yes"), in the severity code of the record, where E:A means attacked and E:F or E:H that attack code works, or
+            with the mark "known exploited" (`marks.py`).
             CISA's list is read next to it: when it holds the record, that confirms it; when not, the reader knows more than the list;
   fresh     a critical vulnerability has just been published that anybody on the network can use without an account or a click, in a
             product, or of a maker, that stands on CISA's list already. What was attacked before is attacked again more often than the
@@ -17,12 +18,12 @@ from __future__ import annotations
 import json
 import re
 
-from . import fixes as F
+from . import fixes as F, marks
 from .conclude import clean
 
 ATTACKED, FRESH, GROUPS, RECENT = 10, 10, 3, 14        # records followed of each kind, makers shown, days
 LISTED, SHOWN, NEW, HEARD = 14, 4, 90, 4                # of other lists: records followed, items shown, days since publication; items of which the mentions are counted
-RATE = "In a look-back over June to October 2026 this check picked 973 records, and 20 of them were on that list within two months."
+RATE = "In a look-back over June to October 2026, 1 in 49 of such records was on that list within two months, half of those within a week."
 GUIDE = ("api.msrc.microsoft.com", "/sug/v2.0/en-US/vulnerability")
 SAID = re.compile(r"\bexploited in the wild\b|\bexploitation in the wild\b|\bactively (?:being )?exploited\b|\bactive exploitation\b|\bunder active attack\b|\bexploits? (?:\S+ )?exists? in the wild\b"
                   r"|\b(?:aware of|observed|detected)\b[^.]{0,40}\b(?:exploitation|exploit attempts|attempts to exploit)\b|\bexploited (?:as|in) (?:a )?zero[- ]day|\b(?:used|exploited) in (?:limited |targeted )*attacks\b", re.I)
@@ -35,6 +36,7 @@ MARK = re.compile(r"^Attacked before, critical again: (CVE-\d{4}-\d{4,})$")
 LISTS = re.compile(r"^Other lists of attacks: capture ([0-9a-f]{64})$")
 NAMED = re.compile(r"^Named in public up to (\d{4}-\d\d-\d\d): (CVE-\d{4}-\d{4,}) capture ([0-9a-f]{64})$")
 CIRCL = "vulnerability.circl.lu"
+KEV_FILE = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"        # the file that is read; the link for a reader opens the page
 # The lists that CIRCL passes on, and what each one rests on. CISA's own list is read at CISA.
 KNOWN_LISTS = {"shadowserver": ("Shadowserver", "Saw attempts on its own decoy systems"), "previdian": ("Previdian", "Holds it on the ground of public reports"), "enisa": ("ENISA", "Holds it on the ground of the European CSIRTs"), "circl": ("CIRCL", "Holds it on the ground of its own analysis")}
 MICROSOFT = re.compile(r"^Microsoft on attacks: capture ([0-9a-f]{64})$")
@@ -65,10 +67,10 @@ def marked(doc):
 
 
 def sign(ident, doc, guide=None, others=None):
-    """(the words, how sure they are): True, False for "may", "guide" for Microsoft's own list, "attacked" or "code" for the severity code, "list" when only others say it."""
+    """(the words, how sure they are): True, False for "may", "guide" for Microsoft's own list, "attacked" or "code" for the severity code, "mark" for the mark of the publisher, "list" when only others say it."""
     if ident in (guide or {}):
         return "", "guide"
-    return attacked(ident, doc) or (("", m) if (m := marked(doc)) else None) or (("", "list") if ident in (others or {}) else None)
+    return attacked(ident, doc) or (("", m) if (m := marked(doc)) else None) or (("", "mark") if marks.marked(doc) else None) or (("", "list") if ident in (others or {}) else None)
 
 
 def guide(state, captures):
@@ -210,11 +212,20 @@ def ask_lists(p):
         p.negatives.append({"kind": "discovery_sample_limit", "identifier": "Other lists of attacks", "detail": f"{len(new)} new records stand on other lists; {len(new) - LISTED} were not followed"})
 
 
+def ask_one(p, cve):
+    """Do other lists hold this one record? One question to CIRCL, so that a check of one CVE knows what the news knows."""
+    if not p.can_act():
+        return
+    cap = p.fetcher.get(CIRCL, "/api/kev/", [("vuln_id", cve), ("per_page", 100)])
+    p.finish(p.reserve(p.source(f"https://{CIRCL}/api/kev/", "CIRCL Vulnerability-Lookup", "circl"), f"Other lists of attacks: capture {cap.sha256}" if cap.status == "observed" else "Other lists of attacks: not read"),
+             "no_result" if cap.status == "observed" else cap.status, [])
+
+
 def ask_heard(p):
     """How often are the first items named in public? A number for each, from CIRCL. A page that cannot exist is asked for, so no post comes along."""
     state, captures = p.ledger.read()["state"], p.dir / "captures"
     known = {m[2] for a in state["attempts"].values() if (m := NAMED.match(str(a["query"])))}
-    for item in [r for r in F.report(state, captures) if r["kind"] in {"attacked", "fresh"}][:HEARD]:
+    for item in [r for r in F.report(state, captures, p.scope["identifiers"]) if r["kind"] in {"attacked", "fresh"}][:HEARD]:
         if item["record"] in known:
             continue
         if not p.can_act():
@@ -282,7 +293,7 @@ def notice(p):
 
 # ---------------------------------------------------------------- what it says
 def _products(doc):
-    return sorted({F._name(k) for k, e in F._entries(doc).items() if F._name(k) and F._name(k).lower() != "n/a" and (e.get("defaultStatus") == "affected" or any(v.get("status") == "affected" for v in e.get("versions") or []))})
+    return sorted({F.called(k, e) for k, e in F._entries(doc).items() if F._name(k) and F._name(k).lower() != "n/a" and (e.get("defaultStatus") == "affected" or any(v.get("status") == "affected" for v in e.get("versions") or []))})
 
 
 def _short(names):
@@ -301,7 +312,13 @@ def _status(state, record):
 
 
 def _list_place(feed, digest, text):
-    return {"publisher": "CISA's list of vulnerabilities used in attacks", "text": clean(text, 300), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest}
+    return {"publisher": "CISA's list of vulnerabilities used in attacks", "text": clean(text, 300), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest, "file": KEV_FILE}
+
+
+def _note_place(newest):
+    """CISA's own note in the record, when it is older than the news and says nothing about attacks."""
+    said, day = F._note(newest[1], "Exploitation")
+    return [F._place(newest, "CISA's note in the record", f"Is of {F._day(day)} and mentions no attacks.")] if said in {"none", "poc"} and day else []
 
 
 def _nvd_place(state, record):
@@ -321,14 +338,14 @@ def _words(sentence):
     return ("…" if start else "") + part[start:end].rstrip(" .") + ("…" if end < len(part) else "")
 
 
-SAYS = {True: "Already used in attacks", False: "May already be used in attacks", "guide": "Already used in attacks", "attacked": "Marked as attacked", "code": "Attack code that works exists", "list": "Reported as used in attacks"}
-DOT = {True: "Used in attacks", False: "Maybe used", "guide": "Used in attacks", "attacked": "Marked as attacked", "code": "Attack code exists", "list": "Used in attacks"}
+SAYS = {True: "Already used in attacks", False: "May already be used in attacks", "guide": "Already used in attacks", "attacked": "Marked as attacked", "code": "Attack code that works exists", "mark": "Marked as used in attacks", "list": "Reported as used in attacks"}
+DOT = {True: "Used in attacks", False: "Maybe used", "guide": "Used in attacks", "attacked": "Marked as attacked", "code": "Attack code exists", "mark": "Used in attacks", "list": "Used in attacks"}
 
 
 def _attack(group, state, feed, digest, found, own, others):
     """One item for one maker's products, however many records say it. The heaviest record leads."""
     group = sorted(group, key=lambda g: (-((F._rating(g[1][1]) or (0, 0, 0, 0))[3] or 0), g[0]))
-    record, newest, (sentence, certain), listed = group[0]
+    record, newest, (sentence, certain), listed, at = group[0]
     held = others[0].get(record) or {}
     lists_ = [KNOWN_LISTS[k][0] for k in held]
     doc, ids, dated = newest[1], [g[0] for g in group], str((feed or {}).get("dateReleased") or "")[:10]
@@ -336,8 +353,11 @@ def _attack(group, state, feed, digest, found, own, others):
     author, rating, many = F._author(doc), F._rating(doc), len(ids) > 1
     products = _short(x for g in group for x in _products(g[1][1]))
     where = f" in {_some(products)}" if products else ""
-    fixed = sorted({v for g in group for e in F._entries(g[1][1]).values() for v in F.ends(e)}, key=F.number)
+    # Marks that were set together can be about anything, so there is no version or product that stands for all of them.
+    mixed = certain == "mark" and len({next((plain(k[0]) for k in F._entries(g[1][1])), g[0]) for g in group}) > 1
+    fixed = [] if mixed else sorted({v for g in group for e in F._entries(g[1][1]).values() for v in F.ends(e)}, key=F.number)
     names = _some(ids, 4)
+    own_mark = marks.marked(doc)
     confirmed = [_list_place(feed, digest, f"Holds {names} in the version of {F._day(dated)}.")] if listed and digest else []
     if F._use(doc) == "active":
         confirmed.append(F._place(newest, "CISA's note in the record", f"Marks the exploitation of {record} as active."))
@@ -345,26 +365,48 @@ def _attack(group, state, feed, digest, found, own, others):
     sure = bool(confirmed) or ("shadowserver" in held and (certain != "list" or len(held) > 1))
     confirmed += [{"publisher": KNOWN_LISTS[k][0], "text": clean(f"{KNOWN_LISTS[k][1]}, since {F._day(day)}.", 300), "url": f"https://{CIRCL}/vuln/{record}", "sha256": others[1]} for k, day in held.items()]
     absent = listed is False and digest and dated
-    behind = ([_list_place(feed, digest, f"The version of {F._day(dated)} does not hold {names}.")] if absent else []) + _nvd_place(state, record)
+    first_day = min(held.values()) if certain == "list" else str(at or "")[:10] if certain == "mark" else ""
+    older = bool(first_day) and (F.date.fromisoformat(first_day) - F.date.fromisoformat(published[:10])).days > marks.RECENT
+    behind = ([_list_place(feed, digest, f"The version of {F._day(dated)} does not hold {names}.")] if absent else []) + (_note_place(newest) if certain in {"mark", "list"} and not many else []) + _nvd_place(state, record)
     said = {"list": f"{F._list(lists_ or ['Another list'])} {'say' if lists_[1:] else 'says'} that {'they are' if many else 'it is'} used in attacks. The {'records do' if many else 'record itself does'} not mention it.", "guide": f"Microsoft's own guide lists {'them' if many else 'it'} as exploited.", "attacked": f"The severity code in the {'records' if many else 'record'} says attacked (E:A).",
-            "code": f"The severity code in the {'records' if many else 'record'} says that attack code exists and works (E:F or E:H)."}.get(certain) or f"{'That' if many else 'The'} record says: “{_words(sentence)}”."
+            "code": f"The severity code in the {'records' if many else 'record'} says that attack code exists and works (E:F or E:H).", "mark": _mark_said(group, author, older, mixed)}.get(certain) or f"{'That' if many else 'The'} record says: “{_words(sentence)}”."
     entry, own_digest = own[0].get(record) or {}, own[1]
     first = ({"at": str(entry.get("releaseDate") or published)[:10], "text": clean(f"Microsoft's guide says about {record}: Exploited, Yes. That means before the update came out.", 400), "url": f"https://msrc.microsoft.com/update-guide/vulnerability/{record}", "sha256": own_digest} if certain == "guide" else
              F._step(newest, f"{record} says: “{sentence[:330]}”" if sentence else f"{record} carries this severity code: {next((str(m[k]['vectorString']) for _, m in F._metrics(doc) for k in ('cvssV4_0', 'cvssV3_1', 'cvssV3_0') if isinstance(m.get(k), dict) and re.search('/E:[AFH]', str(m[k].get('vectorString')))), '')}", published))
     if certain == "list":
         first = {"at": min(held.values()), "text": clean(f"{F._list(lists_)}: {record} is used in attacks. Passed on by CIRCL in Luxembourg.", 400), "url": f"https://{CIRCL}/vuln/{record}", "sha256": others[1]}
-    second = {"at": dated, "text": clean(f"CISA's list of this day {'holds' if listed else 'does not hold'} {names}.", 400), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest}
+    if certain == "mark":
+        first = F._step(newest, f"{F._up(author)} {'marked' if at else 'marks'} {record} as known to be exploited.", at or marks.changed(doc) or published)
+    second = {"at": dated, "text": clean(f"CISA's list of this day holds {names}.", 400), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest, "file": KEV_FILE}
+    # Who takes the mark of the publisher over repeats it.
+    echo = own_mark and marks.FOLLOWS in held
+    more = [c["publisher"] for c in confirmed if (certain != "list" or c["publisher"] not in lists_) and not (echo and c["publisher"] == KNOWN_LISTS[marks.FOLLOWS][0])]
     return {"kind": "attacked", "level": "alert" if sure else "early", "record": record, "records": ids[:60],
-            "title": f"{SAYS[certain]}: {f'{len(ids)} vulnerabilities' if many else record}{where}." + (f" CISA's list does not have {'them' if many else 'it'}." if absent else ""),
-            "happened": f"{F._up(author)} published {names}{', the heaviest' if many else ''} on {F._day(published)}. {said}",
-            "impact": F._impact(doc, rating, listed),
-            "said": (f"Microsoft says so in its Security Update Guide." if certain == "guide" else f"{F._list(lists_)} {'say' if lists_[1:] else 'says'} so, not the record." if certain == "list" else f"{F._up(author)} says so in the {'records' if many else 'record'}.") + (f" It is also in {F._list(more)}." if (more := [c["publisher"] for c in confirmed if certain != "list" or c["publisher"] not in lists_]) else "" if sure else " No second place was found yet, so this stands on one source." if others[1] else " Other lists have not been read, so this stands on one source so far."),
-            "do": (f"The {'records name' if many else 'record names'} {_some(fixed, 4)} as the first {'version' if len(fixed) == 1 else 'versions'} without this problem. Update, and look for signs of misuse from before the update." if fixed else
+            "title": f"{'Now ' + SAYS[certain][0].lower() + SAYS[certain][1:] if older else SAYS[certain]}: {f'{len(ids)} vulnerabilities' if many else record}{where}." + (f" CISA's list does not have {'them' if many else 'it'}." if absent else ""),
+            "happened": said if mixed else f"{F._up(author)} published {names}{', the heaviest' if many else ''} on {F._day(published)}. {said}",
+            "impact": (f"About {record}, the heaviest: " if mixed else "") + F._impact(doc, rating, listed),
+            "said": (f"Microsoft says so in its Security Update Guide." if certain == "guide" else f"{F._list(lists_)} {'say' if lists_[1:] else 'says'} so, not the record." if certain == "list" else f"{F._up(author)} says so, with a mark in the {'records' if many else 'record'}. It does not say how it knows, or when the attacks took place." if certain == "mark" else f"{F._up(author)} says so in the {'records' if many else 'record'}.")
+                    + (f" {KNOWN_LISTS[marks.FOLLOWS][0]} lists {'them' if many else 'it'} too, but it usually follows such a mark, so that is no second source." if echo else "") + (f" It is also in {F._list(more)}." if more else "" if sure or echo else " No second place was found yet, so this stands on one source." if others[1] else " Other lists have not been read, so this stands on one source so far."),
+            "do": ("Check whether you use one of these. Each record names its own fixed version." if mixed else f"The {'records name' if many else 'record names'} {_some(fixed, 4)} as the first {'version' if len(fixed) == 1 else 'versions'} without this problem. Update, and look for signs of misuse from before the update." if fixed else
                    "No fixed version could be read from the record. Check what the maker advises, and look for signs of misuse."),
-            "rating": rating[0] if rating else None, "exploited": listed, "confirmed": confirmed, "behind": behind, "who": F._who(doc), **F._known(doc, found, next(iter(_products(doc)), None), [g[1][1] for g in group]),
-            "trail": [F._dot("Microsoft" if certain == "guide" else lists_[0] if certain == "list" else "CVE record", DOT[certain]), *([F._dot("CISA's list", "Has it" if listed else "Does not have it", "same" if listed else "differs")] if digest and dated and listed is not None else []),
-                      F._dot("Fixed in", _some(fixed, 2)) if fixed else F._dot("Fixed in", "Ask the maker", "unseen")],
-            "steps": [first, *([second] if digest and dated and listed is not None else [])]}
+            "rating": rating[0] if rating else None, "exploited": listed, "confirmed": confirmed, "behind": behind, "who": F._who(doc), **F._known(doc, found, next(iter(_products(doc)), None), [g[1][1] for g in group]), **({"what": None, "use": None} if mixed else {}),
+            "trail": [F._dot("Microsoft" if certain == "guide" else lists_[0] if certain == "list" else F._up(author) if certain == "mark" else "CVE record", DOT[certain]), *([F._dot("CISA's list", "Has it" if listed else "Does not have it", "same" if listed else "differs")] if digest and dated and listed is not None else []),
+                      F._dot("Fixed in", _some(fixed, 2)) if fixed else F._dot("Fixed in", "See each record" if mixed else "Ask the maker", "unseen")],
+            "steps": [first, *([second] if digest and dated and listed else [])]}
+
+
+def _mark_said(group, author, older, mixed):
+    """What the publisher did, in one or two sentences."""
+    record, newest, _, _, at = group[0]
+    if len(group) == 1:
+        when = f"On {F._day(at)} it marked the record as known to be exploited." if at else f"The record carries its mark “known exploited”. It was last changed on {F._day(marks.changed(newest[1]) or newest[0])}."
+        return when + (" The vulnerability is older; the mark is what is new." if at and older else "")
+    if not mixed:
+        return f"It marked all {len(group)} as known to be exploited." + (" The vulnerabilities are older; the marks are what is new." if older else "")
+    docs = [g[1][1] for g in group]
+    span = marks.minutes(docs)
+    return (f"{F._up(author)} marked {len(group)} records as known to be exploited, within {span} minute{'' if span == 1 else 's'} of each other on {F._day(marks.changed(newest[1]))}: {_some([g[0] for g in group], 4)}."
+            " Marks that are set together can be a list that was brought up to date. They do not say when the attacks took place.")
 
 
 def _fresh(group, makers, state, feed, digest, found):
@@ -405,22 +447,30 @@ def fresh(docs, makers):
             yield ident, version, rating, *hit
 
 
-def rows(state, captures, feed, digest, projects):
+def rows(state, captures, feed, digest, projects, asked=()):
     seen, groups, own, others = F._versions(state, captures), {}, guide(state, captures), lists(state, captures)
     dated = str((feed or {}).get("dateReleased") or "")[:10]
+    today = max([dated, *(v[-1][0][:10] for v in seen.values())])          # the newest day that anything in this run is from
+    bulk = marks.together([(r, F._author(v[-1][1]), marks.changed(v[-1][1])) for r, v in seen.items() if (sign(r, v[-1][1], own[0]) or ("", ""))[1] == "mark" and marks.is_new(v, others[0].get(r, {}), today)])
     for record, versions in sorted(seen.items()):
         newest = versions[-1]
         published, words = (newest[1].get("cveMetadata") or {}).get("datePublished"), sign(record, newest[1], own[0], others[0])
-        if not published or not words or (words[1] == "list" and (F.date.fromisoformat(min(others[0][record].values())) - F.date.fromisoformat(published[:10])).days > NEW):
-            continue              # an old vulnerability that is attacked again is no news here
+        held = others[0].get(record) or {}
+        known_long = held and (F.date.fromisoformat(min(held.values())) - F.date.fromisoformat(published[:10])).days > NEW if published else True
+        if not published or not words or (record not in asked and (words[1] == "list" and known_long or words[1] == "mark" and not marks.is_new(versions, held, today))):
+            continue              # an old vulnerability that is attacked again is no news here, and neither is a mark that has stood there for a while
         listed = F._exploited(record, state, feed)
         if listed and (not dated or F.date.fromisoformat(dated) - F.date.fromisoformat(published[:10]) > F.timedelta(days=RECENT)):
             continue              # on the list for a while: everybody can know it
         maker = next((plain(k[0]) for k in F._entries(newest[1])), record)
-        groups.setdefault((F._author(newest[1]), maker, listed, words[1]), []).append((record, newest, words, listed))
-    # What only stands on another list is shown for four makers at most: seen by more than one list first, then the heaviest.
+        since = marks.since(versions) if words[1] == "mark" else None
+        if words[1] == "mark" and not since and marks.FOLLOWS in held:
+            # The versions before were not read. The list that follows such marks added it on the day of this change, so the mark is of that day.
+            since = marks.changed(newest[1]) if marks.changed(newest[1])[:10] == held[marks.FOLLOWS] else None
+        groups.setdefault((F._author(newest[1]), bulk.get(record, maker) if words[1] == "mark" else maker, listed, words[1]), []).append((record, newest, words, listed, since))
+    # What only a mark or another list says is shown for four makers at most: seen by more than one list first, then the heaviest.
     weight = lambda g: (-max(len(others[0].get(r[0], ())) for r in g), -max((F._rating(r[1][1]) or (0, 0, 0, 0))[3] or 0 for r in g), g[0][0])      # noqa: E731
-    only = sorted((k for k in groups if k[3] == "list"), key=lambda k: weight(groups[k]))
+    only = sorted((k for k in groups if k[3] in {"list", "mark"}), key=lambda k: weight(groups[k]))
     out = [_attack(g, state, feed, digest, projects, own, others) for k, g in groups.items() if k not in only[SHOWN:]]
     done = {g[0] for rows_ in groups.values() for g in rows_}
     picked = sorted({m[1] for a in state["attempts"].values() if (m := MARK.match(str(a["query"])))} - done)
@@ -432,5 +482,5 @@ def rows(state, captures, feed, digest, projects):
 
 
 def any_attack(state, captures):
-    own = guide(state, captures)[0]
-    return any(sign(r, v[-1][1], own) for r, v in F._versions(state, captures).items())
+    own, others = guide(state, captures)[0], lists(state, captures)[0]
+    return any(sign(r, v[-1][1], own, others) for r, v in F._versions(state, captures).items())

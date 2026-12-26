@@ -1,0 +1,428 @@
+{
+ "schema": "sil-explorer/finding/v3",
+ "run_id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+ "final": true,
+ "origin": "live_research",
+ "outcome": "insufficient_evidence",
+ "evidence_status": "none",
+ "observed_at": "2026-12-26T11:48:02.887139+00:00",
+ "scope": {
+  "mode": "identifier",
+  "identifiers": [
+   "CVE-2026-95606"
+  ],
+  "focus": [],
+  "keywords": [],
+  "examined_records": [],
+  "window_days": 30,
+  "fields": [],
+  "publishers": [],
+  "directed": false,
+  "records": [
+   "CVE-2026-95606"
+  ],
+  "matched": 0
+ },
+ "answer": "Sources were found, but nothing that can be compared. Finding nothing within the checked scope does not mean nothing is wrong elsewhere.",
+ "conclusion": {
+  "outcome": "not_established",
+  "relation": "not_established",
+  "loss": "not_claimed",
+  "sentence": "Sources were found, but nothing that can be compared.",
+  "limit": "Finding nothing within the checked scope does not mean nothing is wrong elsewhere.",
+  "relation_text": "Not established.",
+  "relation_url": null,
+  "reach": "Checked: CVE-2026-95606.",
+  "trails": []
+ },
+ "comparisons": [],
+ "records": [],
+ "links": [],
+ "sources": [
+  {
+   "publisher": "Red Hat",
+   "host": "access.redhat.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub",
+   "host": "api.github.com",
+   "retrieved": 4,
+   "problems": []
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "host": "api.msrc.microsoft.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "OSV.dev",
+   "host": "api.osv.dev",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "CVE Program",
+   "host": "cveawg.mitre.org",
+   "retrieved": 1,
+   "problems": []
+  },
+  {
+   "publisher": "EUVD",
+   "host": "euvdservices.enisa.europa.eu",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "SUSE",
+   "host": "ftp.suse.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "Exploit-DB",
+   "host": "gitlab.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "GitHub (files)",
+   "host": "raw.githubusercontent.com",
+   "retrieved": 1,
+   "problems": []
+  },
+  {
+   "publisher": "NVD",
+   "host": "services.nvd.nist.gov",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "Ubuntu",
+   "host": "ubuntu.com",
+   "retrieved": 0,
+   "problems": []
+  },
+  {
+   "publisher": "vulnerability.circl.lu",
+   "host": "vulnerability.circl.lu",
+   "retrieved": 1,
+   "problems": []
+  },
+  {
+   "publisher": "CISA",
+   "host": "www.cisa.gov",
+   "retrieved": 1,
+   "problems": []
+  }
+ ],
+ "coverage": [
+  {
+   "publisher": "CISA KEV",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub Advisory Database",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CVE Program",
+   "state": "examined",
+   "versions": 1,
+   "detail": "1 version checked"
+  },
+  {
+   "publisher": "NVD",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "OSV.dev",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "GitHub issues",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No issues found that name this"
+  },
+  {
+   "publisher": "EUVD",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Microsoft MSRC",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Red Hat",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Ubuntu",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "SUSE",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Exploit-DB",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "Metasploit",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "Nothing found at this source"
+  },
+  {
+   "publisher": "CISA ICS",
+   "state": "not_found",
+   "versions": 0,
+   "detail": "No linked advisory in the captured records"
+  }
+ ],
+ "not_established": [
+  "Which source a security team used, and what that team saw or did.",
+  "Whether what a source states is technically correct. You see only what it states.",
+  "Nothing to compare does not mean nothing is wrong."
+ ],
+ "open_questions": [],
+ "evidence": [],
+ "integrity": {
+  "complete": true,
+  "generated": 0,
+  "validated": 0,
+  "rejected": 0,
+  "retained": 0,
+  "evidence_count": 0,
+  "omitted_by_safety_limit": 0,
+  "omitted_ids": [],
+  "omitted_reason": null,
+  "limit": 2048,
+  "full_values_unavailable": 0,
+  "sha256_audit": "979a07a1e9dc4102537fe1426317e73c6088c2981a8e6473f7aebf0ea9befd28",
+  "verification": {
+   "state": "verified",
+   "journal_ok": true,
+   "captures_ok": true,
+   "revisions_recomputed": true,
+   "report_reproduced": true
+  },
+  "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
+  "sha256_outcome": "9aa55f40810bf4b2490edbe1c570f7554bd7229c693423682a45bbffd3fb6ffe"
+ },
+ "review": {
+  "state": "completed",
+  "blindspots": [],
+  "follow_up_tasks": [],
+  "gatekeeper": []
+ },
+ "external_sources": [
+  {
+   "channel": "euvd",
+   "publisher": "EUVD",
+   "record": "CVE-2026-95606",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "msrc",
+   "publisher": "Microsoft MSRC",
+   "record": "CVE-2026-95606",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "redhat",
+   "publisher": "Red Hat",
+   "record": "CVE-2026-95606",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "ubuntu",
+   "publisher": "Ubuntu",
+   "record": "CVE-2026-95606",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "suse",
+   "publisher": "SUSE",
+   "record": "CVE-2026-95606",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "exploitdb",
+   "publisher": "Exploit-DB",
+   "record": "CVE-2026-95606",
+   "status": "no_result",
+   "detail": "no_result",
+   "panels": []
+  },
+  {
+   "channel": "metasploit",
+   "publisher": "Metasploit",
+   "record": "CVE-2026-95606",
+   "status": "no_match",
+   "detail": "No exact CVE match in the checked response",
+   "panels": []
+  },
+  {
+   "channel": "cisa-ics",
+   "publisher": "CISA ICS",
+   "record": "CVE-2026-95606",
+   "status": "not_linked",
+   "detail": "No captured record links to a CISA ICS advisory",
+   "panels": []
+  }
+ ],
+ "counts": {
+  "requests": 18,
+  "observations": 8,
+  "comparisons": 0,
+  "different": 0,
+  "equal": 0,
+  "rounds": 2
+ },
+ "nugget_scan": {
+  "files": 5,
+  "found": 0,
+  "ordinary": 0,
+  "not_read": [],
+  "shown": 0
+ },
+ "chains": [],
+ "fixes": [
+  {
+   "id": "f:646371a3e952",
+   "kind": "attacked",
+   "level": "early",
+   "record": "CVE-2026-95606",
+   "records": [
+    "CVE-2026-95606"
+   ],
+   "title": "Now marked as used in attacks: CVE-2026-95606 in The Events Calendar. CISA's list does not have it.",
+   "happened": "Patchstack published CVE-2026-95606 on 7 October 2026. On 23 December 2026 it marked the record as known to be exploited. The vulnerability is older; the mark is what is new.",
+   "impact": "Rated critical (9.8) by Patchstack. An attacker comes in over the network without an account and can then read data that is not theirs, change data and make it stop working. CISA noted on 7 October 2026 that attackers can automate the attack.",
+   "said": "Patchstack says so, with a mark in the record. It does not say how it knows, or when the attacks took place. Previdian lists it too, but it usually follows such a mark, so that is no second source.",
+   "do": "The record names 6.17.4.1 as the first version without this problem. Update, and look for signs of misuse from before the update.",
+   "rating": "Critical (9.8)",
+   "exploited": false,
+   "confirmed": [
+    {
+     "publisher": "Previdian",
+     "text": "Holds it on the ground of public reports, since 23 December 2026.",
+     "url": "https://vulnerability.circl.lu/vuln/CVE-2026-95606",
+     "sha256": "5f191561ad46bccdfe3be0d359be663f93e7e640cf2da55662b30f9bc99f6d42",
+     "file": null
+    }
+   ],
+   "behind": [
+    {
+     "publisher": "CISA's list of vulnerabilities used in attacks",
+     "text": "The version of 23 December 2026 does not hold CVE-2026-95606.",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+     "sha256": "e17998416e26cee83da122435e7b5421b9504c2ee61edcbd2a52abb1de7168f1",
+     "file": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+    },
+    {
+     "publisher": "CISA's note in the record",
+     "text": "Is of 7 October 2026 and mentions no attacks.",
+     "url": "https://cveawg.mitre.org/api/cve/CVE-2026-95606",
+     "sha256": "b207e2a952254f857f01d16a3deef3f29802b78cffa21b942588b11f24545a6d",
+     "file": null
+    }
+   ],
+   "who": "Patchstack, Estonia: a commercial company, with about 50 employees (2026, an estimate). It is a platform where others report vulnerabilities and a security research group. It is not the maker: that is The Events Calendar Inc.",
+   "what": "The Events Calendar is a product of The Events Calendar Inc. No open list that we read explains it.",
+   "about": [
+    {
+     "publisher": "Tracxn",
+     "url": "https://tracxn.com/d/companies/patchstack/__YaYvghGchycCJ6ZqoOQXLQ4bmMrsw50rjy26Xk8xE_o",
+     "of": "who"
+    }
+   ],
+   "names": [
+    "The Events Calendar Inc The Events Calendar"
+   ],
+   "use": "The Events Calendar",
+   "affected": [
+    {
+     "record": "CVE-2026-95606",
+     "maker": "The Events Calendar Inc",
+     "product": "The Events Calendar",
+     "package": null,
+     "registry": null,
+     "clear": true,
+     "default": "unknown",
+     "rows": [
+      {
+       "from": "0",
+       "before": null,
+       "last": "6.17.4",
+       "fixed": "6.17.4.1",
+       "status": "affected"
+      }
+     ]
+    }
+   ],
+   "trail": [
+    {
+     "name": "Patchstack",
+     "value": "Used in attacks",
+     "state": "same"
+    },
+    {
+     "name": "CISA's list",
+     "value": "Does not have it",
+     "state": "differs"
+    },
+    {
+     "name": "Fixed in",
+     "value": "6.17.4.1",
+     "state": "same"
+    }
+   ],
+   "steps": [
+    {
+     "at": "2026-12-23T21:25:46.475Z",
+     "text": "Patchstack marked CVE-2026-95606 as known to be exploited.",
+     "url": "https://cveawg.mitre.org/api/cve/CVE-2026-95606",
+     "sha256": "b207e2a952254f857f01d16a3deef3f29802b78cffa21b942588b11f24545a6d",
+     "file": null
+    }
+   ],
+   "heard": null
+  }
+ ]
+}

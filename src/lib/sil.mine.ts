@@ -81,7 +81,7 @@ export const placeOf = (matches: Match[]): number => Math.min(...matches.map((m)
 export function answerText(m: Match): string {
   switch (m.answer) {
     case "affected":
-      return `${m.record} lists ${m.version} as affected. ${m.end && !m.itself ? `The first version without this problem is ${m.end}.` : `It names no fixed version${m.end ? ` after ${m.end}` : ""}.`}`;
+      return `${m.record} lists ${m.version} as affected${/ on (?:Android|iOS|Windows|macOS|Mac|Linux|ChromeOS)(?:$|,| and )/.test(m.product) ? `, for ${m.product} only` : ""}. ${m.end && !m.itself ? `The first version without this problem is ${m.end}.` : `It names no fixed version${m.end ? ` after ${m.end}` : ""}.`}`;
     case "other":
       return m.denied ? `${m.record} says that ${m.version} is not affected.` : `${m.record} does not list ${m.version} as affected.`;
     case "digits":

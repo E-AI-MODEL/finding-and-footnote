@@ -30,6 +30,9 @@ export function NewsTop({ n, title, isNew = false }: { n: News; title: string; i
   );
 }
 
+/** The link opens a page to read; what was checked is a file. Both are named, so that somebody can compare the checksum. */
+const fileRead = (file: string | null | undefined) => (file ? <span className="block text-xs text-muted-foreground">{source(file, "The file that was read")}</span> : null);
+
 const Rows = ({ rows }: { rows: NewsRow[] }) => (
   <dl className="mt-3 space-y-2.5 text-[15px] leading-relaxed">
     {rows.map(([label, text, sources]) => (
@@ -54,8 +57,8 @@ function Card({ n, open, isNew, yours, added, readAt, onUse }: { n: News; open: 
       <Disclosure label="Who that is, and how we know" className="sil-card-fold mt-3 text-sm">
         <Rows rows={rows.filter(([label]) => !DECIDE.includes(label))} />
         <ol className="mt-4 space-y-3 border-l pb-1 pl-4 leading-relaxed">
-          {n.steps.map((s) => <li key={s.sha256 + s.at}><p>{source(s.url, formatMoment(s.at) ?? s.at)}</p><p className="break-words">{s.text}</p></li>)}
-          {[...n.confirmed, ...n.behind].map((p) => <li key={p.publisher + p.text}><p>{source(p.url, p.publisher)}</p><p className="break-words">{p.text}</p></li>)}
+          {n.steps.map((s) => <li key={s.sha256 + s.at}><p>{source(s.url, formatMoment(s.at) ?? s.at)}</p><p className="break-words">{s.text}</p>{fileRead(s.file)}</li>)}
+          {[...n.confirmed, ...n.behind].map((p) => <li key={p.publisher + p.text}><p>{source(p.url, p.publisher)}</p><p className="break-words">{p.text}</p>{fileRead(p.file)}</li>)}
         </ol>
         <p className="mt-3"><Link to="/trace" search={{ q: n.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {n.record}</Link></p>
       </Disclosure>

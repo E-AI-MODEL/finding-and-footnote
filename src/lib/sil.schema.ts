@@ -188,7 +188,8 @@ export const outcomeSchema = z.enum([
 ]);
 
 const versionState = z.enum(["affected", "unaffected", "unknown"]);
-const newsPlace = z.strictObject({ publisher: text(160), text: text(300), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) });
+// `file` is the address that was read, where the link for a reader opens another page. Absent in files from before 26 December 2026.
+const newsPlace = z.strictObject({ publisher: text(160), text: text(300), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), file: opt(600).optional() });
 const inquiryId = z.string().regex(/^[0-9a-f]{64}$/);
 export const inquiryItemSchema = z.strictObject({
   id: inquiryId, subject: text(40).nullable(), origin: text(80), origin_id: text(100),
@@ -335,12 +336,12 @@ export const findingSchema = z.strictObject({
     // Where the lines about the product and about the publisher come from.
     about: z.array(z.strictObject({ publisher: text(160), url: text(600), of: z.enum(["what", "who"]) })).max(6).optional(), trail: z.array(z.strictObject({ name: text(40), value: text(40), state: z.enum(["same", "differs", "unseen"]) })).min(2).max(3).optional(),
     title: text(400), happened: text(700), impact: text(600), said: text(400), do: text(400), rating: opt(40), exploited: z.boolean().nullable(),
-    steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).min(1).max(2),
+    steps: z.array(z.strictObject({ at: text(40), text: text(400), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), file: opt(600).optional() })).min(1).max(2),
     confirmed: z.array(newsPlace).max(6), behind: z.array(newsPlace).max(6),
   })).max(12).optional(),
   // What the run found out, told in fixed sentences from recorded values. See backend/sil_explorer/story.py.
   stories: z.array(z.strictObject({
-    id: text(20), kind: z.enum(["no_version", "turned", "versions", "fix", "products", "context", "arrival"]), record: text(40), title: text(400), means: text(900),
+    id: text(20), kind: z.enum(["no_version", "turned", "versions", "fix", "products", "context", "arrival"]), record: text(40), records: z.array(text(40)).max(60).optional(), title: text(400), means: text(900),
     steps: z.array(z.strictObject({ at: text(40), text: text(600), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/) })).max(16),
     places: z.array(z.strictObject({ publisher: text(160), text: text(300), url: text(600), observation: text(40), sha256: z.string().regex(/^(?:[0-9a-f]{64})?$/) })).max(12),
     checked: z.array(text(300)).max(6), open: z.array(z.strictObject({ question: text(400), how: text(400) })).max(6),

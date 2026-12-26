@@ -268,6 +268,8 @@
 .panel .panel::before, .panel .panel::after { content: none; }
 details.panel { padding-block: .25rem; }
 details.panel > .sil-disclosure-summary { padding-inline: 0; font-weight: 600; }
+/* A card without a head: its first line needs the room that a head brings. */
+.panel-working { padding-block: 1.1rem 1rem; }
 .panel-flush { padding: 0; }
 .panel-flush > .panel-head { margin-inline: 0; padding-inline: clamp(.8rem, 2vw, 1.45rem); }
 .panel-head {

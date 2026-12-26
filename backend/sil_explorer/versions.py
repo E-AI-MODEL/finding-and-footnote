@@ -31,6 +31,8 @@ def _rows(entry):
             return None
         end = "*" in b[1:]
         row = {"from": b[0], "before": None if end else b[1], "last": "*" if end else None if b[1] else b[2], "fixed": v.get("fixed"), "status": v["status"]}
+        if fixes.hollow(v):
+            return None               # the line holds no version and the text does not say what was meant
         if any(len(str(x)) > MAX_TEXT for x in row.values()):
             return None
         out.append(row)
@@ -42,12 +44,12 @@ def listed(docs):
     out = []
     for doc in docs:
         record = str((doc.get("cveMetadata") or {}).get("cveId") or "")
-        for a in ((doc.get("containers") or {}).get("cna") or {}).get("affected") or []:
-            if not isinstance(a, dict) or not record or what.norm(a.get("product") or a.get("packageName")) in what.NOBODY:
+        for a in fixes.affected(doc):
+            if not record or what.norm(a.get("product") or a.get("packageName")) in what.NOBODY:
                 continue
             rows, default = _rows(a), a.get("defaultStatus") if a.get("defaultStatus") in STATES else "unknown"
             maker = "" if who._plain(str(a.get("vendor") or "")) in what.NOBODY else str(a.get("vendor") or "")
-            entry = {"record": record, "maker": clean(maker, 120) or None, "product": clean(what._plainly(str(a.get("product") or a.get("packageName"))), 200),
+            entry = {"record": record, "maker": clean(maker, 120) or None, "product": clean(what._plainly(str(a.get("product") or a.get("packageName"))) + (a.get("only") or ""), 200),
                      "package": clean(str(a.get("packageName") or ""), 200) or None, "registry": _registry(a),
                      # Without a range and without a word about the rest, the record says nothing about versions.
                      "clear": rows is not None and bool(rows or default != "unknown"), "default": default, "rows": rows or []}

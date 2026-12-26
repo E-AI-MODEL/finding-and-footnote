@@ -1,5 +1,6 @@
 // At most three places to begin in a result. A suggestion from fixed rules with its reason beside it; the reader chooses.
 import type { Comparison, Finding } from "./sil.schema";
+import { inNews, recordsOf } from "./sil.story";
 import { silentGaps } from "./sil.gold";
 import { exploitedRecords } from "./sil.brief";
 import { formatMoment } from "./sil.format";
@@ -37,10 +38,19 @@ export function startPoints(finding: Finding): StartPoint[] {
     const sides = [...new Set(differs.panels.map((p) => publisherName(p.publisher)))];
     out.push({ title: `${sides.join(" and ")} differ on “${fieldLabel(differs.field, differs.field_label)}” of ${differs.record}.`, why: "Two sources show another value. Compare the dates before you rely on one of them.", quote: null, part: "differences", links: [], cves: cvesIn(cve(differs.record)) });
   }
+  // Records that changed together are one place to start, not three times the same line.
+  const together = (finding.stories ?? []).filter((s) => recordsOf(s).length > 1);
+  const news = inNews(finding);
   for (const c of groups.changes.filter((x) => x.relevant && !onlySmall([x]) && !whitespaceOnly(x) && x.field !== "details_sha" && !smallWords(x))) {
     const what = whatChanged(c);
     if (out.length >= MOST) break;
     if (out.some((p) => p.title === changeTitle(c))) continue;
+    const group = together.find((s) => recordsOf(s).includes(c.record));
+    if (group) {
+      if (!out.some((p) => p.title === group.title)) out.push({ title: group.title, why: "Look at one of them: the others changed in the same way.", quote: null, part: "differences", links: [], cves: cvesIn(...recordsOf(group)) });
+      continue;
+    }
+    if (news.has(c.record)) continue;          // the news above says it already
     out.push({ title: changeTitle(c), why: what ?? "One source changed its own record. Both versions are kept.", quote: null, part: "differences", links: [], cves: cvesIn(cve(c.record)) });
   }
   return out.slice(0, MOST);
