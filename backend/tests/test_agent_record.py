@@ -182,6 +182,31 @@ class RecordTests(unittest.TestCase):
         with self.assertRaises(Unusable):
             w.trace()
 
+    def marked(self, *history):
+        w = World()
+        w.record["containers"]["cna"]["tags"] = ["x_known-exploited-vulnerability"]
+        w.record["containers"]["cna"]["providerMetadata"]["dateUpdated"] = "2026-10-07T17:00:00.000Z"
+        w.history = w.history[:1] + list(history)
+        return w.trace()
+
+    def test_a_mark_that_nvd_leaves_out_comes_first(self):
+        t = self.marked(change(RUN, "CVE Modified", "cve-assign@fb.com", ("Changed", "Description", "A flaw in React from 1.0.", "A flaw in react, from 1.0"), ("Added", "Affected", None, "x")))
+        self.assertIn(f"Meta marks {CVE} as known to be exploited", heads(t))
+        self.assertIn("NVD took a change of Meta over, and its history does not mention the mark", heads(t))
+        self.assertIn("Meta marks it as exploited", heads(t)[0])
+        self.assertEqual(asked(t)[0], f"Do the tools that you use see that Meta marks {CVE} as exploited?")
+        self.assertFalse([q for q in asked(t) if "description" in q])          # the same words in another form are no news
+
+    def test_nothing_is_said_about_a_copy_that_is_older_or_that_shows_the_mark(self):
+        for t in (self.marked(), self.marked(change(RUN, "CVE Modified", "cve-assign@fb.com", ("Added", "Tag", None, "x_known-exploited-vulnerability")))):
+            self.assertIn(f"Meta marks {CVE} as known to be exploited", heads(t))
+            self.assertFalse([h for h in heads(t) if "does not mention the mark" in h])
+            self.assertFalse([q for q in asked(t) if "marks" in q])
+
+    def test_a_text_with_other_words_is_still_asked_about(self):
+        t = self.marked(change(RUN, "CVE Modified", "cve-assign@fb.com", ("Changed", "Description", "Affected from 1.0.", "Affected from 2.0.")))
+        self.assertTrue([q for q in asked(t) if "description" in q])
+
     def test_only_a_cve_number_is_taken(self):
         self.assertEqual(V.cve_id(" cve-2025-55182 "), CVE)
         w = World()

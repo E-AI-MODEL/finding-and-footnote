@@ -87,6 +87,17 @@ class Mark(unittest.TestCase):
         self.assertIsNone(early.sign("CVE-2026-95606", record(tag=False)))
 
 
+class Copy(unittest.TestCase):
+    def test_nvd_is_named_only_when_its_copy_was_read_and_is_silent(self):
+        state = lambda sha: {"observations": {"o": {"record": "CVE-1", "field": "vuln_status", "value": "Deferred", "version_at": "2026-12-23", "locator": f"https://nvd.nist.gov/x#sha256={sha}"}}}      # noqa: E731
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, body, said in (("a" * 64, b'{"cveTags": []}', 1), ("b" * 64, b'{"cveTags": ["x_known-exploited-vulnerability"]}', 0)):
+                (Path(tmp) / f"{name}.bin").write_bytes(body)
+                self.assertEqual(len(early._unmarked(state(name), "CVE-1", tmp)), said)
+            self.assertEqual(early._unmarked(state("c" * 64), "CVE-1", tmp), [])          # not kept, so nothing is said
+            self.assertEqual(early._unmarked({"observations": {}}, "CVE-1", tmp), [])
+
+
 class OneRecord(unittest.TestCase):
     def test_a_trace_of_one_cve_knows_what_the_news_knows(self):
         """Signal Trace once told that a product entry had changed, and not that the record was marked as exploited."""

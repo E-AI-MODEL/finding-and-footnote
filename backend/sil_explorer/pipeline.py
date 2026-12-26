@@ -355,6 +355,7 @@ class QuestionPipeline(P.Pipeline):
             self.stop_reason = ("runtime_budget" if self.runtime_left() <= self.kept("seconds") else
                                 "request_budget" if st["requests_used"] >= st["requests_max"] - self.kept("requests") else "action_budget")
         if not self.was_cancelled:
+            fixes.listing(self)         # before the slow sources: what CISA has goes on every card
             self.external_checks = X.collect(self)
             self.judging = True
             fixes.ask_own(self)

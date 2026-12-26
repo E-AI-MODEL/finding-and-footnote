@@ -23,6 +23,11 @@ def marked(doc):
     return TAG in (_cna(doc).get("tags") or [])
 
 
+def shown_in(body):
+    """Whether a copy of the record says anything about the mark. NVD's copy leaves it out: its list of tags stayed empty in every record that was looked at."""
+    return TAG.removeprefix("x_") in (body.decode("utf-8", "replace") if isinstance(body, bytes) else str(body))
+
+
 def changed(doc):
     """When the publisher last changed its record. The mark was there by then; it can be older."""
     return str((_cna(doc).get("providerMetadata") or {}).get("dateUpdated") or (doc.get("cveMetadata") or {}).get("dateUpdated") or "")

@@ -568,10 +568,17 @@ def listing(p, needed=False):
     if any(KEV_CHECK.match(str(a["query"])) for a in state["attempts"].values()) or not p.can_act():
         return
     if needed or early.any_attack(state, captures) or any(early.MARK.match(str(a["query"])) for a in state["attempts"].values()) or rows(state, captures) or pairs(state, captures):
-        import sil_sources as S
-        cap = p.fetcher.get(*S.KEV_FEED, [])
-        p.finish(p.reserve(p.source("https://" + "".join(S.KEV_FEED), "CISA KEV feed (cisa.gov)", "cisa-kev"), f"Used in attacks: capture {cap.sha256}" if cap.status == "observed" else "Used in attacks: list not read"),
-                 "no_result" if cap.status == "observed" else cap.status, [])
+        read_list(p)
+
+
+def read_list(p):
+    """CISA's list, bound to the journal as soon as it is read. At the end of a long Discovery there was once no time left for it, and every
+    card then left out that CISA does not have the record, although the file had been fetched in the first minute."""
+    import sil_sources as S
+    cap = p.fetcher.get(*S.KEV_FEED, [])
+    p.finish(p.reserve(p.source("https://" + "".join(S.KEV_FEED), "CISA KEV feed (cisa.gov)", "cisa-kev"), f"Used in attacks: capture {cap.sha256}" if cap.status == "observed" else "Used in attacks: list not read"),
+             "no_result" if cap.status == "observed" else cap.status, [])
+    return cap
 
 
 def mentions(record, counted):

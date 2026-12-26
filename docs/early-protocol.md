@@ -41,6 +41,8 @@ Measured on the CVE list from 7 to 25 December 2026, with the lists that CIRCL p
 | Passed on by CIRCL | 24 to 27 hours after the mark reached the CVE list |
 | On CISA's list on 23 December | none yet |
 
+NVD does not pass the mark on: its list of tags was empty in all six marked records that were looked up on 26 December 2026 (CVE-2026-95606, 54814, 59526, 138438, 151466 and 155818), also where it had taken over the other changes of that same day. Six records are no rule. The app says it per record, and only when it has read NVD's copy.
+
 So Previdian is counted as following the mark, not as a second source. Why it follows so closely was not established. There is no lead on CISA to report: none of these 38 was on its list.
 
 **What is news.** A mark that has just been set, or a new record with one. A mark that has stood there is no news; somebody who asks about that record does get it as an answer. Marks that one publisher sets within 15 minutes on three or more records are one item, with the rule that Discovery already had for changes in bulk. On 21 December Patchstack set 12 that way.

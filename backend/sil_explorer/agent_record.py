@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from . import agent_docs as D
 from . import agent_downstream as F
 from . import external_sources as X
+from . import marks
 from . import use_ngbse
 from .agent_signals import in_commit, lasted
 from .conclude import clean, sha256
@@ -138,6 +139,7 @@ class Record:
     def __init__(self, trace, cve, fetcher, now, note, unusable, repo=None):
         self.t, self.cve, self.fetcher, self.now, self.note = trace, cve, fetcher, now, note
         self.steps, self.limits, self.n, self.missed, self.origin = [], [], 0, [], {}
+        self.mark, self.taken = None, None    # the step about the mark "known exploited", and NVD's reply when it holds a later change
         self.own, self.held = None, None      # the CVE record itself and the reply that holds it
         self.work, self.names, self.programs, self.parties, self.agents, self.latest = Counter(), {}, [], [], [], {}
         self.official()
@@ -150,6 +152,7 @@ class Record:
         self.follow = F.Follow(self, F.fixed_versions(self.own), repo)
         self.steps.sort(key=lambda s: s["at"] or "")
         self.overview()
+        self.unmarked()
         self.behind()
         if self.missed:
             self.limits.append(clean(f"No record from {_many(self.missed, 12)}. It can be absent there, or the source did not answer.", 1000))
@@ -239,6 +242,9 @@ class Record:
             title = clean(str(part.get("title") or ""), 80)
             self.step(src, "action", at, f"{party} last changed {'the main part' if own else f'its own part, “{title}”,' if title else 'its own part'} of the CVE record" + (f", with {engine}" if engine else ""),
                       "The record keeps one date per party. Earlier changes of this part are not in it.", facts)
+            if own and marks.marked(doc):
+                self.mark = self.step(src, "action", at, f"{party} marks {self.cve} as known to be exploited", "The mark stood in the record on this day; it can be older. It does not say how the party knows, or when the attacks took place.",
+                                      [("party", "Set by", party), ("mark", "Mark in the record", marks.TAG)])
 
     # ------------------------------------------------------------ what NVD recorded
     def party(self, ident, event):
@@ -267,6 +273,10 @@ class Record:
             c["step"] = self.step(src, next((stage for name, stage in EVENTS if name == c["event"]), "action"), c["at"], f"{c['party']}: {c['event']}, {what}",
                                   "NVD records the party behind each change, not the person or the program." + (f" The first {SHOWN - 2} of {len(c['details'])} values are shown." if len(facts) > SHOWN else ""), facts, place="NVD change history")
         self.nvd = cap
+        if self.mark and changes[-1]["at"][:10] >= self.mark["at"][:10] and not marks.shown_in(cap.body):
+            later = [c for c in changes if c["at"][:10] >= self.mark["at"][:10]]
+            self.taken = self.step(src, "action", later[0]["at"], f"NVD took a change of {self.assigner} over, and its history does not mention the mark" if later[0]["party"] == self.assigner else "NVD changed its copy after that day, and its history does not mention the mark",
+                                   "NVD names every change that it takes over. The mark “known exploited” is not among them.", [("change", d.get("action") or "Changed", str(d.get("type"))) for c in later for d in c["details"]] or [("change", "Change", later[0]["event"])], place="NVD change history")
         self.work = Counter(kind_of_work(c) for c in changes)
         for c in [c for c in changes if kind_of_work(c) == "translate"][:1]:
             self.ask(c["step"], "control", f"Did a person check the translation of {c['at'][:10]}?", "NVD records that the record was translated, not by which program or whether someone read the result.",
@@ -276,10 +286,12 @@ class Record:
         self.runs(src, changes)
 
     def moved(self, changes):
-        """A value that readers act on and that became another one. Whoever copied the first may still hold it."""
+        """A value that readers act on and that became another one. Whoever copied the first may still hold it. A text in which the same words
+        stand in another form is no such change."""
+        words = lambda v: set(re.findall(r"\w+", _whole(v).lower()))      # noqa: E731
         for c in changes:
             for d in c["details"]:
-                if d.get("action") == "Changed" and d.get("type") in WEIGHTY and d.get("oldValue") is not None:
+                if d.get("action") == "Changed" and d.get("type") in WEIGHTY and d.get("oldValue") is not None and not (d["type"] == "Description" and words(d["oldValue"]) == words(d.get("newValue") or "")):
                     old, new = _apart(d["oldValue"], d.get("newValue") or "")
                     self.ask(c["step"], "scope", f"Did everyone who copied {d['type'].lower()} “{old}” get “{new}”?",
                              f"{c['party']} changed it on {c['at'][:10]}. A copy from before that day keeps the old value until someone looks again.", "Look for the old value in tickets, dashboards and advisories made before that day.")
@@ -391,7 +403,7 @@ class Record:
         programs, agents = dict(self.programs), {(name, why): cap for name, why, cap in [*self.agents, *self.follow.agents]}
         chains = self.follow.facts()
         first, hidden = self.steps[0], sum(1 for s in self.steps if s["state"] == "inferred")
-        self.lead = self.step(self.origin[first["id"]], "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f", and {_many([a for a, _ in agents], 3)} {'is' if len({a for a, _ in agents}) == 1 else 'are'} named" if agents else ""),
+        self.lead = self.step(self.origin[first["id"]], "start", first["at"], _and([x for x in (_count(len(parties), "party"), _count(len(programs), "program") if programs else "", _count(hidden, "likely automatic run") if hidden else "") if x]) + f" left a trace in {self.cve}" + (f". {self.assigner} marks it as exploited" if self.mark else "") + (f", and {_many([a for a, _ in agents], 3)} {'is' if len({a for a, _ in agents}) == 1 else 'are'} named" if agents else ""),
                               "Read together from all sources of this trace; each line comes from the source that holds it." + ("" if programs else " No program gives its name.") + ("" if agents else " No agent is named."),
                               [*((*row, self.follow.chains[i][1][0][2]) for i, row in enumerate(chains)), *(("agent", "Agent", f"{name}: {why}", cap) for (name, why), cap in agents.items()), *(("program", "Program", name, cap) for name, cap in programs.items()),
                                *(("party", "Party", name, cap) for name, cap in parties.items()), *(("work", "Kind of work in NVD", f"{kind}: {n}", self.nvd) for kind, n in self.work.most_common())], place="All sources together")
@@ -403,6 +415,12 @@ class Record:
         if not agents:
             self.ask(self.lead, "origin", f"Which part of {self.cve} did an agent write or change?", f"No agent is named in the {len(self.t.inputs)} sources read. {len(programs) or 'No'} {'program gives' if len(programs) == 1 else 'programs give'} its name, so for the rest the origin stays open.",
                      "Ask the party that made the change, and let a record name the program or agent that wrote it.", {"program", "party"})
+
+    def unmarked(self):
+        """The mark that somebody who reads NVD does not see. It goes before every other question: it is about attacks."""
+        if self.mark and self.taken:
+            self.t.paired.insert(0, (self.taken["id"], "scope", f"Do the tools that you use see that {self.assigner} marks {self.cve} as exploited?", "The mark stands in the CVE record. NVD's history of this record does not mention it, so who only reads NVD can miss it.",
+                                     "Look up this CVE in your scanner or list, and compare it with the record at the CVE Program.", [f["observation"] for s in (self.mark, self.taken) for f in s["facts"]][:100]))
 
     def behind(self):
         """Copies whose last change is older than the last change of the source they copy from."""
