@@ -24,14 +24,14 @@ Project SIL compares what NVD, CISA, GitHub, Microsoft and others say about the 
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/home.jpg" alt="Home page with the newest item: a vulnerability in Forgejo that is used in attacks and is not on CISA's list"></td>
-    <td width="33%"><img src="docs/images/nuggets.jpg" alt="The same item opened: what it is, why it matters, what to do, who says so and how well known it is"></td>
-    <td width="33%"><img src="docs/images/remember.jpg" alt="The card Remember, with WordPress, Cisco and Apache switched on"></td>
+    <td width="33%"><img src="docs/images/home.jpg" alt="Home page: what Project SIL does, and the newest item, a vulnerability in The Events Calendar that is marked as used in attacks and is not on CISA's list"></td>
+    <td width="33%"><img src="docs/images/digest.jpg" alt="The digest: four items in everyday words, each with a question for the team, the severity and how many sources say it"></td>
+    <td width="33%"><img src="docs/images/nuggets.jpg" alt="The card about Forgejo opened: what it is, why it matters, what to do, who says so and how well known it is"></td>
   </tr>
   <tr>
     <td align="center"><b>The news</b></td>
-    <td align="center"><b>What it means</b></td>
-    <td align="center"><b>Your software first</b></td>
+    <td align="center"><b>The digest, to pass on</b></td>
+    <td align="center"><b>The evidence behind it</b></td>
   </tr>
 </table>
 
@@ -54,7 +54,7 @@ Project SIL compares what NVD, CISA, GitHub, Microsoft and others say about the 
 
 ## A real result
 
-From the run in the pictures, 26 December 2026, 09:17 UTC:
+From the run in the pictures, 26 December 2026, 14:46 UTC:
 
 > **Already used in attacks: CVE-2026-159194 in Forgejo. CISA's list does not have it.**
 >

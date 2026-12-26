@@ -42,6 +42,13 @@ describe("one item in everyday words", () => {
     expect(inPlain(older).text).toBe("A record speaks about attacks on it.");
     expect(inPlain({ ...n, records: ["CVE-2026-1", "CVE-2026-2", "CVE-2026-3"] }).text).toMatch(/^At least one of 3 weaknesses has been/);
   });
+  it("keeps the system that the news is limited to", () => {
+    const n = only(fixed.fixes, "incomplete");
+    const about = (title: string) => inPlain({ ...n, use: "Google Chrome", affected: [], title }).about;
+    expect(about("Updated Chrome on Android to 158.0.8127.107? It is still affected by CVE-2026-141841.")).toBe("Google Chrome on Android");
+    expect(about("Updated Chrome on Mac and Linux to 158.0.8127.107? It is still affected by CVE-2026-141841.")).toBe("Google Chrome on Mac and Linux");
+    expect(about("Updated Chrome to 158.0.8127.107? It is still affected by CVE-2026-141841.")).toBe("Google Chrome");
+  });
   it("has a sentence for every value that the engine can put in the drawing", () => {
     const words = readFileSync("src/lib/sil.words.ts", "utf8");
     const all = [...values("early.py", /^DOT = \{(.+)\}$/m), ...values("fixes.py", /_dot\(n, \{(.+?)\}\[row\["form"\]\]/)];

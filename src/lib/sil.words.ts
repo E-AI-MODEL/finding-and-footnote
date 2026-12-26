@@ -47,6 +47,9 @@ function question(n: News): string {
   return last?.value === "See each record" ? "Do we use one of these? Each record names its own fix." : "Do we use it? Ask the maker which version has the fix.";
 }
 
+/** The system that the news is limited to, such as " on Android". The title names it; leaving it out would make the news larger than it is. */
+const systemOf = (n: News): string => / on (?:Android|iOS|Windows|macOS|Mac|Linux|ChromeOS)(?:(?:, | and )(?:Android|iOS|Windows|macOS|Mac|Linux|ChromeOS))*(?= to )/.exec(n.title)?.[0] ?? "";
+
 /** How many voices stand behind it, as the item itself says: a list that only follows the first one is not named there as another place. */
 function sureOf(n: News): string {
   if (n.kind === "fresh") return "Early warning";
@@ -68,5 +71,5 @@ export function inPlain(n: News): Plain {
   const name = n.use ?? (names.length > 0 ? `${names.slice(0, 2).join(", ")}${names.length > 2 ? ` and ${names.length - 2} more` : ""}` : n.record);
   // A type number alone says little: the maker goes with it, unless the name already holds it.
   const about = maker && name !== n.record && !maker.toLowerCase().includes(name.toLowerCase()) && !name.toLowerCase().includes((maker.split(" ")[0] ?? "").toLowerCase()) ? `${name} (${maker})` : name;
-  return { id: n.id, about, what: whatOf(n), text: told(n), ask: question(n), sure: sureOf(n) };
+  return { id: n.id, about: `${about}${systemOf(n)}`, what: whatOf(n), text: told(n), ask: question(n), sure: sureOf(n) };
 }
