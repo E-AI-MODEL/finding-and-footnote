@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from . import fixes as F, marks
 from .conclude import clean
@@ -315,6 +316,17 @@ def _list_place(feed, digest, text):
     return {"publisher": "CISA's list of vulnerabilities used in attacks", "text": clean(text, 300), "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "sha256": digest, "file": KEV_FILE}
 
 
+def _unmarked(state, record, captures):
+    """NVD's copy of a marked record, when that copy was read and does not show the mark."""
+    s = _status(state, record)
+    m = re.search(r"#sha256=([0-9a-f]{64})", s[2]) if s else None
+    try:
+        body = (Path(captures) / f"{m[1]}.bin").read_bytes() if m else b""
+    except OSError:
+        return []
+    return [{"publisher": "NVD", "text": "Does not show the mark, so who only reads NVD can miss it.", "url": f"https://nvd.nist.gov/vuln/detail/{record}", "sha256": m[1]}] if body and not marks.shown_in(body) else []
+
+
 def _note_place(newest):
     """CISA's own note in the record, when it is older than the news and says nothing about attacks."""
     said, day = F._note(newest[1], "Exploitation")
@@ -342,7 +354,7 @@ SAYS = {True: "Already used in attacks", False: "May already be used in attacks"
 DOT = {True: "Used in attacks", False: "Maybe used", "guide": "Used in attacks", "attacked": "Marked as attacked", "code": "Attack code exists", "mark": "Used in attacks", "list": "Used in attacks"}
 
 
-def _attack(group, state, feed, digest, found, own, others):
+def _attack(group, state, feed, digest, found, own, others, captures):
     """One item for one maker's products, however many records say it. The heaviest record leads."""
     group = sorted(group, key=lambda g: (-((F._rating(g[1][1]) or (0, 0, 0, 0))[3] or 0), g[0]))
     record, newest, (sentence, certain), listed, at = group[0]
@@ -367,7 +379,7 @@ def _attack(group, state, feed, digest, found, own, others):
     absent = listed is False and digest and dated
     first_day = min(held.values()) if certain == "list" else str(at or "")[:10] if certain == "mark" else ""
     older = bool(first_day) and (F.date.fromisoformat(first_day) - F.date.fromisoformat(published[:10])).days > marks.RECENT
-    behind = ([_list_place(feed, digest, f"The version of {F._day(dated)} does not hold {names}.")] if absent else []) + (_note_place(newest) if certain in {"mark", "list"} and not many else []) + _nvd_place(state, record)
+    behind = ([_list_place(feed, digest, f"The version of {F._day(dated)} does not hold {names}.")] if absent else []) + (_note_place(newest) if certain in {"mark", "list"} and not many else []) + (_unmarked(state, record, captures) if certain == "mark" else []) + _nvd_place(state, record)
     said = {"list": f"{F._list(lists_ or ['Another list'])} {'say' if lists_[1:] else 'says'} that {'they are' if many else 'it is'} used in attacks. The {'records do' if many else 'record itself does'} not mention it.", "guide": f"Microsoft's own guide lists {'them' if many else 'it'} as exploited.", "attacked": f"The severity code in the {'records' if many else 'record'} says attacked (E:A).",
             "code": f"The severity code in the {'records' if many else 'record'} says that attack code exists and works (E:F or E:H).", "mark": _mark_said(group, author, older, mixed)}.get(certain) or f"{'That' if many else 'The'} record says: “{_words(sentence)}”."
     entry, own_digest = own[0].get(record) or {}, own[1]
@@ -471,7 +483,7 @@ def rows(state, captures, feed, digest, projects, asked=()):
     # What only a mark or another list says is shown for four makers at most: seen by more than one list first, then the heaviest.
     weight = lambda g: (-max(len(others[0].get(r[0], ())) for r in g), -max((F._rating(r[1][1]) or (0, 0, 0, 0))[3] or 0 for r in g), g[0][0])      # noqa: E731
     only = sorted((k for k in groups if k[3] in {"list", "mark"}), key=lambda k: weight(groups[k]))
-    out = [_attack(g, state, feed, digest, projects, own, others) for k, g in groups.items() if k not in only[SHOWN:]]
+    out = [_attack(g, state, feed, digest, projects, own, others, captures) for k, g in groups.items() if k not in only[SHOWN:]]
     done = {g[0] for rows_ in groups.values() for g in rows_}
     picked = sorted({m[1] for a in state["attempts"].values() if (m := MARK.match(str(a["query"])))} - done)
     if not digest or not isinstance(feed, dict):
