@@ -69,14 +69,19 @@ Two records, one difference, and a next step. That CISA's list did not have it i
 ## How it works
 
 ```mermaid
-flowchart LR
-  S["Public sources"] -->|exact, allowed requests only| E
+flowchart TD
+  S["Public sources"] -->|"only exact, allowed requests"| E
   subgraph B["Your browser"]
-    E["NGBSE engine<br/>unmodified Python"] --> J["Journal<br/>every answer with its checksum"]
-    J --> V["Checked twice<br/>Python, then TypeScript"]
-    V --> R["Result<br/>with links to the records"]
-    L["Your software list"] -.->|only changes the order| R
+    E["<b>NGBSE engine</b><br/>unmodified Python"] --> J["<b>Journal</b><br/>every answer with its checksum"]
+    J --> V["<b>Checked twice</b><br/>Python, then TypeScript"]
+    V --> R["<b>Result</b><br/>with links to the records"]
+    L["Your software list"] -.->|"only changes the order"| R
   end
+  classDef box fill:#ffffff,stroke:#8a827b,color:#26211d
+  classDef end1 fill:#ffffff,stroke:#b52b16,color:#26211d,stroke-width:2px
+  class S,E,J,V,L box
+  class R end1
+  style B fill:#faf7f5,stroke:#d9d4cf,color:#26211d
 ```
 
 - **It runs in your browser.** The research engine, [NGBSE](https://github.com/E-AI-MODEL/NGBSE20.3), is Python and runs on Pyodide. A few sources cannot be read by a browser directly; the site passes those requests on, and only fixed ones.
