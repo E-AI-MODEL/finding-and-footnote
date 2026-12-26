@@ -142,7 +142,7 @@ class InARun(unittest.TestCase):
 
     def test_a_builder_cannot_add_news(self):
         step = {"at": "2026-12-22", "text": "t", "url": "", "sha256": "a" * 64}
-        made_up = {"id": "n1", "records": [], "level": "alert", "record": "CVE-2026-1", "kind": "withdrawn", "title": "Everything is on fire", "happened": "x", "impact": "x", "said": "x", "do": "Run", "rating": None, "exploited": True, "who": "x", "what": "x", "heard": None, "names": [], "use": None, "about": [], "trail": [], "steps": [step, step], "confirmed": [], "behind": []}
+        made_up = {"id": "n1", "records": [], "level": "alert", "record": "CVE-2026-1", "kind": "withdrawn", "title": "Everything is on fire", "happened": "x", "impact": "x", "said": "x", "do": "Run", "rating": None, "exploited": True, "who": "x", "what": "x", "heard": None, "names": [], "use": None, "affected": [], "about": [], "trail": [], "steps": [step, step], "confirmed": [], "behind": []}
         def spoil(raw): raw["fixes"] = [made_up]
         self.assertNotIn("fixes", T.run(T.Real(), spoil)[1])
 

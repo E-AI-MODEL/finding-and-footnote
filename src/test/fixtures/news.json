@@ -226,7 +226,7 @@
    "report_reproduced": true
   },
   "engine_commit": "70fb902a0ef81bb3531be6571cf0df461c6e5ac0",
-  "sha256_outcome": "91f078b7d0522e16321a1b8ba9abbeb1a9efeb382b92ba38c114b27c9abc8f9e"
+  "sha256_outcome": "5bf4d323f933dccc2b99f9fabdc4e09737f3657037bbde04e334ce94d99bcdd8"
  },
  "review": {
   "state": "completed",
@@ -327,7 +327,7 @@
    ],
    "title": "Updated Apache ActiveMQ Broker to 6.2.3 for CVE-2026-34197? It is still open to CVE-2026-45505.",
    "happened": "CVE-2026-34197 named 6.2.3 as fixed. CVE-2026-45505, published on 1 June 2026, counts that version as affected, up to 6.2.6.",
-   "impact": "Rated high (8.8) by CISA. An attacker comes in over the network with an ordinary account and can then read data that is not theirs, change data and make it stop working. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",
+   "impact": "Rated high (8.8) by CISA. An attacker comes in over the network with an ordinary account and can then read data that is not theirs, change data and make it stop working. CISA notes that attackers cannot reliably automate the attack. CISA lists the earlier one, CVE-2026-34197, as used in attacks.",
    "said": "Apache published CVE-2026-45505 on 1 June 2026. The version lists of both records confirm it.",
    "do": "The later record names 6.2.6 as the first version without this problem. Check which version you run.",
    "rating": "High (8.8)",
@@ -352,6 +352,83 @@
     "Apache Software Foundation Apache ActiveMQ"
    ],
    "use": "Apache ActiveMQ Broker",
+   "affected": [
+    {
+     "record": "CVE-2026-45505",
+     "maker": "Apache Software Foundation",
+     "product": "Apache ActiveMQ Broker",
+     "package": "org.apache.activemq:activemq-broker",
+     "registry": "maven",
+     "clear": true,
+     "default": "unaffected",
+     "rows": [
+      {
+       "from": "0",
+       "before": "5.19.7",
+       "last": null,
+       "fixed": null,
+       "status": "affected"
+      },
+      {
+       "from": "6.0.0",
+       "before": "6.2.6",
+       "last": null,
+       "fixed": null,
+       "status": "affected"
+      }
+     ]
+    },
+    {
+     "record": "CVE-2026-45505",
+     "maker": "Apache Software Foundation",
+     "product": "Apache ActiveMQ All",
+     "package": "org.apache.activemq:activemq-all",
+     "registry": "maven",
+     "clear": true,
+     "default": "unaffected",
+     "rows": [
+      {
+       "from": "0",
+       "before": "5.19.7",
+       "last": null,
+       "fixed": null,
+       "status": "affected"
+      },
+      {
+       "from": "6.0.0",
+       "before": "6.2.6",
+       "last": null,
+       "fixed": null,
+       "status": "affected"
+      }
+     ]
+    },
+    {
+     "record": "CVE-2026-45505",
+     "maker": "Apache Software Foundation",
+     "product": "Apache ActiveMQ",
+     "package": "org.apache.activemq:apache-activemq",
+     "registry": "maven",
+     "clear": true,
+     "default": "unaffected",
+     "rows": [
+      {
+       "from": "0",
+       "before": "5.19.7",
+       "last": null,
+       "fixed": null,
+       "status": "affected"
+      },
+      {
+       "from": "6.0.0",
+       "before": "6.2.6",
+       "last": null,
+       "fixed": null,
+       "status": "affected"
+      }
+     ]
+    }
+   ],
    "trail": [
     {
      "name": "CVE-2026-34197",

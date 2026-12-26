@@ -5,9 +5,10 @@ import { toast } from "sonner";
 
 import { allowNotifications, notifyState, type NotifyState } from "@/lib/sil.notify";
 import { useReady } from "@/lib/sil.ready";
-import { EVERY, isOn, QUICK, remember, setSoftware, useRemembered, type Remembered } from "@/lib/sil.remember";
+import { EVERY, isOn, QUICK, remember, setSoftware, useRemembered, versionOf, type Remembered } from "@/lib/sil.remember";
 import { SquashSwitch } from "./controls";
 import { Disclosure } from "./Disclosure";
+import { PackageList } from "./PackageList";
 
 const WHY_NOT: Partial<Record<NotifyState, string>> = {
   blocked: "This browser blocks notifications for this site. You can allow them in the settings of the browser.",
@@ -16,8 +17,8 @@ const WHY_NOT: Partial<Record<NotifyState, string>> = {
 };
 
 /** One line that says what is switched on, so that the card can stay closed. */
-function summary({ software, every }: Remembered): string {
-  const on = software.filter((s) => s.on).map((s) => s.name);
+function summary({ software, packages, every }: Remembered): string {
+  const on = [...software.filter((s) => s.on).map((s) => (s.version ? `${s.name} ${s.version}` : s.name)), ...(packages.list.length > 0 ? [`${packages.list.length} packages`] : [])];
   const names = on.length === 0 ? "" : on.length > 3 ? `${on.slice(0, 2).join(", ")} and ${on.length - 2} more` : on.join(", ");
   const often = EVERY.find(([hours]) => hours === every && hours > 0)?.[1].toLowerCase();
   if (!names && !often) return "Switch on what you use, and see that news first.";
@@ -61,17 +62,18 @@ export function Remember() {
           <legend className="font-semibold">What do you use?</legend>
           <p className="mt-0.5 text-sm text-muted-foreground">News about it comes first. No account: this list stays on your device.</p>
           <div className="mt-2 grid grid-cols-2 gap-x-3 sm:grid-cols-3">
-            {names.map((name) => <SquashSwitch key={name} checked={isOn(kept.software, name)} onChange={(on) => change(name, on)}><span className="[overflow-wrap:anywhere]">{name}</span></SquashSwitch>)}
+            {names.map((name) => <SquashSwitch key={name} checked={isOn(kept.software, name)} onChange={(on) => change(name, on)}><span className="[overflow-wrap:anywhere]">{name}{versionOf(kept.software, name) && <span className="text-muted-foreground"> {versionOf(kept.software, name)}</span>}</span></SquashSwitch>)}
           </div>
         </fieldset>
         <form onSubmit={add} className="mt-2">
-          <label htmlFor="remember-name" className="text-sm text-muted-foreground">Something else</label>
+          <label htmlFor="remember-name" className="text-sm text-muted-foreground">Something else, with your version if you know it</label>
           <div className="sil-front-input mt-1 bg-card">
-            <input id="remember-name" value={typed} onChange={(event) => setTyped(event.target.value)} maxLength={80} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="Zimbra" />
+            <input id="remember-name" value={typed} onChange={(event) => setTyped(event.target.value)} maxLength={80} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" placeholder="ActiveMQ 6.2.3" />
             <button type="submit" disabled={!ready || typed.trim().length < 2}>Add <Plus size={15} aria-hidden="true" /></button>
           </div>
         </form>
         {own.length > 0 && <button type="button" onClick={() => remember({ software: [] })} className="mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-4">Clear the list</button>}
+        <PackageList ready={ready} />
         <fieldset disabled={!ready} className="mt-4 border-t pt-4">
           <legend className="float-left mb-2 w-full font-semibold">Look for news by itself</legend>
           <div className="clear-both mt-2 grid grid-cols-3 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
