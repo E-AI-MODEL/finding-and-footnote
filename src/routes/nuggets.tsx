@@ -8,11 +8,11 @@ import { HoldButton } from "@/components/sil/controls";
 import { ExportMenu, exportChoices } from "@/components/sil/ExportMenu";
 import { NewsView } from "@/components/sil/NewsView";
 import { PageHero, Panel } from "@/components/sil/PageHero";
+import { ReadAt } from "@/components/sil/ReadAt";
 import { Remember } from "@/components/sil/Remember";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { Working } from "@/components/sil/Working";
 import { cancelRun, startRun } from "@/lib/sil.engine";
-import { formatMoment } from "@/lib/sil.format";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
 import { useReady } from "@/lib/sil.ready";
@@ -137,7 +137,8 @@ function Nuggets() {
         )}
         {news && newsRun && (
           <section aria-labelledby="news-result">
-            <div className="mb-3 flex items-center justify-between gap-3"><h2 id="news-result" className="text-base font-semibold">Latest news <span className="block text-xs font-normal text-muted-foreground">{formatMoment(news.observed_at)}</span></h2><ExportMenu finding={news} id={news.run_id} onAgain={null} /></div>
+            <div className="mb-3 flex items-center justify-between gap-3"><h2 id="news-result" className="text-base font-semibold">Latest news</h2><ExportMenu finding={news} id={news.run_id} onAgain={null} /></div>
+            <ReadAt at={news.observed_at} className="-mt-2 mb-3" />
             <Outcome finding={news} cve={null} />
             <WhatNow choices={exportChoices(news, news.run_id)} note="This result stays on this device for three days." />
           </section>

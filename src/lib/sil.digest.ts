@@ -24,7 +24,8 @@ export function pickedBy(finding: Partial<Pick<Finding, "sources" | "fixes">>): 
     ...(files > 0 ? [`This check read ${files} ${files === 1 ? "answer" : "answers"} from ${read.length} ${read.length === 1 ? "source" : "sources"}: ${read.map((s) => s.publisher).join(", ")}.`] : []),
     "Three things make news: a source reports an attack, a later record contradicts a fix, or a product that was attacked before gets a critical weakness that needs no login.",
     "Each item is held against other sources. A list that copies another counts as the same voice.",
-    `Attacks stand first, then what a second place confirms, then severity.${levels.length > 0 ? ` In this digest: ${levels.join(", ")}.` : ""} Software on your list moves up.`,
+    `Attacks stand first, then what is severe and seen in a second place, then the rating.${levels.length > 0 ? ` In this digest: ${levels.join(", ")}.` : ""} Software on your list moves up.`,
+    "When sources disagree, the news follows the newest version of the CVE record, and the other value stays next to it.",
     "The sentences are fixed and filled with values from the records. Each value links to its source in the card below.",
   ];
 }

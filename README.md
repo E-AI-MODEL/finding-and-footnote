@@ -102,6 +102,12 @@ flowchart TD
 
 Not every function asks every source. A result names the sources that were read, and the ones that did not answer.
 
+## How current it is, and when sources disagree
+
+- **Read live.** Project SIL keeps no copy of the CVE data. Every check asks the sources at that moment, and every result shows when it was read. After a day it says how old it is.
+- **Both values stay visible.** When sources contradict each other you see both, with name and date. The news follows the newest version of the CVE record; severity comes from its author first, then from what others added to the record.
+- **The full rules** stand under [When sources disagree](https://sil.eaimodel.nl/how-it-works#disagree), and the changes to the site under [What changed on this site](https://sil.eaimodel.nl/how-it-works#changes).
+
 ## Limits
 
 - **It is not complete.** A run reads a limited number of records. Something that is not in a result may still exist.
