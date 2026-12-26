@@ -9,12 +9,14 @@ import { Working } from "@/components/sil/Working";
 import { brief } from "@/lib/sil.brief";
 import { storyCard } from "@/lib/sil.cards";
 import { answerText, matchesIn } from "@/lib/sil.mine";
+import { topQuestions } from "@/lib/sil.plain";
 import { NOTHING } from "@/lib/sil.remember";
 import { findingToExport, findingToMarkdown, readReportBundle } from "@/lib/sil.report";
 import { findingSchema, type Finding } from "@/lib/sil.schema";
 import { startPoints } from "@/lib/sil.start";
 import { untold } from "@/lib/sil.story";
 import { planSourceRequest } from "@/lib/source-proxy";
+import rawInquiry from "./fixtures/inquiry.json";
 import rawMarked from "./fixtures/marked.json";
 import rawStory from "./fixtures/story.json";
 
@@ -70,6 +72,23 @@ describe("records that changed together", () => {
     const news = (marked.fixes ?? []).map((n) => ({ ...n, records: ids }));
     expect(untold({ ...many, fixes: news })).toEqual([]);
     expect(untold({ ...many, fixes: news.map((n) => ({ ...n, records: ids.slice(0, 2) })) })).toHaveLength(1);
+  });
+});
+
+describe("the first things on a result", () => {
+  it("are three different questions, also when three records ask the same", () => {
+    const base = findingSchema.parse(rawInquiry).inquiry?.inquiries.find((q) => q.status === "open" && !/^(?:agent|nugget)_/.test(q.origin));
+    if (!base) throw new Error("no question");
+    const same = ["CVE-2026-142597", "CVE-2026-136916", "CVE-2026-136915"].map((subject) => ({ ...base, id: subject, subject, origin: "changed_meaning", hypothesis: `About ${subject}`, open_question: "Will the product list of NVD name the same versions?" }));
+    const named = ["CVE-2026-1", "CVE-2026-2"].map((subject) => ({ ...base, id: subject, subject, origin: "kev_removal", hypothesis: `About ${subject}`, open_question: `Why did ${subject} leave the list?` }));
+    expect(topQuestions([...same, ...named], new Set()).map((q) => q.id)).toEqual(["CVE-2026-142597", "CVE-2026-1"]);
+  });
+  it("say what became of the versions, not how many entries there are", () => {
+    const one = story.stories?.[0], change = story.comparisons.find((c) => c.kind === "revision" && c.field === "cna_affected");
+    if (!one || !change) throw new Error("no story");
+    const points = startPoints({ ...story, gold: undefined, chains: undefined, comparisons: [{ ...change, relevant: true }], stories: [{ ...one, record: change.record, records: [change.record] }] });
+    expect(points.map((p) => p.title)).toEqual([one.title]);
+    expect(points[0]?.why).not.toContain("product entr");
   });
 });
 

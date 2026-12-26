@@ -51,6 +51,12 @@ export function startPoints(finding: Finding): StartPoint[] {
       continue;
     }
     if (news.has(c.record)) continue;          // the news above says it already
+    // A story says what became of the versions; the comparison only counts the entries.
+    const story = c.field === "cna_affected" ? (finding.stories ?? []).find((s) => s.record === c.record && s.kind !== "context" && s.kind !== "arrival") : undefined;
+    if (story) {
+      out.push({ title: story.title, why: "One source changed its own record. A copy from before that day can still give the old answer.", quote: null, part: "differences", links: [], cves: cvesIn(cve(c.record)) });
+      continue;
+    }
     out.push({ title: changeTitle(c), why: what ?? "One source changed its own record. Both versions are kept.", quote: null, part: "differences", links: [], cves: cvesIn(cve(c.record)) });
   }
   return out.slice(0, MOST);

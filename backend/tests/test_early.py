@@ -185,6 +185,19 @@ class InDiscovery(unittest.TestCase):
         self.assertEqual((n["level"], n["exploited"], n["behind"][:1]), ("alert", True, n["behind"][:1]))
         self.assertNotIn("does not have", n["title"])
 
+    def test_a_run_that_ends_without_time_still_says_what_cisa_has(self):
+        """On 26 December 2026 the slow sources took the last minute of a Discovery on the live site, and no card named CISA's list any more."""
+        from unittest.mock import patch
+        from sil_explorer import pipeline
+
+        def slow(p):
+            p.runtime_left = lambda: 0
+            return []
+        with patch.object(pipeline.X, "collect", slow):
+            news, _ = self.go(World())
+        self.assertIn("CISA's list does not have it.", news["attacked"]["title"])
+        self.assertIn("fresh", news)
+
     def test_without_the_list_nothing_is_said_about_the_list(self):
         news, _ = self.go(World(feed=False))
         self.assertIsNone(news["attacked"]["exploited"])

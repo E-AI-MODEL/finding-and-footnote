@@ -255,7 +255,6 @@ def _read_already(p):
 
 
 def notice(p):
-    import sil_sources as S
     stamp = lambda t: t.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%S.000+00:00")      # noqa: E731
     window = [("pubStartDate", stamp(p.window.start)), ("pubEndDate", stamp(p.window.reference))]
     said = [c for words in ("exploited in the wild", "may have been exploited") for c in
@@ -265,7 +264,7 @@ def notice(p):
     for n, cve in enumerate(said[:ATTACKED]):
         p.track(cve, "its maker or the record says that it is used in attacks")
         p.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": "What does the record say about attacks, and who follows?"} for r in ("cve", *(("nvd",) if n < F.CHECKED else ()))]
-    feed = p.fetcher.get(*S.KEV_FEED, []) if p.can_act() else None
+    feed = F.read_list(p) if p.can_act() else None
     try:
         makers = makers_on(feed.json()) if feed is not None and feed.status == "observed" else {}
     except (ValueError, TypeError, AttributeError):
