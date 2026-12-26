@@ -11,6 +11,7 @@ import { LEVELS } from "@/lib/sil.news";
 import { matchesIn, placeOf } from "@/lib/sil.mine";
 import { useRemembered } from "@/lib/sil.remember";
 import { NewsTop } from "./NewsView";
+import { ReadAt } from "./ReadAt";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
 import { useReady } from "@/lib/sil.ready";
@@ -26,7 +27,8 @@ export function HomeNews() {
   const [starting, setStarting] = useState(false);
   const runs = useRuns();
   const kept = useRemembered();
-  const news = useResult(lastNews(runs))?.fixes ?? [];
+  const result = useResult(lastNews(runs));
+  const news = result?.fixes ?? [];
   const n = news.map((item) => ({ item, matches: matchesIn(item, kept) })).filter(({ matches }) => matches.length > 0).toSorted((a, b) => placeOf(a.matches) - placeOf(b.matches))[0]?.item ?? news[0];
   const busy = runs.some(isActive);
   async function start() {
@@ -56,6 +58,7 @@ export function HomeNews() {
         <button type="button" disabled={starting || !ready} onClick={() => void start()} className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg action px-5 text-[15px] font-semibold disabled:opacity-65">Get the news <ArrowRight size={17} aria-hidden="true" /></button>
         {n && <Link to="/nuggets" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Read this one</Link>}
       </div>
+      {n && result ? <ReadAt at={result.observed_at} className="mt-3" /> : <p className="mt-3 text-xs text-muted-foreground">Each check reads the sources at that moment.</p>}
     </section>
   );
 }

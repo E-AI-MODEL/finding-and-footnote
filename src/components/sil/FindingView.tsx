@@ -23,6 +23,7 @@ import { silentGaps } from "@/lib/sil.gold";
 import { onlyCve, startPoints } from "@/lib/sil.start";
 import { inNews, recordsOf, untold, type Story } from "@/lib/sil.story";
 import { resultTrail } from "@/lib/sil.trail";
+import { ReadAt } from "./ReadAt";
 import { StartHere } from "./StartHere";
 import { NewsView } from "./NewsView";
 import { StoryView } from "./StoryView";
@@ -230,6 +231,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   return (
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
+        {at && <ReadAt at={at} className="mb-3" />}
         <NewsView finding={finding} />
         <HighAlert finding={finding} className="mb-5" />
         <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} quiet={summary.headline === finding.fixes?.[0]?.title} card={at ? () => briefCard(finding, summary, title === summary.headline ? runTitle(finding.scope) : title, resultTrail(finding)) : null} />

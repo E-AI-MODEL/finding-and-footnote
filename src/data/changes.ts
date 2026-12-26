@@ -1,0 +1,10 @@
+// What changed in Project SIL, newest first: one short line per change that a visitor can notice. Every pull request that changes what
+// somebody sees or how a result comes about adds a line here (AGENTS.md).
+export const CHANGES: readonly (readonly [day: string, what: string])[] = [
+  ["2026-12-26", "News shows when it was read, and says so when it is more than a day old. New explanation of what happens when sources disagree."],
+  ["2026-12-26", "Digest in everyday words above the news, with a question for your team."],
+  ["2026-12-26", "The mark “used in attacks” that a publisher puts in its own CVE record is read in every function."],
+  ["2026-12-26", "Version ranges that hold no version, as in most Chrome records, are recognised as such."],
+  ["2026-12-26", "Remember: your software first, with your version, kept on your device."],
+  ["2026-12-25", "Nuggets: news about attacks and fixes that were not enough, with severity and sources."],
+];

@@ -6,9 +6,12 @@ import { Disclosure } from "@/components/sil/Disclosure";
 import { HandoffTrace } from "@/components/sil/HandoffTrace";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { WhichOne } from "@/components/sil/WhichOne";
+import { CHANGES } from "@/data/changes";
 import { METHOD } from "@/data/method";
+import { DISAGREE, ORDER } from "@/data/rules";
 import { CHAIN, DOSSIER, FORMS, pdfPage, TRACED } from "@/data/dossier";
 import { manifest } from "@/lib/engine/manifest";
+import { formatMoment } from "@/lib/sil.format";
 
 export const Route = createFileRoute("/how-it-works")({
   validateSearch: (search): { case?: typeof TRACED.id } => search["case"] === TRACED.id ? { case: TRACED.id } : {},
@@ -35,7 +38,7 @@ const HANDOFF = [
   ["Look at the outcome", "Separate what a record shows from what someone reports or models. If the decision or outcome is not in the evidence, say so."],
 ] as const;
 
-const SECTIONS = [["lost", "What gets lost"], ["parts", "The four parts"], ["check", "How a check runs"], ["different", "How it reasons"], ["dossier", "Research dossier"], ["words", "Words"], ["limits", "Limits"], ["data", "Your data"]] as const;
+const SECTIONS = [["lost", "What gets lost"], ["parts", "The four parts"], ["check", "How a check runs"], ["current", "How current it is"], ["different", "How it reasons"], ["disagree", "When sources disagree"], ["dossier", "Research dossier"], ["words", "Words"], ["limits", "Limits"], ["data", "Your data"], ["changes", "What changed on this site"]] as const;
 
 const WORDS = [
   ["Documented", "A published source states it. That is not the same as observing it happen."],
@@ -144,9 +147,20 @@ function HowItWorks() {
           <h3 className="mt-6 mb-2 text-[15px] font-semibold">Check a hand-over yourself</h3>
           <List rows={HANDOFF} />
         </Panel></div>
+        <div id="current"><Panel id="current-title" title="How current it is">
+          <div className={text}>
+            <p>Project SIL keeps no copy of the CVE data. Every check asks the sources again at that moment, so a result is as current as the sources are. A source or browser may give the same answer again for a few minutes. The time of reading stands with every result, in UTC.</p>
+            <p>A result that you kept does not change along. After a day it says how old it is, and one tap reads everything again.</p>
+            <p>Two things have a fixed version: <Out href={`https://github.com/${manifest.repository}/tree/${manifest.commit}`}>the research engine</Out>, and the list that explains what a product is (25 December 2026). Changes to the site itself stand under <a href="#changes" className={link}>What changed on this site</a>.</p>
+          </div>
+        </Panel></div>
         <div id="different"><Panel id="different-title" title="How it reasons">
           <List rows={METHOD.map(([name, short, more]) => [name, `${short} ${more}`] as const)} />
           <p className={`${text} border-t pt-3`}>Place it next to your scanner. The scanner knows what runs on your systems; Project SIL knows what the sources say about it today, and what they said before. The digest under Nuggets puts that in words for a colleague or a manager.</p>
+        </Panel></div>
+        <div id="disagree"><Panel id="disagree-title" title="When sources disagree">
+          <List rows={DISAGREE} />
+          <p className={`${text} border-t pt-3`}><span className="font-medium">The order of the news.</span> {ORDER.map((o, i) => `${i + 1}. ${o}`).join("; ")}. Software on your list moves up, on your device only.</p>
         </Panel></div>
         <div id="dossier"><Panel id="dossier-title" title="Research dossier" aside={`Version ${DOSSIER.version}`}>
           <div className={text}>
@@ -177,6 +191,17 @@ function HowItWorks() {
             <p><span className="font-medium">How long.</span> The 30 newest results stay for three days. A result you save stays until you undo that, and Discovery results are saved by themselves. The questions your last Discovery left open also stay, until the next one replaces them or you choose “Start without them”. To remove everything at once, clear the data of this site in your browser.</p>
             <p>You can open other pages while something runs. Closing or reloading the tab does stop it, because the work happens in that tab.</p>
           </div>
+        </Panel></div>
+        <div id="changes"><Panel id="changes-title" title="What changed on this site">
+          <dl>
+            {CHANGES.map(([day, what]) => (
+              <div key={what} className="grid gap-x-6 gap-y-0.5 border-t py-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                <dt className="text-[15px] font-semibold">{formatMoment(day)}</dt>
+                <dd className="text-[15px] leading-relaxed">{what}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="border-t pt-3 text-sm"><Out href="https://github.com/E-AI-MODEL/finding-and-footnote/pulls?q=is%3Apr+is%3Amerged">Every change, with its reason and tests</Out></p>
         </Panel></div>
       </div>
     </div>

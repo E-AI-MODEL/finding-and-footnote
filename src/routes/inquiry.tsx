@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { ReadAt } from "@/components/sil/ReadAt";
 import { NuggetBody } from "@/components/sil/NuggetBody";
 import type { Nugget } from "@/lib/sil.alert";
 import { useStartSearch } from "@/components/sil/Leads";
@@ -236,7 +237,7 @@ function InquiryBoard() {
     </Panel>
     {recent && <NewsView finding={recent} />}
     {alerting && <HighAlert finding={alerting} />}
-    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView at={recent.final ? recent.observed_at : null} finding={{ fixes: recent.fixes, stories: untold(recent) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
+    {recent && <>{recent.final && <ReadAt at={recent.observed_at} className="mb-4" />}<Outcome finding={recent} id={recent.run_id} /><StoryView at={recent.final ? recent.observed_at : null} finding={{ fixes: recent.fixes, stories: untold(recent) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>

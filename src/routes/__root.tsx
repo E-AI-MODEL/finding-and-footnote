@@ -9,6 +9,8 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { CHANGES } from "@/data/changes";
+import { formatMoment } from "@/lib/sil.format";
 import { useEffect, type ReactNode } from "react";
 
 import { AutoNews } from "@/components/sil/AutoNews";
@@ -156,7 +158,7 @@ function RootComponent() {
       </main>
       <footer className="border-t bg-card">
         <div className="mx-auto flex min-h-16 max-w-[58.5rem] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-5">
-          <span>Project SIL</span>
+          <span>Project SIL. <a href="/how-it-works#changes" className="underline underline-offset-4">Last changed on {formatMoment(CHANGES[0]?.[0] ?? null)}</a></span>
           <a href="https://www.eaimodel.nl" className="inline-flex items-baseline gap-1 rounded-md font-medium hover:text-brand">
             By <span className="font-mono text-sm font-medium tracking-tight text-brand">EAI</span>
           </a>
