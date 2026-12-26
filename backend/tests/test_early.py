@@ -168,6 +168,18 @@ class InDiscovery(unittest.TestCase):
         self.assertIn("The record itself does not mention it.", n["happened"])
         self.assertEqual(n["level"], "early")
 
+    def test_lists_that_were_not_read_are_not_called_silent(self):
+        """The first news shows before the other lists are asked, and they can refuse. "Not found" would then be a claim about something that nobody read."""
+        self.assertIn("No second place was found yet", self.go(World())[0]["attacked"]["said"])
+
+        class Refused(World):
+            def __call__(self, method, host, path, **kw):
+                return ApiReply("rate_limited", http_status=429) if host == "vulnerability.circl.lu" else super().__call__(method, host, path, **kw)
+
+        said = self.go(Refused())[0]["attacked"]["said"]
+        self.assertIn("Other lists have not been read", said)
+        self.assertNotIn("No second place", said)
+
     def test_cisa_makes_it_a_high_alert(self):
         n = self.go(World(listed=True))[0]["attacked"]
         self.assertEqual((n["level"], n["exploited"], n["behind"][:1]), ("alert", True, n["behind"][:1]))
