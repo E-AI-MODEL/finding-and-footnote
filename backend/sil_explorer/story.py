@@ -122,7 +122,8 @@ def _say(packages):
     for p in packages:
         for says, versions in p["says"]:
             told.setdefault(says, []).append([HOLLOW.sub(r"before \1", v) for v in versions])
-    write = lambda k, v: SAYS[k] + (f" ({_list([x for y in v for x in y], 6)})" if any(v) else "")      # noqa: E731
+    # A range without a version is explained once, by _hollow; here it is told by the version that the list writes.
+    write = lambda k, v: ("affected" if k == "empty" else SAYS[k]) + (f" ({_list([x for y in v for x in y], 6)})" if any(v) else "")      # noqa: E731
     return write(*next(iter(told.items()))) if len(told) == 1 else "; ".join(f"for {len(v)}, {write(k, v)}" for k, v in told.items())
 
 

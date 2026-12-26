@@ -25,7 +25,7 @@ export function BriefView({ brief, subject, state, trail, quiet = false, card = 
           </section>
         ))}
       </div>
-      <Disclosure label="How to read this result" className="sil-home-disclosure border-t text-sm">
+      <Disclosure label="How to read this result" className="text-sm">
         <p className="pb-2 leading-relaxed text-muted-foreground">{ALWAYS} {state}</p>
       </Disclosure>
       {card && <TakeCard card={card} name={brief.headline} className="justify-end border-t pt-1" />}

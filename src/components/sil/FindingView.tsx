@@ -150,11 +150,11 @@ type FoldProps = { id: string; title: string; count: number | null; opened: bool
 /** One part of the evidence, closed until someone wants it. */
 function Fold({ id, title, count, opened, onToggle, children }: FoldProps) {
   return (
-    <details id={id} open={opened} onToggle={(event) => { if (event.currentTarget.open !== opened) onToggle(id, event.currentTarget.open); }} className="scroll-mt-28 border-b min-w-0">
-      <DisclosureSummary className="min-h-13 !rounded-none !px-4 sm:!px-5">
+    <details id={id} open={opened} onToggle={(event) => { if (event.currentTarget.open !== opened) onToggle(id, event.currentTarget.open); }} className="sil-fold sil-fold-edge scroll-mt-28 min-w-0">
+      <DisclosureSummary>
         {title} {count !== null && <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{count}</span>}
       </DisclosureSummary>
-      <div className="min-w-0 border-t bg-background px-3 py-4 sm:px-5">{children}</div>
+      <div className="min-w-0">{children}</div>
     </details>
   );
 }
@@ -223,7 +223,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   const further = (
     <>
       {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView at={at} finding={{ fixes: finding.fixes, stories: untold(finding) }} /></div>}
-      {told.size > 0 && (finding.stories ?? []).some(known) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
+      {told.size > 0 && (finding.stories ?? []).some(known) && <Disclosure label="Every version of the record, step by step" className="panel mt-6"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
       {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
     </>
   );

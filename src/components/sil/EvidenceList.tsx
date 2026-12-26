@@ -27,7 +27,7 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
   ];
   return (
     <li id={`evidence-${e.ref}`} className={`min-w-0 scroll-mt-36 border-t bg-background ${highlighted ? "border-foreground" : ""}`}>
-      <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left hover:bg-secondary">
+      <button type="button" aria-expanded={expanded} onClick={() => setOpen(!open)} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-left">
         <span className="min-w-0">
           <span className="block text-sm font-medium">
             {number && <span className="mr-1.5 font-mono text-[13px]">{number}</span>}
@@ -38,7 +38,7 @@ function EvidenceItem({ e, highlighted, number, shown, proof }: ItemProps) {
             {highlighted && " · the value you selected"}
           </span>
         </span>
-        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown className={`size-4 shrink-0 text-(--dossier-red) transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {expanded && (
         <div className="animate-in pb-3 fade-in duration-300">

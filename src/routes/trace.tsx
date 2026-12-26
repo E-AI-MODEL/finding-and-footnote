@@ -183,7 +183,7 @@ function SignalTrace() {
           {!starting && !busyRun && found.dropped.length > 0 && ` (three IDs at most per check)`}
         </p>
         {narrow.length > 0 && (
-          <Disclosure label="Refine this search" className="sil-home-disclosure">
+          <Disclosure label="Refine this search">
           <ul aria-label="Narrow your query" className="mb-1 flex flex-wrap gap-2">
             {narrow.map((subject) => (
               <li key={subject.query}>

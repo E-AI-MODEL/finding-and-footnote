@@ -19,7 +19,7 @@ import { useReady } from "@/lib/sil.ready";
 import { addSeen, remember, remembered, useRemembered } from "@/lib/sil.remember";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
 
-const ABOUT = "Security news you may have missed: attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before.";
+const ABOUT = "Security news of the last days in everyday words: attacks, fixes that were not enough, and critical weaknesses in products that were attacked before. With a digest to pass on.";
 
 export const Route = createFileRoute("/nuggets")({
   head: () => ({ meta: [{ title: "Nuggets | SIL Explorer" }, { name: "description", content: ABOUT }] }),

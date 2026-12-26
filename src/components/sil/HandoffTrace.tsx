@@ -25,7 +25,7 @@ export function HandoffTrace({ compact = false }: { compact?: boolean }) {
         ))}
       </ol>
       <figcaption id="handoff-caption" className="mt-4 max-w-2xl border-t pt-3 text-sm leading-relaxed text-muted-foreground">
-        {compact ? <Disclosure label="View the sources and limits" className="sil-home-disclosure">
+        {compact ? <Disclosure label="View the sources and limits">
           <p className="mb-2">The due date of {TRACED.record}. {TRACED.limit}</p>
           <ul className="mb-2 space-y-1">
             {TRACED.stages.map((stage) => <li key={stage.name}>

@@ -9,6 +9,7 @@ import { DECIDE, LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/li
 import { matchesIn, placeOf, type Match } from "@/lib/sil.mine";
 import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
+import { cardId, Digest } from "./Digest";
 import { Disclosure } from "./Disclosure";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
@@ -45,16 +46,17 @@ const Rows = ({ rows }: { rows: NewsRow[] }) => (
 );
 
 /** Your own software first: what the record says about your version. Then three layers: the news with its drawing, what somebody needs to decide, and who says it with the evidence. The first card stands open. */
-function Card({ n, open, isNew, yours, added, readAt, onUse }: { n: News; open: boolean; isNew: boolean; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
+function Card({ n, open, isNew, yours, added, readAt, inDigest, onUse }: { n: News; inDigest: boolean; open: boolean; isNew: boolean; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
   const title = LEVELS.find(([level]) => level === n.level)?.[1] ?? "News";
   const { use } = n;
   // With only WordPress on the list, the plugin itself can still be added, and then its version.
   const asks = Boolean(use) && added.length === 0 && yours.every((m) => m.answer === "wide");
-  const rows = newsRows(n);
+  // The digest above already says it in short.
+  const rows = newsRows(n).filter(([label]) => !inDigest || label !== "In short");
   const facts = (
     <>
       <Rows rows={rows.filter(([label]) => DECIDE.includes(label))} />
-      <Disclosure label="Who that is, and how we know" className="sil-card-fold mt-3 text-sm">
+      <Disclosure label="Who that is, and how we know" className="mt-3 text-sm">
         <Rows rows={rows.filter(([label]) => !DECIDE.includes(label))} />
         <ol className="mt-4 space-y-3 border-l pb-1 pl-4 leading-relaxed">
           {n.steps.map((s) => <li key={s.sha256 + s.at}><p>{source(s.url, formatMoment(s.at) ?? s.at)}</p><p className="break-words">{s.text}</p>{fileRead(s.file)}</li>)}
@@ -65,10 +67,10 @@ function Card({ n, open, isNew, yours, added, readAt, onUse }: { n: News; open: 
     </>
   );
   return (
-    <li className="sil-case-reader sil-news-card">
+    <li id={cardId(n)} tabIndex={-1} className="sil-case-reader sil-news-card scroll-mt-24 outline-hidden">
       <NewsTop n={n} title={title} isNew={isNew} />
       {yours.length > 0 && <YourVersion matches={yours} />}
-      {open ? facts : <Disclosure label="What it means, and what to do" className="sil-card-fold mt-3 text-sm">{facts}</Disclosure>}
+      {open ? facts : <Disclosure label="What it means, and what to do" className="mt-3 text-sm">{facts}</Disclosure>}
       {added.length > 0 && <YourVersion matches={added} />}
       {(asks || readAt) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
@@ -94,7 +96,7 @@ function groups(all: News[], matches: (n: News) => Match[]): Group[] {
 }
 
 /** Stands above everything else. A high alert is confirmed in a second place and rated high, or used in attacks; one source says so. */
-export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "run_id" | "final" | "observed_at">> }) {
+export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "sources" | "run_id" | "final" | "observed_at">> }) {
   const { software, packages, fresh } = useRemembered();
   // Added from a card on this page: that card stays where it is while somebody reads, and goes first the next time.
   const [added, setAdded] = useState<string[]>([]);
@@ -104,6 +106,7 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partia
   const first = parts[0]?.rows[0];
   // While it is still looking a card can still change, so it can be taken along once the search is done.
   const readAt = finding.final && finding.observed_at ? finding.observed_at : null;
+  const digest = readAt !== null && (finding.fixes ?? []).length > 1;
   const isNew = (n: News) => fresh !== null && fresh.run === finding.run_id && fresh.ids.includes(n.id);
   function use(name: string) {
     if (!setSoftware(name, true)) {
@@ -113,12 +116,12 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partia
     setAdded((before) => [...before, name]);
     toast.success(`${name} is on your list. News about it comes first from now on.`);
   }
-  const cards = (part: News[]) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} open={n === first} isNew={isNew(n)} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} readAt={readAt} onUse={use} />)}</ul>;
-  return parts.map(({ name, rows, note }) => (
+  const cards = (part: News[]) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} open={n === first} isNew={isNew(n)} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest} readAt={readAt} onUse={use} />)}</ul>;
+  return <>{digest && <Digest finding={finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
     <section key={name} aria-label={name} {...(rows.some((n) => n.level === "alert") ? { role: "alert" } : {})} className="mb-5">
       {note && <p className="mb-3 text-[15px]"><span className="font-semibold">{name}.</span> {note}</p>}
       {cards(rows.slice(0, OPEN))}
       {rows.length > OPEN && <Disclosure label={`${rows.length - OPEN} more: ${name.toLowerCase()}`} className="panel mt-5 text-sm"><div className="py-3">{cards(rows.slice(OPEN))}</div></Disclosure>}
     </section>
-  ));
+  ))}</>;
 }

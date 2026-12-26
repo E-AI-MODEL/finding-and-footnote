@@ -23,8 +23,8 @@ export function RunProgress({ run, stopping, onStop }: { run: RunStatus; stoppin
         <HoldButton label="Hold to stop" busyLabel="Stopping…" busy={stopping || run.cancel_requested} onConfirm={onStop} />
       </div>
       <div className="mt-3 border-t">
-        <Disclosure label={`Found so far (${run.live?.found_total ?? 0})`} className="plain text-sm"><LiveFound run={run} /></Disclosure>
-        <Disclosure label="Details of this check" className="plain border-t text-sm">
+        <Disclosure label={`Found so far (${run.live?.found_total ?? 0})`} className="text-sm"><LiveFound run={run} /></Disclosure>
+        <Disclosure label="Details of this check" className="text-sm">
           <p className="pt-2 leading-relaxed"><span className="text-muted-foreground">Query: </span>{scopeParts(run.scope).join(" · ")}</p>
           <ResearchRounds round={run.progress.round} />
           <dl className="mt-3 mb-2 grid grid-cols-3 gap-2">

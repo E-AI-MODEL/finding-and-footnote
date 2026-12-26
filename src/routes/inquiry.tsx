@@ -94,7 +94,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
       {agentPage && q.subject && <Link to="/agent-trace" search={{source: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Follow in Agent Trace <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {q.subject && cveId(q.subject) && <Link to="/agent-trace" search={{cve: q.subject}} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-brand/30 px-3 hover:bg-brand-soft">Projects that name it <ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       {versions.map((e, i) => <a key={e.ref} href={pageUrl(e.source_url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 hover:bg-secondary">{i === 0 ? "Page before" : "Page after"}, {e.version_at?.slice(0, 10)}<span className="sr-only"> (opens in a new window)</span></a>)}</div>
-    <Disclosure label="Why this question, and its evidence" className="border-t pt-1 text-sm text-muted-foreground">
+    <Disclosure label="Why this question, and its evidence" className="text-sm text-muted-foreground">
       <dl className="space-y-3 py-2 leading-relaxed break-words">
         {plain !== q.open_question && <div><dt className="font-medium text-foreground">Exact question</dt><dd className="mt-0.5">{q.open_question}</dd></div>}
         {!nugget && <div><dt className="font-medium text-foreground">Hypothesis</dt><dd className="mt-0.5">{q.hypothesis}</dd></div>}
@@ -116,7 +116,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
       <ul className="mt-2 list-disc pl-5">{entry.history.map((event, index) => <li key={`${event.at}-${index}`}>{event.status} · {event.at.slice(0, 10)} · {event.note}{event.evidence_run && ` · Evidence run ${event.evidence_run}`}</li>)}</ul>
     </Disclosure>
     {!isNugget(q.origin) && entry.history[0] && <TakeCard card={() => questionCard(q, evidence, entry.history[0]?.at ?? "")} name={plain} className="justify-end border-t pt-1" />}
-    <Disclosure label="Settle it yourself" className="border-t pt-1 text-sm">
+    <Disclosure label="Settle it yourself" className="text-sm">
       <div className="mt-2 grid gap-2"><label>Status <select className="ml-2 rounded border bg-background p-1" value={status} onChange={event => {const parsed = reviewStatusSchema.safeParse(event.target.value); if (parsed.success) setStatus(parsed.data)}}>{reviewChoices.map(s => <option key={s}>{s}</option>)}</select></label>
       <label>Verification result <select className="mt-1 block w-full rounded border bg-background p-2" value={evidenceId} onChange={e => setEvidenceId(e.target.value)}><option value="">No separate result selected</option>{runs.filter(r => r.id !== entry.run_id).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
       <label>Review note<textarea className="mt-1 block w-full rounded border bg-background p-2" value={note} maxLength={2000} onChange={e => setNote(e.target.value)} /></label>
@@ -164,8 +164,8 @@ function InquiryBoard() {
   const alerting = running ? (interim.data?.ok ? interim.data.data.finding : null) : recent;
   // Three or more of the same kind fold under one heading; the first one shows what they are about.
   const group = (same: InquiryEntry[]) => same.length < 3 ? same.map(card) :
-    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "questions about e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0] && plainQuestion(same[0].item.open_question, same[0].item.subject)}</span></span>} className="rounded-lg border border-input/70 bg-secondary p-1">
-      <div className="space-y-4 p-2">{same.map(card)}</div>
+    <Disclosure key={same[0]?.item.id ?? ""} label={<span><span className="font-semibold">{same.length} similar {same[0]?.item.origin === "nugget_email" ? "questions about e-mail addresses" : "questions"}</span><span className="mt-0.5 block font-normal text-muted-foreground">{same[0] && plainQuestion(same[0].item.open_question, same[0].item.subject)}</span></span>} className="text-sm">
+      <div className="space-y-4">{same.map(card)}</div>
     </Disclosure>;
   const first = topQuestions(recent?.inquiry?.inquiries ?? [], settled).flatMap(q => board.entries.find(e => e.item.id === q.id) ?? []);
   const goldFound = (recent?.gold ?? []).length > 0;
@@ -244,25 +244,25 @@ function InquiryBoard() {
     </Panel>}
     {recent && <WhatNow choices={exportChoices(recent, recent.run_id)} note="This result is saved on this device." />}
     {recent && <h2 className="mt-8 text-base font-semibold">More from this run</h2>}
-    {recent && !goldFound && <Disclosure label="Facts followed over the chain" className="panel p-1.5"><div className="px-2 pb-2"><GoldView finding={recent} research /></div></Disclosure>}
-    {recent?.inquiry && <Disclosure label="Latest saved run details" className="panel p-1.5">
-      <div className="px-2 pb-2">
+    {recent && !goldFound && <Disclosure label="Facts followed over the chain" className="panel"><div><GoldView finding={recent} research /></div></Disclosure>}
+    {recent?.inquiry && <Disclosure label="Latest saved run details" className="panel">
+      <div>
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {([["Drafted", recent.inquiry.evaluated], ["Candidates", recent.inquiry.candidates], ["Deferred by limit", recent.inquiry.omitted_by_budget], ["Requests", `${recent.inquiry.requests}/${recent.inquiry.request_limit}`]] as const).map(([label, value]) => <div key={label} className="rounded-lg bg-secondary p-2.5"><dd className="font-mono text-lg font-medium tabular-nums">{value}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}
       </dl>
       <p className="mt-3 text-sm text-muted-foreground">Stop reason: {recent.inquiry.stop_reason.replaceAll("_", " ")}</p>
       {(recent.inquiry.set_aside ?? []).length > 0 && <div className="mt-3 text-sm"><h3 className="font-semibold">No question of its own</h3><ul className="mt-1 list-disc pl-5">{(recent.inquiry.set_aside ?? []).map((x) => <li key={x.reason}>{x.count} × {x.reason}.</li>)}</ul></div>}
-      <Disclosure className="mt-2 text-sm" label={`Deferred candidates (${recent.inquiry.deferred.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred.map(i => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></Disclosure>
-      <Disclosure className="mt-2 text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
+      <Disclosure className="text-sm" label={`Deferred candidates (${recent.inquiry.deferred.length})`}><ul className="mt-1 list-disc pl-5">{recent.inquiry.deferred.map(i => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></Disclosure>
+      <Disclosure className="text-sm" label={`Deferred research tasks (${deferredTasks(recent.inquiry.deferred_tasks).length})`}><ul className="mt-1 list-disc pl-5">{deferredTasks(recent.inquiry.deferred_tasks).map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
       </div>
     </Disclosure>}
     {recent?.publications && <PublicationsView finding={recent} />}
-    {recent?.carried && <Disclosure label={`Asked again from last time (${recent.carried.asked.length})`} className="panel p-1.5"><div className="px-2 pb-2"><CarriedView finding={recent} /></div></Disclosure>}
+    {recent?.carried && <Disclosure label={`Asked again from last time (${recent.carried.asked.length})`} className="panel"><div><CarriedView finding={recent} /></div></Disclosure>}
     {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} open questions on this device</button> :
     <Panel id="inquiry-board-title" title="All open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
-      {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="tile !p-1">
-        <div className="space-y-3 px-2 pb-3">
+      {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="text-sm">
+        <div className="space-y-3">
           <div>
             <label htmlFor="inquiry-agent" className="text-sm font-medium">Agent or platform name</label>
             <div className="mt-1 flex gap-2">
@@ -287,14 +287,14 @@ function InquiryBoard() {
       {!showAll && kinds.length > 10 && <button className="min-h-11 rounded-lg border px-4 py-2" onClick={() => setShowAll(true)}>Show all {questions.length} questions</button>}
       </div>
     </Panel>}
-    {aboutAgents.length > 0 && <Disclosure label={`Changed pages about AI products (${aboutAgents.length})`} className="panel p-1.5">
-      <div className="px-2 pb-2">
+    {aboutAgents.length > 0 && <Disclosure label={`Changed pages about AI products (${aboutAgents.length})`} className="panel">
+      <div>
         <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">New or changed sentences on the public pages of AI makers, such as a changelog. Ordinary news of the maker, not a gap between security records.</p>
         <div className="space-y-4">{sameKind(aboutAgents, e => e.item).map(group)}</div>
       </div>
     </Disclosure>}
-    {nuggets.length > 0 && <Disclosure label={`Raw text finds (${nuggets.length})`} className="panel p-1.5">
-      <div className="px-2 pb-2">
+    {nuggets.length > 0 && <Disclosure label={`Raw text finds (${nuggets.length})`} className="panel">
+      <div>
         <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">Text that nobody asked for, such as a command, a key or an e-mail address. A reason to look, not proof of an attack or a leak.</p>
         <div className="space-y-4">{sameKind(nuggets, e => e.item).map(group)}</div>
       </div>

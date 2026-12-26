@@ -186,9 +186,9 @@ function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: str
           {steps.map(row)}
         </ol>
         {!all && told.length > FIRST && <button type="button" className="mt-3 min-h-11 rounded-lg border px-4 text-sm font-medium" onClick={() => setAll(true)}>Show all {told.length} steps</button>}
-        {quiet.length > 0 && <Disclosure label={`${trace.sources.length > 0 ? "Sources without a trace of an agent" : "Pages whose last change touched no recognised rule"} (${quiet.length})`} className="plain mt-2"><ol className="record">{quiet.map(row)}</ol></Disclosure>}
+        {quiet.length > 0 && <Disclosure label={`${trace.sources.length > 0 ? "Sources without a trace of an agent" : "Pages whose last change touched no recognised rule"} (${quiet.length})`} className="mt-2"><ol className="record">{quiet.map(row)}</ol></Disclosure>}
         {trace.unplaced.length > 0 && (
-          <Disclosure label={`Lines without a place (${trace.unplaced.length})`} className="plain mt-2">
+          <Disclosure label={`Lines without a place (${trace.unplaced.length})`} className="mt-2">
             <ul className="space-y-3 py-3 text-sm">
               {trace.unplaced.map((u) => <li key={u.line}><p>Entry {u.line}: {u.reason}</p><pre className="mt-1 overflow-auto rounded-lg border bg-secondary p-2 font-mono text-[13px] break-all whitespace-pre-wrap">{u.raw}</pre></li>)}
             </ul>
@@ -293,7 +293,7 @@ function AgentTracePage() {
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
           </p>
-          <Disclosure label="What a log needs" className="plain mt-2 border-t">
+          <Disclosure label="What a log needs" className="mt-2">
             <div className="space-y-2 pb-3 text-sm leading-relaxed">
               <p>Each entry needs a time and an action. The rest makes the trace sharper: <span className="font-mono text-[13px]">step, agent, target, scope, source, result, actor, task, parent, policy, mission, effect</span>.</p>
               <p>The shortest way to write one is CSV: the field names once at the top, then one line per event. Leave long output out and keep its file name or hash instead.</p>

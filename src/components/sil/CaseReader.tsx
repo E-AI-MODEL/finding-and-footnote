@@ -39,7 +39,7 @@ export function CaseReader({ full = false }: { full?: boolean }) {
             <p className="sil-section-tag">{stage.role}</p>
             <h2>{headline[i]}</h2>
             <p>{stage.told}</p>
-            {full && <Disclosure label={stage.links.length > 1 ? "Show the sources" : "Show the source"} className="sil-home-disclosure sil-reader-proof">
+            {full && <Disclosure label={stage.links.length > 1 ? "Show the sources" : "Show the source"} className="sil-reader-proof">
               <ul>
                 {stage.links.map(([id, url], j) => <li key={id}><a href={url} target="_blank" rel="noopener noreferrer">
                   {sourceLabels[i]?.[j] ?? id} <ArrowUpRight size={14} aria-hidden="true" />

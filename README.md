@@ -12,7 +12,7 @@
   <a href="#a-real-result">A real result</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#sources">Sources</a> ·
-  <a href="#what-it-does-not-do">Limits</a> ·
+  <a href="#limits">Limits</a> ·
   <a href="#run-it-yourself">Run it yourself</a>
 </p>
 
@@ -20,7 +20,7 @@
 
 A vulnerability is published in one place, corrected in a second and listed as exploited in a third. On the way, things fall off: a date that moved, a version that turned out not to be fixed, a warning that never arrived. We call that **Security Information Loss**, or SIL.
 
-Project SIL follows the information from source to source and shows where the records differ. Every finding links to the records behind it.
+Project SIL compares what NVD, CISA, GitHub, Microsoft and others say about the same vulnerability. The differences become a short digest in everyday words: attacks, fixes that were not enough, and what to ask your team. Every finding links to the records behind it.
 
 <table>
   <tr>
@@ -41,7 +41,7 @@ Project SIL follows the information from source to source and shows where the re
 
 | | Ask it | You get |
 |---|---|---|
-| **[Nuggets](https://sil.eaimodel.nl/nuggets)** | What did I miss in the last three days? | Attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before. Each with what to do and who says so. |
+| **[Nuggets](https://sil.eaimodel.nl/nuggets)** | What did I miss in the last three days? | Attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before. Each with what to do and who says so, and all of it as a digest in everyday words to pass on. |
 | **[Discovery](https://sil.eaimodel.nl/inquiry)** | What changed, and what is still open? | Changes in recent records, and the questions they leave. Open questions travel to your next Discovery. |
 | **[Signal Trace](https://sil.eaimodel.nl/trace)** | What does everybody say about this CVE? | One CVE from source to source: what matches, what differs and what is out of date. |
 | **[Agent Trace](https://sil.eaimodel.nl/agent-trace)** | Did an AI agent follow the rule? | A policy, a log or a public repository, from rule to action, and how sure each step is. |
@@ -102,7 +102,7 @@ flowchart TD
 
 Not every function asks every source. A result names the sources that were read, and the ones that did not answer.
 
-## What it does not do
+## Limits
 
 - **It is not complete.** A run reads a limited number of records. Something that is not in a result may still exist.
 - **It does not scan you.** It knows nothing about your systems, only what you switch on under Remember.
@@ -134,7 +134,7 @@ bunx tsc --noEmit
 bun run build
 ```
 
-The Python tests need NGBSE at the pinned commit, `70fb902a0ef81bb3531be6571cf0df461c6e5ac0`, in a folder of its own:
+The Python tests need NGBSE at the pinned commit, `d6dc0c3ec36ec84e9dacb98a5d949c371c1699ae`, in a folder of its own:
 
 ```sh
 cd backend/tests
