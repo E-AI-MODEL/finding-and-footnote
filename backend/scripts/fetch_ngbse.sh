@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fetch the NGBSE research engine at the pinned commit. Upstream is used unmodified.
 set -eu
-COMMIT="70fb902a0ef81bb3531be6571cf0df461c6e5ac0"
+COMMIT="d6dc0c3ec36ec84e9dacb98a5d949c371c1699ae"
 DEST="${NGBSE_ROOT:-$HOME/.sil-explorer/NGBSE20.3}"
 if [ ! -d "$DEST/.git" ]; then
   mkdir -p "$(dirname "$DEST")"

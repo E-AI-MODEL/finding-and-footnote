@@ -11,9 +11,10 @@ export function DisclosureSummary({ children, className }: { children: ReactNode
   );
 }
 
+/** Every fold in the app has this one form: a line above it, the text on the edge of the card, a red arrow. A fold that stands by itself is a card (`panel`). */
 export function Disclosure({ label, children, className, ...props }: Omit<ComponentProps<"details">, "children"> & { label: ReactNode; children: ReactNode }) {
   return (
-    <details className={cn("min-w-0", className)} {...props}>
+    <details className={cn("sil-fold min-w-0", className)} {...props}>
       <DisclosureSummary>{label}</DisclosureSummary>
       {children}
     </details>

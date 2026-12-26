@@ -38,7 +38,7 @@ const secondary = "press inline-flex h-10 items-center justify-center rounded-lg
 
 /** While a check runs, what is ready so far waits behind one line, so the status stays the only thing to read. */
 function Interim({ active, children }: { active: boolean; children: ReactNode }) {
-  return active ? <Disclosure label="See what is ready so far" className="panel mt-4 p-1.5">{children}</Disclosure> : children;
+  return active ? <Disclosure label="See what is ready so far" className="panel mt-4">{children}</Disclosure> : children;
 }
 
 function NextSteps() {

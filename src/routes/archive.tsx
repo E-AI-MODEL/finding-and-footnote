@@ -92,7 +92,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-4 text-left hover:bg-secondary"
+            className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-4 text-left"
           >
             <span className="min-w-0">
               <span className="block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -105,7 +105,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
                 {f.kind_label} · {f.loss_type_label}
               </span>
             </span>
-            <ChevronDown className={`mt-1 size-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronDown className={`mt-1 size-4 shrink-0 text-(--dossier-red) transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
         </h2>
         {open && (
@@ -198,7 +198,7 @@ function HistoryCard({ f, dossier, chosen }: { f: HistoryFinding; dossier: Histo
                 )}
               </div>
             )}
-            <details className="group mt-4 text-sm">
+            <details className="sil-fold mt-4 text-sm">
               <DisclosureSummary>{f.sources.length} sources</DisclosureSummary>
               <ul className="mt-2 space-y-2 pl-6">
                 {f.sources.map((s) => (

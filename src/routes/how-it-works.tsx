@@ -6,6 +6,7 @@ import { Disclosure } from "@/components/sil/Disclosure";
 import { HandoffTrace } from "@/components/sil/HandoffTrace";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { WhichOne } from "@/components/sil/WhichOne";
+import { METHOD } from "@/data/method";
 import { CHAIN, DOSSIER, FORMS, pdfPage, TRACED } from "@/data/dossier";
 import { manifest } from "@/lib/engine/manifest";
 
@@ -34,7 +35,7 @@ const HANDOFF = [
   ["Look at the outcome", "Separate what a record shows from what someone reports or models. If the decision or outcome is not in the evidence, say so."],
 ] as const;
 
-const SECTIONS = [["lost", "What gets lost"], ["parts", "The four parts"], ["check", "How a check runs"], ["different", "What is different"], ["dossier", "Research dossier"], ["words", "Words"], ["limits", "Limits"], ["data", "Your data"]] as const;
+const SECTIONS = [["lost", "What gets lost"], ["parts", "The four parts"], ["check", "How a check runs"], ["different", "How it reasons"], ["dossier", "Research dossier"], ["words", "Words"], ["limits", "Limits"], ["data", "Your data"]] as const;
 
 const WORDS = [
   ["Documented", "A published source states it. That is not the same as observing it happen."],
@@ -106,7 +107,7 @@ function HowItWorks() {
       <PageHero title="How it works">
         <p>Security info gets passed along, and things fall off. An update shows up late. A condition disappears. A fix never gets mentioned. That’s Security Information Loss, or SIL. We follow the info and show you where it happened.</p>
       </PageHero>
-      <Disclosure label="On this page" className="sil-home-disclosure mx-auto mb-4 max-w-[56rem] border-y">
+      <Disclosure label="On this page" className="panel mx-auto mb-5 max-w-[56rem]">
       <nav aria-label="On this page">
         <ul className="flex flex-wrap gap-x-5 text-sm">
           {SECTIONS.map(([id, name]) => <li key={id}><a href={`#${id}`} className="inline-flex min-h-9 items-center underline underline-offset-4 hover:text-brand">{name}</a></li>)}
@@ -122,7 +123,7 @@ function HowItWorks() {
           <h3 className="mt-5 mb-2 text-[15px] font-semibold">Two related observations</h3>
           <Forms loss={false} />
           <p className={`${text} border-t pt-3 text-muted-foreground`}>A category names what the case examines. It does not prove that loss occurred. For an agent, a log entry such as “blocked” may record a decision without showing what happened to work that had already started.</p>
-          <Disclosure label="The chain: 17 functions in ten groups" className="plain mt-3">
+          <Disclosure label="The chain: 17 functions in ten groups" className="mt-3">
             <div className="py-3">
               <p className={`${text} mb-4`}>The dossier groups 17 functions, from discovery to reassessment. One route carries information about the vulnerability. The other delivers the fix. Both matter to the team that has to act; an accurate advisory does not show that the fix reached a system.</p>
               <div className="grid gap-5 sm:grid-cols-3">
@@ -143,12 +144,9 @@ function HowItWorks() {
           <h3 className="mt-6 mb-2 text-[15px] font-semibold">Check a hand-over yourself</h3>
           <List rows={HANDOFF} />
         </Panel></div>
-        <div id="different"><Panel id="different-title" title="What is different about it">
-          <div className={text}>
-            <p>Aggregators pull sources together. Scanners tell you what’s running on your systems. Researchers have compared the databases, usually once. All useful, and each one covers part of the picture.</p>
-            <p>Project SIL puts it in one report you can run again: what changed, where the data came from, what doesn’t match, and the evidence for all of it. We haven’t found many others doing that.</p>
-            <p>Where data comes from matters. OSV.dev imports advisories from GitHub, so when those two agree, that’s one source, not two. And when sources disagree, that’s a reason to dig in, not proof that something got lost.</p>
-          </div>
+        <div id="different"><Panel id="different-title" title="How it reasons">
+          <List rows={METHOD.map(([name, short, more]) => [name, `${short} ${more}`] as const)} />
+          <p className={`${text} border-t pt-3`}>Place it next to your scanner. The scanner knows what runs on your systems; Project SIL knows what the sources say about it today, and what they said before. The digest under Nuggets puts that in words for a colleague or a manager.</p>
         </Panel></div>
         <div id="dossier"><Panel id="dossier-title" title="Research dossier" aside={`Version ${DOSSIER.version}`}>
           <div className={text}>
@@ -159,15 +157,15 @@ function HowItWorks() {
             {([[DOSSIER.pdf, "Dossier (PDF, 203 kB)"], [DOSSIER.json, "Data (JSON, 48 kB)"]] as const).map(([href, label]) => <a key={href} href={href} download className="inline-flex min-h-11 items-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent">{label}</a>)}
           </div>
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm"><Out href={DOSSIER.pdf}>Read the PDF here</Out><Link to="/archive" className={link}>Browse the cases</Link><Out href={DOSSIER.register}>Register of all source IDs</Out><Out href={DOSSIER.recheck}>Recheck of 21 December</Out></p>
-          <Disclosure label="Fingerprints of the files (SHA-256)" className="plain mt-2"><dl className="space-y-2 py-2 text-xs"><div><dt>PDF</dt><dd className="font-mono break-all">{DOSSIER.pdfSha256}</dd></div><div><dt>JSON</dt><dd className="font-mono break-all">{DOSSIER.jsonSha256}</dd></div></dl></Disclosure>
+          <Disclosure label="Fingerprints of the files (SHA-256)" className="mt-2"><dl className="space-y-2 py-2 text-xs"><div><dt>PDF</dt><dd className="font-mono break-all">{DOSSIER.pdfSha256}</dd></div><div><dt>JSON</dt><dd className="font-mono break-all">{DOSSIER.jsonSha256}</dd></div></dl></Disclosure>
         </Panel></div>
         <div id="words"><Panel id="words-title" title="The words in a report"><List rows={WORDS} /></Panel></div>
-        <div id="limits"><Panel id="limits-title" title="What it does not do">
+        <div id="limits"><Panel id="limits-title" title="Limits">
           <ul className="max-w-2xl list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed">
-            <li>It does not scan your systems and does not tell you whether you are vulnerable.</li>
-            <li>It does not know what a security team saw or did.</li>
+            <li>Your own systems stay out of view. Whether you are affected is for you to check, with the versions in the record.</li>
+            <li>What a security team saw or did is not in public sources.</li>
             <li>It reads a fixed set of public sources. A search can miss what stands elsewhere.</li>
-            <li>It never runs, opens or tests what it finds in a source.</li>
+            <li>What it finds in a source is read as text and never run.</li>
           </ul>
         </Panel></div>
         <div id="data"><Panel id="data-title" title="Where your data goes">

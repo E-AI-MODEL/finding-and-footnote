@@ -44,7 +44,7 @@ export function TakeCard({ card, name, className = "" }: { card: () => Card; nam
     <div className={`flex items-center gap-5 ${className}`}>
       <button type="button" onClick={() => { const c = card(); void copyText(cardText(c), said(c, "Copied as text")); }} className={button}><Copy className="size-4 shrink-0 text-brand" aria-hidden="true" /><span>Copy<span className="sr-only"> as text: {name}</span></span></button>
       <DropdownMenu>
-        <DropdownMenuTrigger disabled={busy} className={button}>Save<span className="sr-only"> or share: {name}</span><ChevronDown className="size-4 shrink-0 text-brand" aria-hidden="true" /></DropdownMenuTrigger>
+        <DropdownMenuTrigger disabled={busy} className={button}>Save<span className="sr-only"> or share: {name}</span><ChevronDown className="size-4 shrink-0 text-(--dossier-red)" aria-hidden="true" /></DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5">
           <Item icon={Image} title="Picture (.png)" hint="The card as you see it, for a chat or a slide." run={() => void save(savePicture)} />
           <Item icon={FileText} title="Markdown (.md)" hint="A file for a ticket, GitHub or Notion." run={() => void save((c) => deliverFile(new Blob([cardMarkdown(c)], { type: "text/markdown;charset=utf-8" }), fileName(c, "md")))} />

@@ -15,7 +15,7 @@ type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id">;
 
 function Trail({ steps }: { steps: Gold["trail"] }) {
   return (
-    <Disclosure label="How the engine got here" className="mt-3 border-t pt-1 text-sm">
+    <Disclosure label="How the engine got here" className="mt-3 text-sm">
       <ol className="mt-1 space-y-2">
         {steps.map((t) => (
           <li key={t.id}>

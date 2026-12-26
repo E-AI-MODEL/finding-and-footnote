@@ -247,8 +247,6 @@
   margin-inline: auto;
 }
 
-.panel .plain > .sil-disclosure-summary { padding-inline: 0; }
-
 /* One frame per section. What stands inside it is separated by lines and space, never by a second box. */
 .panel {
   position: relative;
@@ -267,7 +265,8 @@
 .panel .panel { border: 0; padding: 0; }
 .panel .panel::before, .panel .panel::after { content: none; }
 details.panel { padding-block: .25rem; }
-details.panel > .sil-disclosure-summary { padding-inline: 0; font-weight: 600; }
+details.panel > .sil-disclosure-summary { font-weight: 600; }
+details.panel[open] { padding-bottom: .9rem; }
 /* A card without a head: its first line needs the room that a head brings. */
 .panel-working { padding-block: 1.1rem 1rem; }
 .panel-flush { padding: 0; }
@@ -405,13 +404,11 @@ details.panel > .sil-disclosure-summary { padding-inline: 0; font-weight: 600; }
 .sil-home-case { border-top: 1px solid var(--border); padding-block: 1.35rem 1.1rem; }
 .sil-case-reveal { margin-top: .35rem; }
 #check-options-title { scroll-margin-top: 4.5rem; }
-.sil-home-more { border-top: 1px solid var(--border); }
 .sil-home-resource { display: flex; min-height: 3.1rem; align-items: center; justify-content: space-between; gap: .75rem; font-weight: 600; }
 .sil-home-resource:hover { text-decoration: underline; text-underline-offset: .2em; }
-.sil-home-more > details { border-top: 1px solid var(--border); }
-.sil-home-disclosure > summary { padding-inline: 0; }
 
-/* Native disclosures retain keyboard and screen-reader behavior. */
+/* Every fold has one form. The text stands on the edge of its card, a line above it, a red arrow at the end, and no ground of its own: on a
+   phone a hover stays after the tap and looked like a second kind of button. */
 .sil-disclosure-summary {
   display: flex;
   min-height: 2.75rem;
@@ -420,20 +417,32 @@ details.panel > .sil-disclosure-summary { padding-inline: 0; font-weight: 600; }
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  border-radius: var(--radius-md);
-  padding: 0.5rem 0.625rem;
-  font-size: 0.875rem;
+  padding: 0.6rem 0;
+  overflow-wrap: anywhere;
   font-weight: 500;
+  color: var(--foreground);
 }
 .sil-disclosure-summary::-webkit-details-marker { display: none; }
-.sil-disclosure-summary:hover { background-color: var(--secondary); }
-.sil-disclosure-icon {
-  color: var(--muted-foreground);
-  transition: transform 160ms ease;
-}
-details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
-  transform: rotate(180deg);
-}
+.sil-disclosure-icon { color: var(--dossier-red); transition: transform 160ms ease; }
+details[open] > .sil-disclosure-summary > .sil-disclosure-icon { transform: rotate(180deg); }
+.sil-fold:not(.panel) { border-top: 1px solid var(--border); }
+.sil-fold[open]:not(.panel) { padding-bottom: .9rem; }
+/* In a card without an edge of its own, the fold brings it. */
+.panel-flush .sil-fold-edge { padding-inline: clamp(.8rem, 2vw, 1.45rem); }
+@media (hover: hover) { .sil-disclosure-summary:hover > span:first-child { color: var(--dossier-red); } }
+
+/* The head of a card ends with a line, so what stands first below it brings none. */
+.panel-body > dl:first-child > div:first-child, .panel-body > div:first-child > .sil-choice:first-child { border-top: 0; padding-top: 0; }
+
+/* The strategy: numbered, so that somebody sees at once that it is a way of working. */
+.sil-method { counter-reset: move; display: grid; gap: 0 2rem; }
+.sil-method > li { counter-increment: move; position: relative; padding: .75rem 0 .75rem 1.95rem; }
+.sil-method > li + li { border-top: 1px solid var(--border); }
+.sil-method > li::before { content: counter(move, decimal-leading-zero); position: absolute; left: 0; top: .95rem; color: var(--dossier-red); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The news in everyday words, one item under the other. */
+.sil-digest { font-size: .94rem; line-height: 1.5; }
+.sil-digest > li { border-top: 1px solid var(--border); padding-block: .75rem .2rem; }
 
 /* Small nodes indicate records; only the comparison to the older output is dotted. */
 .handoff { display: grid; gap: 0; }
@@ -473,10 +482,10 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
   text-align: left;
   cursor: pointer;
 }
-.sil-choice-trigger:hover, .sil-saved-link:hover { background: var(--secondary); }
+.sil-saved-link:hover { background: var(--secondary); }
 .sil-choice-index { color: var(--dossier-red); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sil-choice-label { display: grid; gap: .12rem; }
-.sil-choice-icon { color: var(--muted-foreground); transition: transform 140ms ease; }
+.sil-choice-icon { color: var(--dossier-red); transition: transform 140ms ease; }
 .sil-choice-trigger[data-state="open"] .sil-choice-icon { transform: rotate(180deg); }
 .sil-choice-content[data-state="open"] { animation: sil-show-choice 140ms ease-out; }
 @keyframes sil-show-choice { from { opacity: 0; } to { opacity: 1; } }
@@ -484,7 +493,7 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-choice-action { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; color: var(--foreground); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: .23em; }
 .sil-choice-action span, .sil-saved-link > span:last-child { color: var(--dossier-red); }
 .sil-check-description { font-size: .94rem; line-height: 1.52; }
-.sil-saved-link { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .65rem; border-block: 1px solid var(--border); padding-block: .5rem; }
+.sil-saved-link { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .65rem; border-top: 1px solid var(--border); padding-block: .5rem 0; }
 @media (min-width: 46rem) {
   .sil-choice-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); align-items: start; padding-inline-start: 1.95rem; }
 }
@@ -531,7 +540,6 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-front .sil-news-card { min-height: 0; display: block; }
 .sil-news-card > .sil-drawing { max-width: 28rem; margin-inline: auto; }
 .sil-news-card > .sil-drawing[data-count="2"] { max-width: 15rem; }
-.sil-card-fold > .sil-disclosure-summary { border-top: 1px solid var(--border); border-radius: 0; padding-inline: 0; }
 .sil-scale { --level: var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; font-size: .88rem; }
 .sil-scale[data-level="low"] { --level: oklch(.78 .115 95); }
 .sil-scale[data-level="medium"] { --level: oklch(.74 .145 72); }
@@ -560,7 +568,7 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon {
 .sil-reader-detail { padding-block: 1.05rem .2rem; min-height: 7.8rem; }
 .sil-reader-detail h2 { font-size: 1.14rem; font-weight: 600; line-height: 1.18; letter-spacing: -.02em; margin-block: .32rem; }
 .sil-reader-detail > p:last-of-type { font-size: .9rem; color: var(--muted-foreground); line-height: 1.45; }
-.sil-reader-proof { margin-top: .75rem; border-top: 1px solid var(--border); }
+.sil-reader-proof { margin-top: .75rem; }
 .sil-reader-proof li { display: grid; border-top: 1px solid var(--border); padding-bottom: .4rem; overflow-wrap: anywhere; }
 .sil-reader-proof a { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .5rem; width: fit-content; text-decoration: underline; text-underline-offset: .2em; }
 .sil-case-page { max-width: 43rem; margin-inline: auto; }

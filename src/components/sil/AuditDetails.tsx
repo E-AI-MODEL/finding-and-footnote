@@ -51,8 +51,8 @@ export function AuditDetails({ finding, imported }: { finding: Finding; imported
   return (
     <section className="space-y-2" aria-label="Audit integrity and review">
       {audit && !audit.complete && <p role="alert" className="rounded-xl border bg-card px-3 py-2 text-sm font-medium">{audit.omitted_by_safety_limit} comparisons omitted by safety limit; their evidence is retained.</p>}
-      <Disclosure label="Audit integrity and review" className="[&>summary]:min-h-13 [&>summary]:!rounded-none [&>summary]:!px-4 sm:[&>summary]:!px-5">
-      <div className="space-y-3 border-t bg-background px-4 py-4 sm:px-5">
+      <Disclosure label="Audit integrity and review" className="sil-fold-edge">
+      <div className="space-y-3">
       {!audit ? <p className="text-sm text-muted-foreground">Legacy report. Audit completeness and full-value recovery were not recorded.</p> : (
         <>
           <p className="text-sm font-medium">
@@ -75,7 +75,7 @@ export function AuditDetails({ finding, imported }: { finding: Finding; imported
           <p className="text-xs text-muted-foreground">Native engine self-review; not an independent assessment.</p>
           {review.blindspots.length === 0 && <p className="text-sm">No review items were generated.</p>}
           {review.blindspots.map((item, index) => (
-            <Disclosure className="rounded-xl border px-2" key={`${item.id}-${index}`} label={`${item.record} · ${item.level.replaceAll("_", " ")}`}>
+            <Disclosure className="text-sm" key={`${item.id}-${index}`} label={`${item.record} · ${item.level.replaceAll("_", " ")}`}>
               {([["Evidence level", item.level_reasons], ["Alternative explanations", item.alternative_explanations], ["Counter-checks", item.counter_checks], ["Evidence limits", item.evidence_limits], ["Chain functions", item.chain_functions]] as const).map(([label, lines]) =>
                 lines.length > 0 && <div className="mt-2 text-sm" key={label}><h4 className="font-medium">{label}</h4><ul className="list-disc pl-5">{lines.map((line, n) => <li key={n}>{line}</li>)}</ul></div>
               )}
@@ -90,7 +90,7 @@ export function AuditDetails({ finding, imported }: { finding: Finding; imported
       {Boolean(finding.external_sources?.length) && <div className="space-y-2">
         <h3 className="font-semibold">Additional publisher checks</h3>
         <p className="text-xs text-muted-foreground">Exact CVE matches only; no data transfer or exploitation is inferred.</p>
-        {finding.external_sources?.map((row, index) => <Disclosure className="rounded-xl border px-2" key={`${row.channel}-${row.record}-${index}`} label={`${row.publisher} · ${row.record} · ${row.status.replaceAll("_", " ")}`}>
+        {finding.external_sources?.map((row, index) => <Disclosure className="text-sm" key={`${row.channel}-${row.record}-${index}`} label={`${row.publisher} · ${row.record} · ${row.status.replaceAll("_", " ")}`}>
           <p className="text-xs text-muted-foreground">{row.detail}</p>
           {row.panels.map(p => <div key={p.evidence_ref} className="mt-2 border-t pt-2 text-xs">
             <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline">{finding.evidence.find(e => e.ref === p.evidence_ref)?.field_label ?? p.publisher}</a>

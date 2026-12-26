@@ -1,7 +1,7 @@
 # SIL Explorer research service
 
 A bounded, question-driven research service on the unmodified NGBSE engine
-(`E-AI-MODEL/NGBSE20.3`, pinned at `70fb902a0ef81bb3531be6571cf0df461c6e5ac0`, a commit of NGBSE pull request 35, which
+(`E-AI-MODEL/NGBSE20.3`, pinned at `d6dc0c3ec36ec84e9dacb98a5d949c371c1699ae`, a commit of NGBSE pull request 35, which
 has to be merged first, with a merge commit, so that this commit stays available). Python 3.10+, standard library only.
 
 ## How the app runs it (no hosting)
