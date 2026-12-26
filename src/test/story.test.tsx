@@ -22,7 +22,7 @@ describe("what happened", () => {
     expect(finding.conclusion?.sentence).toContain("changed");
   });
   it("shows every step with its source, and says once what public sources do not show", () => {
-    render(<StoryView finding={finding} />);
+    render(<StoryView at="2026-12-26T10:36:00Z" finding={finding} />);
     expect(screen.getByText(/went from affected to not affected/)).toBeTruthy();
     expect(screen.getAllByText(/is not in public sources/)).toHaveLength(1);
     const text = findingToMarkdown(finding);

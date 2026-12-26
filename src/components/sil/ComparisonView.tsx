@@ -5,12 +5,15 @@ import { useState } from "react";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText } from "@/lib/sil.actions";
+import { comparisonCard } from "@/lib/sil.cards";
 import { diffParts, findIdentifiers, formatMoment, panelLabel, wordDiff, type DiffPart } from "@/lib/sil.format";
 import { readable, type Readable } from "@/lib/sil.readable";
 import { originText, relationText, resultText } from "@/lib/sil.report";
 import type { Comparison, Evidence, Panel } from "@/lib/sil.schema";
 import { staleText } from "@/lib/sil.stale";
 import { fieldLabel, isDigest, referenceChanges, referenceLinks } from "@/lib/sil.summary";
+
+import { TakeCard } from "./TakeCard";
 
 const MARK = "rounded-sm bg-brand-soft px-0.5 font-semibold text-foreground underline decoration-signal decoration-2 underline-offset-2";
 const toggle = "cursor-pointer text-[13px] font-medium underline underline-offset-2";
@@ -277,10 +280,10 @@ function Side({ panel, label, other, mark, field, number, proof, evidence, onEvi
   );
 }
 
-type Props = { comparison: Comparison; numbers: Map<string, string>; evidence: Map<string, Evidence>; proof: boolean; onEvidence: (ref: string) => void };
+type Props = { at: string | null; comparison: Comparison; numbers: Map<string, string>; evidence: Map<string, Evidence>; proof: boolean; onEvidence: (ref: string) => void };
 
 /** One comparison as a compact side-by-side diff. Audit details appear on every row at once, with the global switch. */
-export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvidence }: Props) {
+export function ComparisonView({ at, comparison: c, numbers, evidence, proof, onEvidence }: Props) {
   const [a, b] = [c.panels[0], c.panels.at(-1)];
   const mark = c.result === "changed" || c.result === "different";
   const revision = c.kind === "revision";
@@ -365,6 +368,7 @@ export function ComparisonView({ comparison: c, numbers, evidence, proof, onEvid
           ))}
         </ul>
       )}
+      {at && <TakeCard card={() => comparisonCard(c, at)} name={`${fieldLabel(c.field, c.field_label)} of ${c.record}`} className="justify-end" />}
     </article>
   );
 }

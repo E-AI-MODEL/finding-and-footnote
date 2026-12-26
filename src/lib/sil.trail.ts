@@ -22,7 +22,7 @@ function short(value: string): string | null {
 const STATION: Record<Station["state"], TrailRecord["state"]> = { changed: "same", followed: "same", names: "same", waiting: "unseen", not_comparable: "unseen", not_seen: "unseen", stopped: "differs", third_value: "differs", leaves_out: "differs" };
 const SAID: Record<Station["state"], string> = { changed: "Changed", followed: "Followed", names: "Names it", waiting: "Not yet", not_comparable: "Not comparable", not_seen: "Not seen", stopped: "Former value", third_value: "Another value", leaves_out: "Leaves it out" };
 
-function ofChain(chain: Chain): Trail | null {
+export function chainTrail(chain: Chain): Trail | null {
   const start = chain.stations.find((s) => s.state === "changed" || s.state === "names");
   const kept = chain.stations.find((s) => s.state === "followed" && s.publisher !== start?.publisher);
   const off = chain.stations.find((s) => STATION[s.state] === "differs" && s.publisher !== start?.publisher && s.publisher !== kept?.publisher);
@@ -30,7 +30,7 @@ function ofChain(chain: Chain): Trail | null {
   return start && off ? { records: used.map((s) => ({ name: publisherName(s.publisher), value: SAID[s.state], state: STATION[s.state] })), note: `${chain.label} of ${chain.record}. ${COMPARES}` } : null;
 }
 
-function pair(c: Comparison): Trail | null {
+export function pairTrail(c: Comparison): Trail | null {
   const a = c.panels[0], b = c.panels.at(-1);
   if (!a || !b) return null;
   const about = `${fieldLabel(c.field, c.field_label)} of ${c.record}.`;
@@ -49,7 +49,7 @@ function pair(c: Comparison): Trail | null {
 export function resultTrail(finding: Finding): Trail | null {
   const gold = finding.gold?.[0], silent = silentGaps(finding)[0];
   const chain = gold ? chainOf(finding, gold) : silent;
-  const followed = chain ? ofChain(chain) : null;
+  const followed = chain ? chainTrail(chain) : null;
   if (followed) return followed;
   const [rated] = ratings(finding);
   if (rated) {
@@ -63,13 +63,13 @@ export function resultTrail(finding: Finding): Trail | null {
   const first = (list: Comparison[]) => list.toSorted((a, b) => Number(b === lead) - Number(a === lead));
   const told = [...groups.discrepancies.filter((c) => !sameBase(c)), ...groups.changes.filter((c) => c.relevant && !onlySmall([c]) && !wordChange(c)?.spelling)];
   for (const c of first(told)) {
-    const drawn = pair(c);
+    const drawn = pairTrail(c);
     if (drawn) return drawn;
   }
   // Equal records are only drawn for a search about named records, and never over a difference that could not be drawn.
   if (told.length > 0 || finding.scope.identifiers.length === 0) return null;
   for (const c of first(groups.equal)) {
-    const drawn = pair(c);
+    const drawn = pairTrail(c);
     if (drawn) return drawn;
   }
   return null;

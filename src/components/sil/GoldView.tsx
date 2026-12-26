@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import { chainCard, goldCard } from "@/lib/sil.cards";
 import { goldHistory } from "@/lib/sil.engine";
 import { formatMoment } from "@/lib/sil.format";
 import { CHAIN_INTRO, chainOf, GOLD_INTRO, goldKind, goldText, isSilent, SILENT_INTRO, otherChains, silentGaps, stepName, stepStatus, type Chain, type Gold } from "@/lib/sil.gold";
@@ -8,6 +9,7 @@ import type { Finding } from "@/lib/sil.schema";
 import { ChainView } from "./ChainView";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
+import { TakeCard } from "./TakeCard";
 
 type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id">;
 
@@ -27,7 +29,7 @@ function Trail({ steps }: { steps: Gold["trail"] }) {
 }
 
 /** A fact of the chain without a nugget, with the condition it misses. A silent gap also has its own seed. */
-function Followed({ c, before }: { c: Chain; before: string | undefined }) {
+function Followed({ c, before, at }: { c: Chain; before: string | undefined; at: string }) {
   return (
     <li>
       {isSilent(c) && <p className="text-xs font-medium text-signal">Silently missing{before && `. Still open: seen before on this device, on ${formatMoment(before) ?? before}`}</p>}
@@ -43,6 +45,7 @@ function Followed({ c, before }: { c: Chain; before: string | undefined }) {
           {c.follow_up.trail.length > 0 && <Trail steps={c.follow_up.trail} />}
         </>
       )}
+      <TakeCard card={() => chainCard(c, at)} name={c.title} className="mt-1 justify-end" />
     </li>
   );
 }
@@ -61,6 +64,7 @@ function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; bef
       </dl>
       {research && <Link to="/trace" search={{ q: n.record }} className="mt-3 inline-flex min-h-10 items-center font-medium text-brand underline underline-offset-4">Research {n.record}</Link>}
       <Trail steps={n.trail} />
+      <TakeCard card={() => goldCard(finding, n, finding.observed_at)} name={n.title} className="mt-1 justify-end border-t pt-1" />
     </li>
   );
 }
@@ -81,7 +85,7 @@ export function GoldView({ finding, research = false }: { finding: Shown; resear
           {rest.length > silent.length && <p className="mt-1 text-muted-foreground">{CHAIN_INTRO}</p>}
           {silent.length > 0 && <p className="mt-2 text-muted-foreground">{SILENT_INTRO}</p>}
           <ul className="mt-3 space-y-5">
-            {rest.map((c) => <Followed key={c.id} c={c} before={history.data?.[c.id]} />)}
+            {rest.map((c) => <Followed key={c.id} c={c} before={history.data?.[c.id]} at={finding.observed_at} />)}
           </ul>
         </Disclosure>
       )}

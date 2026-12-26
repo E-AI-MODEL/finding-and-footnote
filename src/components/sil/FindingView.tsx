@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, Minus } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
+import { briefCard } from "@/lib/sil.cards";
 import { brief } from "@/lib/sil.brief";
 import { formatMoment, repeatRun } from "@/lib/sil.format";
 import { runTitle, sourceWarnings } from "@/lib/sil.labels";
@@ -124,7 +125,7 @@ function Calls({ finding }: { finding: Finding }) {
   );
 }
 
-type RowProps = { numbers: Map<string, string>; evidence: Map<string, Finding["evidence"][number]>; proof: boolean; onEvidence: (ref: string) => void };
+type RowProps = { at: string | null; numbers: Map<string, string>; evidence: Map<string, Finding["evidence"][number]>; proof: boolean; onEvidence: (ref: string) => void };
 
 function Group({ title, hint, items, row }: { title: string; hint: string; items: readonly Comparison[]; row: RowProps }) {
   if (items.length === 0) return null;
@@ -192,7 +193,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   const title = vulnerabilityName(finding) ?? runTitle(finding.scope);
   const again = repeatRun(finding.scope);
   const warnings = finding.final ? sourceWarnings(finding) : [];
-  const row: RowProps = { numbers, evidence, proof, onEvidence };
+  const at = finding.final ? finding.observed_at : null;      // an interim result can still change
+  const row: RowProps = { at, numbers, evidence, proof, onEvidence };
   // The first five differences in reading order; the rest behind one button.
   const limit = showAll ? differences : TOP;
   const shown = {
@@ -218,8 +220,8 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   // Nuggets is about the news. What else changed in the same records stays one tap away there.
   const further = (
     <>
-      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => !told.has(s.record)) }} /></div>}
-      {told.size > 0 && (finding.stories ?? []).some((s) => told.has(s.record)) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
+      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => !told.has(s.record)) }} /></div>}
+      {told.size > 0 && (finding.stories ?? []).some((s) => told.has(s.record)) && <Disclosure label="Every version of the record, step by step" className="panel mt-6 p-1.5"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
       {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
     </>
   );
@@ -228,7 +230,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
       <section aria-label="Summary" className="pt-5 sm:pt-7">
         <NewsView finding={finding} />
         <HighAlert finding={finding} className="mb-5" />
-        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} quiet={summary.headline === finding.fixes?.[0]?.title} />
+        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} quiet={summary.headline === finding.fixes?.[0]?.title} card={at ? () => briefCard(finding, summary, title === summary.headline ? runTitle(finding.scope) : title, resultTrail(finding)) : null} />
         {search.problem && (
           <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}

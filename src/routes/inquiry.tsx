@@ -19,6 +19,8 @@ import { plainQuestion, topQuestions } from "@/lib/sil.plain";
 import { deferredTasks, sameKind } from "@/lib/sil.groups";
 import { CarriedView } from "@/components/sil/CarriedView";
 import { NewsView } from "@/components/sil/NewsView";
+import { TakeCard } from "@/components/sil/TakeCard";
+import { questionCard } from "@/lib/sil.cards";
 import { StoryView } from "@/components/sil/StoryView";
 import { PublicationsView } from "@/components/sil/PublicationsView";
 import { GoldView } from "@/components/sil/GoldView";
@@ -112,6 +114,7 @@ function InquiryCard({ entry, runs, evidence, found, waits, blocked, look, refre
       <p className="mt-2 break-all">Origin: {q.origin_id}</p><p>{q.basis_ids.length} journal basis IDs · {q.seed_ids.length} native seed candidates · {q.evidence_refs.length} exported evidence references</p>
       <ul className="mt-2 list-disc pl-5">{entry.history.map((event, index) => <li key={`${event.at}-${index}`}>{event.status} · {event.at.slice(0, 10)} · {event.note}{event.evidence_run && ` · Evidence run ${event.evidence_run}`}</li>)}</ul>
     </Disclosure>
+    {!isNugget(q.origin) && entry.history[0] && <TakeCard card={() => questionCard(q, evidence, entry.history[0]?.at ?? "")} name={plain} className="justify-end border-t pt-1" />}
     <Disclosure label="Settle it yourself" className="border-t pt-1 text-sm">
       <div className="mt-2 grid gap-2"><label>Status <select className="ml-2 rounded border bg-background p-1" value={status} onChange={event => {const parsed = reviewStatusSchema.safeParse(event.target.value); if (parsed.success) setStatus(parsed.data)}}>{reviewChoices.map(s => <option key={s}>{s}</option>)}</select></label>
       <label>Verification result <select className="mt-1 block w-full rounded border bg-background p-2" value={evidenceId} onChange={e => setEvidenceId(e.target.value)}><option value="">No separate result selected</option>{runs.filter(r => r.id !== entry.run_id).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
@@ -232,7 +235,7 @@ function InquiryBoard() {
     </Panel>
     {recent && <NewsView finding={recent} />}
     {alerting && <HighAlert finding={alerting} />}
-    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView finding={{ stories: (recent.stories ?? []).filter((s) => !(recent.fixes ?? []).some((n) => n.record === s.record)) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
+    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView at={recent.final ? recent.observed_at : null} finding={{ stories: (recent.stories ?? []).filter((s) => !(recent.fixes ?? []).some((n) => n.record === s.record)) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>

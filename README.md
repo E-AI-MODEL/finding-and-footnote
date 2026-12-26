@@ -50,7 +50,7 @@ Project SIL follows the information from source to source and shows where the re
 
 - **Already patched something?** Type a CVE and see whether that fix was enough.
 - **Remember.** Switch on the software you use and its news comes first. Add your version, or open a list of packages, and see whether the record lists it as affected. The app can look by itself and notify you, while it is open.
-- **Take it along.** One card as text or as a picture, a report for a colleague, a file for your AI assistant, or all evidence with checksums.
+- **Take it along.** Every card in every function as text, Markdown or a picture, a report for a colleague, a file for your AI assistant, or all evidence with checksums.
 
 ## A real result
 

@@ -3,15 +3,16 @@ import { Fragment, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import { newsCard } from "@/lib/sil.cards";
 import { formatMoment } from "@/lib/sil.format";
 import { DECIDE, LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/lib/sil.news";
 import { matchesIn, placeOf, type Match } from "@/lib/sil.mine";
 import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
-import { CardActions } from "./CardActions";
 import { Disclosure } from "./Disclosure";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
+import { TakeCard } from "./TakeCard";
 import { YourVersion } from "./YourVersion";
 
 const OPEN = 3;      // the rest of a group is one tap away
@@ -69,7 +70,7 @@ function Card({ n, open, isNew, yours, added, readAt, onUse }: { n: News; open: 
       {(asks || readAt) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
           {asks && use && <button type="button" onClick={() => onUse(use)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium"><Plus className="size-4 shrink-0 text-brand" aria-hidden="true" /><span>I use this<span className="sr-only">: {use}</span></span></button>}
-          {readAt && <CardActions n={n} at={readAt} />}
+          {readAt && <TakeCard card={() => newsCard(n, readAt)} name={n.record} className="ml-auto" />}
         </div>
       )}
     </li>
