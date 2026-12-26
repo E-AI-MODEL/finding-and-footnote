@@ -3,7 +3,9 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { matchesIn, placeOf, words } from "./sil.mine";
 import type { News } from "./sil.news";
+import { MAX_PACKAGES } from "./sil.packages";
 
 export const QUICK = ["WordPress", "Windows", "Microsoft Exchange", "Microsoft Office", "Linux", "Cisco", "Fortinet", "Apache", "Oracle", "Google Chrome", "Apple iOS", "Android"] as const;
 /** The news looks back three days, so a longer pause than this would leave holes. */
@@ -14,8 +16,11 @@ const KEY = "sil-remember";
 const MAX_SOFTWARE = 40;
 const MAX_SEEN = 400;
 const name = z.string().min(2).max(80);
+const version = z.string().min(1).max(60);
 const schema = z.object({
-  software: z.array(z.object({ name, on: z.boolean() })).max(MAX_SOFTWARE),
+  software: z.array(z.object({ name, on: z.boolean(), version: version.optional() })).max(MAX_SOFTWARE),
+  /** The packages from a file that the visitor opened. Absent before 26 December 2026. */
+  packages: z.object({ file: z.string().max(200), list: z.array(z.object({ name: z.string().min(1).max(200), version: version.nullable(), from: z.string().max(20).nullable() })).max(MAX_PACKAGES) }).default({ file: "", list: [] }),
   every: z.union([z.literal(0), z.literal(12), z.literal(24)]),
   notify: z.boolean(),
   /** When this device last tried by itself, so that a source that is down is not asked every minute. */
@@ -30,7 +35,7 @@ const schema = z.object({
 });
 export type Remembered = z.infer<typeof schema>;
 
-export const NOTHING: Remembered = { software: [], every: 0, notify: false, tried: null, auto: null, seen: [], fresh: null, unread: null };
+export const NOTHING: Remembered = { software: [], packages: { file: "", list: [] }, every: 0, notify: false, tried: null, auto: null, seen: [], fresh: null, unread: null };
 
 let now: Remembered | null = null;
 const listeners = new Set<() => void>();
@@ -77,30 +82,32 @@ function subscribe(tell: () => void) {
 const empty = () => NOTHING;
 export const useRemembered = (): Remembered => useSyncExternalStore(subscribe, remembered, empty);
 
-const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 const same = (a: string, b: string) => words(a).join(" ") === words(b).join(" ");
+/** "ActiveMQ 6.2.3" is a name with a version. "Windows 11" is a name: a version has a point in it. */
+const WITH = /^(.*\S)\s+v?(\d+(?:\.\d+)+[\w.+-]*)$/;
 
-/** Switches one name on or off. A name that is new is added. False when there is nothing to remember or the list is full. */
+/** Switches one name on or off, with its version when that was typed too. A name that is new is added. False when there is nothing to remember or the list is full. */
 export function setSoftware(typed: string, on: boolean): boolean {
-  const checked = name.safeParse(typed.trim().replace(/\s+/g, " "));
+  const said = typed.trim().replace(/\s+/g, " ");
+  const parts = WITH.exec(said);
+  const checked = name.safeParse(parts?.[1] ?? said);
+  const given = parts?.[2] ? { version: parts[2].slice(0, 60) } : {};
   const { software } = remembered();
   if (!checked.success || words(checked.data).length === 0) return false;
   const known = software.some((s) => same(s.name, checked.data));
   if (!known && software.length >= MAX_SOFTWARE) return false;
-  remember({ software: known ? software.map((s) => (same(s.name, checked.data) ? { ...s, on } : s)) : [...software, { name: checked.data, on }] });
+  remember({ software: known ? software.map((s) => (same(s.name, checked.data) ? { ...s, on, ...given } : s)) : [...software, { name: checked.data, on, ...given }] });
   return true;
 }
 
-export const isOn = (list: Remembered["software"], software: string) => list.some((s) => s.on && same(s.name, software));
-
-/** The names from the visitor's list that this news is about: every word of the name stands in one name that the record gives. */
-export function mineIn(n: Pick<News, "names">, list: Remembered["software"]): string[] {
-  const given = (n.names ?? []).map((text) => new Set(words(text)));
-  return list.filter((s) => {
-    const wanted = words(s.name);
-    return s.on && wanted.length > 0 && given.some((had) => wanted.every((w) => had.has(w)) || had.has(wanted.join("")));
-  }).map((s) => s.name);
+/** The version that the visitor runs. An empty one is taken away. */
+export function setVersion(software: string, typed: string): void {
+  const checked = version.safeParse(typed.trim().replace(/^v(?=\d)/i, ""));
+  remember({ software: remembered().software.map((s) => (same(s.name, software) ? { name: s.name, on: s.on, ...(checked.success ? { version: checked.data } : {}) } : s)) });
 }
+
+export const versionOf = (list: Remembered["software"], software: string) => list.find((s) => same(s.name, software))?.version;
+export const isOn = (list: Remembered["software"], software: string) => list.some((s) => s.on && same(s.name, software));
 
 /** Whether to look now. `last` is when the newest search on this device started, whoever started it. */
 export function isDue(kept: Pick<Remembered, "every" | "tried">, last: number | null, at: number): boolean {
@@ -114,12 +121,15 @@ export const addSeen = (seen: string[], ids: string[]) => [...new Set([...ids, .
 export type Message = { title: string; body: string };
 
 /** The notification: only about the visitor's own software and high alerts once they have a list, otherwise about everything new. */
-export function messageFor(fresh: News[], list: Remembered["software"], first = false): Message | null {
-  const mine = fresh.filter((n) => mineIn(n, list).length > 0);
-  const rest = fresh.filter((n) => !mine.includes(n) && (n.level === "alert" || !list.some((s) => s.on)));
+export function messageFor(fresh: News[], kept: Pick<Remembered, "software" | "packages">, first = false): Message | null {
+  const found = fresh.map((n) => ({ n, matches: matchesIn(n, kept) })).filter(({ matches }) => matches.length > 0).toSorted((a, b) => placeOf(a.matches) - placeOf(b.matches));
+  const mine = found.map(({ n }) => n);
+  const hit = found.some(({ matches }) => matches.some((m) => m.answer === "affected"));
+  const has = kept.software.some((s) => s.on) || kept.packages.list.length > 0;
+  const rest = fresh.filter((n) => !mine.includes(n) && (n.level === "alert" || !has));
   const [top, ...more] = [...mine, ...rest];
   if (!top) return null;
-  const [seen, title] = mine.length > 0 ? ["News about your software", "New about your software"] : top.level === "alert" ? ["High alert", "New high alert"] : ["Security news", "New security news"];
+  const [seen, title] = hit ? ["Your version is listed as affected", "Your version is listed as affected"] : mine.length > 0 ? ["News about your software", "New about your software"] : top.level === "alert" ? ["High alert", "New high alert"] : ["Security news", "New security news"];
   return { title: first ? seen : title, body: `${top.title}${more.length > 0 ? ` And ${more.length} more.` : ""}` };
 }
 

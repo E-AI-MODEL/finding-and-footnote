@@ -7,7 +7,8 @@ import { getRunResult, listRuns, startRun } from "@/lib/sil.engine";
 import { isActive } from "@/lib/sil.labels";
 import { useRuns } from "@/lib/sil.latest";
 import { notify } from "@/lib/sil.notify";
-import { addSeen, isDue, messageFor, mineIn, remember, remembered, unreadText, useRemembered } from "@/lib/sil.remember";
+import { matchesIn } from "@/lib/sil.mine";
+import { addSeen, isDue, messageFor, remember, remembered, unreadText, useRemembered } from "@/lib/sil.remember";
 import type { RunStatus } from "@/lib/sil.schema";
 
 const FIRST_MS = 4000;       // the page itself goes first
@@ -42,9 +43,9 @@ async function read(id: string) {
     return;
   }
   const first = kept.seen.length === 0;
-  const mine = fresh.filter((n) => mineIn(n, kept.software).length > 0).length;
+  const mine = fresh.filter((n) => matchesIn(n, kept).length > 0).length;
   remember({ auto: null, seen: addSeen(kept.seen, all.map((n) => n.id)), fresh: first ? null : { run: id, ids: fresh.map((n) => n.id) }, unread: { total: fresh.length, mine, first } });
-  const message = kept.notify ? messageFor(fresh, kept.software, first) : null;
+  const message = kept.notify ? messageFor(fresh, kept, first) : null;
   if (message) await notify(message);
 }
 

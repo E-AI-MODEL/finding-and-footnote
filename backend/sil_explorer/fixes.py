@@ -22,7 +22,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import what, who
+from . import versions, what, who
 from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
@@ -58,21 +58,49 @@ def bounds(v):
         if m[1] == ">":
             return None                                  # the first affected version is not named
         return (m[2] or "0", m[4] if m[3] == "<" else None, m[4] if m[3] == "<=" else m[2] if m[1] == "=" else None if m[4] else "*")
-    return "0" if said in {"*", "unspecified"} else said, before, last or (None if before else said)
+    open_start = said in {"*", "unspecified"} or (said.lower() == "n/a" and (before or last))      # "n/a" up to 2.3: the start is not known
+    return "0" if open_start else said, before, last or (None if before else said)
+
+
+def spans(entry):
+    """The version lines of an entry with every `changes` written out: from its start to the first change, from there to the next, up to the end.
+    A change to unaffected behind the end of the range, as Patchstack writes it, is the first fixed version ("fixed"). None when a change cannot be compared."""
+    out = []
+    for v in entry.get("versions") or []:
+        turns = v.get("changes")
+        if not turns:
+            out.append(v)
+            continue
+        b = bounds(v)
+        low, top = number(b[0]) if b else None, None if not b or "*" in b[1:] else number(b[1] or b[2])
+        turns = [(number(t.get("at")), str(t.get("at")), t.get("status")) for t in turns if isinstance(t, dict)] if isinstance(turns, list) else []
+        if low is None or (top is None and "*" not in b[1:]) or not turns or any(n is None or s not in {"affected", "unaffected", "unknown"} for n, _, s in turns):
+            return None
+        turns.sort(key=lambda t: t[0])
+        inside = [t for t in turns if t[0] > low and (top is None or (t[0] < top if b[1] else t[0] <= top))]
+        fixed = next((at for n, at, s in turns if top is not None and n >= top and s == "unaffected" and (n, at, s) not in inside), None)
+        starts = [(b[0], v.get("status")), *((at, s) for _, at, s in inside)]
+        for (start, said), after in zip(starts, [*(at for _, at, _ in inside), None]):
+            end = {"lessThan": after} if after else {"lessThan": b[1]} if b[1] else {"lessThanOrEqual": b[2]}
+            out.append({"version": start, "status": said, **end, **({"fixed": fixed} if fixed and not after and said == "affected" else {})})
+    return out
 
 
 def status(entry, version):
     """(status of this version by the rules of the format, the end of the affected range it is in, whether that end is affected itself).
     None as status when a bound cannot be compared."""
     at, said, end, itself = number(version), entry.get("defaultStatus") or "unknown", None, False
-    for v in entry.get("versions") or []:
+    lines = spans(entry)
+    if lines is None:
+        return None, None, False
+    for v in lines:
         b = bounds(v)
         low = number(b[0]) if b else None
         top = None if not b or "*" in b[1:] else number(b[1] or b[2])
-        if at is None or low is None or v.get("changes") or (top is None and "*" not in b[1:]):
+        if at is None or low is None or (top is None and "*" not in b[1:]):
             return None, None, False
         if low <= at and (top is None or (at < top if b[1] else at <= top)):
-            said, end, itself = v.get("status"), None if top is None else b[1] or b[2], not b[1]
+            said, end, itself = v.get("status"), v.get("fixed") or (None if top is None else b[1] or b[2]), not b[1] and not v.get("fixed")
     return (said, end, itself) if at is not None else (None, None, False)
 
 
@@ -83,7 +111,7 @@ def _entries(doc):
 
 def ends(entry):
     """The versions that this entry names as the first one that is no longer affected."""
-    out = [b[1] for v in entry.get("versions") or [] if v.get("status") == "affected" and (b := bounds(v)) and b[1] and number(b[1])]
+    out = [end for v in spans(entry) or [] if v.get("status") == "affected" and (b := bounds(v)) and (end := v.get("fixed") or b[1]) and number(end)]
     return sorted(dict.fromkeys(out), key=number)
 
 
@@ -378,6 +406,17 @@ def _use(doc):
     return None
 
 
+def _automatic(doc):
+    """What CISA noted about attacking many systems by program (SSVC, "Automatable"): "yes", "no" or None. Only its own words count, no guess from a rating."""
+    for by, m in _metrics(doc):
+        other = m.get("other") if isinstance(m.get("other"), dict) else {}
+        if by == "CISA" and other.get("type") == "ssvc":
+            for o in (other.get("content") or {}).get("options") or []:
+                if isinstance(o, dict) and str(o.get("Automatable")).lower() in {"yes", "no"}:
+                    return str(o["Automatable"]).lower()
+    return None
+
+
 def rows(state, captures):
     """One row per record whose correction still stands in the newest version that was read."""
     out = []
@@ -560,6 +599,8 @@ def _impact(doc, rating, listed, other=None, other_listed=None):
         out.append("CISA lists it as used in attacks.")
     elif use:
         out.append("CISA notes that it is used in attacks." if use == "active" else "CISA notes that a public proof of concept exists.")
+    if auto := _automatic(doc):
+        out.append("CISA notes that attackers can automate the attack." if auto == "yes" else "CISA notes that attackers cannot reliably automate the attack.")
     if other_listed:
         out.append(f"CISA lists the earlier one, {other}, as used in attacks.")
     return " ".join(out)
@@ -588,7 +629,7 @@ def _known(doc, found, product=None, docs=()):
     """What the product is, and where that and the facts about the publisher come from."""
     said = what.describe(doc, found, product)
     return {"what": said["text"] if said else None, "about": [{**s, "of": "what"} for s in (said or {}).get("sources") or []] + [{"publisher": a, "url": u, "of": "who"} for a, u in who.sources(_short(doc), _vendors(doc))],
-            "names": what.names([doc, *docs]), "use": what.use(doc, product)}
+            "names": what.names([doc, *docs]), "use": what.use(doc, product), "affected": versions.listed([doc, *docs])}
 
 
 def _dot(name, value, state="same"):
@@ -694,5 +735,5 @@ def report(state, captures):
 def schema(text, arr, opt, boolean):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64)}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(500), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "names": arr(text(200), 24), "use": opt(text(80)), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(600), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "names": arr(text(200), 24), "use": opt(text(80)), "affected": versions.schema(text, arr, opt, boolean), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64)}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

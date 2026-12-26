@@ -8,8 +8,9 @@ import { NewsView } from "@/components/sil/NewsView";
 import { Remember } from "@/components/sil/Remember";
 import { findingForAssistant } from "@/lib/sil.handoff";
 import { notifyState } from "@/lib/sil.notify";
+import { matchesIn } from "@/lib/sil.mine";
 import type { News } from "@/lib/sil.news";
-import { addSeen, isDue, messageFor, mineIn, NOTHING, QUICK, remember, remembered, setSoftware, unreadText } from "@/lib/sil.remember";
+import { addSeen, isDue, messageFor, NOTHING, QUICK, remember, remembered, setSoftware, unreadText } from "@/lib/sil.remember";
 import { findingToExport, findingToMarkdown } from "@/lib/sil.report";
 import { findingSchema } from "@/lib/sil.schema";
 import rawEarly from "./fixtures/early.json";
@@ -22,6 +23,8 @@ if (!first) throw new Error("no news");
 const item = (id: string, names: string[], level: News["level"] = "single", use: string | null = names[0] ?? null): News => ({ ...first, id, names, use, level, title: `Title ${id}` });
 const on = (...names: string[]) => names.map((name) => ({ name, on: true }));
 const HOUR = 3600_000;
+const none = NOTHING.packages;
+const mineIn = (n: News, software: ReturnType<typeof on>) => matchesIn(n, { software, packages: none }).map((m) => m.name);
 
 beforeEach(() => { act(() => { window.localStorage.clear(); remember(NOTHING); }); });
 
@@ -34,7 +37,7 @@ describe("whether news is about your software", () => {
   });
   it("leaves out what is switched off, and says nothing about files without names", () => {
     expect(mineIn(item("f:1", ["Cisco IOS"]), [{ name: "Cisco", on: false }])).toEqual([]);
-    expect(mineIn({ names: undefined }, on("Apache"))).toEqual([]);
+    expect(mineIn({ ...first, names: undefined }, on("Apache"))).toEqual([]);
   });
   it("knows the software of real items, and the short name on the button is found again", () => {
     const all = [...(finding.fixes ?? []), ...(findingSchema.parse(rawEarly).fixes ?? [])];
@@ -114,12 +117,12 @@ describe("looking by itself", () => {
   });
   it("tells only about your software and high alerts, or about everything when there is no list", () => {
     const fresh = [item("f:1", ["Forgejo Forgejo"]), item("f:2", ["Cisco IOS"]), item("f:3", ["Zimbra"], "alert")];
-    expect(messageFor(fresh, on("Cisco"))).toEqual({ title: "New about your software", body: "Title f:2 And 1 more." });
-    expect(messageFor(fresh, on("Nginx"))).toEqual({ title: "New high alert", body: "Title f:3" });
-    expect(messageFor(fresh.slice(0, 1), on("Nginx"))).toBeNull();
-    expect(messageFor(fresh, [])).toEqual({ title: "New security news", body: "Title f:1 And 2 more." });
-    expect(messageFor(fresh, [], true)?.title).toBe("Security news");
-    expect(messageFor([], [])).toBeNull();
+    expect(messageFor(fresh, { software: on("Cisco"), packages: none })).toEqual({ title: "New about your software", body: "Title f:2 And 1 more." });
+    expect(messageFor(fresh, { software: on("Nginx"), packages: none })).toEqual({ title: "New high alert", body: "Title f:3" });
+    expect(messageFor(fresh.slice(0, 1), { software: on("Nginx"), packages: none })).toBeNull();
+    expect(messageFor(fresh, { software: [], packages: none })).toEqual({ title: "New security news", body: "Title f:1 And 2 more." });
+    expect(messageFor(fresh, { software: [], packages: none }, true)?.title).toBe("Security news");
+    expect(messageFor([], { software: [], packages: none })).toBeNull();
   });
   it("remembers what was seen, the newest first and not without end", () => {
     expect(addSeen(["a", "b"], ["b", "c"])).toEqual(["b", "c", "a"]);
