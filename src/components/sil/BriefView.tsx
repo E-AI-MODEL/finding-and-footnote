@@ -1,5 +1,7 @@
+import { TakeCard } from "@/components/sil/TakeCard";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { RecordTrail } from "@/components/sil/RecordTrail";
+import type { Card } from "@/lib/sil.card";
 import type { Trail } from "@/lib/sil.trail";
 import { ALWAYS, type Brief } from "@/lib/sil.brief";
 
@@ -10,7 +12,7 @@ const PARTS = [
 ] as const;
 
 /** The first screen of a result: the answer in one line and three short lists. Everything below it is the evidence. */
-export function BriefView({ brief, subject, state, trail, quiet = false }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean }) {
+export function BriefView({ brief, subject, state, trail, quiet = false, card = null }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean; card?: (() => Card) | null }) {
   const text = (
     <>
       <div className="[&>section:first-child]:border-t-0">
@@ -26,6 +28,7 @@ export function BriefView({ brief, subject, state, trail, quiet = false }: { bri
       <Disclosure label="How to read this result" className="sil-home-disclosure border-t text-sm">
         <p className="pb-2 leading-relaxed text-muted-foreground">{ALWAYS} {state}</p>
       </Disclosure>
+      {card && <TakeCard card={card} name={brief.headline} className="justify-end border-t pt-1" />}
     </>
   );
   // The news above says it already, so the same in words waits behind one tap.

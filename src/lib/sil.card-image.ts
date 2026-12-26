@@ -1,7 +1,6 @@
-// Draws one news item as a picture, in the look of the card on the page. It is drawn from the item itself and not from the page,
-// so what the visitor uses can never be on it.
-import { cardLevel, cardRows, readLine, severityOf, severityText, SITE } from "./sil.card";
-import { newsDay, type News } from "./sil.news";
+// Draws one card as a picture, in the look of the page. It is drawn from the card itself and not from the page, so what the visitor
+// uses can never be on it.
+import { linksOf, readLine, severityText, severityWord, SITE, type Card } from "./sil.card";
 
 const SANS = '"IBM Plex Sans", system-ui, sans-serif';
 const MONO = '"IBM Plex Mono", ui-monospace, monospace';
@@ -16,6 +15,9 @@ const EDGE = 18;      // white around the frame
 const PAD = 20;       // from the frame to the text
 const LEFT = EDGE + PAD;
 const INNER = WIDTH - 2 * LEFT;
+const LONG = 420;       // a value longer than this is cut on the picture; the text and the Markdown hold all of it
+const MAX_LINES = 12;
+const MAX_PIXELS = 14_000_000;      // a phone draws nothing on a larger canvas
 
 type Pen = CanvasRenderingContext2D;
 
@@ -76,7 +78,7 @@ function tag(pen: Pen, text: string, y: number, side: "left" | "right"): void {
 }
 
 /** The records on a line, as in RecordTrail.tsx: solid between equal ones, dotted red to what differs. */
-function trail(pen: Pen, records: NonNullable<News["trail"]>, y: number): number {
+function trail(pen: Pen, records: NonNullable<Card["records"]>, y: number): number {
   const column = Math.min(INNER / records.length, 128);
   const left = LEFT + (INNER - column * records.length) / 2;
   const middle = y + 34;
@@ -103,8 +105,8 @@ function trail(pen: Pen, records: NonNullable<News["trail"]>, y: number): number
   }));
 }
 
-function severity(pen: Pen, n: News, y: number): number {
-  const word = severityOf(n)?.[1]?.toLowerCase() ?? "";
+function severity(pen: Pen, rating: string | null, y: number): number {
+  const word = severityWord(rating);
   const level = STEPS.indexOf(word);
   STEPS.forEach((_, i) => {
     const on = i <= level;
@@ -112,29 +114,39 @@ function severity(pen: Pen, n: News, y: number): number {
     pen.fillRect(LEFT + i * 31, y + 6, 28, 8);
     if (!on) stroke(pen, EMPTY, 1, [], (p) => p.rect(LEFT + i * 31 + 0.5, y + 6.5, 27, 7));
   });
-  return write(pen, severityText(n), y, { font: `600 14px ${SANS}`, height: 20, x: LEFT + 136, width: INNER - 136 });
+  return write(pen, severityText(rating), y, { font: `600 14px ${SANS}`, height: 20, x: LEFT + 136, width: INNER - 136 });
 }
 
 /** Draws the whole card and gives its height. The first round, on a small canvas, only measures. */
-export function paint(pen: Pen, n: News, at: string, height: number): number {
+export function paint(pen: Pen, c: Card, height: number): number {
   pen.fillStyle = PAPER;
   pen.fillRect(0, 0, WIDTH, height);
   let y = EDGE + 25;
-  tag(pen, cardLevel(n), y, "left");
-  tag(pen, newsDay(n), y, "right");
+  tag(pen, c.tag, y, "left");
+  tag(pen, c.day, y, "right");
   y += 13;
   rule(pen, y);
   y += 8;
-  if (n.trail) y = trail(pen, n.trail, y) + 4;
-  y = write(pen, n.title, y + 10, { font: `600 19px ${SANS}`, height: 25.5 }) + 9;
-  y = severity(pen, n, y) + 6;
-  for (const [label, text] of cardRows(n)) {
+  if (c.records && c.records.length > 0) y = trail(pen, c.records, y) + 4;
+  y = write(pen, c.title, y + 10, { font: `600 19px ${SANS}`, height: 25.5 }) + 9;
+  if (c.rating !== undefined) y = severity(pen, c.rating, y) + 6;
+  for (const { label, lines } of c.rows) {
     y = write(pen, label, y + 9, { font: `600 14.5px ${SANS}`, height: 21 });
-    y = write(pen, text, y, { font: `400 14.5px ${SANS}`, height: 21.5 });
+    const listed = lines.length > 1;
+    for (const line of lines.slice(0, MAX_LINES)) {
+      if (listed) { pen.fillStyle = RED; pen.fillRect(LEFT, y + 9, 5, 1.5); }
+      const text = line.length > LONG ? `${line.slice(0, LONG).trimEnd()}… (cut here)` : line;
+      y = write(pen, text, y, { font: `400 14.5px ${SANS}`, height: 21.5, ...(listed ? { x: LEFT + 13, width: INNER - 13 } : {}) }) + (listed ? 2 : 0);
+    }
+    if (lines.length > MAX_LINES) y = write(pen, `And ${lines.length - MAX_LINES} more.`, y, { font: `400 14.5px ${SANS}`, height: 21.5, color: GREY });
   }
   y += 16;
   rule(pen, y);
-  y = write(pen, readLine(n, at), y + 11, { font: `400 11.5px ${SANS}`, height: 16.5, color: GREY });
+  y += 11;
+  const small = { font: `400 11.5px ${SANS}`, height: 16.5, color: GREY };
+  if (c.limit) y = write(pen, c.limit, y, small) + 3;
+  const links = linksOf(c).length;
+  y = write(pen, `${readLine(c)}${links > 0 ? ` ${links} ${links === 1 ? "source" : "sources"} with links: copy the card as text.` : ""}`, y, small);
   y = write(pen, `Project SIL · ${SITE}`, y + 7, { font: `600 12.5px ${SANS}`, height: 18 });
   const bottom = y + 13;
   stroke(pen, LINE, 1, [], (p) => p.rect(EDGE + 0.5, EDGE + 0.5, WIDTH - 2 * EDGE - 1, bottom - EDGE - 1));
@@ -146,16 +158,17 @@ export function paint(pen: Pen, n: News, at: string, height: number): number {
 }
 
 /** The card as a PNG, three times as sharp as on the page. */
-export async function cardImage(n: News, at: string): Promise<Blob> {
+export async function cardImage(c: Card): Promise<Blob> {
   // The picture must not wait for a font that does not come: the next one in the list is used then.
   await Promise.all([`400 14px ${SANS}`, `600 14px ${SANS}`, `500 10px ${MONO}`].map((font) => document.fonts.load(font).catch(() => [])));
   const canvas = document.createElement("canvas");
   const pen = canvas.getContext("2d");
   if (!pen) throw new Error("This browser cannot draw a picture");
-  const height = paint(pen, n, at, 0);
-  canvas.width = WIDTH * SCALE;
-  canvas.height = height * SCALE;
-  pen.scale(SCALE, SCALE);
-  paint(pen, n, at, height);
+  const height = paint(pen, c, 0);
+  const scale = Math.min(SCALE, Math.sqrt(MAX_PIXELS / (WIDTH * height)));
+  canvas.width = Math.floor(WIDTH * scale);
+  canvas.height = Math.floor(height * scale);
+  pen.scale(scale, scale);
+  paint(pen, c, height);
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture is empty"))), "image/png"));
 }

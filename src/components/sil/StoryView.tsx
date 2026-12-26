@@ -1,14 +1,16 @@
 import { Link } from "@tanstack/react-router";
 
+import { storyCard } from "@/lib/sil.cards";
 import type { Finding } from "@/lib/sil.schema";
 import { STORY_LIMIT, stepTime, type Story } from "@/lib/sil.story";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
+import { TakeCard } from "./TakeCard";
 
 const source = (url: string, name: string) => <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{name}<span className="sr-only"> (opens in a new window)</span></a>;
 
 /** One story: what it comes down to first, then each step with its source, then what is still open. */
-function Told({ s, lead }: { s: Story; lead: boolean }) {
+function Told({ s, lead, at }: { s: Story; lead: boolean; at: string | null }) {
   return (
     <article className="border-t pt-4 first:border-t-0 first:pt-0">
       <h3 className={`leading-snug font-semibold break-words ${lead ? "text-lg" : "text-base"}`}>{s.title}</h3>
@@ -36,22 +38,23 @@ function Told({ s, lead }: { s: Story; lead: boolean }) {
           <p className="mt-3"><Link to="/trace" search={{ q: s.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {s.record}</Link></p>
         </Disclosure>
       )}
+      {at && <TakeCard card={() => storyCard(s, at)} name={s.title} className="mt-1 justify-end" />}
     </article>
   );
 }
 
 /** What this run found out, in words. The two that say most stand open; the rest folds. */
-export function StoryView({ finding }: { finding: Pick<Finding, "stories"> }) {
+export function StoryView({ finding, at }: { finding: Pick<Finding, "stories">; at: string | null }) {
   const all = finding.stories ?? [];
   if (all.length === 0) return null;
   const [first, second, ...rest] = all;
   return (
     <Panel id="stories" title="What happened">
       <div className="space-y-5">
-        {first && <Told s={first} lead />}
-        {second && <Told s={second} lead={false} />}
+        {first && <Told s={first} lead at={at} />}
+        {second && <Told s={second} lead={false} at={at} />}
       </div>
-      {rest.length > 0 && <Disclosure label={`${rest.length} more`} className="mt-4 text-sm"><div className="space-y-5 pt-2">{rest.map((s) => <Told key={s.id} s={s} lead={false} />)}</div></Disclosure>}
+      {rest.length > 0 && <Disclosure label={`${rest.length} more`} className="mt-4 text-sm"><div className="space-y-5 pt-2">{rest.map((s) => <Told key={s.id} s={s} lead={false} at={at} />)}</div></Disclosure>}
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{STORY_LIMIT}</p>
     </Panel>
   );

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { TraceProjects } from "@/components/sil/TraceProjects";
+import { TakeCard } from "@/components/sil/TakeCard";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { RecordTrail } from "@/components/sil/RecordTrail";
 import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
@@ -14,6 +15,7 @@ import { projectTrail } from "@/lib/sil.trail";
 import { Working } from "@/components/sil/Working";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
 import example from "@/data/agent-trace-example.json?raw";
+import { stepCard, traceCard } from "@/lib/sil.cards";
 import { deliverFile } from "@/lib/sil.actions";
 import { compactLog, cveId, EXAMPLE, fromLog, insideRepo, ofRead, PAGES, PUBLISHERS, REASON, repoName, STAGE, STATE, stepTime, traceOutcome, traceToMarkdown, type AgentTrace, type TraceQuestion, type TraceStep } from "@/lib/sil.trace";
 import { clearTrace, startTrace, useTrace } from "@/lib/sil.trace.store";
@@ -41,7 +43,7 @@ function State({ state }: { state: TraceStep["state"] }) {
   return <span className="state" data-state={state}>{STATE[state]}</span>;
 }
 
-function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[] }) {
+function Step({ step, questions, trace }: { step: TraceStep; questions: TraceQuestion[]; trace: AgentTrace }) {
   const time = step.at ? (step.url ? step.at.slice(0, 10) : step.at.slice(11, 19)) : "No time";
   return (
     <li>
@@ -79,6 +81,7 @@ function Step({ step, questions }: { step: TraceStep; questions: TraceQuestion[]
             {step.source}, {step.place}. {stepTime(step.at)}.{step.sha256 && ` SHA-256 of the file: ${step.sha256}.`}{" "}
             {step.url && <a href={step.url} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-4">Open the source</a>}
           </p>
+          <TakeCard card={() => stepCard(step, questions, trace)} name={step.headline} className="justify-end" />
         </div>
       </Disclosure>
     </li>
@@ -93,7 +96,7 @@ function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: str
   const inside = trace.steps.filter(insideRepo);
   const told = trace.steps.filter((s) => !quiet.includes(s) && !insideRepo(s));
   const steps = all ? told : told.slice(0, FIRST);
-  const row = (step: TraceStep) => <Step key={step.id} step={step} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />;
+  const row = (step: TraceStep) => <Step key={step.id} step={step} trace={trace} questions={step.questions.flatMap((id) => asked.get(id) ?? [])} />;
   const v = trace.verdict;
   const ofRepo = trace.coverage[0]?.id === "repo";
   const name = `sil-explorer-agent-trace${trace.example ? `-example-${trace.example}` : ""}-${trace.created_at.slice(0, 10)}`;
@@ -116,6 +119,7 @@ function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: str
           ))}
         </dl>
         {first && <p className="border-t pt-3 text-[15px] leading-relaxed break-words"><span className="font-semibold">Start here: </span>{first.question} <span className="text-muted-foreground">{first.next}</span></p>}
+        <TakeCard card={() => traceCard(trace)} name="what came out" className="mt-2 justify-end border-t pt-1" />
       </Panel>
       {trace.projects.length > 0 && <TraceProjects projects={trace.projects} follow={follow} />}
       {v && (
