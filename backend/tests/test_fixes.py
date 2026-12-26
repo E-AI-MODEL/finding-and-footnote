@@ -141,7 +141,7 @@ class InARun(unittest.TestCase):
         self.assertNotIn("fixes", T.run(Python(back=True))[1])
 
     def test_a_builder_cannot_add_news(self):
-        step = {"at": "2026-12-22", "text": "t", "url": "", "sha256": "a" * 64}
+        step = {"at": "2026-12-22", "text": "t", "url": "", "sha256": "a" * 64, "file": None}
         made_up = {"id": "n1", "records": [], "level": "alert", "record": "CVE-2026-1", "kind": "withdrawn", "title": "Everything is on fire", "happened": "x", "impact": "x", "said": "x", "do": "Run", "rating": None, "exploited": True, "who": "x", "what": "x", "heard": None, "names": [], "use": None, "affected": [], "about": [], "trail": [], "steps": [step, step], "confirmed": [], "behind": []}
         def spoil(raw): raw["fixes"] = [made_up]
         self.assertNotIn("fixes", T.run(T.Real(), spoil)[1])
@@ -224,7 +224,7 @@ class Order(unittest.TestCase):
     def test_exploited_then_confirmed_and_heavy_then_rating(self):
         from unittest.mock import patch
         doc = lambda sev, score: {"cveMetadata": {"assignerShortName": "x"}, "containers": {"cna": {"metrics": [{"cvssV3_1": {"baseSeverity": sev, "baseScore": score}}]}}}      # noqa: E731
-        def row(k, *rating): return {"kind": "withdrawn", "record": f"CVE-{k}", "product": "P", "more": 0, "old": ["1.0"], "new": "2.0", "itself": False, "was": ("2026-01-01", {}, "a" * 64, ""), "now": (f"2026-01-0{k}", {}, "b" * 64, ""), "doc": doc(*rating), "author": "x", "key": str(k)}
+        def row(k, *rating): return {"kind": "withdrawn", "record": f"CVE-{k}", "product": "P", "more": 0, "old": ["1.0"], "new": "2.0", "itself": False, "was": ("2026-01-01", {}, "a" * 64, ""), "now": (f"2026-01-0{k}", {}, "b" * 64, ""), "doc": doc(*rating), "newest": ("2026-01-01", doc(*rating), "b" * 64, ""), "author": "x", "key": str(k)}
         place = [{"publisher": "p", "text": "t", "url": "", "sha256": "c" * 64}]
         with patch.object(fixes, "rows", return_value=[row(1, "LOW", 1.0), row(2, "HIGH", 8.0), row(3, "LOW", 2.0), row(4, "CRITICAL", 9.8), row(5, "MEDIUM", 5.0)]), patch.object(fixes, "pairs", return_value=[]), \
                 patch.object(fixes, "_others", side_effect=lambda r, *_: place if r["key"] in "25" else []), patch.object(fixes, "_nvd", return_value=None), \

@@ -507,7 +507,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
   links.push(...(f.external_sources ?? []).flatMap(s => s.panels.map(p => p.url)));
   links.push(...(f.chains ?? []).flatMap((c) => c.stations.map((s) => s.url || null)), ...f.comparisons.flatMap((c) => (c.origin ? [c.origin.url] : [])));
   if ((f.fixes ?? []).some((n) => (n.about ?? []).some((x) => !safeUrl(x.url, ABOUT_HOSTS)))) return null;
-  links.push(...(f.fixes ?? []).flatMap((n) => [...n.steps, ...n.confirmed, ...n.behind].map((x) => x.url || null)));
+  links.push(...(f.fixes ?? []).flatMap((n) => [...n.steps, ...n.confirmed, ...n.behind].flatMap((x) => [x.url || null, x.file ?? null])));
   links.push(...(f.stories ?? []).flatMap((s) => [...s.steps, ...s.places].map((x) => x.url || null)));
   links.push(...(f.carried?.asked ?? []).map((row) => row.url));
   links.push(...(f.nuggets ?? []).flatMap((n) => n.places.map((p) => p.url || null)));

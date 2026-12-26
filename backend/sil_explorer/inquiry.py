@@ -146,7 +146,7 @@ def candidates(snapshot, result, finding, run_dir, aside=None):
     for row in (finding.get("review") or {}).get("blindspots", []):
         reviews[row["record"]].append(row)
     out, aside = {}, Counter() if aside is None else aside
-    stories = {s["record"]: s for s in finding.get("stories", []) if s["steps"]}
+    stories = {record: s for s in finding.get("stories", []) if s["steps"] for record in s["records"]}
     routes = {c["record"]: c for c in finding.get("chains", []) if c["subject"] == "origin" and c["missing"]}
     def add(origin, key, question, expected, basis, record=None, review=None, rationale=None, origin_id=None, suspected=None, answer=None):
         relevant = [obs[b] for b in basis if b in obs]
@@ -245,8 +245,12 @@ def candidates(snapshot, result, finding, run_dir, aside=None):
             continue
         route = routes.get(next(iter(about))) if g.type == "temporal_change" and len(about) == 1 and fields == {"references"} else None
         add(g.type, g.topic_key, question, g.expected, g.basis, rationale=rationale, origin_id=g.id, answer=f"{route['title']} {route['missing']}" if route else None)
-    for record, s in stories.items():
-        basis = [oid for oid, o in obs.items() if o["record"] == record and o["field"] in {"cna_affected", "cna_default_status"} and any(f"#sha256={x['sha256']}" in o["locator"] for x in s["steps"])]
+    for s in {s["id"]: s for s in stories.values()}.values():
+        record, several = s["record"], len(s["records"]) > 1
+        basis = [oid for oid, o in obs.items() if o["record"] in s["records"] and o["field"] in {"cna_affected", "cna_default_status"} and any(f"#sha256={x['sha256']}" in o["locator"] for x in s["steps"])]
+        if several:           # one question for a change in bulk, as with new references
+            add("shared_change", s["id"], f"{s['title'].rstrip('.')}. Was this one bulk update?", "Compare the publisher's commits for these records and look for one shared change. Records: " + ", ".join(s["records"][:12]) + ".", basis, rationale=s["means"])
+            continue
         add("changed_meaning", s["id"], s["open"][0]["question"], s["open"][0]["how"], basis, record, rationale=s["title"] + " " + s["means"])
     for c in finding.get("chains", []):
         if c["subject"] == "products":

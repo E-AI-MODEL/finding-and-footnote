@@ -12,6 +12,7 @@ import { Outcome } from "@/components/sil/Outcome";
 import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 import { StartHere } from "@/components/sil/StartHere";
 import { startPoints } from "@/lib/sil.start";
+import { untold } from "@/lib/sil.story";
 import { Working } from "@/components/sil/Working";
 import { RunProgress } from "@/components/sil/RunProgress";
 import { WhatNow } from "@/components/sil/WhatNow";
@@ -235,7 +236,7 @@ function InquiryBoard() {
     </Panel>
     {recent && <NewsView finding={recent} />}
     {alerting && <HighAlert finding={alerting} />}
-    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView at={recent.final ? recent.observed_at : null} finding={{ stories: (recent.stories ?? []).filter((s) => !(recent.fixes ?? []).some((n) => n.record === s.record)) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
+    {recent && <><Outcome finding={recent} id={recent.run_id} /><StoryView at={recent.final ? recent.observed_at : null} finding={{ fixes: recent.fixes, stories: untold(recent) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>

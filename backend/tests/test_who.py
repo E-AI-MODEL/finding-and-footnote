@@ -19,6 +19,12 @@ class Who(unittest.TestCase):
             with self.subTest(short):
                 self.assertTrue(who.about(short, short, [vendor]).endswith("It makes the product itself."))
 
+    def test_two_names_of_one_organisation(self):
+        """The card once said that Chrome is not the maker of Google Chrome."""
+        for short, vendor in (("Chrome", "Google"), ("AMZN", "AWS")):
+            self.assertTrue(who.about(short, short, [vendor]).endswith("It makes the product itself."), short)
+        self.assertFalse(who.own_product("Chrome", ["Mozilla"]))
+
     def test_kinds_come_from_the_list(self):
         self.assertIn("JPCERT/CC, Japan. It is a security response team.", who.about("jpcert", "JPCERT/CC", ["Six Apart"]))
         self.assertIn("a platform where others report vulnerabilities", who.about("hackerone", "HackerOne", ["Veeam"]))

@@ -138,7 +138,7 @@ class InDiscovery(unittest.TestCase):
         self.assertIn("as exploited in the wild in December 2026", n["happened"])
         self.assertIn("15.0.15 and 17.0.5", n["do"])
         self.assertEqual(n["behind"][0]["publisher"], "CISA's list of vulnerabilities used in attacks")
-        self.assertEqual(len({s["sha256"] for s in n["steps"]}), 2)
+        self.assertEqual((len(n["steps"]), n["behind"][0]["file"]), (1, early.KEV_FILE))          # what CISA leaves out is told once, with the file that was read
         self.assertIn("one source", n["said"])
 
     def test_attacked_before_and_critical_again(self):
@@ -147,7 +147,7 @@ class InDiscovery(unittest.TestCase):
         self.assertTrue(n["title"].startswith("Critical vulnerability without login in MiCollab"))
         self.assertTrue(n["title"].endswith("Earlier ones in MiCollab were used in attacks."))
         self.assertIn("CISA's list holds 3 earlier vulnerabilities of Mitel, 3 of them in MiCollab.", n["impact"])
-        self.assertIn("20 of them", n["impact"])          # how often such a sign came true stands next to it
+        self.assertIn("1 in 49", n["impact"])          # how often such a sign came true stands next to it
 
     def test_microsofts_own_list_is_a_source(self):
         n = self.go(World(guide=[{"cveNumber": "CVE-2026-121278", "exploited": "Yes", "releaseDate": "2030-01-24T08:00:00-08:00"}, {"cveNumber": "CVE-2026-1", "exploited": "No"}]))[1]["fixes"]

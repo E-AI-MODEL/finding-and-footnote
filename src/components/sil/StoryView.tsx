@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { storyCard } from "@/lib/sil.cards";
 import type { Finding } from "@/lib/sil.schema";
-import { STORY_LIMIT, stepTime, type Story } from "@/lib/sil.story";
+import { recordsOf, STORY_LIMIT, stepTime, storyTitle, type Story } from "@/lib/sil.story";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
 import { TakeCard } from "./TakeCard";
@@ -18,7 +18,7 @@ function Told({ s, lead, at }: { s: Story; lead: boolean; at: string | null }) {
       {s.steps.length > 0 && (
         <ol className="mt-4 space-y-3 border-l pl-4 text-sm leading-relaxed">
           {s.steps.map((x) => (
-            <li key={x.at + x.sha256}>
+            <li key={x.at + x.sha256 + x.text}>
               <p className="text-xs text-muted-foreground">{x.url ? source(x.url, stepTime(x.at)) : stepTime(x.at)}</p>
               <p className="mt-0.5 break-words">{x.text}</p>
             </li>
@@ -35,7 +35,7 @@ function Told({ s, lead, at }: { s: Story; lead: boolean; at: string | null }) {
         <Disclosure label="What was checked, and what is still open" className="mt-3 text-sm">
           <ul className="list-disc space-y-1 pl-5 leading-relaxed">{s.checked.map((x) => <li key={x}>{x}</li>)}</ul>
           <dl className="mt-3 space-y-2 leading-relaxed">{s.open.map((o) => <div key={o.question}><dt className="font-medium">{o.question}</dt><dd className="text-muted-foreground">{o.how}</dd></div>)}</dl>
-          <p className="mt-3"><Link to="/trace" search={{ q: s.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {s.record}</Link></p>
+          <p className="mt-3 flex flex-wrap gap-x-4">{recordsOf(s).slice(0, 8).map((id) => <Link key={id} to="/trace" search={{ q: id }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {id}</Link>)}</p>
         </Disclosure>
       )}
       {at && <TakeCard card={() => storyCard(s, at)} name={s.title} className="mt-1 justify-end" />}
@@ -44,12 +44,12 @@ function Told({ s, lead, at }: { s: Story; lead: boolean; at: string | null }) {
 }
 
 /** What this run found out, in words. The two that say most stand open; the rest folds. */
-export function StoryView({ finding, at }: { finding: Pick<Finding, "stories">; at: string | null }) {
+export function StoryView({ finding, at }: { finding: Pick<Finding, "stories" | "fixes">; at: string | null }) {
   const all = finding.stories ?? [];
   if (all.length === 0) return null;
   const [first, second, ...rest] = all;
   return (
-    <Panel id="stories" title="What happened">
+    <Panel id="stories" title={storyTitle(finding)}>
       <div className="space-y-5">
         {first && <Told s={first} lead at={at} />}
         {second && <Told s={second} lead={false} at={at} />}

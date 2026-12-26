@@ -24,8 +24,10 @@ export function newsRows(n: News): NewsRow[] {
 /** The day of the news: when it was published, or when a record was corrected. */
 export const newsDay = (n: News): string => { const at = (n.kind === "attacked" || n.kind === "fresh" ? n.steps[0] : n.steps.at(-1))?.at ?? ""; return formatMoment(at.slice(0, 10)) ?? at.slice(0, 10); };
 
+const read = (file: string | null | undefined): string => (file ? ` (the file that was read: ${file})` : "");
+
 /** The top of a report file. */
 export function newsLines(finding: Finding): string[] {
   return (finding.fixes ?? []).flatMap((n) => [`> # ${newsHead(n)}: ${n.title}`, ">", ...newsRows(n).flatMap(([label, text, sources]) => [`> **${label}:** ${text}${sources?.length ? ` (${sources.map((s) => `${s.publisher}: ${s.url}`).join("; ")})` : ""}`, ">"]),
-    ...n.steps.map((s) => `> - ${formatMoment(s.at.slice(0, 10)) ?? s.at}: ${s.text}${s.url ? ` ${s.url}` : ""}`), ...[...n.confirmed, ...n.behind].map((p) => `> - ${p.publisher}: ${p.text}${p.url ? ` ${p.url}` : ""}`), ""]);
+    ...n.steps.map((s) => `> - ${formatMoment(s.at.slice(0, 10)) ?? s.at}: ${s.text}${s.url ? ` ${s.url}` : ""}${read(s.file)}`), ...[...n.confirmed, ...n.behind].map((p) => `> - ${p.publisher}: ${p.text}${p.url ? ` ${p.url}` : ""}${read(p.file)}`), ""]);
 }

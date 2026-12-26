@@ -337,6 +337,7 @@ class QuestionPipeline(P.Pipeline):
         self.track(cve, "named in the question")
         self.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": "What does the record say now, and what did it say before?"} for r in ("cve", "cve-history")]
         fixes.ask_one(self, cve)
+        early.ask_one(self, cve)
 
     def finalize(self):
         if self.scope["mode"] == "nuggets":
@@ -377,7 +378,7 @@ class QuestionPipeline(P.Pipeline):
             if S.CVE.fullmatch(ident):
                 tasks += self._cve_tasks(ident, focus, priority=0, groups=wanted_groups(sc))
                 if not focus and "cve" in wanted_groups(sc):
-                    tasks.append({"kind": "later-fixes", "target": ident, "priority": 1, "reason": "Was the fix of this record enough, according to later records?"})
+                    tasks.append({"kind": "later-fixes", "target": ident, "priority": 1, "reason": "Is it used in attacks according to other lists, and was the fix enough according to later records?"})
             else:
                 tasks.append({"kind": "lookup", "route": "advisory", "target": ident, "priority": 0,
                               "reason": "advisory named in the question"})
@@ -463,6 +464,7 @@ class QuestionPipeline(P.Pipeline):
         if kind == "ghsa-for-cve":
             return self.ghsa_for_cve(task["target"])
         if kind == "later-fixes":
+            early.ask_one(self, task["target"])
             return fixes.ask_one(self, task["target"])
         if kind == "nvd-keyword":
             return self.keyword_search(task["query"])

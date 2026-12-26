@@ -27,6 +27,26 @@ Does Nuggets show a vulnerability that is used in attacks before CISA puts it on
 
 CISA's own note "Exploitation: active" in a CVE record looked like an early sign, because it stands there hours before the record's own KEV mark. Against the real release times of the list it is no lead: for 55 additions since 7 December 2026 it came later in most cases, with a median of 0.9 hours after the list.
 
+## The mark of the publisher
+
+Added on 26 December 2026. A publisher can put the mark `x_known-exploited-vulnerability` on its own CVE record. The app did not read it, and once said "Previdian says so, not the record" about a record that carried it.
+
+Measured on the CVE list from 7 to 25 December 2026, with the lists that CIRCL passes on:
+
+| | |
+|---|---|
+| Records of 2026 with the mark | 137, of which 125 say it nowhere else in the record |
+| Marks set in the period | 38, of which 31 on a record that stood there without it |
+| Of those on Previdian's list | 37, between 6 and 25 minutes after the mark (median 12) |
+| Passed on by CIRCL | 24 to 27 hours after the mark reached the CVE list |
+| On CISA's list on 23 December | none yet |
+
+So Previdian is counted as following the mark, not as a second source. Why it follows so closely was not established. There is no lead on CISA to report: none of these 38 was on its list.
+
+**What is news.** A mark that has just been set, or a new record with one. A mark that has stood there is no news; somebody who asks about that record does get it as an answer. Marks that one publisher sets within 15 minutes on three or more records are one item, with the rule that Discovery already had for changes in bulk. On 21 December Patchstack set 12 that way.
+
+**What was tried and left out.** Looking for new marks in the commits themselves. It would find 31 of 37 in the last day before CIRCL has them, for about 26 more requests in every run (at most 52). That makes Nuggets slower for some two records a day, mostly plugins of WordPress. The mark is read wherever a record is read already, in every function.
+
 ## Attacked before, critical again
 
 `fresh` picks critical records that need no account and no click, of a maker on CISA's list, products that were attacked before first, three makers at most. `backend/scripts/early_look_back.py` measures it with the code of the app. The rule was chosen on the last period; the other two were not used for that.
