@@ -1,45 +1,173 @@
-# SIL Explorer (Finding and Footnote)
+<p align="center">
+  <a href="https://sil.eaimodel.nl"><img src="docs/images/banner.png" alt="Project SIL. Another day, another 300 CVEs. See what you may have missed, with the source next to it." width="100%"></a>
+</p>
 
-SIL Explorer checks what public security records actually say, how their versions changed, and whether a recorded difference travels along a documented dependency. A difference, a revision, and an observed security outcome are distinct things.
+<p align="center">
+  <a href="https://sil.eaimodel.nl"><b>Open the app: sil.eaimodel.nl</b></a><br>
+  Free. No account. No API keys. Nothing to install.
+</p>
 
-Live app: https://projectsil.lovable.app
+<p align="center">
+  <a href="#what-you-can-do">What you can do</a> ·
+  <a href="#a-real-result">A real result</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#sources">Sources</a> ·
+  <a href="#what-it-does-not-do">Limits</a> ·
+  <a href="#run-it-yourself">Run it yourself</a>
+</p>
 
-Lovable project: https://lovable.dev/projects/f70358c8-347c-416e-bfac-3b84b36782fe
+---
 
-## Architecture
+A vulnerability is published in one place, corrected in a second and listed as exploited in a third. On the way, things fall off: a date that moved, a version that turned out not to be fixed, a warning that never arrived. We call that **Security Information Loss**, or SIL.
 
-The browser runs the original Python NGBSE20.3 engine through Pyodide. The pinned engine files are verified against `src/lib/engine/manifest.ts`; the Explorer integration layer validates the journal, captures and comparisons before sending a finding to the TypeScript UI. The UI renders, checks and exports the finding. An optional hosted Python service is provided in `backend/`.
+Project SIL follows the information from source to source and shows where the records differ. Every finding links to the records behind it.
 
-The engine commit is `70fb902a0ef81bb3531be6571cf0df461c6e5ac0`. Pyodide is 314.0.8. The historical dossier never substitutes for live research.
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/home.jpg" alt="Home page with the newest item: a vulnerability in Forgejo that is used in attacks and is not on CISA's list"></td>
+    <td width="33%"><img src="docs/images/nuggets.jpg" alt="The same item opened: what it is, why it matters, what to do, who says so and how well known it is"></td>
+    <td width="33%"><img src="docs/images/remember.jpg" alt="The card Remember, with WordPress, Cisco and Apache switched on"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The news</b></td>
+    <td align="center"><b>What it means</b></td>
+    <td align="center"><b>Your software first</b></td>
+  </tr>
+</table>
 
-## Development
+<sub>Made with the live app on 26 December 2026.</sub>
+
+## What you can do
+
+| | Ask it | You get |
+|---|---|---|
+| **[Nuggets](https://sil.eaimodel.nl/nuggets)** | What did I miss in the last three days? | Attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before. Each with what to do and who says so. |
+| **[Discovery](https://sil.eaimodel.nl/inquiry)** | What changed, and what is still open? | Changes in recent records, and the questions they leave. Open questions travel to your next Discovery. |
+| **[Signal Trace](https://sil.eaimodel.nl/trace)** | What does everybody say about this CVE? | One CVE from source to source: what matches, what differs and what is out of date. |
+| **[Agent Trace](https://sil.eaimodel.nl/agent-trace)** | Did an AI agent follow the rule? | A policy, a log or a public repository, from rule to action, and how sure each step is. |
+
+**Also in there**
+
+- **Already patched something?** Type a CVE and see whether that fix was enough.
+- **Remember.** Switch on the software you use and its news comes first. The app can look by itself and notify you, while it is open.
+- **Take it along.** A report for a colleague, a file for your AI assistant, or all evidence with checksums.
+
+## A real result
+
+From the run in the pictures, 26 December 2026, 09:17 UTC:
+
+> **Already used in attacks: CVE-2026-159194 in Forgejo. CISA's list does not have it.**
+>
+> **Why it matters.** Rated critical (9.9) by MITRE. An attacker comes in over the network with an ordinary account and can then read data that is not theirs and change data.
+>
+> **What to do.** The record names 15.0.15 and 17.0.5 as the first versions without this problem. Update, and look for signs of misuse from before the update.
+>
+> **Who says so.** MITRE says so in the record. It is also in Previdian.
+
+Two records, one difference, and a next step. That CISA's list did not have it is what was read at that moment, not a verdict on CISA.
+
+## How it works
+
+```mermaid
+flowchart TD
+  S["Public sources"] -->|"only exact, allowed requests"| E
+  subgraph B["Your browser"]
+    E["<b>NGBSE engine</b><br/>unmodified Python"] --> J["<b>Journal</b><br/>every answer with its checksum"]
+    J --> V["<b>Checked twice</b><br/>Python, then TypeScript"]
+    V --> R["<b>Result</b><br/>with links to the records"]
+    L["Your software list"] -.->|"only changes the order"| R
+  end
+  classDef box fill:#ffffff,stroke:#8a827b,color:#26211d
+  classDef end1 fill:#ffffff,stroke:#b52b16,color:#26211d,stroke-width:2px
+  class S,E,J,V,L box
+  class R end1
+  style B fill:#faf7f5,stroke:#d9d4cf,color:#26211d
+```
+
+- **It runs in your browser.** The research engine, [NGBSE](https://github.com/E-AI-MODEL/NGBSE20.3), is Python and runs on Pyodide. A few sources cannot be read by a browser directly; the site passes those requests on, and only fixed ones.
+- **No AI writes the news.** Texts are built with fixed rules from what the records say. Deep search is the one place where a model helps: it may choose between next questions that the engine already found.
+- **Evidence first.** Every answer of a source is kept with its checksum. A result that does not pass both checks is not shown.
+- **No score of our own.** You see the rating that a source gave, and who gave it.
+
+## Sources
+
+| | |
+|---|---|
+| **Vulnerability records** | CVE Program, NVD, GitHub Advisories, OSV.dev, EUVD (the EU database) |
+| **Used in attacks** | CISA KEV, Microsoft, and other lists through CIRCL in Luxembourg |
+| **Chance of an attack** | EPSS by FIRST |
+| **Makers and distributions** | Microsoft, Red Hat, Ubuntu, SUSE, CISA ICS |
+| **Public attack code** | The lists of Exploit-DB and Metasploit. Only that it exists, never the code |
+| **What a product is** | endoflife.date and Homebrew, see [the notices](backend/THIRD_PARTY.md) |
+
+Not every function asks every source. A result names the sources that were read, and the ones that did not answer.
+
+## What it does not do
+
+- **It is not complete.** A run reads a limited number of records. Something that is not in a result may still exist.
+- **It does not scan you.** It knows nothing about your systems, only what you switch on under Remember.
+- **A difference is not a fault.** Two records that disagree do not say which one is right, or that anybody was harmed.
+- **We do not claim to be first.** Whether Nuggets is earlier than CISA's list is being measured, with [rules that were written down beforehand](docs/early-protocol.md).
+
+## Your data
+
+Results and your software list stay in your browser. Sources receive the search itself, such as a CVE number. The app explains the rest under [How it works](https://sil.eaimodel.nl/how-it-works#data).
+
+## Run it yourself
+
+You need [Bun](https://bun.sh).
 
 ```sh
 git clone https://github.com/E-AI-MODEL/finding-and-footnote.git
 cd finding-and-footnote
-npm ci
-npm run dev
-npm test
-npm run lint
-npx tsc --noEmit
-npm run build
+bun install
+bun run dev
 ```
 
-For the Python tests, check out NGBSE20.3 at the exact pinned commit in a separate directory and set `NGBSE_ROOT` to that directory.
+<details>
+<summary><b>Tests and checks</b></summary>
 
 ```sh
-NGBSE_ROOT=/path/to/NGBSE20.3 PYTHONPATH=backend python -m unittest discover -s backend/tests
-NGBSE_ROOT=/path/to/NGBSE20.3 PYTHONPATH=backend python backend/scripts/make_fixtures.py
+bun run test
+bun run lint
+bunx tsc --noEmit
+bun run build
 ```
 
-## Audit and limits
+The Python tests need NGBSE at the pinned commit, `70fb902a0ef81bb3531be6571cf0df461c6e5ac0`, in a folder of its own:
 
-See [the JSON report contract](docs/report-json.md), [implementation plan](docs/sil-audit-plan.md) and [security policy](SECURITY.md). New publisher routes are bounded and exact-match only. A failed request, a missing match, an undated record or a budget stop is not proof of missing information. A complete audit means no validated comparison was omitted, not that every possible source was checked. Source authenticity and operational consequences are not independently verified.
+```sh
+cd backend/tests
+NGBSE_ROOT=/path/to/NGBSE20.3 PYTHONPATH=.. python -m unittest discover -s .
+```
 
-## Lovable sync
+All tests use fixtures. A green test says nothing about a source that is down today.
 
-Changes merged into the GitHub default branch sync back into the linked Lovable project. Review the PR and CI before merging; do not make competing edits in Lovable during the merge.
+</details>
 
-### Investigate and Inquiry
+<details>
+<summary><b>Where to find what</b></summary>
 
-Investigate starts research from a question; Inquiry starts a bounded native discovery run over recent public changes and exposes the unresolved gap/seed/Blindspot questions. Both use the same pinned engine and verifier. Inquiry keeps an on-device review log including negative outcomes and deferred candidates. No scheduled scanning, automatic exploitation claims or popularity ranking. See `docs/sil-audit-plan.md`.
+| Path | What it is |
+|---|---|
+| `src/` | The app: pages, checks and exports |
+| `src/lib/engine/` | Runs the engine in the browser. `manifest.ts` holds the checksum of every engine file |
+| `backend/sil_explorer/` | The layer on top of NGBSE, in Python. It runs in the browser too |
+| `public/dossier/` | The SIL dossier: earlier cases. Never used as evidence in a new run |
+| [`AGENTS.md`](AGENTS.md) | How the parts fit together, and why |
+| [`docs/report-json.md`](docs/report-json.md) | The JSON report, field by field |
+| [`docs/golden-nugget.md`](docs/golden-nugget.md) | What counts as a golden nugget |
+| [`docs/early-protocol.md`](docs/early-protocol.md) | How "early" is measured |
+| [`backend/README.md`](backend/README.md) | The optional hosted service |
+
+</details>
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report a security problem as [SECURITY.md](SECURITY.md) says. The main branch is linked to Lovable: merge there through a pull request, and do not make competing edits in Lovable at the same time.
+
+No license has been chosen yet. Until then you may read the code, but not assume that you may reuse it.
+
+---
+
+<p align="center">Made by <a href="https://www.eaimodel.nl">EAI</a></p>
