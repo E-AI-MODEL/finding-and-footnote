@@ -164,6 +164,7 @@ All tests use fixtures. A green test says nothing about a source that is down to
 | `public/dossier/` | The SIL dossier: earlier cases. Never used as evidence in a new run |
 | [`AGENTS.md`](AGENTS.md) | How the parts fit together, and why |
 | [`docs/report-json.md`](docs/report-json.md) | The JSON report, field by field |
+| [`docs/downstream-sources.md`](docs/downstream-sources.md) | From the record to scanners and detection rules: sources per function, tests and results |
 | [`docs/golden-nugget.md`](docs/golden-nugget.md) | What counts as a golden nugget |
 | [`docs/early-protocol.md`](docs/early-protocol.md) | How "early" is measured |
 | [`backend/README.md`](backend/README.md) | The optional hosted service |

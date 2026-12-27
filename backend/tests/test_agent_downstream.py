@@ -92,6 +92,14 @@ class Downstream(unittest.TestCase):
         self.assertEqual(files, ["config/runtime.json", "scripts/watch.mjs"])
         self.assertLessEqual(len(w.calls), V.REQUESTS)
 
+    def test_a_publisher_of_detection_rules_is_found_beside_hundreds_of_updates(self):
+        w = Projects()
+        w.hits["pr"] = [*w.hits["pr"], ("SigmaHQ/sigma", 6744)]
+        t = w.trace(f"cve:{CVE}")
+        [asked_] = [q["q"] for q in w.searches if "repo:SigmaHQ/sigma" in q["q"]]
+        self.assertIn("repo:Azure/Azure-Sentinel", asked_)
+        self.assertIn("SigmaHQ/sigma", [p["repo"] for p in t["projects"]])
+
     def test_every_link_stands_in_the_journal_with_its_own_reply(self):
         t = Projects().trace()          # trace() itself reads every shown value back from the journal and checks the shape
         for s in t["steps"]:

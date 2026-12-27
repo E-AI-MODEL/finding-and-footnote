@@ -45,3 +45,9 @@ homebrew-cask: Copyright (c) 2013-present, Homebrew contributors, under the same
 ## Canonical Ubuntu Vulnerability Data
 
 [Ubuntu Security Notices](https://github.com/canonical/ubuntu-security-notices), published by Canonical, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The fallback captures the source JSON unchanged and projects only structured version-range and score fields for comparison. Source attribution, original location and licence are labelled in the result and reports. Those data excerpts/projections are offered under the same CC BY-SA 4.0 terms; the integration code is separate. A missing or withdrawn entry is not evidence that a package is safe.
+
+## Scanner data, public checks and detection rules
+
+- [anchore/nvd-data-overrides](https://github.com/anchore/nvd-data-overrides), CC0 1.0. One JSON file is captured for a record whose version list changed. Its version ranges and the date of the CVE record it was built from are shown.
+- [projectdiscovery/nuclei-templates](https://github.com/projectdiscovery/nuclei-templates), MIT. Only the dates of the versions of one file are read, through GitHub's list of commits. The template is not fetched.
+- Pull requests of [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma), [elastic/detection-rules](https://github.com/elastic/detection-rules), [splunk/security_content](https://github.com/splunk/security_content) and [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel). GitHub's answer to one search is captured. Number, day and state are shown. No rule is fetched.

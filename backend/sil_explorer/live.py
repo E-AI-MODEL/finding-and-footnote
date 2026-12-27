@@ -34,6 +34,10 @@ def reading(host, path, params=()):
         return clean(f"Reading {HOSTS[host]}{about}", 160)
     if path.startswith("/search/"):
         return clean(f"Searching public GitHub {'issues' if 'issues' in path else 'commits'}{about}", 160)
+    if "nvd-data-overrides" in path:
+        return clean(f"Reading the version data for a scanner{about}", 160)
+    if "nuclei-templates" in path:
+        return clean(f"Looking for a public check{about}", 160)
     if "kev-data" in path:
         return "Comparing versions of the CISA list of exploited vulnerabilities"
     if "cvelistV5" in path:

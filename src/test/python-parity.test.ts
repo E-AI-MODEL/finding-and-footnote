@@ -38,7 +38,7 @@ describe("lists shared by Python and TypeScript", () => {
   it("lets the engine read every agent page through the GitHub connection, and nothing beside it", () => {
     const watched = [...block(py("agent_docs"), "\nWATCH = {", "\n}").matchAll(/"docs-\w+", "([^"]+)"/g)].map((m) => m[1] ?? "");
     expect(new Set(watched).size).toBe(8);
-    expect(FIXED_REPOS.toSorted()).toEqual([...new Set([...watched, "github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5"])].toSorted());
+    expect(FIXED_REPOS.toSorted()).toEqual([...new Set([...watched, "github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5", /CHECK_REPO = "[^"]+", "([^"]+)"/.exec(py("receivers"))?.[1] ?? ""])].toSorted());
   });
 
   it("can repeat a check on every publication the service recognises", () => {

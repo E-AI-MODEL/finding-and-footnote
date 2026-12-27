@@ -7,6 +7,8 @@ export const FIXED_REPOS = [
   "github/advisory-database", "cisagov/kev-data", "CVEProject/cvelistV5",
   "openai/openai-agents-python", "anthropics/claude-code", "google-gemini/gemini-cli", "xai-org/grok-build",
   "MicrosoftDocs/entra-docs", "github/docs", "mistralai/mistral-vibe", "modelcontextprotocol/modelcontextprotocol",
+  // Only the dates of the versions of a public check (CHECK_REPO in backend/sil_explorer/receivers.py).
+  "projectdiscovery/nuclei-templates",
 ];
 const REPO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 const VALUE_MAX = 300;
