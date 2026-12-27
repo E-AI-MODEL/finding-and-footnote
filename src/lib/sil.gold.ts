@@ -9,7 +9,7 @@ export type Station = Chain["stations"][number];
 export const GOLD_INTRO = "What stands out once a fact is followed over the whole chain, and what no source shows by itself. It rests on dated records and withstood the counter-checks below. Loss or harm would be a separate claim.";
 export const CHAIN_INTRO = "Each row is one fact that changed, with every station this run saw. A station that was not seen stays a gap.";
 /** The part of the chain no public source shows. */
-export const BEYOND = "Matching, decisions, action and verification (N10 to N17): not seen. Public sources do not show what tools, teams or agents did with this.";
+export const BEYOND = "What a team matched, decided, did and checked on its own systems: not seen. Public sources do not show that.";
 
 const STATE: Record<Station["state"], { text: string; sign: string }> = {
   changed: { text: "Changed here", sign: "Δ" },
@@ -47,6 +47,21 @@ export const isChange = (c: Chain): boolean => !isSilent(c) && c.subject !== "de
 export const silentGaps = (finding: Pick<Finding, "chains">): Chain[] => (finding.chains ?? []).filter((c) => isSilent(c) && c.missing !== null);
 /** The rows of the chain that hold no nugget. What is silently missing comes first: nothing else points at it. */
 export const otherChains = (finding: Pick<Finding, "chains">): Chain[] => [...silentGaps(finding), ...(finding.chains ?? []).filter((c) => c.missing !== null && !isSilent(c))];
+
+const SHORT: readonly (readonly [RegExp, string])[] = [[/Grype/, "Grype data"], [/product list/, "NVD product list"], [/^NVD/, "NVD"], [/^CVE/, "CVE record"], [/KEV/, "CISA's list"], [/^GitHub/, "GitHub"]];
+const shortName = (publisher: string) => SHORT.find(([test]) => test.test(publisher))?.[1] ?? publisher;
+
+/** A nugget for somebody in a hurry: a headline, what it means, and at most three stations: where it changed, who followed, who did not. */
+export function shortGold(n: Gold, chain: Chain | undefined): { title: string; text: string; records: { name: string; value: string; state: "same" | "differs" }[] } {
+  const product = /^The CVE record of \S+ \(([^)]+)\) changed/.exec(n.title)?.[1];
+  const at = n.title.indexOf(" It did not reach ");
+  const stations = chain?.stations ?? [];
+  const pick = [stations.find((s) => s.state === "changed"), stations.find((s) => s.state === "followed"), stations.findLast((s) => s.state === "stopped" || s.state === "leaves_out")];
+  const word = { changed: "Changed", followed: "Has it", stopped: "Has the old value", leaves_out: "Leaves it out" };
+  const records = pick.flatMap((s) => (s && (s.state === "changed" || s.state === "followed" || s.state === "stopped" || s.state === "leaves_out") ? [{ name: shortName(s.publisher), value: word[s.state], state: s.state === "stopped" || s.state === "leaves_out" ? "differs" as const : "same" as const }] : []));
+  if (n.kind !== "break" || at < 0) return { title: goldKind(n), text: n.title, records };
+  return { title: `A correction${product ? ` for ${product}` : ` of ${n.record}`} did not reach everyone.`, text: n.title.slice(at + 1), records };
+}
 
 const STEP: Record<Gold["trail"][number]["step"], string> = { gap: "Gap", seed: "Seed", question: "Asked", blindspot: "Blindspot review", counter_check: "Does anyone know?" };
 const STATUS: Record<string, string> = { observed: "answered", no_result: "nothing found", weightless: "a question, without weight as evidence", self_review: "the engine's own review, not an independent one" };

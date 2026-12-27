@@ -70,6 +70,8 @@ describe("the list", () => {
   });
 });
 
+const mark = (state: "new" | "changed" | "known", changes: string[] = []) => ({ state, first: "2026-12-25T08:00:00Z", changes });
+
 describe("the news with a list", () => {
   const items = [item("f:1", ["Forgejo Forgejo"], "alert"), item("f:2", ["Cisco Cisco IOS"]), item("f:3", ["Zimbra Zimbra"])];
   it("is the same as before without one", () => {
@@ -93,10 +95,13 @@ describe("the news with a list", () => {
     expect(screen.getByText("You use Zimbra Zimbra")).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Title f:1", "Title f:2", "Title f:3"]);
   });
-  it("marks what the last look by itself added, in that result only", () => {
-    remember({ fresh: { run: "a", ids: ["f:2"] } });
-    const { rerender } = render(<NewsView finding={{ fixes: items, run_id: "a" }} />);
-    expect(screen.getAllByText("· New", { exact: false })).toHaveLength(1);
+  it("tells new, changed and seen before apart, in that result only, and puts what was seen last", () => {
+    remember({ marks: { run: "a", of: { "f:1": mark("known"), "f:2": mark("new"), "f:3": mark("changed", ["CISA's list: was “Does not have it”, is now “Has it”."]) } } });
+    const { rerender } = render(<NewsView finding={{ fixes: items.map((n) => ({ ...n, level: "single" as const })), run_id: "a" }} />);
+    expect(screen.getByText("1 new, 1 changed, 1 seen before, compared with earlier checks on this device.")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Title f:2", "Title f:3", "Title f:1"]);
+    expect(screen.getByText("CISA's list: was “Does not have it”, is now “Has it”.")).toBeTruthy();
+    expect(screen.getByText("· Seen before", { exact: false })).toBeTruthy();
     rerender(<NewsView finding={{ fixes: items, run_id: "b" }} />);
     expect(screen.queryByText("· New", { exact: false })).toBeNull();
   });
@@ -127,7 +132,7 @@ describe("looking by itself", () => {
   it("remembers what was seen, the newest first and not without end", () => {
     expect(addSeen(["a", "b"], ["b", "c"])).toEqual(["b", "c", "a"]);
     expect(addSeen(Array.from({ length: 400 }, (_, k) => `s${k}`), ["x"])).toHaveLength(400);
-    expect(unreadText({ total: 3, mine: 1, first: false })).toBe("3 new since the last time, 1 about your software.");
+    expect(unreadText({ total: 3, mine: 1, first: false })).toBe("3 new or changed since the last time, 1 about your software.");
     expect(unreadText({ total: 11, mine: 0, first: true })).toBe("11 news items.");
   });
 });

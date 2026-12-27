@@ -27,6 +27,7 @@ from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
 READS_QUICK, LIST_PAGES, LOG_PAGES, LOG_SIZE = 10, 5, 4, 2000
+LOOK_BACK_DAYS, READS_BACK, FOLLOWED_BACK = 4, 8, 6      # Nuggets: the days before the news, commits read there, records followed
 HISTORY, SEARCH = "/rest/json/cvehistory/2.0", "/rest/json/cves/2.0"
 KEV_CHECK = re.compile(r"^Used in attacks: capture ([0-9a-f]{64})$")
 UPDATED = re.compile(r"-\s*\d+ updated CVEs?:([^\n]*)")
@@ -86,6 +87,20 @@ def spans(entry):
     return out
 
 
+LETTERED = re.compile(r"(\d+(?:\.\d+){1,3})[a-z]{1,3}", re.I)
+
+
+def beside(at, v):
+    """Whether this version surely lies outside a line with a letter behind a bound, such as 1.1.1 up to 1.1.1zk. What the letters mean is
+    not read: only a version of another numbered line can be told apart."""
+    b = bounds(v)
+    parts = [tuple(int(x) for x in m[1].split(".")) if (m := LETTERED.fullmatch(str(x))) else (n[0] if (n := number(x)) else None) for x in ((b[0], b[1] or b[2]) if b else ())]
+    if at is None or len(parts) != 2 or None in parts:
+        return False
+    low, top = parts
+    return at[0][:len(low)] < low or at[0][:len(top)] > top
+
+
 def status(entry, version):
     """(status of this version by the rules of the format, the end of the affected range it is in, whether that end is affected itself).
     None as status when a bound cannot be compared."""
@@ -98,6 +113,8 @@ def status(entry, version):
         low = number(b[0]) if b else None
         top = None if not b or "*" in b[1:] else number(b[1] or b[2])
         if at is None or low is None or (top is None and "*" not in b[1:]):
+            if beside(at, v):
+                continue
             return None, None, False
         if hollow(v) and at < low:
             return None, None, False          # what this line means cannot be read from it, and the text does not say it either
@@ -158,13 +175,24 @@ def _name(key):
     return key[1] or key[2] or key[0]
 
 
+def same_lines(before, after):
+    """[(key before, key now)] for every product line in both versions. A record with one line that got a longer or shorter name for the same
+    product, such as OpenSSL and OpenSSL Library, still has the same line."""
+    both = sorted(before.keys() & after.keys())
+    if not both and len(before) == len(after) == 1:
+        (old, new), words = (*before, *after), lambda k: _name(k).lower().split()      # noqa: E731
+        short, long = sorted((words(old), words(new)), key=len)
+        return [(old, new)] if short and any(long[i:i + len(short)] == short for i in range(len(long))) else []
+    return [(k, k) for k in both]
+
+
 def withdrawn(old, new):
     """[(product, version that ended the affected range before and is affected now, the end of the range now, whether that end is affected itself)]."""
     before, after, out = _entries(old), _entries(new), []
-    for key in before.keys() & after.keys():
-        for version in ends(before[key]):
+    for was, key in same_lines(before, after):
+        for version in ends(before[was]):
             now, end, itself = status(after[key], version)
-            if status(before[key], version)[0] in {"unaffected", "unknown"} and now == "affected":
+            if status(before[was], version)[0] in {"unaffected", "unknown"} and now == "affected":
                 out.append((_name(key), version, end, itself))
     return sorted(out, key=lambda r: (r[0], number(r[1])))
 
@@ -174,7 +202,7 @@ def now_affected(old, new):
     before, after = _entries(old), _entries(new)
     said_no = {k for k, e in before.items() if (e.get("defaultStatus") == "unaffected" and not e.get("versions"))
                or (e.get("versions") and e.get("defaultStatus") != "affected" and all(v.get("status") == "unaffected" for v in e["versions"]))}
-    return sorted(_name(k) for k in said_no & after.keys() if after[k].get("defaultStatus") == "affected" or any(v.get("status") == "affected" for v in after[k].get("versions") or []))
+    return sorted(_name(k) for was, k in same_lines(before, after) if was in said_no if after[k].get("defaultStatus") == "affected" or any(v.get("status") == "affected" for v in after[k].get("versions") or []))
 
 
 # ---------------------------------------------------------------- what a record says about the fix of another one
@@ -332,20 +360,19 @@ def ask_own(p):
                 p.execute({"kind": "lookup", "route": "cve", "target": other, "priority": 0, "reason": "What did the earlier record name as the fix?"})
 
 
-def notice(p, quick=False):
-    """Discovery: read the commits that hold a change of affected versions, and ask NVD for records about an incomplete fix."""
+def _corrected(p, start, until, quick, reads):
+    """The records whose affected versions their author corrected in this time: the likely ones first, one of each author before the second.
+    Returns (ranked records, {record: author} of NVD's change log or None, records in the commits that were read, whether the list was cut off)."""
     import sil_publications as B
-    stamp = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")      # noqa: E731
-    start, until = p.window.start.replace(microsecond=0), p.window.reference.replace(microsecond=0)
     try:
         caps, _, cut = B.listing(p.fetcher, start.isoformat(), until.isoformat(), LIST_PAGES)      # the first pages were asked before in this run
         named = {c["sha"]: set(CVE.findall((c.get("commit") or {}).get("message") or "")) for cap in caps if cap.status == "observed" for c in cap.json()}
         updated = {i for cap in caps if cap.status == "observed" for c in cap.json() for m in UPDATED.findall((c.get("commit") or {}).get("message") or "") for i in CVE.findall(m)}
     except (ValueError, KeyError, TypeError, AttributeError):
-        return
+        return None
     changed = _log(p, stamp(start), stamp(until), quick)
     source, hints = p.source("https://github.com/CVEProject/cvelistV5/commits", "CVE Program record (CVEProject/cvelistV5 git)", "cve-program"), {}
-    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), READS_QUICK if quick else READS)
+    chosen = order(named, changed if changed is not None else dict.fromkeys(updated, "unknown"), reads)
     for sha in chosen:
         for page in range(1, -(-len(named[sha]) // 100) + 1):
             if not p.can_act():
@@ -361,19 +388,51 @@ def notice(p, quick=False):
         author = (changed or {}).get(cve, "unknown")
         turns[author] = turns.get(author, 0) + 1
         ranked.append((rank == 2, turns[author], cve))
-    ranked = [cve for *_, cve in sorted(ranked, key=lambda r: r[:2])]
-    for n, cve in enumerate(ranked[:FOLLOWED]):
+    return [cve for *_, cve in sorted(ranked, key=lambda r: r[:2])], changed, set().union(*(named[s] for s in chosen)), cut
+
+
+def _follow_corrected(p, records, checked):
+    for n, cve in enumerate(records):
         p.track(cve, "the affected versions were corrected")
         why = "Does the version that was named as the fix still count as one?"
-        p.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": why} for r in ("cve-history", "cve", *(("nvd",) if n < CHECKED else ()))]
-        if n < CHECKED:
+        p.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": why} for r in ("cve-history", "cve", *(("nvd",) if n < checked else ()))]
+        if n < checked:
             p.pending.append({"kind": "ghsa-for-cve", "target": cve, "priority": 1, "reason": "Does this source still name the old version?"})
+
+
+def stamp(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%S.000+00:00")
+
+
+def look_back(p):
+    """Nuggets: corrections of the days before the news. A copy gets three days before it counts as behind, so in the news itself nobody can be.
+    NVD is asked about the few that matter most: a version that counted as repaired comes before every other change. Returns those records."""
+    until = p.window.start.replace(microsecond=0)
+    if not p.can_act() or not (found := _corrected(p, until - timedelta(days=LOOK_BACK_DAYS), until, True, READS_BACK)):
+        return []
+    followed = found[0][:FOLLOWED_BACK]
+    _follow_corrected(p, followed, 0)
+    tasks, p.pending = p.pending, []
+    p.run_tasks(tasks)
+    if found[0][FOLLOWED_BACK:]:
+        p.negatives.append({"kind": "discovery_sample_limit", "identifier": "Corrections of the days before", "detail": f"{len(found[0])} records changed the end of an affected range; {len(found[0]) - FOLLOWED_BACK} were not followed"})
+    heavy = {r["record"] for r in rows(p.ledger.read()["state"], p.dir / "captures")}
+    return sorted(followed, key=lambda c: c not in heavy)
+
+
+def notice(p, quick=False):
+    """Discovery: read the commits that hold a change of affected versions, and ask NVD for records about an incomplete fix."""
+    start, until = p.window.start.replace(microsecond=0), p.window.reference.replace(microsecond=0)
+    if not (found := _corrected(p, start, until, quick, READS_QUICK if quick else READS)):
+        return
+    ranked, changed, read, cut = found
+    _follow_corrected(p, ranked[:FOLLOWED], CHECKED)
     pairs = named_by_later(p, "incomplete fix", [("pubStartDate", stamp(start)), ("pubEndDate", stamp(until))])
     pairs = list(dict.fromkeys(reversed(pairs)))
     for new, old in pairs[:PAIRS]:
         follow(p, new, old, "a new record says that an earlier fix was not enough")
     limits = [("Changes of affected versions", f"NVD's change log did not answer, so the commits with most changes were read" if changed is None else
-               f"{len(changed)} records had their affected versions changed; {len(set().union(*(named[s] for s in chosen)) & changed.keys()) if chosen else 0} of them stood in the commits that were read" + ("; the list of commits was cut off" if cut else ""))]
+               f"{len(changed)} records had their affected versions changed; {len(read & changed.keys())} of them stood in the commits that were read" + ("; the list of commits was cut off" if cut else ""))]
     if ranked[FOLLOWED:]:
         limits.append(("Corrected versions", f"{len(ranked)} records changed the end of an affected range; {len(ranked) - FOLLOWED} were not followed"))
     if pairs[PAIRS:]:
@@ -485,7 +544,7 @@ def rows(state, captures):
             product, hits = next(iter(gone.items()))
             old = list(dict.fromkeys(h[0] for h in hits))
             only = next((e.get("only") or "" for k, e in entries.items() if _name(k) == product), "")
-            out.append({**row, "kind": "withdrawn", "product": product, "only": only, "more": len(gone) - 1, "old": old, "new": hits[-1][1], "itself": hits[-1][2], "was": hits[-1][3], "now": hits[-1][4],
+            out.append({**row, "kind": "withdrawn", "product": product, "only": only, "more": len(gone) - 1, "old": old, "new": hits[-1][1], "itself": hits[-1][2], "was": hits[-1][3], "now": hits[-1][4], "each": {h[0]: h[1] for h in hits if h[1] and not h[2]},
                         "key": sha256("|".join([record, product, *old]).encode())[:12]})
         elif flipped:
             product = next(iter(flipped))
@@ -740,6 +799,9 @@ def _withdrawn(row, state, captures):
     old, many = _list(row["old"]), len(row["old"]) > 1
     final = [v for v in row["old"] if number(v)[1] == FINAL] or row["old"]          # few people run a preview, so the title names the releases
     more = f" The same goes for {row['more']} more {'product' if row['more'] == 1 else 'products'} in this record." if row["more"] else ""
+    # A product with several lines has a fix in each of them. Who runs 3.0 is not helped by the fix of 4.1.
+    each = row.get("each") or {}
+    each = each if len(set(each.values())) > 1 and len(each) == len(row["old"]) else {}
     if group := row.get("group"):
         n, newest = len(group), max(row["old"], key=number)
         return {"title": f"Updated {row['product']}{row.get('only') or ''} to {newest}? It is still affected by at least {n} vulnerabilities.",
@@ -749,12 +811,13 @@ def _withdrawn(row, state, captures):
                 "steps": [_step(row["was"], f"{row['record']} gave {newest} as the end of the affected range, so that version counted as fixed."),
                           _step(row["now"], f"{row['record']} counts it as affected{_until(row['new'], row['itself'])}. The other {'record' if n == 2 else 'records'} changed in the same way.")],
                 "confirmed": others + ([nvd[1]] if nvd and nvd[0] == "confirmed" else []), "behind": [nvd[1]] if nvd and nvd[0] == "behind" else []}
+    now = f", and names a later one for each line: {_list([f'{b} instead of {a}' for a, b in each.items()])}" if each else _until(row["new"], row["itself"])
     return {"title": f"Updated {row['product']}{row.get('only') or ''} to {' or '.join([', '.join(final[:-1]), final[-1]] if final[1:] else final)}? {'Those versions are' if final[1:] else 'It is'} still affected by {row['record']}.",
-            "happened": f"Until {_day(row['now'][0])} the record gave {old} as fixed. Now it counts {'them' if many else 'that version'} as affected{_until(row['new'], row['itself'])}.{more}",
-            "do": _advice(row["new"], row["itself"]),
-            "trail": [_dot(_day(row["was"][0]), f"{final[0]} fixed"), _dot(_day(row["now"][0]), f"{final[0]} affected", "differs"), *([_dot("Fixed now", row["new"])] if row["new"] and not row["itself"] else [])],
+            "happened": f"Until {_day(row['now'][0])} the record gave {old} as fixed. Now it counts {'them' if many else 'that version'} as affected{now}.{more}",
+            "do": f"Update to the first version without this problem in your own line: {_list(list(each.values()))}. Check which version you run." if each else _advice(row["new"], row["itself"]),
+            "trail": [_dot(_day(row["was"][0]), f"{final[0]} fixed"), _dot(_day(row["now"][0]), f"{final[0]} affected", "differs"), *([_dot("Fixed now", each.get(final[0]) or row["new"])] if row["new"] and not row["itself"] else [])],
             "steps": [_step(row["was"], f"The record gave {old} as {'ends' if many else 'the end'} of the affected range, so {'these versions' if many else 'that version'} counted as fixed."),
-                      _step(row["now"], f"The record counts {old} as affected{_until(row['new'], row['itself'])}.")],
+                      _step(row["now"], f"The record counts {old} as affected{now}.")],
             "confirmed": others + ([nvd[1]] if nvd and nvd[0] == "confirmed" else []), "behind": [nvd[1]] if nvd and nvd[0] == "behind" else []}
 
 

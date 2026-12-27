@@ -20,6 +20,7 @@ from datetime import date
 from . import fixes as F
 from . import use_ngbse
 from .conclude import clean, en_date, sha256
+from .fixes import FOLLOWED_BACK
 
 use_ngbse()
 import sil_sources as S  # noqa: E402
@@ -66,7 +67,7 @@ def scanner_task(gap, state, basis):
 
 def ask_scanner(p, task):
     cve, key = task["target"], ("scanner-data", task["target"])
-    if key in p.done or not p.can_act() or sum(isinstance(k, tuple) and k[0] == key[0] for k in p.done) >= SCANNER_LOOKUPS:
+    if key in p.done or not p.can_act() or sum(isinstance(k, tuple) and k[0] == key[0] for k in p.done) >= (FOLLOWED_BACK if p.scope["mode"] == "nuggets" else SCANNER_LOOKUPS):
         return None
     p.done.add(key)
     path, reps = scanner_path(cve), []

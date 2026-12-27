@@ -41,7 +41,7 @@ Project SIL compares what NVD, CISA, GitHub, Microsoft and others say about the 
 
 | | Ask it | You get |
 |---|---|---|
-| **[Nuggets](https://sil.eaimodel.nl/nuggets)** | What did I miss in the last three days? | Attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before. Each with what to do and who says so, and all of it as a digest in everyday words to pass on. |
+| **[Nuggets](https://sil.eaimodel.nl/nuggets)** | What changed, and who has not caught up yet? | Attacks that a record mentions, fixes that were not enough, and critical flaws in products that were attacked before. After the first news it follows corrections of the past week to NVD and to the data behind a scanner. Every item says whether it is new, changed or seen before, and all of it comes as a digest in everyday words to pass on. |
 | **[Discovery](https://sil.eaimodel.nl/inquiry)** | What changed, and what is still open? | Changes in recent records, and the questions they leave. Open questions travel to your next Discovery. |
 | **[Signal Trace](https://sil.eaimodel.nl/trace)** | What does everybody say about this CVE? | One CVE from source to source: what matches, what differs and what is out of date. |
 | **[Agent Trace](https://sil.eaimodel.nl/agent-trace)** | Did an AI agent follow the rule? | A policy, a log or a public repository, from rule to action, and how sure each step is. |

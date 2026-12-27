@@ -4,11 +4,12 @@ import { Link } from "@tanstack/react-router";
 import { chainCard, goldCard } from "@/lib/sil.cards";
 import { goldHistory } from "@/lib/sil.engine";
 import { formatMoment } from "@/lib/sil.format";
-import { CHAIN_INTRO, chainOf, GOLD_INTRO, goldKind, goldText, isSilent, SILENT_INTRO, otherChains, silentGaps, stepName, stepStatus, type Chain, type Gold } from "@/lib/sil.gold";
+import { CHAIN_INTRO, chainOf, GOLD_INTRO, goldKind, goldText, isSilent, SILENT_INTRO, otherChains, shortGold, silentGaps, stepName, stepStatus, type Chain, type Gold } from "@/lib/sil.gold";
 import type { Finding } from "@/lib/sil.schema";
 import { ChainView } from "./ChainView";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
+import { Drawing } from "./RecordTrail";
 import { TakeCard } from "./TakeCard";
 
 type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id">;
@@ -69,26 +70,60 @@ function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; bef
   );
 }
 
+/** Every fact that was followed without becoming a nugget, folded. A silent gap opens it. */
+export function OtherFacts({ finding, before, label, className }: { finding: Shown; before: Record<string, string> | undefined; label: string; className?: string }) {
+  const rest = otherChains(finding);
+  const silent = silentGaps(finding);
+  if (rest.length === 0) return null;
+  return (
+    <Disclosure label={`${label} (${rest.length})`} open={silent.length > 0 || undefined} className={className ?? "mt-4 text-sm"}>
+      {rest.length > silent.length && <p className="mt-1 text-muted-foreground">{CHAIN_INTRO}</p>}
+      {silent.length > 0 && <p className="mt-2 text-muted-foreground">{SILENT_INTRO}</p>}
+      <ul className="mt-3 space-y-5">
+        {rest.map((c) => <Followed key={c.id} c={c} before={before?.[c.id]} at={finding.observed_at} />)}
+      </ul>
+    </Disclosure>
+  );
+}
+
+export const useGoldHistory = (finding: Shown) => useQuery({ queryKey: ["gold-history", finding.run_id], queryFn: () => goldHistory(finding.observed_at), enabled: (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0 }).data;
+
+/** One nugget as a card: who has it and who does not, what that means and what to do. How it travelled and how we know is one tap away. */
+export function GoldCard({ finding, n, before }: { finding: Shown; n: Gold; before: string | undefined }) {
+  const chain = chainOf(finding, n);
+  const { title, text, records } = shortGold(n, chain);
+  return (
+    <li className="sil-case-reader sil-news-card">
+      <div className="sil-reader-heading"><p className="sil-section-tag">Golden nugget{before && " · Seen before"}</p><p className="sil-section-tag">{n.record}</p></div>
+      {records.length > 1 && <Drawing records={records} />}
+      <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{title}</h3>
+      <p className="mt-2 text-[15px] leading-relaxed break-words">{text}</p>
+      <p className="mt-2 text-[15px] leading-relaxed"><span className="font-semibold">Next step: </span>{n.next}</p>
+      <Disclosure label="How it travelled, and how we know" className="mt-3 text-sm">
+        {chain && <div className="mt-2 pl-2.5"><ChainView chain={chain} /></div>}
+        <dl className="mt-4 space-y-2 leading-relaxed">
+          {[["Why it matters", n.why], ["Does anyone know?", n.known], ["Another explanation", n.otherwise]].map(([label, value]) => (
+            <div key={label}><dt className="inline font-semibold">{label}{label?.endsWith("?") ? " " : ": "}</dt><dd className="inline">{value}</dd></div>
+          ))}
+        </dl>
+        <Trail steps={n.trail} />
+        <p className="mt-3"><Link to="/trace" search={{ q: n.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {n.record}</Link></p>
+      </Disclosure>
+      <div className="mt-3 flex border-t pt-1.5"><TakeCard card={() => goldCard(finding, n, finding.observed_at)} name={n.title} className="ml-auto" /></div>
+    </li>
+  );
+}
+
 /** What stands out over the chain, and below it every other fact that was followed. */
 export function GoldView({ finding, research = false }: { finding: Shown; research?: boolean }) {
   const rows = finding.gold ?? [];
-  const silent = silentGaps(finding);
-  const history = useQuery({ queryKey: ["gold-history", finding.run_id], queryFn: () => goldHistory(finding.observed_at), enabled: rows.length > 0 || silent.length > 0 });
+  const history = useGoldHistory(finding);
   if (!finding.chains) return null;
-  const rest = otherChains(finding);
   return (
     <Panel id="gold" title="Golden nuggets" aside={rows.length > 0 ? `${rows.length} found` : "None in this run"}>
       <p className="text-sm leading-relaxed text-muted-foreground">{goldText(finding) ?? GOLD_INTRO}</p>
-      {rows.length > 0 && <ul className="mt-4 space-y-4">{rows.map((n) => <Nugget key={n.id} finding={finding} n={n} before={history.data?.[n.id]} research={research} />)}</ul>}
-      {rest.length > 0 && (
-        <Disclosure label={`${rows.length > 0 ? "Other facts" : "Facts"} followed over the chain (${rest.length})`} open={silent.length > 0 || undefined} className="mt-4 text-sm">
-          {rest.length > silent.length && <p className="mt-1 text-muted-foreground">{CHAIN_INTRO}</p>}
-          {silent.length > 0 && <p className="mt-2 text-muted-foreground">{SILENT_INTRO}</p>}
-          <ul className="mt-3 space-y-5">
-            {rest.map((c) => <Followed key={c.id} c={c} before={history.data?.[c.id]} at={finding.observed_at} />)}
-          </ul>
-        </Disclosure>
-      )}
+      {rows.length > 0 && <ul className="mt-4 space-y-4">{rows.map((n) => <Nugget key={n.id} finding={finding} n={n} before={history?.[n.id]} research={research} />)}</ul>}
+      <OtherFacts finding={finding} before={history} label={`${rows.length > 0 ? "Other facts" : "Facts"} followed over the chain`} />
     </Panel>
   );
 }
