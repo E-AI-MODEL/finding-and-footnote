@@ -102,6 +102,8 @@ flowchart TD
 
 Not every function asks every source. A result names the sources that were read, and the ones that did not answer.
 
+If the Ubuntu web API does not yield a verified record, Discovery, Signal Trace and Agent Trace can read Canonical’s separate [OSV publication](https://github.com/canonical/ubuntu-security-notices) (CC BY-SA 4.0). The record stays attributed to Canonical with its own date and link; the original API status stays visible. This is a fallback representation, not independent corroboration or evidence of complete Ubuntu coverage.
+
 ## How current it is, and when sources disagree
 
 - **Read live.** Project SIL keeps no copy of the CVE data. Every check asks the sources at that moment, and every result shows when it was read. After a day it says how old it is.

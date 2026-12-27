@@ -174,6 +174,21 @@ class RecordTests(unittest.TestCase):
         q = next(q for q in asked(World().trace()) if "take in the change" in q)
         self.assertEqual(q, "Did the GitHub advisory and Ubuntu take in the change that Meta made on 2025-12-11?")
 
+    def test_ubuntu_fallback_keeps_missing_api_and_separate_capture(self):
+        from sil_explorer import external_sources as X
+        class FallbackWorld(World):
+            def __call__(self, method, host, path, **kw):
+                if host == "ubuntu.com":
+                    return ApiReply("no_result", http_status=404)
+                if host == "raw.githubusercontent.com" and path == X.ubuntu_osv_path(CVE):
+                    return ApiReply("observed", json.dumps({"id": "UBUNTU-" + CVE, "published": "2025-12-03T16:00:00Z", "modified": "2025-12-05T16:00:00Z", "affected": []}).encode(), "application/json", (), 200)
+                return super().__call__(method, host, path, **kw)
+        t = FallbackWorld().trace()
+        self.assertIn("Ubuntu", lead(t, "Party"))
+        step = next(s for s in t["steps"] if "Alternate Canonical OSV record" in s["note"])
+        self.assertIn("canonical/ubuntu-security-notices/", step["url"])
+        self.assertIn("Ubuntu", next(x for x in t["limits"] if x.startswith("No record from")))
+
     def test_a_silent_source_is_told_and_no_source_is_an_answer(self):
         w = World()
         w.down = {"services.nvd.nist.gov"}

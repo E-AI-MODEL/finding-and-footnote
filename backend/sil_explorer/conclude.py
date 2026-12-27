@@ -18,7 +18,7 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 CHANNEL_GROUP = {"kev-git": "cisa", "kev-csv": "cisa", "kev-feed": "cisa", "nvd-api": "nvd", "cve-services": "cve",
                  "cvelist-git": "cve", "github-api": "github", "advisory-db-git": "github", "osv-api": "osv",
                  "epss-api": "epss", "github-issue": "issues", **{k: k for k in EXTRA_PUBLISHERS}}
-GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()} | {"agent-docs": "AI agent documentation"}
+GROUP_LABEL = {key: label for key, (label, _) in PUBLISHERS.items()} | {"agent-docs": "AI agent documentation", "ubuntu-osv": "Canonical Ubuntu OSV (CC BY-SA 4.0)"}
 # Bookkeeping fields: a change here rarely answers a question, so it never leads.
 MINOR = {"references", "references_count", "details_sha", "aliases", "cve_id", "notes", "nvd_published_at"}
 FIELD_NAME = {"due_date": "the remediation due date", "cisa_action_due": "the remediation due date",

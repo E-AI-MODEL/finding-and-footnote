@@ -364,7 +364,10 @@ class Record:
     # ------------------------------------------------------------ other publishers
     def vendors(self):
         routes = {r[0]: r for r in X.plans(self.cve, [])}
-        for channel in VENDORS:
+        ubuntu_seen = False
+        for channel in (*VENDORS, "ubuntu-osv"):
+            if channel == "ubuntu-osv" and (ubuntu_seen or self.fetcher.requests >= self.fetcher.max_requests):
+                continue
             _, host, path, params = routes[channel]
             name = X.PUBLISHERS[channel]
             cap, doc = self.get(name, host, path, params, accept={"application/json", "text/plain"})
@@ -378,8 +381,10 @@ class Record:
             if not (published or changed):
                 self.missed.append(name)
                 continue
+            if channel == "ubuntu":
+                ubuntu_seen = True
             src = self.source(f"{name} record", cap, PAGES[channel].format(self.cve) if channel in PAGES else cap.url, changed or published, 1)
-            self.parties.append((name, cap))
+            self.parties.append(("Ubuntu" if channel == "ubuntu-osv" else name, cap))
             facts = [("party", "Published by", name), ("published", "Published", (published or "not stated")[:10]), ("changed", "Last changed", changed[:10] if changed and changed != published else "not stated")]
             if changed and changed != published:
                 self.latest[name] = changed
@@ -393,7 +398,7 @@ class Record:
                 facts.append(("assigner", "Assigner", str(doc["assigner"])[:200]))
             for r in (tracking.get("revision_history") or [])[-10:]:
                 facts.append(("revision", f"Version {r.get('number')}", f"{str(r.get('date'))[:10]}: {clean(str(r.get('summary') or ''), 200)}"))
-            self.step(src, "start", published or changed, f"{name} published its own record" + (f", with {engine}" if engine else ""), "A separate copy. Its dates are those of the publisher.", facts)
+            self.step(src, "start", published or changed, f"{name} published its own record" + (f", with {engine}" if engine else ""), "Alternate Canonical OSV record (CC BY-SA 4.0); the Ubuntu web API did not yield a usable record. Not independent corroboration." if channel == "ubuntu-osv" else "A separate copy. Its dates are those of the publisher.", facts)
 
     # ------------------------------------------------------------ together
     def overview(self):
