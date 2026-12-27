@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { startRun } from "@/lib/sil.engine";
+import { useFeed } from "@/lib/sil.feed";
 import { isActive, PROBLEM } from "@/lib/sil.labels";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { LEVELS } from "@/lib/sil.news";
@@ -28,7 +29,8 @@ export function HomeNews() {
   const runs = useRuns();
   const kept = useRemembered();
   const result = useResult(lastNews(runs));
-  const news = result?.fixes ?? [];
+  const feed = useFeed();
+  const news = (result?.fixes ?? []).filter((item) => !feed.some((f) => f.key === item.id && f.away));
   const of = result && kept.marks?.run === result.run_id ? kept.marks.of : {};
   const n = news.map((item) => ({ item, matches: matchesIn(item, kept) })).filter(({ matches }) => matches.length > 0).toSorted((a, b) => placeOf(a.matches) - placeOf(b.matches))[0]?.item ?? news.find((item) => of[item.id] && of[item.id]?.state !== "known") ?? news[0];
   const busy = runs.some(isActive);
@@ -59,7 +61,7 @@ export function HomeNews() {
         <button type="button" disabled={starting || !ready} onClick={() => void start()} className="press inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg action px-5 text-[15px] font-semibold disabled:opacity-65">Get the news <ArrowRight size={17} aria-hidden="true" /></button>
         {n && <Link to="/nuggets" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Read this one</Link>}
       </div>
-      {n && result ? <ReadAt at={result.observed_at} className="mt-3" /> : <p className="mt-3 text-xs text-muted-foreground">{result ? "Your last check found no news. This is an earlier case." : "Each check reads the sources at that moment."}</p>}
+      {n && result ? <ReadAt at={result.observed_at} className="mt-3" /> : <p className="mt-3 text-xs text-muted-foreground">{result ? (result.fixes?.length ? "You put away the latest news. This is an earlier case." : "Your last check found no news. This is an earlier case.") : "Each check reads the sources at that moment."}</p>}
     </section>
   );
 }

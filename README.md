@@ -50,6 +50,7 @@ Project SIL compares what NVD, CISA, GitHub, Microsoft and others say about the 
 
 - **Already patched something?** Type a CVE and see whether that fix was enough.
 - **Remember.** Switch on the software you use and its news comes first. Add your version, or open a list of packages, and see whether the record lists it as affected. The app can look by itself and notify you, while it is open.
+- **Your feed.** What the app finds by itself comes in as cards, by day. Keep a card from any function, or put it away and the next one takes its place. All of it stays on your device.
 - **Take it along.** Every card in every function as text, Markdown or a picture, a report for a colleague, a file for your AI assistant, or all evidence with checksums.
 
 ## A real result

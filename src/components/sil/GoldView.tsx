@@ -9,6 +9,7 @@ import type { Finding } from "@/lib/sil.schema";
 import { ChainView } from "./ChainView";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
+import { BringBack, PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { TakeCard } from "./TakeCard";
 
@@ -65,7 +66,7 @@ function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; bef
       </dl>
       {research && <Link to="/trace" search={{ q: n.record }} className="mt-3 inline-flex min-h-10 items-center font-medium text-brand underline underline-offset-4">Research {n.record}</Link>}
       <Trail steps={n.trail} />
-      <TakeCard card={() => goldCard(finding, n, finding.observed_at)} name={n.title} className="mt-1 justify-end border-t pt-1" />
+      <TakeCard card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} className="mt-1 justify-end border-t pt-1" />
     </li>
   );
 }
@@ -89,12 +90,12 @@ export function OtherFacts({ finding, before, label, className }: { finding: Sho
 export const useGoldHistory = (finding: Shown) => useQuery({ queryKey: ["gold-history", finding.run_id], queryFn: () => goldHistory(finding.observed_at), enabled: (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0 }).data;
 
 /** One nugget as a card: who has it and who does not, what that means and what to do. How it travelled and how we know is one tap away. */
-export function GoldCard({ finding, n, before }: { finding: Shown; n: Gold; before: string | undefined }) {
+export function GoldCard({ finding, n, before, place = null }: { finding: Shown; n: Gold; before: string | undefined; place?: "page" | "away" | null }) {
   const chain = chainOf(finding, n);
   const { title, text, records } = shortGold(n, chain);
   return (
-    <li className="sil-case-reader sil-news-card">
-      <div className="sil-reader-heading"><p className="sil-section-tag">Golden nugget{before && " · Seen before"}</p><p className="sil-section-tag">{n.record}</p></div>
+    <li tabIndex={-1} className="sil-case-reader sil-news-card outline-hidden">
+      <div className="sil-reader-heading"><p className="sil-section-tag">Golden nugget{before && " · Seen before"}</p><div className="flex shrink-0 items-center gap-2"><p className="sil-section-tag">{n.record}</p>{place === "page" && <PutAway card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} />}</div></div>
       {records.length > 1 && <Drawing records={records} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{title}</h3>
       <p className="mt-2 text-[15px] leading-relaxed break-words">{text}</p>
@@ -109,7 +110,7 @@ export function GoldCard({ finding, n, before }: { finding: Shown; n: Gold; befo
         <Trail steps={n.trail} />
         <p className="mt-3"><Link to="/trace" search={{ q: n.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {n.record}</Link></p>
       </Disclosure>
-      <div className="mt-3 flex border-t pt-1.5"><TakeCard card={() => goldCard(finding, n, finding.observed_at)} name={n.title} className="ml-auto" /></div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">{place === "away" && <BringBack id={n.id} name={n.title} />}<TakeCard card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} className="ml-auto" /></div>
     </li>
   );
 }

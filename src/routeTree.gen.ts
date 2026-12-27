@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgentTraceRouteImport } from './routes/agent-trace'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as EerderOnderzoekRouteImport } from './routes/eerder-onderzoek'
+import { Route as FeedRouteImport } from './routes/feed'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as InquiryRouteImport } from './routes/inquiry'
 import { Route as NuggetsRouteImport } from './routes/nuggets'
@@ -44,6 +45,11 @@ const ArchiveRoute = ArchiveRouteImport.update({
 const EerderOnderzoekRoute = EerderOnderzoekRouteImport.update({
   id: '/eerder-onderzoek',
   path: '/eerder-onderzoek',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedRoute = FeedRouteImport.update({
+  id: '/feed',
+  path: '/feed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/agent-trace': typeof AgentTraceRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
+  '/feed': typeof FeedRoute
   '/how-it-works': typeof HowItWorksRoute
   '/inquiry': typeof InquiryRoute
   '/nuggets': typeof NuggetsRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/agent-trace': typeof AgentTraceRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
+  '/feed': typeof FeedRoute
   '/how-it-works': typeof HowItWorksRoute
   '/inquiry': typeof InquiryRoute
   '/nuggets': typeof NuggetsRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/agent-trace': typeof AgentTraceRoute
   '/archive': typeof ArchiveRoute
   '/eerder-onderzoek': typeof EerderOnderzoekRoute
+  '/feed': typeof FeedRoute
   '/how-it-works': typeof HowItWorksRoute
   '/inquiry': typeof InquiryRoute
   '/nuggets': typeof NuggetsRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/agent-trace'
     | '/archive'
     | '/eerder-onderzoek'
+    | '/feed'
     | '/how-it-works'
     | '/inquiry'
     | '/nuggets'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/agent-trace'
     | '/archive'
     | '/eerder-onderzoek'
+    | '/feed'
     | '/how-it-works'
     | '/inquiry'
     | '/nuggets'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/agent-trace'
     | '/archive'
     | '/eerder-onderzoek'
+    | '/feed'
     | '/how-it-works'
     | '/inquiry'
     | '/nuggets'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   AgentTraceRoute: typeof AgentTraceRoute
   ArchiveRoute: typeof ArchiveRoute
   EerderOnderzoekRoute: typeof EerderOnderzoekRoute
+  FeedRoute: typeof FeedRoute
   HowItWorksRoute: typeof HowItWorksRoute
   InquiryRoute: typeof InquiryRoute
   NuggetsRoute: typeof NuggetsRoute
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/eerder-onderzoek'
       fullPath: '/eerder-onderzoek'
       preLoaderRoute: typeof EerderOnderzoekRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feed': {
+      id: '/feed'
+      path: '/feed'
+      fullPath: '/feed'
+      preLoaderRoute: typeof FeedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/how-it-works': {
@@ -360,6 +380,7 @@ const rootRouteChildren: RootRouteChildren = {
   AgentTraceRoute: AgentTraceRoute,
   ArchiveRoute: ArchiveRoute,
   EerderOnderzoekRoute: EerderOnderzoekRoute,
+  FeedRoute: FeedRoute,
   HowItWorksRoute: HowItWorksRoute,
   InquiryRoute: InquiryRoute,
   NuggetsRoute: NuggetsRoute,

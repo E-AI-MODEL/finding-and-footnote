@@ -136,14 +136,15 @@ export function settleNews(finding: { run_id: string; final: boolean; observed_a
 export type Message = { title: string; body: string };
 
 /** The notification: only about the visitor's own software and high alerts once they have a list, otherwise about everything new. */
-export function messageFor(fresh: News[], kept: Pick<Remembered, "software" | "packages">, first = false): Message | null {
+export function messageFor(fresh: News[], kept: Pick<Remembered, "software" | "packages">, first = false, gold: { title: string }[] = []): Message | null {
   const found = fresh.map((n) => ({ n, matches: matchesIn(n, kept) })).filter(({ matches }) => matches.length > 0).toSorted((a, b) => placeOf(a.matches) - placeOf(b.matches));
   const mine = found.map(({ n }) => n);
   const hit = found.some(({ matches }) => matches.some((m) => m.answer === "affected"));
   const has = kept.software.some((s) => s.on) || kept.packages.list.length > 0;
   const rest = fresh.filter((n) => !mine.includes(n) && (n.level === "alert" || !has));
   const [top, ...more] = [...mine, ...rest];
-  if (!top) return null;
+  // A golden nugget by itself is told to somebody without a list. With a list it waits in the feed.
+  if (!top) return gold[0] && !has ? { title: "New golden nugget", body: gold[0].title } : null;
   const [seen, title] = hit ? ["Your version is listed as affected", "Your version is listed as affected"] : mine.length > 0 ? ["News about your software", "New about your software"] : top.level === "alert" ? ["High alert", "New high alert"] : ["Security news", "New security news"];
   return { title: first ? seen : title, body: `${top.title}${more.length > 0 ? ` And ${more.length} more.` : ""}` };
 }

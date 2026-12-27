@@ -11,7 +11,7 @@ export type Card = {
   /** The records on a line, or null when no drawing would be true. */
   records: readonly TrailRecord[] | null;
   /** The severity that a source gave, null when it gave none, and left out where severity is not the point. */
-  rating?: string | null;
+  rating?: string | null | undefined;
   rows: { label: string; lines: string[] }[];
   links: string[];
   /** What the card does not show. */

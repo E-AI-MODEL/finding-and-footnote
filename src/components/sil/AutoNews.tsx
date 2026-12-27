@@ -3,12 +3,13 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { BellRing } from "lucide-react";
 import { useEffect } from "react";
 
+import { takeIn } from "@/lib/sil.feed";
 import { getRunResult, listRuns, startRun } from "@/lib/sil.engine";
 import { isActive } from "@/lib/sil.labels";
 import { useRuns } from "@/lib/sil.latest";
 import { notify } from "@/lib/sil.notify";
 import { matchesIn } from "@/lib/sil.mine";
-import { isDue, messageFor, remember, remembered, settleNews, unreadText, useRemembered } from "@/lib/sil.remember";
+import { isDue, messageFor, remember, remembered, unreadText, useRemembered } from "@/lib/sil.remember";
 import type { RunStatus } from "@/lib/sil.schema";
 
 const FIRST_MS = 4000;       // the page itself goes first
@@ -37,15 +38,15 @@ async function read(id: string) {
   const kept = remembered();
   if (kept.auto !== id) return;
   const finding = reply.ok ? reply.data.finding : null;
-  const settled = finding ? settleNews(finding) : null;
-  if (!settled || settled.fresh.length === 0) {
+  const settled = finding ? await takeIn(finding, true) : null;
+  if (!settled || settled.fresh.length + settled.gold.length === 0) {
     remember({ auto: null });
     return;
   }
-  const { fresh, first } = settled;
+  const { fresh, first, gold } = settled;
   const mine = fresh.filter((n) => matchesIn(n, kept).length > 0).length;
-  remember({ auto: null, unread: { total: fresh.length, mine, first } });
-  const message = kept.notify ? messageFor(fresh, kept, first) : null;
+  remember({ auto: null, unread: { total: fresh.length + gold.length, mine, first } });
+  const message = kept.notify ? messageFor(fresh, kept, first, gold) : null;
   if (message) await notify(message);
 }
 
@@ -68,13 +69,13 @@ export function AutoNews() {
     if (done && auto !== null) void read(auto).catch((error: unknown) => console.error("New news could not be shown", error));
   }, [done, auto]);
 
-  if (!unread || path === "/nuggets") return null;
+  if (!unread || path === "/feed" || path === "/nuggets") return null;
   return (
     <div role="status" className="border-t bg-secondary">
       <div className="mx-auto flex min-h-10 max-w-[58.5rem] items-center gap-2.5 px-4 py-1.5 text-sm sm:px-5">
         <BellRing className="size-4 shrink-0 text-brand" aria-hidden="true" />
         <span className="min-w-0 flex-1 break-words">{unreadText(unread)}</span>
-        <Link to="/nuggets" className="shrink-0 font-medium underline underline-offset-4">Open</Link>
+        <Link to="/feed" className="shrink-0 font-medium underline underline-offset-4">Open</Link>
       </div>
     </div>
   );

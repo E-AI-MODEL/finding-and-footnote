@@ -16,11 +16,13 @@ import { Remember } from "@/components/sil/Remember";
 import { StoryView } from "@/components/sil/StoryView";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { Working } from "@/components/sil/Working";
+import { allRead, takeIn, useFeed } from "@/lib/sil.feed";
+import type { Gold } from "@/lib/sil.gold";
 import { cancelRun, newsHistory, startRun } from "@/lib/sil.engine";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
 import { useReady } from "@/lib/sil.ready";
-import { remember, remembered, settleNews, useRemembered } from "@/lib/sil.remember";
+import { remember, remembered, useRemembered } from "@/lib/sil.remember";
 import { deliverFile } from "@/lib/sil.actions";
 import { newsExport, verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
@@ -44,15 +46,24 @@ function Outcome({ finding, cve }: { finding: Finding; cve: string | null }) {
   const other = untold(finding);
   const corrected = (finding.chains ?? []).some((c) => c.subject === "versions");
   const before = useGoldHistory(finding);
+  const feed = useFeed();
+  // A golden nugget that stood here before is still true. It makes room for what is new. Somebody who asks for one CVE sees all of it.
+  const all = finding.gold ?? [];
+  const away = cve ? [] : all.filter((n) => feed.some((item) => item.key === n.id && item.away));
+  const seen = cve ? [] : all.filter((n) => before?.[n.id] && !away.includes(n));
+  const fresh = all.filter((n) => !seen.includes(n) && !away.includes(n));
+  const gold = (rows: Gold[], place: "page" | "away" | null = cve || !finding.final ? null : "page") => <ul className="space-y-5">{rows.map((n) => <GoldCard key={n.id} finding={finding} n={n} before={before?.[n.id]} place={place} />)}</ul>;
   return (
     <>
-      {found && (
+      {fresh.length > 0 && (
         <section aria-label="Golden nuggets" className="mb-5">
           <p className="mb-3 text-[15px]"><span className="font-semibold">Golden nuggets.</span> Found by following a correction to everybody who should have it. No source shows this by itself.</p>
-          <ul className="space-y-5">{finding.gold?.map((n) => <GoldCard key={n.id} finding={finding} n={n} before={before?.[n.id]} />)}</ul>
+          {gold(fresh)}
         </section>
       )}
       <NewsView finding={finding} />
+      {seen.length > 0 && <Disclosure label={`Golden nuggets seen before (${seen.length})`} className="panel mb-5 text-sm"><div className="py-3">{gold(seen)}</div></Disclosure>}
+      {away.length > 0 && <Disclosure label={`Golden nuggets put away (${away.length})`} className="panel mb-5 text-sm"><div className="py-3">{gold(away, "away")}</div></Disclosure>}
       {none && !found && <p className="mb-4 text-[15px] leading-relaxed">{cve
         ? `NVD gives no later record that speaks about the fix of ${cve}, and the record itself names no withdrawn fix or attack. That does not prove that the fix is enough.${corrected ? " Its list of affected versions did change. See below what changed." : ""}`
         : "Nothing this time that stands on a record of the last days."}</p>}
@@ -94,7 +105,8 @@ function Nuggets() {
   // What stands on this page has been seen: only what comes after it is new. The news of a search by itself is counted first (AutoNews).
   useEffect(() => {
     if (!news || news.run_id === auto) return;
-    settleNews(news);
+    void takeIn(news, false);
+    void allRead();
     if (remembered().unread !== null) remember({ unread: null });
   }, [news, auto]);
 
