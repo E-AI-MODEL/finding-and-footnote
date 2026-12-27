@@ -8,7 +8,7 @@ import { listRuns } from "@/lib/sil.engine";
 import { useRemembered } from "@/lib/sil.remember";
 import { useTrace } from "@/lib/sil.trace.store";
 
-const PAGES = ["/", "/nuggets", "/trace", "/inquiry", "/agent-trace", "/results", "/archive", "/how-it-works"] as const;
+const PAGES = ["/", "/nuggets", "/feed", "/trace", "/inquiry", "/agent-trace", "/results", "/archive", "/how-it-works"] as const;
 
 /** Keeps the phone awake while something runs. A locked phone pauses the page, and with it the work. */
 function useAwake(busy: boolean) {

@@ -4,22 +4,31 @@ import { ArrowRight } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { ExportPage } from "@/components/sil/AuditDetails";
 import { HoldButton } from "@/components/sil/controls";
 import { ExportMenu, exportChoices } from "@/components/sil/ExportMenu";
+import { Disclosure } from "@/components/sil/Disclosure";
+import { GoldCard, OtherFacts, useGoldHistory } from "@/components/sil/GoldView";
 import { NewsView } from "@/components/sil/NewsView";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { ReadAt } from "@/components/sil/ReadAt";
 import { Remember } from "@/components/sil/Remember";
+import { StoryView } from "@/components/sil/StoryView";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { Working } from "@/components/sil/Working";
-import { cancelRun, startRun } from "@/lib/sil.engine";
+import { allRead, takeIn, useFeed } from "@/lib/sil.feed";
+import type { Gold } from "@/lib/sil.gold";
+import { cancelRun, newsHistory, startRun } from "@/lib/sil.engine";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
 import { useReady } from "@/lib/sil.ready";
-import { addSeen, remember, remembered, useRemembered } from "@/lib/sil.remember";
+import { remember, remembered, useRemembered } from "@/lib/sil.remember";
+import { deliverFile } from "@/lib/sil.actions";
+import { newsExport, verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
+import { untold } from "@/lib/sil.story";
 
-const ABOUT = "Security news of the last days in everyday words: attacks, fixes that were not enough, and critical weaknesses in products that were attacked before. With a digest to pass on.";
+const ABOUT = "What changed in the last days, and who has not caught up yet: attacks, fixes that were not enough, and corrections that did not reach everyone. With a digest to pass on.";
 
 export const Route = createFileRoute("/nuggets")({
   head: () => ({ meta: [{ title: "Nuggets | SIL Explorer" }, { name: "description", content: ABOUT }] }),
@@ -29,19 +38,48 @@ export const Route = createFileRoute("/nuggets")({
 const cveIn = (text: string) => /CVE-\d{4}-\d{4,}/i.exec(text)?.[0].toUpperCase() ?? null;
 const oneOf = (run: RunStatus) => run.scope.identifiers[0] ?? null;
 
-/** What one check gave: the news, or one plain line when there is none. Sources that did not answer are always named. */
+/** What one check gave: first what stands out over the chain, then the news, then what else was followed. Sources that did not answer are always named. */
 function Outcome({ finding, cve }: { finding: Finding; cve: string | null }) {
   const warnings = sourceWarnings(finding);
   const none = !finding.fixes?.length;
+  const found = (finding.gold ?? []).length > 0;
+  const other = untold(finding);
+  const corrected = (finding.chains ?? []).some((c) => c.subject === "versions");
+  const before = useGoldHistory(finding);
+  const feed = useFeed();
+  // A golden nugget that stood here before is still true. It makes room for what is new. Somebody who asks for one CVE sees all of it.
+  const all = finding.gold ?? [];
+  const away = cve ? [] : all.filter((n) => feed.some((item) => item.key === n.id && item.away));
+  const seen = cve ? [] : all.filter((n) => before?.[n.id] && !away.includes(n));
+  const fresh = all.filter((n) => !seen.includes(n) && !away.includes(n));
+  const gold = (rows: Gold[], place: "page" | "away" | null = cve || !finding.final ? null : "page") => <ul className="space-y-5">{rows.map((n) => <GoldCard key={n.id} finding={finding} n={n} before={before?.[n.id]} place={place} />)}</ul>;
   return (
     <>
+      {fresh.length > 0 && (
+        <section aria-label="Golden nuggets" className="mb-5">
+          <p className="mb-3 text-[15px]"><span className="font-semibold">Golden nuggets.</span> Found by following a correction to everybody who should have it. No source shows this by itself.</p>
+          {gold(fresh)}
+        </section>
+      )}
       <NewsView finding={finding} />
-      {none && <p className="mb-4 text-[15px] leading-relaxed">{cve
-        ? `NVD gives no later record that speaks about the fix of ${cve}, and the record itself names no withdrawn fix or attack. That does not prove that the fix is enough.`
-        : "Nothing this time that stands on a record of the last 3 days."}</p>}
+      {seen.length > 0 && <Disclosure label={`Golden nuggets seen before (${seen.length})`} className="panel mb-5 text-sm"><div className="py-3">{gold(seen)}</div></Disclosure>}
+      {away.length > 0 && <Disclosure label={`Golden nuggets put away (${away.length})`} className="panel mb-5 text-sm"><div className="py-3">{gold(away, "away")}</div></Disclosure>}
+      {none && !found && <p className="mb-4 text-[15px] leading-relaxed">{cve
+        ? `NVD gives no later record that speaks about the fix of ${cve}, and the record itself names no withdrawn fix or attack. That does not prove that the fix is enough.${corrected ? " Its list of affected versions did change. See below what changed." : ""}`
+        : "Nothing this time that stands on a record of the last days."}</p>}
       {warnings.length > 0 && <p className="mb-4 text-sm leading-relaxed text-muted-foreground">Not everything could be read: {[...new Set(warnings.map((w) => w.source))].join(", ")}. News can be missing. Try again in a minute.</p>}
+      <OtherFacts finding={finding} before={before} label="Who took it over, and who did not" className="panel mb-5 text-sm" />
+      {other.length > 0 && <Disclosure label={`Other changes in the records that were read (${other.length})`} className="panel mb-5"><div className="pt-3"><StoryView at={finding.final ? finding.observed_at : null} finding={{ fixes: finding.fixes, stories: other }} /></div></Disclosure>}
     </>
   );
+}
+
+async function exportAll() {
+  try {
+    const findings = await newsHistory();
+    if (findings.length === 0 || !(await Promise.all(findings.map(verifyAuditDigest))).every(Boolean)) throw new Error("Nothing verified to export");
+    await deliverFile(new Blob([JSON.stringify(await newsExport(findings), null, 2)], { type: "application/json;charset=utf-8" }), "sil-explorer-nuggets-all-checks.json");
+  } catch { toast.error("Export refused: a result could not be verified, or there is none"); }
 }
 
 function Nuggets() {
@@ -67,9 +105,9 @@ function Nuggets() {
   // What stands on this page has been seen: only what comes after it is new. The news of a search by itself is counted first (AutoNews).
   useEffect(() => {
     if (!news || news.run_id === auto) return;
-    const kept = remembered();
-    const ids = (news.fixes ?? []).map((n) => n.id);
-    if (kept.unread !== null || ids.some((id) => !kept.seen.includes(id))) remember({ unread: null, seen: addSeen(kept.seen, ids) });
+    void takeIn(news, false);
+    void allRead();
+    if (remembered().unread !== null) remember({ unread: null });
   }, [news, auto]);
 
   async function start(cve: string | null) {
@@ -99,7 +137,7 @@ function Nuggets() {
     const cve = running ? oneOf(running) : null;
     return (
       <div>
-        <Working title={interim ? "First news is in, still looking" : cve ? `Checking ${cve}` : "Looking for news"} now={running?.live?.now ?? "Loading the research engine. The first time takes a little longer."}>
+        <Working title={interim ? "First news is in. Now following who took it over" : cve ? `Checking ${cve}` : "Looking for news"} now={running?.live?.now ?? "Loading the research engine. The first time takes a little longer."}>
           {running && <div className="mt-3"><HoldButton label="Hold to stop" busyLabel="Stopping…" busy={stopping || running.cancel_requested} onConfirm={() => void stop(running.id)} /></div>}
         </Working>
         {interim && <div className="mt-6"><NewsView finding={interim} /></div>}
@@ -114,7 +152,7 @@ function Nuggets() {
       <div className="page-panels">
         <Panel id="get-title" title="News of the last 3 days">
           <button type="button" disabled={blocked || !ready} onClick={() => void start(null)} className="press inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg action px-5 text-base font-semibold disabled:opacity-65">Get the news <ArrowRight className="ml-2 size-5" strokeWidth={1.75} aria-hidden="true" /></button>
-          <p className="mt-2 text-sm text-muted-foreground">The first news shows while it is still looking.</p>
+          <p className="mt-2 text-sm text-muted-foreground">The first news shows while it is still looking. After that it follows corrections of the past week to who still has the old version.</p>
           {blocked && <p role="status" className="mt-2 text-sm">{byItself ? "Looking for new news now, because you asked for that under Remember. You can keep reading." : "Another check is running. Wait until it is done, or stop it first."}</p>}
           {failed && <p role="alert" className="mt-2 text-sm leading-relaxed">{failed.title}. {failed.text}</p>}
         </Panel>
@@ -141,6 +179,7 @@ function Nuggets() {
             <ReadAt at={news.observed_at} className="-mt-2 mb-3" />
             <Outcome finding={news} cve={null} />
             <WhatNow choices={exportChoices(news, news.run_id)} note="This result stays on this device for three days." />
+            <ExportPage name="nuggets" label="Export all checks (raw JSON)" hint="Every finished check of Nuggets that is still on this device, with its evidence. For this result only, choose “Keep the evidence” above." onExport={() => void exportAll()} />
           </section>
         )}
       </div>

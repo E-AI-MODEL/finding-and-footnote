@@ -3,13 +3,15 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, X } from "lucide-react";
 
 import { DOSSIER } from "@/data/dossier";
-import { FUNCTIONS, GROUPS, SAVED } from "@/lib/sil.places";
+import { useFeed } from "@/lib/sil.feed";
+import { FEED, FUNCTIONS, GROUPS, SAVED } from "@/lib/sil.places";
 
-const PLACES = [...FUNCTIONS.map((f) => ({ ...f, holds: [] as string[] })), { ...SAVED, holds: ["/result"] }];
+const PLACES = [...FUNCTIONS.map((f) => ({ ...f, holds: [] as string[] })), { ...FEED, holds: [] as string[] }, { ...SAVED, holds: ["/result"] }];
 
 const within = (path: string, place: string) => path === place || path.startsWith(`${place}/`);
 
 export function MainNav() {
+  const unread = useFeed().filter((item) => item.unread).length;
   const path = useRouterState({ select: (state) => state.location.pathname });
   return (
     <Menu.Root key={path}>
@@ -42,7 +44,7 @@ export function MainNav() {
                   return (
                     <Menu.Close key={to} asChild>
                       <Link to={to} aria-current={current ? (path === to ? "page" : "location") : undefined} className="sil-menu-link">
-                        <span className="font-semibold">{label}</span>
+                        <span className="font-semibold">{label}{to === FEED.to && unread > 0 && <span className="text-brand"> · {unread} new</span>}</span>
                         <span className="text-sm text-muted-foreground">{detail}</span>
                       </Link>
                     </Menu.Close>

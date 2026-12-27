@@ -27,7 +27,7 @@ describe("golden nuggets", () => {
     expect(brief(finding).found[0]).toBe(`Golden nugget: ${title}`);
     expect(copySummary(finding)).toContain(`Golden nugget: ${title}`);
     const text = findingToMarkdown(finding);
-    for (const part of ["### Golden nuggets", "- A change that stopped along the way.", "- N08 Threat and severity, CISA KEV (GitHub mirror): Changed here.", "- N07 Enrichment, NVD: Stopped here", "- Amplification: one change stopped at more than one place.", "(N10 to N17): not seen", "- Gap: ", "- Seed: ", "- Does anyone know: Does a public issue", "journal gap:"]) expect(text).toContain(part);
+    for (const part of ["### Golden nuggets", "- A change that stopped along the way.", "- N08 Threat and severity, CISA KEV (GitHub mirror): Changed here.", "- N07 Enrichment, NVD: Stopped here", "- Amplification: one change stopped at more than one place.", "on its own systems: not seen", "- Gap: ", "- Seed: ", "- Does anyone know: Does a public issue", "journal gap:"]) expect(text).toContain(part);
     expect(text.indexOf("### Golden nuggets")).toBeLessThan(text.indexOf("### Unusual text"));
     expect(findingForAssistant(finding)).toContain("Loss, harm or effect on people is a separate claim");
     expect(passagesOf(finding, "r").some((p) => p.kind === "Golden nugget" && p.text.startsWith(title))).toBe(true);

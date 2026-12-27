@@ -5,6 +5,7 @@ from pathlib import Path
 
 import test_early as E
 import test_fixes as F
+import test_receivers as V
 from sil_explorer import reading
 from sil_explorer.interpret import interpret
 from sil_explorer.pipeline import Hooks, QuestionPipeline
@@ -24,7 +25,7 @@ def go(world, *ids, ref=REF):
         def news(self, p):
             f, report = validate(p.dir, build(p, final=False, run_id="i" * 32), p.cfg["lineage_edges"], final=False)
             assert f is not None, report
-            shown.append((p.fetcher.requests, [n["title"] for n in f.get("fixes", [])]))
+            shown.append((p.fetcher.requests, [n["title"] for n in f.get("fixes", [])], len(world.calls)))
     with tempfile.TemporaryDirectory() as tmp:
         p = QuestionPipeline(scope(*ids), Path(tmp) / "run", transport=world, reference=ref, sleep=lambda _: None, hooks=Watch())
         p.run()
@@ -45,8 +46,11 @@ class Alone(unittest.TestCase):
         self.assertEqual(shown[0][1][0], f["fixes"][0]["title"])
         self.assertLess(shown[0][0], 10)
         self.assertLess(shown[0][0], shown[-1][0])
-        self.assertLessEqual(sum(host == "services.nvd.nist.gov" for _, host, _ in world.calls), 6)
-        self.assertFalse(any("/search/" in path or "agent" in path for _, _, path in world.calls))
+        # Nothing about the chain is asked before the news stands on the page.
+        before = world.calls[:shown[-1][2]]
+        self.assertLessEqual(sum(host == "services.nvd.nist.gov" for _, host, _ in before), 6)
+        self.assertFalse(any("/search/" in path or "agent" in path for _, _, path in before))
+        self.assertLess(len(before), len(world.calls))
 
     def test_how_often_it_was_named_is_a_number_without_posts(self):
         world = E.World()
@@ -59,7 +63,7 @@ class Alone(unittest.TestCase):
     def test_one_cve_costs_a_handful_of_questions(self):
         f, _, p = go(F.ActiveMQ(), "CVE-2026-34197", ref=F.T.REF)
         self.assertEqual([(n["level"], n["record"]) for n in f["fixes"]], [("alert", "CVE-2026-45505")])
-        self.assertLess(p.fetcher.requests, 10)
+        self.assertLess(p.fetcher.requests, 16)
 
     def test_the_same_news_as_discovery(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -79,6 +83,50 @@ class Alone(unittest.TestCase):
         for bad in (scope(days=30), scope("CVE-2026-1111", "CVE-2026-2222"), scope("GHSA-x")):
             with self.assertRaises(ValueError), tempfile.TemporaryDirectory() as tmp:
                 QuestionPipeline(bad, Path(tmp) / "run", transport=E.World(), reference=REF)
+
+
+class Chain(unittest.TestCase):
+    """After the news: who took a correction over, and who did not."""
+
+    def setUp(self):
+        reading._ASKED.clear()
+
+    def test_one_cve_finds_what_signal_trace_finds(self):
+        f, _, p = go(V.ReceiverWorld(V.scanner_file("3.0.24", V.BEFORE)), V.CVE, ref=V.REF)
+        c = V.chain(f, "versions")
+        self.assertEqual({s["publisher"]: s["state"] for s in c["stations"]}[V.R.SCANNER_NAME], "stopped")
+        self.assertIn("still takes 3.0.24 for repaired", c["title"])
+        self.assertTrue(any(t["task"] == "detections" for t in p.trace))
+        # What a Signal Trace would ask on top is named and never counted as answered.
+        self.assertTrue(all(d["status"] in {"kept_for_trace", "budget_deferred"} for a in p.agenda for d in a.get("deferred", [])))
+
+    def test_the_planned_checks_are_really_asked(self):
+        world = F.ActiveMQ()
+        _, _, p = go(world, "CVE-2026-34197", ref=F.T.REF)
+        self.assertIn("nvd", {t.get("route") for a in p.agenda for t in a.get("executed", [])})
+
+    def test_a_correction_from_before_the_news_is_followed(self):
+        class Older(V.ReceiverWorld):
+            """Corrected on 20 January; the news of 26 January begins on the 23rd."""
+            def __call__(self, method, host, path, *, params=(), **kw):
+                q = dict(params)
+                if path == "/repos/CVEProject/cvelistV5/commits" and not q.get("path"):
+                    self.calls.append((method, host, path))
+                    inside = q.get("since", "") <= V.AFTER <= q.get("until", "9")
+                    return self.ok([{"sha": V.C2, "commit": {"committer": {"date": V.AFTER}, "message": f"1 changes\n - 0 new CVEs:\n - 1 updated CVEs: {V.CVE}\n"}}] if inside else [])
+                if path == "/rest/json/cvehistory/2.0" and q.get("changeStartDate"):
+                    self.calls.append((method, host, path))
+                    row = {"change": {"cveId": V.CVE, "sourceIdentifier": "ex", "details": [{"type": "Affected", "newValue": "Record modified"}]}}
+                    return self.ok({"totalResults": 1, "cveChanges": [row] if q["changeStartDate"] <= V.AFTER <= q["changeEndDate"] else []})
+                if path == f"/repos/CVEProject/cvelistV5/commits/{V.C2}":
+                    self.calls.append((method, host, path))
+                    n = V.CVE.split("-")
+                    return self.ok({"sha": V.C2, "files": [{"filename": f"cves/{n[1]}/{n[2][:-3]}xxx/{V.CVE}.json", "status": "modified", "patch": '@@\n-                "lessThan": "3.0.24",\n+                "lessThan": "3.0.25",\n '}]})
+                return super().__call__(method, host, path, params=params, **kw)
+        f, shown, p = go(Older(V.scanner_file("3.0.24", V.BEFORE)), ref=V.REF)
+        self.assertEqual([n["kind"] for n in f.get("fixes", [])], ["withdrawn"])
+        self.assertFalse(any(titles for _, titles, _ in shown))
+        self.assertIn("still takes 3.0.24 for repaired", V.chain(f, "versions")["title"])
 
 
 class Pace(unittest.TestCase):

@@ -163,7 +163,7 @@ describe("the buttons", () => {
     const [, c] = cards[0] ?? [];
     if (!c) throw new Error("no card");
     render(<TakeCard card={() => c} name="x" />);
-    fireEvent.keyDown(screen.getByRole("button", { name: /^Save or share: x$/ }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Share or save as a file: x$/ }), { key: "Enter" });
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent?.replace(/(\)|Markdown|link).*/, "$1"))).toEqual(["Picture (.png)", "Markdown", "Copy as Markdown", "Copy the link"]);
     fireEvent.click(screen.getByRole("menuitem", { name: /^Copy as Markdown/ }));
     await act(async () => { await Promise.resolve(); });

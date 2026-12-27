@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { compareNews, knownSchema, markSchema } from "./sil.known";
 import { matchesIn, placeOf, words } from "./sil.mine";
 import type { News } from "./sil.news";
 import { MAX_PACKAGES } from "./sil.packages";
@@ -28,14 +29,16 @@ const schema = z.object({
   /** The search that this device started by itself, until its news is read. */
   auto: z.string().nullable(),
   seen: z.array(z.string().max(40)).max(MAX_SEEN),
-  /** What the last search by itself added. */
-  fresh: z.object({ run: z.string(), ids: z.array(z.string().max(40)).max(12) }).nullable(),
+  /** What was said about them, so that a change is news too. Absent before 27 December 2026. */
+  known: z.array(knownSchema).max(200).default([]),
+  /** What was new, changed or seen before in the newest result. It stays the same while somebody reads. */
+  marks: z.object({ run: z.string(), of: z.record(z.string(), markSchema) }).nullable().default(null),
   /** The line under the menu, until the visitor opens the news. */
   unread: z.object({ total: z.number().int(), mine: z.number().int(), first: z.boolean() }).nullable(),
 });
 export type Remembered = z.infer<typeof schema>;
 
-export const NOTHING: Remembered = { software: [], packages: { file: "", list: [] }, every: 0, notify: false, tried: null, auto: null, seen: [], fresh: null, unread: null };
+export const NOTHING: Remembered = { software: [], packages: { file: "", list: [] }, every: 0, notify: false, tried: null, auto: null, seen: [], known: [], marks: null, unread: null };
 
 let now: Remembered | null = null;
 const listeners = new Set<() => void>();
@@ -118,20 +121,33 @@ export function isDue(kept: Pick<Remembered, "every" | "tried">, last: number | 
 
 export const addSeen = (seen: string[], ids: string[]) => [...new Set([...ids, ...seen])].slice(0, MAX_SEEN);
 
+/** Holds a finished result against what this device saw, once per result. A run that was cut short changes nothing here. The first result has
+ * nothing to be compared with, so it gets no marks. Returns the items that are new or changed; the page and the notification both use this. */
+export function settleNews(finding: { run_id: string; final: boolean; observed_at: string; fixes?: News[] | undefined }): { fresh: News[]; first: boolean } | null {
+  const kept = remembered();
+  if (!finding.final || kept.marks?.run === finding.run_id) return null;
+  const news = finding.fixes ?? [];
+  const first = kept.seen.length === 0 && kept.known.length === 0;
+  const { marks, known } = compareNews(news, kept.known, kept.seen, finding.observed_at);
+  remember({ known, seen: addSeen(kept.seen, news.map((n) => n.id)), marks: { run: finding.run_id, of: first ? {} : marks } });
+  return { fresh: first ? news : news.filter((n) => marks[n.id]?.state !== "known"), first };
+}
+
 export type Message = { title: string; body: string };
 
 /** The notification: only about the visitor's own software and high alerts once they have a list, otherwise about everything new. */
-export function messageFor(fresh: News[], kept: Pick<Remembered, "software" | "packages">, first = false): Message | null {
+export function messageFor(fresh: News[], kept: Pick<Remembered, "software" | "packages">, first = false, gold: { title: string }[] = []): Message | null {
   const found = fresh.map((n) => ({ n, matches: matchesIn(n, kept) })).filter(({ matches }) => matches.length > 0).toSorted((a, b) => placeOf(a.matches) - placeOf(b.matches));
   const mine = found.map(({ n }) => n);
   const hit = found.some(({ matches }) => matches.some((m) => m.answer === "affected"));
   const has = kept.software.some((s) => s.on) || kept.packages.list.length > 0;
   const rest = fresh.filter((n) => !mine.includes(n) && (n.level === "alert" || !has));
   const [top, ...more] = [...mine, ...rest];
-  if (!top) return null;
+  // A golden nugget by itself is told to somebody without a list. With a list it waits in the feed.
+  if (!top) return gold[0] && !has ? { title: "New golden nugget", body: gold[0].title } : null;
   const [seen, title] = hit ? ["Your version is listed as affected", "Your version is listed as affected"] : mine.length > 0 ? ["News about your software", "New about your software"] : top.level === "alert" ? ["High alert", "New high alert"] : ["Security news", "New security news"];
   return { title: first ? seen : title, body: `${top.title}${more.length > 0 ? ` And ${more.length} more.` : ""}` };
 }
 
 /** The first time there is nothing to compare with, so nothing is called new then. */
-export const unreadText = ({ total, mine, first }: { total: number; mine: number; first: boolean }) => `${first ? `${total} news ${total === 1 ? "item" : "items"}` : `${total} new since the last time`}${mine > 0 ? `, ${mine} about your software` : ""}.`;
+export const unreadText = ({ total, mine, first }: { total: number; mine: number; first: boolean }) => `${first ? `${total} news ${total === 1 ? "item" : "items"}` : `${total} new or changed since the last time`}${mine > 0 ? `, ${mine} about your software` : ""}.`;

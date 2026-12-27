@@ -3,6 +3,7 @@
 // The rule for staying silent is stricter than there: one shared word is not enough to call a passage an answer.
 import { outcomeText } from "./sil.carried";
 import type { Finding } from "./sil.schema";
+import { recordsOf } from "./sil.story";
 import { STAGE, STATE, type AgentTrace } from "./sil.trace";
 
 export type Passage = {
@@ -48,6 +49,8 @@ export function passagesOf(finding: Finding, run: string): Passage[] {
   else add("Answer", finding.answer, "", finding.scope.identifiers[0] ?? "");
   for (const c of finding.comparisons) add("Comparison", c.statement || c.panels.map((p) => `${p.publisher}: ${p.value}`).join(". "), `${c.field_label} ${c.record}`, c.record);
   for (const e of finding.evidence) add("Source value", `${e.field_label}: ${e.value_full ?? e.value_display ?? e.recorded_value}`, `${e.publisher} ${e.record}`, e.record, e.source_url, `${e.publisher}, ${e.version_at ? `version of ${e.version_at.slice(0, 10)}` : "version date not stated"}`);
+  for (const n of finding.fixes ?? []) add("News", `${n.title} ${n.happened} ${n.do}`, `${(n.records ?? [n.record]).join(" ")} ${n.what ?? ""}`, n.record, n.steps[0]?.url ?? null, n.said);
+  for (const s of finding.stories ?? []) add("What happened", `${s.title} ${s.means ?? ""} ${s.steps.map((x) => x.text).join(" ")}`, recordsOf(s).join(" "), s.record, s.steps[0]?.url ?? null);
   for (const n of finding.gold ?? []) add("Golden nugget", `${n.title} ${n.why}`, n.record, n.record);
   for (const c of finding.chains ?? []) add("Fact over the chain", c.title, `${c.record} ${c.stations.map((s) => s.publisher).join(" ")}`, c.record, c.stations[0]?.url || null);
   for (const n of finding.nuggets ?? []) add("Unusual text", `${n.what}. ${n.passage}`, `${n.record} ${n.places.map((p) => p.publisher).join(" ")}`, n.record, n.places[0]?.url ?? null);

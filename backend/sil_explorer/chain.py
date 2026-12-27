@@ -306,6 +306,7 @@ def _versions(c, state, captures, now):
             now_stated = _stated(read(live[-1][0], "cve-services"))
             after = (after[0] & now_stated[0], after[1] & now_stated[1])
         added, fixes = after[0] - before[0], after[1] - before[1]
+        named = sorted({re.sub(r"[()]", " ", str(row[1])).strip() for row in json.loads(read(new, "cvelist-git")) if row[1]})
         ranges = json.loads(read(nvd[-1][0], "nvd-api")) if nvd else []
     except (ValueError, TypeError, AttributeError, IndexError):
         return None
@@ -314,7 +315,8 @@ def _versions(c, state, captures, now):
     changed, page = _when(c["panels"][1]["effective_at"]), PAGE["nvd-api"].format(record)
     ordered = sorted(added, key=lambda r: _number(r[0]))
     told = "; ".join([f"affected from {a} and before {b}" if a != b else f"a range that starts and ends at {a}, so it holds no version" for a, b in ordered] + [f"fixed in {v}" for v in sorted(fixes - {b for _, b in added}, key=_number)])
-    out = {"told": told, "terms": [ordered[0][1] if ordered else sorted(fixes, key=_number)[0], "NVD"], "stations": []}
+    # A number says little to a reader, so the product stands next to it.
+    out = {"told": told, "of": f" ({clean(named[0], 40)}{f' and {len(named) - 1} more' if named[1:] else ''})" if named else "", "terms": [ordered[0][1] if ordered else sorted(fixes, key=_number)[0], "NVD"], "stations": []}
     scanner, held = _scanner(state, record, read, (added, fixes, before[1] - after[1]), changed, now)
     if not nvd:
         out["stations"] += [_station("N09", "NVD, copy of the CVE record", record, "not_seen", "Not seen in this run"), *scanner]
@@ -468,7 +470,7 @@ def build(state, comparisons, captures, reference):
                 continue
             subject, stations, terms, base["effect"] = "versions", found["stations"], found["terms"], found.get("effect")
             note = found.get("note")
-            head = f"The CVE record of {record} changed its versions on {day}: {found['told']}."
+            head = f"The CVE record of {record}{found['of']} changed its versions on {day}: {found['told']}."
         elif (channel, field) in ROUTES:
             table, subject = ROUTES[channel, field]
             stations, back = _copied(c, state, now, table, comparisons)
@@ -486,7 +488,7 @@ def build(state, comparisons, captures, reference):
         reached, held = _names(stations, "followed"), _names([{**s, "state": "held"} if s["state"] in {"stopped", "third_value"} else s for s in stations], "held")
         tail = (f" It reached {reached}." if reached else "") + (f" It did not reach {held}" + (f", which {base['effect']}." if base["effect"] else ".") if held else "") + (f" {note}" if note else "")
         if note and len(head + tail) > 400:           # the versions stand in the first station too; what the old data means stands only here
-            head = f"The CVE record of {record} changed its versions on {day}."
+            head = f"The CVE record of {record}{found['of']} changed its versions on {day}."
         out.append({**base, "subject": subject, "stations": stations, "terms": terms, "phenomena": _phenomena(stations, back, returned),
                     "title": clean(head + (" That is the value it had before an earlier change." if returned else "") + tail, 400)})
     for x in out:

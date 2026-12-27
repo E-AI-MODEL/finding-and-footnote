@@ -840,7 +840,7 @@ NOT_FOLLOWED = {"kev_history_not_available": "No earlier version of the CISA KEV
                 "skipped_rate_limited": "The source allowed no more requests", "history_cap": "The limit for reading older versions was reached",
                 "linked_record_not_addressable": "The linked record has no fixed address that can be read", "undated_representation": "The record has no usable date",
                 "relation_claim_cap": "The limit for recorded relations was reached", "category_not_allowed": "This kind of source is not part of the check",
-                "document_not_addressable": "The document has no fixed address that can be read", "budget_deferred": "No room left in this run"}
+                "document_not_addressable": "The document has no fixed address that can be read", "budget_deferred": "No room left in this run", "kept_for_trace": "Further questions that a Signal Trace of the record asks"}
 
 
 def not_followed(negatives, agenda):

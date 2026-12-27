@@ -431,6 +431,12 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
   return record ? { ok: true, data: record.status } : fail("not_found");
 }
 
+/** Every finished check of Nuggets that this device still holds, the newest first. */
+export async function newsHistory(): Promise<Finding[]> {
+  if (!supported()) return [];
+  return (await readRuns().catch((): RunRecord[] => [])).toSorted((a, b) => b.created - a.created).flatMap(({ finding }) => (finding?.final && finding.scope.mode === "nuggets" ? [finding] : []));
+}
+
 /** Golden nuggets and silent gaps in earlier results on this device, with the first date: each is measured against what was seen before. */
 export async function goldHistory(before: string): Promise<Record<string, string>> {
   if (!supported()) return {};

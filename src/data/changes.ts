@@ -1,6 +1,9 @@
 // What changed in Project SIL, newest first: one short line per change that a visitor can notice. Every pull request that changes what
 // somebody sees or how a result comes about adds a line here (AGENTS.md).
 export const CHANGES: readonly (readonly [day: string, what: string])[] = [
+  ["2026-12-27", "Your feed: what Nuggets finds by itself comes in as cards, by day. Keep any card, or put it away with the cross and the next one takes its place."],
+  ["2026-12-27", "Nuggets follows its news over the chain: golden nuggets stand on top, and every item says whether it is new, changed or seen before."],
+  ["2026-12-27", "A correction is also found when the record gives its product another name or uses letters in a version, as OpenSSL does."],
   ["2026-12-27", "A corrected version list is followed into the data behind the Grype scanner. Detection rules and public checks that name a vulnerability stand next to it, with their days."],
   ["2026-12-26", "News shows when it was read, and says so when it is more than a day old. New explanation of what happens when sources disagree."],
   ["2026-12-26", "Digest in everyday words above the news, with a question for your team."],

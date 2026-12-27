@@ -158,7 +158,7 @@ def asked_about(scope):
 
 def follow_up(record, listed, gap_id, basis):
     """What the seed asks next: who received the short list, and was it reported where CVE records are corrected?"""
-    ask = {"kind": "search", "provider": "github-issues", "gap_id": gap_id, "basis": basis, "since": False, "priority": 1}
+    ask = {"kind": "search", "provider": "github-issues", "gap_id": gap_id, "basis": basis, "since": False, "priority": 1, "silent": True}
     name = re.sub(r"[^\w .+-]", " ", listed)[:60].strip()
     return [{**ask, "query": f'"{record}" "{name}"', "purpose": "downstream", "reason": "Did the short product list reach a public alert?"},
             {**ask, "query": f'repo:CVEProject/cvelistV5 "{record}"', "purpose": "reason", "reason": "Was the missing product reported where CVE records are corrected?"}]

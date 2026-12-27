@@ -43,6 +43,9 @@ NEXT = {"break": "Ask the owner of the step where it stopped whether that is mea
         "omission": silence.NEXT}
 
 
+SCANNED = "If you scan with Grype, compare the version that you run with the CVE record yourself. Look at the same chain again in a few days."
+
+
 def kind_of(row):
     """What the chain shows that no station shows by itself, or None."""
     states = {s["state"] for s in row["stations"]}
@@ -190,7 +193,7 @@ def report(state, comparisons, captures, reference, reviews):
             seen = row.get("seen") or []
             known += (f" Also listed by {', '.join(seen)}, with no earlier date in what was read." if seen else " No third source that lists it was read, so a common origin is not ruled out.")
         rows.append({"id": "g:" + row["key"], "chain": cid, "kind": kind, "record": row["record"], "title": row["title"], "why": WHY[kind] + SEPARATE,
-                     "otherwise": OTHERWISE[kind], "known": known, "next": NEXT[kind], "stopped": len(held), "trail": trail})
+                     "otherwise": OTHERWISE[kind], "known": known, "next": SCANNED if receivers.SCANNER_NAME in held else NEXT[kind], "stopped": len(held), "trail": trail})
     return rows, chains
 
 

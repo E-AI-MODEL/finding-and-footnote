@@ -584,6 +584,18 @@ export async function verifyProjection(text: string): Promise<boolean> {
   }
 }
 
+/** Every check of Nuggets that is still on the device, with one checksum over the whole. Each result keeps its own checksums, and opens by itself as an audit file does. */
+export async function newsExport(findings: Finding[]) {
+  const runs: unknown = JSON.parse(JSON.stringify(findings));
+  return {
+    schema: "sil-explorer/news-log/v1",
+    holds: "the finished checks of Nuggets that are still on this device; a result is kept for three days unless it was saved",
+    runs: findings.map((f) => ({ run_id: f.run_id, observed_at: f.observed_at, news: (f.fixes ?? []).map((n) => n.id), golden_nuggets: (f.gold ?? []).map((n) => n.id), sha256_audit: f.integrity?.sha256_audit ?? null, sha256_outcome: f.integrity?.sha256_outcome ?? null })),
+    sha256_log: await digest(canonicalAudit(runs)),
+    findings,
+  };
+}
+
 /** Everything Discovery keeps on the device: all runs, all questions and the reviewer's notes, with one checksum over the whole. */
 export async function historyExport(board: InquiryLog) {
   const contents: unknown = JSON.parse(JSON.stringify(board));

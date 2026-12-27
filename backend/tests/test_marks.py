@@ -41,7 +41,7 @@ def news(docs, held=(), asked=(), feed=True):
 class Mark(unittest.TestCase):
     def test_a_mark_that_was_just_set_is_news_and_the_publisher_says_it(self):
         [n] = news({"CVE-2026-95606": [record(tag=False, changed="2026-10-07T17:49:58.857Z"), record()]}, {"CVE-2026-95606": "2026-12-23"})
-        self.assertEqual(n["title"], "Now marked as used in attacks: CVE-2026-95606 in The Events Calendar. CISA's list does not have it.")
+        self.assertEqual(n["title"], "Now marked as used in attacks: CVE-2026-95606 in The Events Calendar. CISA's list of 25 December 2026 does not have it.")
         self.assertIn("On 23 December 2026 it marked the record as known to be exploited.", n["happened"])
         self.assertTrue(n["said"].startswith("Patchstack says so, with a mark in the record. It does not say how it knows"))
         self.assertIn("that is no second source", n["said"])          # Previdian follows the mark within minutes

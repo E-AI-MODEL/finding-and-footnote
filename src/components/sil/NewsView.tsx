@@ -1,16 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { newsCard } from "@/lib/sil.cards";
+import { useFeed } from "@/lib/sil.feed";
 import { formatMoment } from "@/lib/sil.format";
 import { DECIDE, LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/lib/sil.news";
+import { knownText, type Mark } from "@/lib/sil.known";
 import { matchesIn, placeOf, type Match } from "@/lib/sil.mine";
 import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
 import { cardId, Digest } from "./Digest";
 import { Disclosure } from "./Disclosure";
+import { BringBack, PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
 import { TakeCard } from "./TakeCard";
@@ -20,12 +23,13 @@ const OPEN = 3;      // the rest of a group is one tap away
 const source = (url: string, name: string) => (url ? <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{name}<span className="sr-only"> (opens in a new window)</span></a> : <span className="font-medium">{name}</span>);
 
 /** The top of a card: what kind of news, from which day, who has it and who does not, and how severe it is. */
-export function NewsTop({ n, title, isNew = false }: { n: News; title: string; isNew?: boolean }) {
+export function NewsTop({ n, title, mark, corner }: { n: News; title: string; mark?: Mark | undefined; corner?: ReactNode }) {
   return (
     <>
-      <div className="sil-reader-heading"><p className="sil-section-tag">{title}{isNew && <span className="text-brand"> · New</span>}</p><p className="sil-section-tag">{newsDay(n)}</p></div>
+      <div className="sil-reader-heading"><p className="sil-section-tag">{title}{mark && mark.state !== "known" && <span className="text-brand"> · {mark.state === "new" ? "New" : "Changed"}</span>}{mark?.state === "known" && " · Seen before"}</p><div className="flex shrink-0 items-center gap-2"><p className="sil-section-tag">{newsDay(n)}</p>{corner}</div></div>
       {n.trail && <Drawing records={n.trail} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{n.title}</h3>
+      {mark?.state === "changed" && <p className="mt-2 text-[15px] leading-relaxed break-words"><span className="font-semibold">What changed since your last check: </span>{mark.changes.join(" ")}</p>}
       <SeverityScale rating={n.rating} className="mt-2.5" />
     </>
   );
@@ -46,7 +50,7 @@ const Rows = ({ rows }: { rows: NewsRow[] }) => (
 );
 
 /** Your own software first: what the record says about your version. Then three layers: the news with its drawing, what somebody needs to decide, and who says it with the evidence. The first card stands open. */
-function Card({ n, open, isNew, yours, added, readAt, inDigest, onUse }: { n: News; inDigest: boolean; open: boolean; isNew: boolean; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
+function Card({ n, open, mark, yours, added, readAt, place, inDigest, onUse }: { n: News; place: "page" | "away" | null; inDigest: boolean; open: boolean; mark: Mark | undefined; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
   const title = LEVELS.find(([level]) => level === n.level)?.[1] ?? "News";
   const { use } = n;
   // With only WordPress on the list, the plugin itself can still be added, and then its version.
@@ -68,14 +72,15 @@ function Card({ n, open, isNew, yours, added, readAt, inDigest, onUse }: { n: Ne
   );
   return (
     <li id={cardId(n)} tabIndex={-1} className="sil-case-reader sil-news-card scroll-mt-24 outline-hidden">
-      <NewsTop n={n} title={title} isNew={isNew} />
+      <NewsTop n={n} title={title} mark={mark} corner={place === "page" && readAt && <PutAway card={() => newsCard(n, readAt)} id={n.id} name={n.record} />} />
       {yours.length > 0 && <YourVersion matches={yours} />}
       {open ? facts : <Disclosure label="What it means, and what to do" className="mt-3 text-sm">{facts}</Disclosure>}
       {added.length > 0 && <YourVersion matches={added} />}
       {(asks || readAt) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
           {asks && use && <button type="button" onClick={() => onUse(use)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium"><Plus className="size-4 shrink-0 text-brand" aria-hidden="true" /><span>I use this<span className="sr-only">: {use}</span></span></button>}
-          {readAt && <TakeCard card={() => newsCard(n, readAt)} name={n.record} className="ml-auto" />}
+          {place === "away" && <BringBack id={n.id} name={n.record} />}
+          {readAt && <TakeCard card={() => newsCard(n, readAt)} id={n.id} name={n.record} className="ml-auto" />}
         </div>
       )}
     </li>
@@ -97,17 +102,25 @@ function groups(all: News[], matches: (n: News) => Match[]): Group[] {
 
 /** Stands above everything else. A high alert is confirmed in a second place and rated high, or used in attacks; one source says so. */
 export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "sources" | "run_id" | "final" | "observed_at">> }) {
-  const { software, packages, fresh } = useRemembered();
+  const { software, packages, marks } = useRemembered();
+  const of = marks !== null && marks.run === finding.run_id ? marks.of : {};
   // Added from a card on this page: that card stays where it is while somebody reads, and goes first the next time.
   const [added, setAdded] = useState<string[]>([]);
   const settled = software.filter((s) => !added.includes(s.name));
   const before = (n: News) => matchesIn(n, { software: settled, packages });
-  const parts = groups(finding.fixes ?? [], before);
+  // What was seen before and did not change stands folded, so the page shows what is new. News about a version that you run stays in sight.
+  // Only the latest news has marks. Somebody who asks for one CVE, or opens an older result, sees all of it.
+  const latest = marks !== null && marks.run === finding.run_id;
+  const feed = useFeed();
+  const away = latest ? (finding.fixes ?? []).filter((n) => feed.some((item) => item.key === n.id && item.away)) : [];
+  const here = (finding.fixes ?? []).filter((n) => !away.includes(n));
+  const seen = here.filter((n) => of[n.id]?.state === "known" && !before(n).some((m) => m.answer === "affected"));
+  const parts = groups(here.filter((n) => !seen.includes(n)), before);
+  const told = knownText(Object.values(of));
   const first = parts[0]?.rows[0];
   // While it is still looking a card can still change, so it can be taken along once the search is done.
   const readAt = finding.final && finding.observed_at ? finding.observed_at : null;
-  const digest = readAt !== null && (finding.fixes ?? []).length > 1;
-  const isNew = (n: News) => fresh !== null && fresh.run === finding.run_id && fresh.ids.includes(n.id);
+  const digest = readAt !== null && here.length - seen.length > 1;
   function use(name: string) {
     if (!setSoftware(name, true)) {
       toast.error("Your list is full. Clear it under Remember first.");
@@ -116,12 +129,15 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partia
     setAdded((before) => [...before, name]);
     toast.success(`${name} is on your list. News about it comes first from now on.`);
   }
-  const cards = (part: News[]) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} open={n === first} isNew={isNew(n)} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest} readAt={readAt} onUse={use} />)}</ul>;
-  return <>{digest && <Digest finding={finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
+  const cards = (part: News[], place: "page" | "away" | null = latest ? "page" : null) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} place={place} open={n === first} mark={of[n.id]} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest} readAt={readAt} onUse={use} />)}</ul>;
+  return <>{told && <p role="status" className="mb-3 text-[15px]">{told}</p>}{digest && <Digest finding={seen.length + away.length > 0 ? { ...finding, fixes: parts.flatMap((p) => p.rows) } : finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
     <section key={name} aria-label={name} {...(rows.some((n) => n.level === "alert") ? { role: "alert" } : {})} className="mb-5">
       {note && <p className="mb-3 text-[15px]"><span className="font-semibold">{name}.</span> {note}</p>}
       {cards(rows.slice(0, OPEN))}
       {rows.length > OPEN && <Disclosure label={`${rows.length - OPEN} more: ${name.toLowerCase()}`} className="panel mt-5 text-sm"><div className="py-3">{cards(rows.slice(OPEN))}</div></Disclosure>}
     </section>
-  ))}</>;
+  ))}
+    {parts.length === 0 && seen.length + away.length > 0 && <p className="mb-5 text-[15px]">That was all the news of this check. What you saw or put away is below.</p>}
+    {seen.length > 0 && <Disclosure label={`Seen before, and unchanged (${seen.length})`} className="panel mb-5 text-sm"><div className="py-3">{cards(seen)}</div></Disclosure>}
+    {away.length > 0 && <Disclosure label={`Put away (${away.length})`} className="panel mb-5 text-sm"><div className="py-3">{cards(away, "away")}</div></Disclosure>}</>;
 }

@@ -6,5 +6,6 @@ export const FUNCTIONS = [
   { to: "/agent-trace", label: "Agent Trace", detail: "See whether an AI agent followed a rule", group: "Check something yourself" },
 ] as const;
 
+export const FEED = { to: "/feed", label: "Your feed", detail: "What came in, and the cards you kept", group: "Yours" } as const;
 export const SAVED = { to: "/results", label: "Saved results", detail: "Open, export or import a report", group: "Yours" } as const;
 export const GROUPS = ["What is new", "Check something yourself", "Yours"] as const;

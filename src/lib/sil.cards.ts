@@ -2,7 +2,7 @@
 import { ALWAYS, type Brief } from "./sil.brief";
 import { SITE, type Card } from "./sil.card";
 import { formatMoment } from "./sil.format";
-import { chainOf, goldKind, isSilent, stationState, type Chain, type Gold } from "./sil.gold";
+import { chainOf, goldKind, isSilent, stationState, type Chain, type Gold, shortGold } from "./sil.gold";
 import { readable } from "./sil.readable";
 import { resultText } from "./sil.report";
 import { DECIDE, LEVELS, newsDay, newsRows, type News } from "./sil.news";
@@ -50,9 +50,10 @@ function overChain(chain: Chain | undefined): Card["rows"] {
 
 export function goldCard(finding: Pick<Finding, "chains">, n: Gold, at: string): Card {
   const chain = chainOf(finding, n);
+  const { title, records } = shortGold(n, chain);
   return {
-    tag: "Golden nugget", day: "", title: n.title, records: (chain && chainTrail(chain)?.records) ?? null,
-    rows: [...row("What kind", `${goldKind(n)}.`), ...row("Why it matters", n.why), ...row("Does anyone know?", n.known), ...row("Another explanation", n.otherwise), ...row("Next step", n.next), ...overChain(chain)],
+    tag: "Golden nugget", day: "", title, records: records.length > 1 ? records : null,
+    rows: [...row("What was found", n.title), ...row("What kind", `${goldKind(n)}.`), ...row("Why it matters", n.why), ...row("Does anyone know?", n.known), ...row("Another explanation", n.otherwise), ...row("Next step", n.next), ...overChain(chain)],
     links: [...cve(n.record), ...(chain ? seen(chain).map((s) => s.url) : [])], limit: "Loss or harm is not established.", ...about(n.record), at, own: false,
   };
 }

@@ -47,8 +47,10 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
            "issue_reads_per_search": 2, "stop_after_empty_rounds": 1, "max_relation_claims": 20, "kev_versions": 4,
            "kev_max_changes": 6, "kev_followups": 3, "downstream_issue_reads": 3, "cna_listing": 10, "cna_followups": 2,
            "publication_reads": 0, "publication_followups": 2, "whole_histories": 1}      # only Discovery reads the publications
-# Nuggets reads only what can hold news and nothing around it: a check that somebody waits for.
-NEWS_BUDGET = {"max_requests": 110, "max_actions": 110, "max_runtime_seconds": 120, "max_tasks_per_round": 60}
+# Nuggets shows the news first and then follows it over the chain. The news keeps the old limits, so the second part never delays it.
+NEWS_BUDGET = {"max_requests": 170, "max_actions": 170, "max_runtime_seconds": 210, "max_tasks_per_round": 60}
+KEPT_FOR_CHAIN = {"actions": 60, "requests": 60, "seconds": 90}
+BACK_CHECKED = 4         # older corrections looked up in NVD
 INQUIRY_WINDOWS = {(1, 12), (3, None), (7, None), (30, None)}      # days, and hours when the period is shorter than a day
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
 NVD_SAMPLE = 10
@@ -177,6 +179,7 @@ class QuestionPipeline(P.Pipeline):
         self.scope = scope
         self.hooks = hooks or Hooks()
         self.was_cancelled = False
+        self.following = False   # Nuggets: the news is in, the chain behind it comes next
         self.judging = False     # the research is done; what was kept for the counter-checks may be used
         self.kev_brackets = {}
         self.keyword_fallback = False
@@ -240,11 +243,11 @@ class QuestionPipeline(P.Pipeline):
         if self.hooks.cancelled():
             self.was_cancelled = True
             return False
-        if self.scope["mode"] != "inquiry":
+        if self.scope["mode"] not in {"inquiry", "nuggets"}:
             return super().can_act(searches)
         if self.judging:
             return super().can_act()        # these checks do not use the engine's search contract
-        st, kept = self.budget_state(), KEPT_FOR_CHECKS
+        st, kept = self.budget_state(), {k: self.kept(k) for k in KEPT_FOR_CHECKS}
         return (st["actions_used"] < st["actions_max"] - kept["actions"] and st["requests_used"] < st["requests_max"] - kept["requests"]
                 and (not searches or st["searches_used"] < st["searches_max"]) and self.runtime_left() > kept["seconds"])
 
@@ -254,7 +257,9 @@ class QuestionPipeline(P.Pipeline):
                 else "time" if self.runtime_left() <= self.kept("seconds") else "action")
 
     def kept(self, what):
-        return KEPT_FOR_CHECKS[what] if self.scope["mode"] == "inquiry" and not self.judging else 0
+        if self.judging or self.scope["mode"] not in {"inquiry", "nuggets"}:
+            return 0
+        return (KEPT_FOR_CHECKS if self.scope["mode"] == "inquiry" or self.following else KEPT_FOR_CHAIN)[what]
 
     def _save(self):
         super()._save()
@@ -319,11 +324,15 @@ class QuestionPipeline(P.Pipeline):
         return self.news() if self.scope["mode"] == "nuggets" else super().run(max_rounds)
 
     def news(self):
-        """Only the news, in two steps. What is used in attacks or has just been published comes first and is shown at once."""
+        """The news in two steps, and then the chain behind it. What is used in attacks or has just been published is shown at once."""
+        later = []
+
         def look(step):
             step()
-            tasks, self.pending = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}], []
-            self.run_tasks(tasks)
+            now = [t for t in self.pending if t.get("route") in {"cve", "cve-history"}]
+            later.extend(t for t in self.pending if t not in now)
+            self.pending = []
+            self.run_tasks(now)
             fixes.listing(self)
             fixes.explain(self)
             self._save()
@@ -336,12 +345,38 @@ class QuestionPipeline(P.Pipeline):
             look(lambda: early.notice(self))
             look(lambda: (early.ask_lists(self), fixes.notice(self, quick=True)))
             early.ask_heard(self)
+        self.following = True
+        self.follow_the_news(later)
         self.stop_reason = "news_read" if self.can_act() else "budget_or_runtime"
         return self.finalize()
 
+    def follow_the_news(self, later):
+        """Who took the news over, and who still has the old value? First what the quick steps left for later, a correction before an attack.
+        Then the engine's own gaps: a changed version list asks the scanner data, a silent gap its own questions. The other questions of the
+        gaps belong to a Signal Trace; they are named as not followed and never as answered."""
+        self.hooks.phase("comparing")
+        one = self.scope["identifiers"][:1]
+        older = one or fixes.look_back(self)
+        named = {r["record"] for r in fixes.rows(self.ledger.read()["state"], self.dir / "captures")}
+        ask = [{"kind": "lookup", "route": "nvd", "target": c, "priority": 0, "reason": "Did NVD take the correction over?"} for c in older[:BACK_CHECKED]]
+        done, late = self.run_tasks([*ask, *({**t, "priority": 1 if t["target"] in named else 2} for t in later)])
+        self.detect_revisions()
+        self.compare()
+        self.explain()
+        self.round = 2
+        plan, _, tasks, decisions = self.derive_tasks()
+        # Only a correction that is older than the time a copy gets can be missing somewhere, so the scanner data is asked about those.
+        ours = [{**t, "order": older.index(t["target"])} for t in tasks if t["kind"] == "scanner-data" and t["target"] in older]
+        asked, left = self.run_tasks([*ours, *(t for t in tasks if t.get("silent"))])
+        receivers.ask_detections(self, *(one or ["recent"]))
+        self.pending = []
+        left += [self._task_label(t, "kept_for_trace") for t in tasks if t["kind"] != "scanner-data" and not t.get("silent")]
+        self.agenda.append({"round": self.round, "plan_id": plan["plan_id"], "gap_decisions": decisions, "executed": done + asked, "deferred": late + left})
+        self._save()
+
     def news_of_one(self, cve):
         self.track(cve, "named in the question")
-        self.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": "What does the record say now, and what did it say before?"} for r in ("cve", "cve-history")]
+        self.pending += [{"kind": "lookup", "route": r, "target": cve, "priority": 0, "reason": "What does the record say now, and what did it say before?"} for r in ("cve", "cve-history", "nvd")]
         fixes.ask_one(self, cve)
         early.ask_one(self, cve)
 
@@ -352,6 +387,8 @@ class QuestionPipeline(P.Pipeline):
             else:
                 self.judging = True
                 fixes.ask_own(self)
+                fixes.collect(self)
+                gold.collect(self)
             self.hooks.phase("checking")
             return super().finalize()
         if self.was_cancelled:
