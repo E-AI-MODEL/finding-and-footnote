@@ -14,6 +14,14 @@ export type Mark = z.infer<typeof markSchema>;
 /** The facts of an item: the drawing on top of the card and the severity. A place that was not read says nothing, so it is left out. The wording, the count of mentions and the time of reading are no facts. */
 const factsOf = (n: News) => [...(n.trail ?? []).filter((t) => t.state !== "unseen").map(({ name, value }) => ({ name, value })), ...(n.rating ? [{ name: "Severity", value: n.rating }] : [])].map((f) => ({ name: f.name.slice(0, 400), value: f.value.slice(0, 400) })).slice(0, 12);
 const listed = (n: News) => (n.records ?? [n.record]).slice(0, 60);
+/** Use the latest card containing each record, not an older card with a familiar ID. A grouping can
+ * change the presentation without changing the facts. Conflicting prior values are not a baseline. */
+function previousFacts(parts: Known[]): Known["facts"] {
+  const values = parts.flatMap((part) => part.facts);
+  return values.filter((f, index) => values.findIndex((v) => v.name === f.name) === index &&
+    values.filter((v) => v.name === f.name).every((v) => v.value === f.value));
+}
+const newlyKnown = new Set(["Fixed now", "Severity"]);
 const many = (items: string[]) => (items.length > 3 ? `${items.slice(0, 3).join(", ")} and ${items.length - 3} more` : items.join(" and "));
 
 /** Holds the news against what was seen. Returns a mark for every item, and what to remember from now on.
@@ -26,7 +34,11 @@ export function compareNews(news: News[], known: Known[], seen: string[], at: st
     const records = listed(n);
     // Records that are told together today and apart tomorrow are still the same news.
     const same = known.find((k) => k.id === n.id);
-    const parts = same ? [same] : known.filter((k) => k.kind === n.kind && k.records.some((r) => records.includes(r)));
+    const parts = [...new Set(records.flatMap((record) => {
+      const part = known.find((k) => k.kind === n.kind && k.records.includes(record));
+      return part ? [part] : [];
+    }))];
+    if (parts.length === 0 && same) parts.push(same);
     const had = new Set(parts.flatMap((k) => k.records));
     const added = records.filter((r) => !had.has(r));
     if (parts.length === 0 || (!same && added.length > 0)) {
@@ -34,17 +46,29 @@ export function compareNews(news: News[], known: Known[], seen: string[], at: st
       return { id: n.id, kind: n.kind, records, facts, said, first: at };
     }
     const first = parts.map((k) => k.first).toSorted()[0] ?? at;
-    const before = same?.facts ?? [];
+    const before = previousFacts(parts);
+    const publishers = [...new Set(parts.flatMap((part) => part.said))];
     const changes = [
-      ...facts.flatMap((f) => { const was = before.find((b) => b.name === f.name); return was && was.value !== f.value ? [`${f.name}: was “${was.value}”, is now “${f.value}”.`] : []; }),
+      ...facts.flatMap((f) => { const was = before.find((b) => b.name === f.name); if (was && was.value !== f.value) return [`${f.name}: was “${was.value}”, is now “${f.value}”.`];
+        // Report newly supplied fixed versions/ratings, not a source that failed to answer.
+        if (!was && newlyKnown.has(f.name) && !parts.some((part) => part.facts.some((b) => b.name === f.name))) return [`${f.name}: now “${f.value}”.`];
+        return []; }),
       ...(added.length > 0 ? [`Also about ${many(added)}.`] : []),
-      ...(same ? said.filter((p) => !same.said.includes(p)).map((p) => `Now also in ${p}.`) : []),
+      ...said.filter((p) => !publishers.includes(p)).map((p) => `Now also in ${p}.`),
     ];
-    marks[n.id] = { state: changes.length > 0 ? "changed" : "known", first, changes };
+    marks[n.id] = { state: changes.length > 0 ? "changed" : "known", first, changes: changes.slice(0, 16) };
     // What was not read this time keeps the value that was read before.
-    return { id: n.id, kind: n.kind, records: [...new Set([...records, ...had])].slice(0, 60), facts: [...facts, ...before.filter((b) => !facts.some((f) => f.name === b.name))].slice(0, 12), said: [...new Set([...said, ...(same?.said ?? [])])].slice(0, 8), first };
+    return { id: n.id, kind: n.kind, records, facts: [...facts, ...before.filter((b) => !facts.some((f) => f.name === b.name))].slice(0, 12), said: [...new Set([...said, ...publishers])].slice(0, 8), first };
   });
-  return { marks, known: [...now, ...known.filter((k) => !now.some((n) => n.id === k.id))].slice(0, MAX_KNOWN) };
+  // Do not apply a new card’s facts to a record that was dropped from the group.
+  // Keep the older snapshot for those records until they are read again or memory expires.
+  const history = known.flatMap((k) => {
+    const current = now.find((n) => n.id === k.id);
+    if (!current) return [k];
+    const records = k.records.filter((record) => !current.records.includes(record));
+    return records.length > 0 ? [{ ...k, records }] : [];
+  });
+  return { marks, known: [...now, ...history].slice(0, MAX_KNOWN) };
 }
 
 /** One line above the news: how much of it somebody has not seen yet. */

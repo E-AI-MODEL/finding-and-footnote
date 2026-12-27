@@ -46,6 +46,39 @@ describe("what was seen before", () => {
     expect(after(apart, [news({ records: ["CVE-2030-1", "CVE-2030-3"] })])["f:1"]?.changes).toEqual(["Also about CVE-2030-3."]);
   });
 
+  it("reports newly supplied fixed version and severity, but not a missing source", () => {
+    const before = news({ rating: null, trail: [dot("CVE record", "Used in attacks")] });
+    const now = news({ rating: "High (8.1)", trail: [dot("CVE record", "Used in attacks"), dot("Fixed now", "2.0")] });
+    expect(after([before], [now])["f:1"]?.changes).toEqual(["Fixed now: now “2.0”.", "Severity: now “High (8.1)”."]);
+    expect(after([now], [before])["f:1"]?.state).toBe("known");
+  });
+
+  it("reports a changed shared value after regrouping without repeatedly reporting it on a split", () => {
+    const one = news({ trail: [dot("Fixed now", "2.0")] });
+    const two = news({ ...one, id: "f:2", record: "CVE-2030-2", records: ["CVE-2030-2"] });
+    const grouped = news({ ...one, id: "f:9", records: ["CVE-2030-1", "CVE-2030-2"], trail: [dot("Fixed now", "2.1")] });
+    const initial = compareNews([one, two], [], [], at);
+    const changed = compareNews([grouped], initial.known, [], at);
+    expect(changed.marks["f:9"]?.changes).toEqual(["Fixed now: was “2.0”, is now “2.1”."]);
+    const split = compareNews([one, two].map((n) => ({ ...n, trail: grouped.trail })), changed.known, [], at);
+    expect(Object.values(split.marks).map((mark) => mark.state)).toEqual(["known", "known"]);
+  });
+
+  it("does not invent a single former value when regrouped cards disagree", () => {
+    const one = news({ trail: [dot("Fixed now", "2.0")] });
+    const two = news({ ...one, id: "f:2", record: "CVE-2030-2", records: ["CVE-2030-2"], trail: [dot("Fixed now", "2.1")] });
+    const grouped = news({ ...one, id: "f:9", records: ["CVE-2030-1", "CVE-2030-2"], trail: [dot("Fixed now", "2.1")] });
+    expect(after([one, two], [grouped])["f:9"]?.changes).toEqual([]);
+  });
+
+  it("keeps the previous facts for a record dropped from a card with the same ID", () => {
+    const group = news({ records: ["CVE-2030-1", "CVE-2030-2"], trail: [dot("Fixed now", "2.0")] });
+    const first = compareNews([group], [], [], at);
+    const reduced = compareNews([news({ trail: [dot("Fixed now", "2.1")] })], first.known, [], at);
+    const two = news({ id: "f:2", record: "CVE-2030-2", records: ["CVE-2030-2"], trail: [dot("Fixed now", "2.0")] });
+    expect(compareNews([two], reduced.known, [], at).marks["f:2"]?.state).toBe("known");
+  });
+
   it("holds a finished result against the memory once, and an unfinished one never", () => {
     expect(settleNews(run("cut", [news()], false))).toBeNull();
     expect(remembered().known).toEqual([]);

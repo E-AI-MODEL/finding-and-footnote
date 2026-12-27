@@ -67,6 +67,13 @@ describe("the feed", () => {
     expect(left[0]?.key).toBe("now");
     expect(left.at(-1)?.key).toBe("kept");
   });
+  it("retains more than 300 explicitly kept cards even when they are old", () => {
+    const cards = Array.from({ length: 350 }, (_, i) => item(`saved-${i}`, 400 + i, { kept: true }));
+    const current = item("today", 0);
+    const left = trimmed([...cards, current], Date.UTC(2026, 11, 27));
+    expect(left.filter((card) => card.kept)).toHaveLength(350);
+    expect(left.map((card) => card.key)).toContain("saved-349");
+  });
   it("loses nothing when two things happen at once, and one unreadable card does not cost the others", async () => {
     await Promise.all(five.map((n) => keep(newsCard(n, "2026-12-27"), n.id)));
     expect(kept()).toHaveLength(5);

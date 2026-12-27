@@ -13,7 +13,6 @@ import type { Finding } from "./sil.schema";
 const KEY = "feed:v1";
 export const FEED_DAYS = 30;
 const MAX_NEWS = 100;
-const MAX_KEPT = 300;
 const line = z.string().max(8000);
 const cardSchema = z.object({
   tag: line, day: line, title: line, records: z.array(z.object({ name: line, value: line, state: z.enum(["same", "differs", "unseen"]) })).max(8).readonly().nullable(),
@@ -51,12 +50,13 @@ async function stored(): Promise<FeedItem[] | null> {
 
 /** What was kept stays. The rest goes after thirty days, and the oldest goes first when there is much. */
 export function trimmed(items: FeedItem[], at: number): FeedItem[] {
-  const count = { kept: 0, away: 0, news: 0 };
+  const count = { away: 0, news: 0 };
   return items.toSorted((a, b) => b.at.localeCompare(a.at)).filter((item) => {
     const kind = item.kept ? "kept" : item.away ? "away" : "news";
-    if (kind !== "kept" && at - Date.parse(item.at) >= FEED_DAYS * 86_400_000) return false;
+    if (kind === "kept") return true;
+    if (at - Date.parse(item.at) >= FEED_DAYS * 86_400_000) return false;
     count[kind] += 1;
-    return count[kind] <= (kind === "kept" ? MAX_KEPT : MAX_NEWS);
+    return count[kind] <= MAX_NEWS;
   });
 }
 
