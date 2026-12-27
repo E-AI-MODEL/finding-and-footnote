@@ -87,7 +87,7 @@ KEYWORD_RECORDS = 3      # a product or package name is followed into at most th
 
 def guarded_transport(method, host, path, **kw):
     """Only GET, only reviewed hosts. Everything else is refused before DNS."""
-    if method != "GET" or host not in ALLOWED_HOSTS or (host in X.HOSTS and not X.allowed(host, path, kw.get("params", ()))):
+    if method != "GET" or host not in ALLOWED_HOSTS or ((host in X.HOSTS or (host == "raw.githubusercontent.com" and path.startswith("/canonical/ubuntu-security-notices/"))) and not X.allowed(host, path, kw.get("params", ()))):
         return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
     if (host, path) in X.INDEX_PATHS:
         return X.index_transport(host, path, **kw)

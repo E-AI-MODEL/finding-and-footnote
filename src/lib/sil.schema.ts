@@ -287,7 +287,7 @@ export const findingSchema = z.strictObject({
   evidence: z.array(evidenceSchema).max(16384),
   integrity: integritySchema.optional(),
   review: reviewSchema.optional(),
-  external_sources: z.array(externalSourceSchema).max(24).optional(),
+  external_sources: z.array(externalSourceSchema).max(27).optional(),
   // One fact per row, followed over the 17 functions of the chain: every station the run saw, and the ones it did not see.
   chains: z.array(z.strictObject({
     id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin", "products"]), label: text(80), title: text(400),

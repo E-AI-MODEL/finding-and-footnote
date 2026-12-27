@@ -64,7 +64,7 @@ def trace_of(request, root, fetch, note=lambda text: None):
 def browser_transport(fetch):
     """GET only, reviewed hosts only, no credentials. Classifies replies exactly like the upstream transport."""
     def call(method, host, path, *, params=(), accept=None, auth=None, body=None, extra_headers=()):
-        if method != "GET" or host not in ALLOWED_HOSTS or body is not None or (host in X.HOSTS and not X.allowed(host, path, params)):
+        if method != "GET" or host not in ALLOWED_HOSTS or body is not None or ((host in X.HOSTS or (host == "raw.githubusercontent.com" and path.startswith("/canonical/ubuntu-security-notices/"))) and not X.allowed(host, path, params)):
             return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
         pairs = [[str(k), v if isinstance(v, int) else str(v)] for k, v in params]
         spec = {"method": method, "host": host, "path": path, "params": pairs, "accept": sorted(accept) if accept else None,

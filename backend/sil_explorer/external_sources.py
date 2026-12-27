@@ -21,7 +21,7 @@ from ngbse.public_transport import ApiReply, PinnedHTTPS, Blocked, SOCKET_TIMEOU
 
 PUBLISHERS = {
     "euvd": "EUVD", "msrc": "Microsoft MSRC", "redhat": "Red Hat",
-    "ubuntu": "Ubuntu", "suse": "SUSE", "exploitdb": "Exploit-DB",
+    "ubuntu": "Ubuntu", "ubuntu-osv": "Canonical Ubuntu OSV (CC BY-SA 4.0)", "suse": "SUSE", "exploitdb": "Exploit-DB",
     "metasploit": "Metasploit", "cisa-ics": "CISA ICS",
 }
 HOSTS = {"euvdservices.enisa.europa.eu", "api.msrc.microsoft.com", "access.redhat.com",
@@ -62,9 +62,21 @@ def index_transport(host, path, *, params=(), **kw):
 
 
 CVE = re.compile(r"CVE-\d{4}-\d{4,}")
+UBUNTU_OSV = re.compile(r"/canonical/ubuntu-security-notices/main/osv/cve/(\d{4})/UBUNTU-CVE-(\d{4})-\d{4,}\.json")
+
+def ubuntu_osv_path(ident):
+    if not CVE.fullmatch(ident):
+        raise ValueError("Invalid CVE identifier")
+    return f"/canonical/ubuntu-security-notices/main/osv/cve/{ident.split('-')[1]}/UBUNTU-{ident}.json"
+
+def ubuntu_osv_allowed(path, params=()):
+    match = UBUNTU_OSV.fullmatch(path)
+    return bool(match and match[1] == match[2] and not params)
 
 # New hosts are not generic proxies: only these literal paths and CVE-shaped parameters.
 def allowed(host, path, params=()):
+    if host == "raw.githubusercontent.com" and path.startswith("/canonical/ubuntu-security-notices/"):
+        return ubuntu_osv_allowed(path, params)
     if host not in HOSTS:
         return False
     if host == "euvdservices.enisa.europa.eu":
@@ -140,6 +152,18 @@ def extract(channel, ident, raw):
         return ({"severity": doc.get("priority"), "vendor_affected": doc.get("packages"),
                  "required_action": doc.get("mitigation"), "notes": doc.get("notes")},
                 date(doc.get("published")), date(doc.get("updated_at") or doc.get("published")))
+    if channel == "ubuntu-osv":
+        # Canonical may omit aliases in its own OSV files: the prefixed ID is authoritative for identity.
+        if doc.get("id") != "UBUNTU-" + ident:
+            return None
+        if not isinstance(doc.get("affected"), list):
+            raise ValueError("Unrecognised Canonical OSV affected field")
+        # Keep structured package/range data as published, not the web API package/status vocabulary.
+        # Do not reproduce publisher prose or imply an empty affected list means a system is safe.
+        fields = S.osv_fields(doc)
+        return ({"affected_events": fields["affected_events"], "withdrawn_at": fields["withdrawn_at"],
+                 "cvss_v3_vector": fields["cvss_v3_vector"], "cvss_v4_vector": fields["cvss_v4_vector"]},
+                date(doc.get("published")), date(doc.get("modified")))
     if channel in {"suse", "cisa-ics"}:
         rows = [r for r in doc.get("vulnerabilities", []) if isinstance(r, dict) and r.get("cve") == ident]
         if len(rows) != 1:
@@ -233,6 +257,7 @@ def plans(ident, refs):
     yield "msrc", "api.msrc.microsoft.com", "/sug/v2.0/en-US/vulnerability/" + ident, ()
     yield "redhat", "access.redhat.com", "/hydra/rest/securitydata/cve/" + ident + ".json", ()
     yield "ubuntu", "ubuntu.com", "/security/cves/" + ident + ".json", ()
+    yield "ubuntu-osv", "raw.githubusercontent.com", ubuntu_osv_path(ident), ()
     yield "suse", "ftp.suse.com", f"/pub/projects/security/csaf-vex/{year}/{ident.lower()}.json", ()
     yield "exploitdb", "gitlab.com", "/exploit-database/exploitdb/-/raw/main/files_exploits.csv", ()
     yield "metasploit", "raw.githubusercontent.com", "/rapid7/metasploit-framework/master/db/modules_metadata_base.json", ()
@@ -254,7 +279,13 @@ def collect(p):
     for ident in ids:
         planned = list(plans(ident, record_references(p, ident)))
         for channel in PUBLISHERS:
-            if named_sources and channel not in named_sources:
+            if channel == "ubuntu-osv":
+                # Preserve the primary attempt; one separately published fallback only when the primary did not yield a verified record.
+                if not any(c["record"] == ident and c["channel"] == "ubuntu" and c["status"] not in {"observed", "budget_exhausted"} for c in checks):
+                    continue
+                if named_sources and "ubuntu" not in named_sources:
+                    continue
+            elif named_sources and channel not in named_sources:
                 continue
             route = next((r for r in planned if r[0] == channel), None)
             state = {"channel": channel, "publisher": PUBLISHERS[channel], "record": ident,
@@ -292,7 +323,7 @@ def collect(p):
                 rep = S.Representation(ident, channel, channel, cap.url, PUBLISHERS[channel], version, fields,
                                        cap.sha256, cap.url, published_at=published, meta={"pointer": ident})
                 status, observations = p.finish(aid, cap.status, [rep])
-                state.update(status=status, detail="Exact record captured; no propagation inferred", observations=observations)
+                state.update(status=status, detail="Canonical Ubuntu OSV fallback; CC BY-SA 4.0; original API status retained" if channel == "ubuntu-osv" else "Exact record captured; no propagation inferred", observations=observations)
             except (ValueError, KeyError, TypeError, AttributeError, UnicodeError, csv.Error):
                 state.update(status="parse_error", detail="Response did not match the adapter contract")
     return checks

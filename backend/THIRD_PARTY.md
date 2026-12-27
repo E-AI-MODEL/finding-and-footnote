@@ -41,3 +41,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 homebrew-cask: Copyright (c) 2013-present, Homebrew contributors, under the same licence.
+
+## Canonical Ubuntu Vulnerability Data
+
+[Ubuntu Security Notices](https://github.com/canonical/ubuntu-security-notices), published by Canonical, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The fallback captures the source JSON unchanged and projects only structured version-range and score fields for comparison. Source attribution, original location and licence are labelled in the result and reports. Those data excerpts/projections are offered under the same CC BY-SA 4.0 terms; the integration code is separate. A missing or withdrawn entry is not evidence that a package is safe.
