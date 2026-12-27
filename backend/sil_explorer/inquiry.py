@@ -5,13 +5,14 @@ import json
 import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
+from pathlib import Path
 from .public import not_followed
 from .audit import cvss_base
 from .conclude import MINOR, clean, effective, same_base, sha256
 from . import agent_docs as D
 from . import nuggets as N
 from .reading import once_per_file
-from . import silence
+from . import receivers, silence
 from . import use_ngbse
 
 use_ngbse()
@@ -26,7 +27,7 @@ RELATED = {"representation_divergence", "delivery_gap"}
 
 # Reading order of the questions: what can change a security decision first, bookkeeping last.
 # A changed page about an AI product is ordinary news of its maker; it never stands above a gap between security records.
-PRIORITY = {"kev_removal": 0, "silent_gap": 1, "agent_rule_removed": 6, "agent_hidden_text": 6, **{kind: 4 for kind in N.ORDER}, "nugget_email": 7, "severity_context": 6, "agent_statement_added": 7, "agent_rule_changed": 6, "agent_rule_added": 6, "agent_wording": 7, "source_difference": 1, "changed_meaning": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
+PRIORITY = {"kev_removal": 0, "silent_gap": 1, "rule_before_list": 2, "rule_waiting": 4, "agent_rule_removed": 6, "agent_hidden_text": 6, **{kind: 4 for kind in N.ORDER}, "nugget_email": 7, "severity_context": 6, "agent_statement_added": 7, "agent_rule_changed": 6, "agent_rule_added": 6, "agent_wording": 7, "source_difference": 1, "changed_meaning": 1, "version_conflict": 2, "temporal_change": 3, "shared_change": 4,
             "new_kev": 5, "new_cve": 4, "epss_spike_no_kev": 5, "recent_nvd_analyzed": 6, "public_reference": 6, "blindspot": 8, "claim_evidence": 9}
 # Where a new identifier should appear next, by the origin the native source model gives.
 NEW_CVE_HOUSES = {"cve-program": "CVE Program", "nvd": "NVD", "github-advisory-database": "GitHub Advisory Database", "osv": "OSV.dev"}
@@ -166,7 +167,7 @@ def candidates(snapshot, result, finding, run_dir, aside=None):
         signature = digest([origin, key, subject, fields, sorted({digest([state["sources"][o["source_id"]]["reference"], o["record"], o["field"], o["version_at"], o["value"]]) for o in relevant})])
         loss = next(iter(classes & LOSS_FORMS)) if len(classes & LOSS_FORMS) == 1 else None
         related = next(iter(classes & RELATED)) if len(classes & RELATED) == 1 else None
-        if origin in N.ORDER or origin in {"source_access", "severity_context", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
+        if origin in N.ORDER or origin in {"source_access", "rule_before_list", "rule_waiting", "severity_context", "new_kev", "new_cve", "epss_spike_no_kev", "public_reference", "recent_nvd_analyzed"}:
             loss = related = None
         loss = suspected or loss
         out[signature] = {"id": signature, "subject": subject, "origin": origin, "origin_id": origin_id or key,
@@ -256,6 +257,9 @@ def candidates(snapshot, result, finding, run_dir, aside=None):
         if c["subject"] == "products":
             add("silent_gap", c["id"], c["follow_up"]["question"], c["follow_up"]["next"], sorted({s["observation"] for s in c["stations"] if s["observation"]}), c["record"],
                 rationale=c["title"] + " Nothing changed, so no comparison shows it.", origin_id=silence.gap_of(state, c["record"]))
+    for c in receivers.chains(state, Path(run_dir) / "captures"):
+        if c["ask"]:
+            add("rule_before_list" if "used in attacks" in c["ask"][0] else "rule_waiting", c["key"], *c["ask"], sorted({s["observation"] for s in c["stations"] if s["observation"]}), c["record"], rationale=c["title"])
     # Supplemental triggers are observations of captured publisher records, not evidence that a loss occurred.
     start = result["window"]["window_start_utc"][:10]
     end = result["window"]["reference_utc"][:10]

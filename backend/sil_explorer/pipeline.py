@@ -27,6 +27,7 @@ from . import early, fixes
 from . import gold
 from .reading import Reader, in_bursts, note_nvd, read_once_per_head
 from . import nuggets
+from . import receivers
 from . import silence
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
@@ -85,9 +86,14 @@ SEARCH_KINDS = {"search", "kev", "cna", "nvd-keyword", "ghsa-for-cve", "ghsa-for
 KEYWORD_RECORDS = 3      # a product or package name is followed into at most this many records
 
 
+# One file of each of these repositories may be read, and only at the address that belongs to the record.
+EXACT_FILES = {"/canonical/ubuntu-security-notices/": X.allowed, f"/{receivers.SCANNER_REPO}/": lambda host, path, params: receivers.scanner_allowed(path, params)}
+
+
 def guarded_transport(method, host, path, **kw):
     """Only GET, only reviewed hosts. Everything else is refused before DNS."""
-    if method != "GET" or host not in ALLOWED_HOSTS or ((host in X.HOSTS or (host == "raw.githubusercontent.com" and path.startswith("/canonical/ubuntu-security-notices/"))) and not X.allowed(host, path, kw.get("params", ()))):
+    exact = X.allowed if host in X.HOSTS else next((rule for start, rule in EXACT_FILES.items() if host == "raw.githubusercontent.com" and path.startswith(start)), None)
+    if method != "GET" or host not in ALLOWED_HOSTS or (exact and not exact(host, path, kw.get("params", ()))):
         return ApiReply("blocked", detail="destination not on the SIL Explorer allowlist")
     if (host, path) in X.INDEX_PATHS:
         return X.index_transport(host, path, **kw)
@@ -280,7 +286,7 @@ class QuestionPipeline(P.Pipeline):
         """A silent gap asks its own questions; every other gap keeps the engine's."""
         told = next((s["claims"][r]["statement"] for r in gap.basis if r in s["claims"]), "") if gap.type == "claim_evidence" else ""
         if not told.startswith(silence.PREFIX):
-            return super()._tasks_for(gap, s, basis)
+            return super()._tasks_for(gap, s, basis) + ([] if self.scope.get("publishers") else receivers.scanner_task(gap, s, basis))
         row = next((r for r in self.silences.values() if told == f"{silence.PREFIX} {silence.statement(r)}"), None)
         # The app itself offers "<CVE> affected versions" as the follow-up of a silent gap, so that question has to ask on too.
         if row is None or not ("issues" in wanted_groups(self.scope) or silence.asked_about(self.scope)):
@@ -372,13 +378,15 @@ class QuestionPipeline(P.Pipeline):
         if sc["mode"] == "inquiry":
             return [{"kind": D.GROUP, "target": "agent-pages", "priority": 0, "reason": "Fixed public pages with the rules for AI agents"},
                     {"kind": "inquiry-kev", "target": "recent-catalogue-entries", "priority": 0, "reason": "Recent dated additions to the official KEV feed"},
-                    {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"}] + super().initial_tasks()
+                    {"kind": "inquiry-nvd", "target": "recent-analyzed-records", "priority": 0, "reason": "Bounded sample of recently modified NVD records"},
+                    {"kind": "detections", "target": "recent", "priority": 2, "reason": "For which vulnerabilities did publishers of detection rules propose a rule?"}] + super().initial_tasks()
         focus = set(sc["focus"])
         for ident in sc["identifiers"]:
             self.track(ident, "named in the question")
             if S.CVE.fullmatch(ident):
                 tasks += self._cve_tasks(ident, focus, priority=0, groups=wanted_groups(sc))
                 if not focus and "cve" in wanted_groups(sc):
+                    tasks.append({"kind": "detections", "target": ident, "priority": 2, "reason": "Did publishers of detection rules and checks take it up?"})
                     tasks.append({"kind": "later-fixes", "target": ident, "priority": 1, "reason": "Is it used in attacks according to other lists, and was the fix enough according to later records?"})
             else:
                 tasks.append({"kind": "lookup", "route": "advisory", "target": ident, "priority": 0,
@@ -464,6 +472,10 @@ class QuestionPipeline(P.Pipeline):
             return self.kev_entry(task["target"])
         if kind == "ghsa-for-cve":
             return self.ghsa_for_cve(task["target"])
+        if kind == "scanner-data":
+            return receivers.ask_scanner(self, task)
+        if kind == "detections":
+            return receivers.ask_detections(self, task["target"])
         if kind == "later-fixes":
             early.ask_one(self, task["target"])
             return fixes.ask_one(self, task["target"])

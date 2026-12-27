@@ -14,6 +14,7 @@ import types
 from . import agent_signals as A
 from . import use_ngbse
 from .conclude import clean
+from .receivers import RULES
 
 use_ngbse()
 import sil_connect as C  # noqa: E402
@@ -21,7 +22,7 @@ import sil_sources as S  # noqa: E402
 
 ISSUES, PULLS, ANSWERS, LISTED = 3, 5, 8, 5        # what is followed at most in the chosen project; more than LISTED numbers is a list of many
 SHOWN, HINTS = 200, 3
-REQUESTS = 4 + 2 * ISSUES + 1 + 3 * PULLS
+REQUESTS = 5 + 2 * ISSUES + 1 + 3 * PULLS
 OWN = "-org:E-AI-MODEL"                            # what this project writes about a finding is no other party
 FLAG = re.compile(r"secur|vulnerab|critical", re.I)
 AGENT_LINE = re.compile(r"(?im)^AI-Agent:[ \t]*([^\n]{2,100})$")
@@ -64,7 +65,8 @@ class Follow:
         self.r, self.fixed, self.chains, self.agents, self.flags, self.projects = r, fixed, [], [], [], []
         issues, more_issues = self.search("issue")
         pulls, more_pulls = self.search("pr")
-        by, found = {}, [*issues, *pulls]
+        rules, _ = self.search("pr", rules=True)        # among hundreds of version updates the publishers of detection rules fell outside the first hundred
+        by, found = {}, [*issues, *pulls, *rules]
         if repo:                                   # the search over all projects can be cut off, so the chosen one is asked itself
             found += [*self.search("issue", repo)[0], *self.search("pr", repo)[0]]
         for row in {(x["repo"], x["number"]): x for x in found}.values():
@@ -142,13 +144,13 @@ class Follow:
         except ValueError:
             return cap, None
 
-    def search(self, kind, repo=None):
+    def search(self, kind, repo=None, rules=False):
         """The issues with the most answers first: an answer shows that someone reacted, and the best match of GitHub does not. With a repository: all of its own."""
-        q = f'"{self.r.cve}" is:{kind} ' + (f"repo:{repo}" if repo else OWN)
+        q = f'"{self.r.cve}" is:{kind} ' + (f"repo:{repo}" if repo else " ".join(f"repo:{r}" for r in RULES) if rules else OWN)
         cap, doc = self.get("/search/issues", [("q", q), *([("sort", "comments")] if kind == "issue" else []), ("per_page", 100)])
         items = doc.get("items") if isinstance(doc, dict) else None
         if not isinstance(items, list):
-            self.r.missed.append(f"the GitHub search for {'issues' if kind == 'issue' else 'pull requests'}{f' in {repo}' if repo else ''}")
+            self.r.missed.append(f"the GitHub search for {'issues' if kind == 'issue' else 'pull requests'}{f' in {repo}' if repo else ' of the publishers of detection rules' if rules else ''}")
             return [], False
         out = []
         for row in items:

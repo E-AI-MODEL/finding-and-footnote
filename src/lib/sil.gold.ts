@@ -42,6 +42,8 @@ export const chainOf = (finding: Pick<Finding, "chains">, n: Gold): Chain | unde
 /** Silent gaps that are not a nugget; those that are stand with the nuggets. */
 export const SILENT_INTRO = "Named in one place and missing in another, without any change that points at it. Comparing versions cannot show this. It is a question, not a mistake that was proven: the maker can have a reason, or use another name.";
 export const isSilent = (c: Chain): boolean => c.subject === "products";
+/** Who took a vulnerability up: rules and checks with their days. Nothing changed, so it is no changed fact that was followed. */
+export const isChange = (c: Chain): boolean => !isSilent(c) && c.subject !== "detection";
 export const silentGaps = (finding: Pick<Finding, "chains">): Chain[] => (finding.chains ?? []).filter((c) => isSilent(c) && c.missing !== null);
 /** The rows of the chain that hold no nugget. What is silently missing comes first: nothing else points at it. */
 export const otherChains = (finding: Pick<Finding, "chains">): Chain[] => [...silentGaps(finding), ...(finding.chains ?? []).filter((c) => c.missing !== null && !isSilent(c))];
@@ -56,7 +58,7 @@ export const stepStatus = (t: Gold["trail"][number]): string => (t.step === "gap
 /** What the run found, also when that is nothing: an empty list is a normal outcome. */
 export function goldText(finding: Pick<Finding, "gold" | "chains">): string | null {
   if (!finding.chains || (finding.gold ?? []).length > 0) return null;
-  const n = finding.chains.filter((c) => !isSilent(c)).length;
+  const n = finding.chains.filter(isChange).length;
   return `No golden nugget in this run. ${n === 0 ? "No changed fact could be followed over the chain." : `${n === 1 ? "One changed fact was" : `${n} changed facts were`} followed over the chain, and none met the conditions of a golden nugget.`} That is a normal outcome.${silentGaps(finding).length > 0 ? ` ${silentGaps(finding).length === 1 ? "One silent gap stands" : `${silentGaps(finding).length} silent gaps stand`} in the chain below.` : ""}`;
 }
 

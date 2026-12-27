@@ -21,7 +21,7 @@ import json
 import re
 from pathlib import Path
 
-from . import chain, silence
+from . import chain, receivers, silence
 from .chain import gap_of
 from .conclude import clean, sha256
 
@@ -80,7 +80,7 @@ def _query(row, state):
 
 def _chains(state, comparisons, captures, reference):
     """Every fact that changed, and every step that leaves something out without a change."""
-    return (chain.build(state, comparisons, captures, reference) + silence.chains(state, captures, reference))[:MAX_ROWS]
+    return (chain.build(state, comparisons, captures, reference) + silence.chains(state, captures, reference) + receivers.chains(state, captures))[:MAX_ROWS]
 
 
 def collect(p):

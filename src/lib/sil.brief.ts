@@ -3,7 +3,7 @@
 import { highAlerts } from "./sil.alert";
 import { formatMoment } from "./sil.format";
 import { plainQuestion } from "./sil.plain";
-import { isSilent, silentGaps, type Chain, type Station } from "./sil.gold";
+import { isChange, silentGaps, type Chain, type Station } from "./sil.gold";
 import { sourceWarnings } from "./sil.labels";
 import { mainStory, untold } from "./sil.story";
 import { ratings, ratingTitle, sameBase, whatChanged } from "./sil.reading";
@@ -197,7 +197,7 @@ export function brief(finding: Finding): Brief {
         : told && (finding.gold ?? []).length === 0 ? told.title
         : apart ? ratingTitle(apart)
         : small ? "No important change in the records that were compared: only reference links or spacing changed." : headline(finding, top);
-  const followed = (finding.chains ?? []).filter((c) => !isSilent(c));
+  const followed = (finding.chains ?? []).filter(isChange);
   const goldChains = new Set((finding.gold ?? []).map((n) => n.chain));
   const former = followed.filter((c) => !goldChains.has(c.id)).flatMap(formerValue);
   const waiting = [...new Set(followed.flatMap((c) => c.stations.filter((s) => s.state === "waiting" && !isIssue(s)).map((s) => s.publisher)))];

@@ -290,7 +290,7 @@ export const findingSchema = z.strictObject({
   external_sources: z.array(externalSourceSchema).max(27).optional(),
   // One fact per row, followed over the 17 functions of the chain: every station the run saw, and the ones it did not see.
   chains: z.array(z.strictObject({
-    id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin", "products"]), label: text(80), title: text(400),
+    id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin", "products", "detection"]), label: text(80), title: text(400),
     phenomena: z.array(z.enum(["propagation", "persistence", "amplification", "accumulation", "recovery", "return", "omission"])).max(6),
     // Why this chain holds no golden nugget, or null when it does.
     missing: opt(200),

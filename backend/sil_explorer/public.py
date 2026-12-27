@@ -14,6 +14,7 @@ from . import use_ngbse
 from . import agent_docs as D
 from . import external_sources as X
 from . import nuggets
+from . import receivers
 from . import story
 from .reading import once_per_file
 from .chain import SAME_LIMITS, same_limits
@@ -32,7 +33,7 @@ MAX_COMPARISONS = MAX_CANDIDATES  # validator input bound, not a display cap
 PUBLISHER = {"github-api": "GitHub Advisory (API)", "advisory-db-git": "GitHub Advisory (Archive)",
              "osv-api": "OSV.dev", "nvd-api": "NVD", "cve-services": "CVE Program",
              "cvelist-git": "CVE Program (Archive)", "kev-git": "CISA KEV (GitHub mirror)",
-             "kev-csv": "CISA KEV (GitHub mirror, CSV)", "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
+             "kev-csv": "CISA KEV (GitHub mirror, CSV)", receivers.SCANNER: receivers.SCANNER_NAME, "kev-feed": "CISA KEV (cisa.gov)", "epss-api": "FIRST EPSS",
              "github-issue": "GitHub issue", **X.PUBLISHERS, **D.PUBLISHERS}
 FIELD = {**D.LABEL, "due_date": "Remediation due date", "cisa_action_due": "Remediation due date", "date_added": "Added to CISA KEV",
          "cisa_exploit_add": "Added to CISA KEV", "required_action": "Required action", "cisa_required_action": "Required action",
@@ -44,7 +45,7 @@ FIELD = {**D.LABEL, "due_date": "Remediation due date", "cisa_action_due": "Reme
          "cve_id": "CVE ID", "epss_percentage": "EPSS score", "cna_affected": "Affected products and versions",
          "cna_default_status": "Status without a version", "adp_ssvc": "CISA assessment (SSVC)",
          "affected": "Affected packages and versions", "affected_events": "Affected packages and versions",
-         "affected_db_specific": "Additional version details", "cpe_ranges": "Affected versions (CPE)",
+         "affected_db_specific": "Additional version details", "cpe_ranges": "Affected versions (CPE)", "scanner_ranges": "Affected versions (scanner data)", "scanner_reason": "Why the scanner data exists",
          "cpe_criteria": "Affected products (CPE)", "references": "References", "references_count": "Reference count",
          "state": "Record state", "assigner": "Assigned by", "summary": "Summary",
          "details_sha": "Description", "aliases": "Aliases",
@@ -107,7 +108,7 @@ def trace_group(entry):
     return "issues" if task == "read_issue" else None
 OTHER_FIELD = {"nvd_change": "Entry in NVD's change log", "issue_state": "State of a public issue", "issue_created_at": "Opening of a public issue", "issue_labels": "Labels of a public issue",
                "issue_author": "Author of a public issue", "issue_state_kept": "State kept in an issue", "comment_author": "Author of an answer", "comment_ref": "Reference in an answer",
-               "comment_state": "State kept in an answer", "commit_mention": "Commit that names the record", "publication": "Publication in the CVE list"}
+               "comment_state": "State kept in an answer", "commit_mention": "Commit that names the record", "rule_change": "Proposal of a detection rule", "public_check": "Public check for the vulnerability", "publication": "Publication in the CVE list"}
 FRESHNESS = {"current_priority": "Changed in the last 7 days", "current": "Changed in the last 30 days",
              "historical": "Changed more than 30 days ago", "stale_republished": "Older change, republished only recently",
              "modification_unverified": "New version; whether the content changed cannot be told",
@@ -159,7 +160,7 @@ def expand(recorded, capture_sha, channel, ident, field, captures_dir):
         data = blob.read_bytes()
         if sha256(data) != capture_sha:
             return recorded
-        fields = D.extract(channel, ident, data) if channel in D.PUBLISHERS else (X.extract(channel, ident, data) or (None,))[0] if channel in X.PUBLISHERS else parse_fields(channel, ident, json.loads(data))
+        fields = D.extract(channel, ident, data) if channel in D.PUBLISHERS else (receivers.scanner_fields(ident, data) or (None,))[0] if channel == receivers.SCANNER else (X.extract(channel, ident, data) or (None,))[0] if channel in X.PUBLISHERS else parse_fields(channel, ident, json.loads(data))
         value = (fields or {}).get(field)
         text = value if isinstance(value, str) else S.canonical(value)
         if "sha256:" + sha256(text.strip().encode("utf-8")) == recorded:
@@ -610,6 +611,7 @@ class Builder:
             bases.update(oid for row in nuggets.find(p.dir, once_per_file(snapshot["state"]))[0] for oid in row["basis"] if oid in self.by_oid)
             # What a question rests on can also be an issue, a commit, an answer or a line of NVD's log. Without these a question had no evidence.
             others = {oid for gap in gap_engine.detect(snapshot) for oid in gap.basis if oid not in self.by_oid and oid in self.state["observations"]}
+            others |= {oid for row in receivers.chains(self.state, self.captures) for oid in (s["observation"] for s in row["stations"]) if oid and oid not in self.by_oid}
             for oid in sorted(others):
                 if ref := self.recorded(oid):
                     used.add(ref)

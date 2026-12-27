@@ -19,7 +19,8 @@ from .conclude import SEVERITY_LEVEL, clean, en_date, low, sha256, who
 
 MAX_CHAINS, MAX_STATIONS = 64, 32
 STATES = ("changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen", "names", "leaves_out")
-FUNCTION = {"N05": "Registration", "N06": "Publication", "N07": "Enrichment", "N08": "Threat and severity", "N09": "Distribution and ingestion"}
+FUNCTION = {"N05": "Registration", "N06": "Publication", "N07": "Enrichment", "N08": "Threat and severity", "N09": "Distribution and ingestion",
+            "N10": "Identification and matching", "N13": "Instruction and coordination"}
 LAG = timedelta(hours=72)       # the engine's own allowance for NVD (edges E4 and E5 in sil-config.json)
 # Which copy takes a fact from where, and how long that may take: the engine's documented lineage edges (sil-config.json).
 KEV = (("kev-feed", "CISA KEV feed (cisa.gov)", "N08", 24, "{0}"), ("kev-csv", "CISA KEV as CSV", "N08", 0, "{0}"), ("nvd-api", "NVD", "N07", 72, "cisa_{0}"))
@@ -30,7 +31,7 @@ ROUTES = {**{("kev-git", f): (KEV, s) for f, s in (("due_date", "deadline"), ("r
 NVD_FIELD = {"cisa_due_date": "cisa_action_due"}
 PLACE = (("/cisagov/kev-data/", ".csv", "kev-csv"), ("/cisagov/kev-data/", "", "kev-git"), ("https://www.cisa.gov/", "", "kev-feed"), ("services.nvd.nist.gov/rest/json/cves/", "", "nvd-api"),
          ("cveawg.mitre.org", "", "cve-services"), ("/CVEProject/cvelistV5/", "", "cvelist-git"), ("api.osv.dev", "", "osv-api"), ("api.github.com/advisories", "", "github-api"),
-         ("/github/advisory-database/", "", "advisory-db-git"), ("euvdservices.enisa.europa.eu/", "", "euvd"))
+         ("/github/advisory-database/", "", "advisory-db-git"), ("euvdservices.enisa.europa.eu/", "", "euvd"), ("/anchore/nvd-data-overrides/", "", "anchore"))
 PAGE = {"nvd-api": "https://nvd.nist.gov/vuln/detail/{0}", "osv-api": "https://osv.dev/vulnerability/{0}", "github-api": "https://github.com/advisories/{0}",
         "cve-services": "https://www.cve.org/CVERecord?id={0}", "kev-feed": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"}
 NUMERIC = re.compile(r"\d+(?:\.\d+){1,3}")
@@ -148,7 +149,7 @@ def _readable(ranges):
     for criteria, start, after, last, before, vulnerable in ranges:
         if vulnerable and criteria.split(":")[5] == "*":
             out.append(" ".join(x for x in (f"from {start}" if start else f"after {after}" if after else "", f"before {before}" if before else f"up to {last}" if last else "") if x) or "every version")
-    return clean("Vulnerable: " + ("; ".join(out) or "single versions only"), 300)
+    return clean("Vulnerable: " + ("; ".join(dict.fromkeys(out)) or "single versions only"), 300)
 
 
 def _station(function, publisher, record, state, value, o=None, oid="", url=""):
@@ -257,6 +258,36 @@ def _removed(c, state, captures, now):
     return [_station("N07", "NVD", c["record"], verdict, "Listed since " + _day(o["value"]) if kept else "Not listed", o, oid, PAGE["nvd-api"].format(c["record"])), *issues]
 
 
+def _scanner(state, record, read, change, changed, now):
+    """The version data that Grype gets for this record, when it was asked. The file names the version of the CVE record it was built
+    from: one from before the change cannot hold it, whatever the date of today. Returns (stations, what an old file means)."""
+    from . import receivers
+    seen = _copies(state, receivers.SCANNER, record, "scanner_ranges")
+    if not seen:
+        return [], None
+    oid, o = seen[-1]
+    (added, fixes, former), page = change, f"https://github.com/{receivers.SCANNER_REPO}/blob/main/data/{record.split('-')[1]}/{record}.json"
+    station = lambda verdict, text: [_station("N10", receivers.SCANNER_NAME, record, verdict, text, o, oid, page)]      # noqa: E731
+    try:
+        ranges = json.loads(read(oid, receivers.SCANNER))
+        ends = {r[4] for r in ranges if r[5] and r[4]}
+    except (ValueError, TypeError, IndexError):
+        return station("not_comparable", "The file could not be compared"), None
+    built, told = _when(o["version_at"]), f"Built from the CVE record of {_day(o['version_at'])}. {_readable(ranges)}"
+    if {b for _, b in added} | fixes <= ends:
+        return station("followed", told), None
+    if not built or not changed or built >= changed:
+        return station("third_value", told), None
+    if not now or now - changed <= LAG:
+        return station("waiting", told), None
+    # A former limit can be a version that the maker now calls affected, and a version with the fix can still fall inside the old range.
+    line = lambda v: _number(v)[:2]      # noqa: E731
+    passed = sorted((e for e in ends & former if any(line(e) == line(v) and _number(e) < _number(v) for v in {b for _, b in added} | fixes)), key=_number)
+    flagged = sorted((v for v in fixes if _covers(ranges, v)), key=_number)
+    means = [f"takes {', '.join(passed[:3])} for repaired"] if passed else [f"counts {', '.join(flagged[:3])} as vulnerable"] if flagged else []
+    return station("stopped", told), f"The version data for Grype still {means[0]}." if means else None
+
+
 def _versions(c, state, captures, now):
     """Affected versions: the CVE record, NVD's copy of it, and NVD's own product list. Two steps inside one publisher."""
     from .public import expand
@@ -282,10 +313,12 @@ def _versions(c, state, captures, now):
         return None
     changed, page = _when(c["panels"][1]["effective_at"]), PAGE["nvd-api"].format(record)
     ordered = sorted(added, key=lambda r: _number(r[0]))
-    told = "; ".join([f"affected from {a} and before {b}" for a, b in ordered] + [f"fixed in {v}" for v in sorted(fixes - {b for _, b in added}, key=_number)])
+    told = "; ".join([f"affected from {a} and before {b}" if a != b else f"a range that starts and ends at {a}, so it holds no version" for a, b in ordered] + [f"fixed in {v}" for v in sorted(fixes - {b for _, b in added}, key=_number)])
     out = {"told": told, "terms": [ordered[0][1] if ordered else sorted(fixes, key=_number)[0], "NVD"], "stations": []}
+    scanner, held = _scanner(state, record, read, (added, fixes, before[1] - after[1]), changed, now)
     if not nvd:
-        out["stations"].append(_station("N09", "NVD, copy of the CVE record", record, "not_seen", "Not seen in this run"))
+        out["stations"] += [_station("N09", "NVD, copy of the CVE record", record, "not_seen", "Not seen in this run"), *scanner]
+        out["note"] = held
         return out
     oid, o = nvd[-1]
     events = [(i, x) for i, x in obs.items() if x["record"] == record and x["field"].startswith("nvd_change:")]
@@ -318,8 +351,11 @@ def _versions(c, state, captures, now):
     else:
         verdict, text = "stopped", _readable(ranges)
     out["stations"].append(_station("N07", "NVD, its own product list (CPE)", record, verdict, text, o, oid, page))
+    out["stations"] += scanner
+    out["note"] = held
     if verdict in {"stopped", "third_value"}:
-        out["effect"] = ("leaves out " + ", ".join(f"{a} up to {b}" for a, b in missed[:3]) if missed else "still counts " + ", ".join(flagged[:3]) + " as vulnerable")
+        whole, kept = [r for r in missed if r[0] != r[1]], sorted({r[4] for r in ranges if r[5] and r[4]} & (before[1] - after[1]), key=_number)
+        out["effect"] = ("leaves out " + ", ".join(f"{a} up to {b}" for a, b in whole[:3]) if whole else f"still ends at {', '.join(kept[:3])}" if missed and kept else "does not show it" if missed else "still counts " + ", ".join(flagged[:3]) + " as vulnerable")
     return out
 
 
@@ -416,7 +452,7 @@ def build(state, comparisons, captures, reference):
         a, b = c["panels"]
         pair = [_obs(state, p["evidence_ref"]) for p in (a, b)]
         base = {"record": record, "label": c["field_label"], "gap": gap_of(state, pair, "temporal_change"), "comparison_ids": [c["id"]], "ordinary": None, "party": None, "effect": None}
-        day, returned, back = _day(b["effective_at"]), False, False
+        day, returned, back, note = _day(b["effective_at"]), False, False, None
         if "origin" in c and (found := _third_party(c, state, captures)):
             stations = found["stations"]
             out.append({**base, "subject": "origin", "stations": stations, "party": found["by"], "phenomena": ["propagation"], "terms": [record, c["origin"]["added"][0]],
@@ -431,6 +467,7 @@ def build(state, comparisons, captures, reference):
             if found is None:
                 continue
             subject, stations, terms, base["effect"] = "versions", found["stations"], found["terms"], found.get("effect")
+            note = found.get("note")
             head = f"The CVE record of {record} changed its versions on {day}: {found['told']}."
         elif (channel, field) in ROUTES:
             table, subject = ROUTES[channel, field]
@@ -447,7 +484,9 @@ def build(state, comparisons, captures, reference):
             start["value"] = clean(found["told"][:1].upper() + found["told"][1:], 300)
         stations = [start, *stations][:MAX_STATIONS]
         reached, held = _names(stations, "followed"), _names([{**s, "state": "held"} if s["state"] in {"stopped", "third_value"} else s for s in stations], "held")
-        tail = (f" It reached {reached}." if reached else "") + (f" It did not reach {held}" + (f", which {base['effect']}." if base["effect"] else ".") if held else "")
+        tail = (f" It reached {reached}." if reached else "") + (f" It did not reach {held}" + (f", which {base['effect']}." if base["effect"] else ".") if held else "") + (f" {note}" if note else "")
+        if note and len(head + tail) > 400:           # the versions stand in the first station too; what the old data means stands only here
+            head = f"The CVE record of {record} changed its versions on {day}."
         out.append({**base, "subject": subject, "stations": stations, "terms": terms, "phenomena": _phenomena(stations, back, returned),
                     "title": clean(head + (" That is the value it had before an earlier change." if returned else "") + tail, 400)})
     for x in out:
