@@ -6,19 +6,21 @@ import { toast } from "sonner";
 import { newsCard } from "@/lib/sil.cards";
 import { useFeed } from "@/lib/sil.feed";
 import { formatMoment } from "@/lib/sil.format";
-import { DECIDE, LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/lib/sil.news";
+import { LEVELS, newsDay, newsRows, type News, type NewsRow } from "@/lib/sil.news";
 import { knownText, type Mark } from "@/lib/sil.known";
 import { matchesIn, placeOf, type Match } from "@/lib/sil.mine";
 import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
 import { cardId, Digest } from "./Digest";
 import { Disclosure } from "./Disclosure";
+import { EffectView } from "./EffectView";
 import { BringBack, PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
 import { TakeCard } from "./TakeCard";
 import { YourVersion } from "./YourVersion";
 
+const ON_TOP = ["What can happen", "Affected products"];      // the card opens with these
 const OPEN = 3;      // the rest of a group is one tap away
 const source = (url: string, name: string) => (url ? <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{name}<span className="sr-only"> (opens in a new window)</span></a> : <span className="font-medium">{name}</span>);
 
@@ -30,7 +32,9 @@ export function NewsTop({ n, title, mark, corner }: { n: News; title: string; ma
       {n.trail && <Drawing records={n.trail} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{n.title}</h3>
       {mark?.state === "changed" && <p className="mt-2 text-[15px] leading-relaxed break-words"><span className="font-semibold">What changed since your last check: </span>{mark.changes.join(" ")}</p>}
+      {!n.title.includes(n.record) && <p className="mt-1.5 font-mono text-xs text-muted-foreground">{n.record}{(n.records?.length ?? 1) > 1 && ` and ${(n.records?.length ?? 1) - 1} more`}</p>}
       <SeverityScale rating={n.rating} className="mt-2.5" />
+      {n.effect && <EffectView effect={n.effect} heaviest={(n.records?.length ?? 1) > 1} className="mt-3" />}
     </>
   );
 }
@@ -49,32 +53,28 @@ const Rows = ({ rows }: { rows: NewsRow[] }) => (
   </dl>
 );
 
-/** Your own software first: what the record says about your version. Then three layers: the news with its drawing, what somebody needs to decide, and who says it with the evidence. The first card stands open. */
-function Card({ n, open, mark, yours, added, readAt, place, inDigest, onUse }: { n: News; place: "page" | "away" | null; inDigest: boolean; open: boolean; mark: Mark | undefined; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
+/** What can happen, to which products and what to do stand in sight, the same on every card. What the record says about your own version comes with it. Everything else, with the evidence, is one tap away. */
+function Card({ n, mark, yours, added, readAt, place, inDigest, onUse }: { n: News; place: "page" | "away" | null; inDigest: boolean; mark: Mark | undefined; yours: Match[]; added: Match[]; readAt: string | null; onUse: (name: string) => void }) {
   const title = LEVELS.find(([level]) => level === n.level)?.[1] ?? "News";
   const { use } = n;
   // With only WordPress on the list, the plugin itself can still be added, and then its version.
   const asks = Boolean(use) && added.length === 0 && yours.every((m) => m.answer === "wide");
-  // The digest above already says it in short.
-  const rows = newsRows(n).filter(([label]) => !inDigest || label !== "In short");
-  const facts = (
-    <>
-      <Rows rows={rows.filter(([label]) => DECIDE.includes(label))} />
-      <Disclosure label="Who that is, and how we know" className="mt-3 text-sm">
-        <Rows rows={rows.filter(([label]) => !DECIDE.includes(label))} />
+  const rows = newsRows(n).filter(([label]) => !ON_TOP.includes(label));
+  // Without an effect to read, why it matters takes that place.
+  const inSight = (label: string) => label === "What to do" || (!n.effect && label === "Why it matters");
+  return (
+    <li id={cardId(n)} tabIndex={-1} className="sil-case-reader sil-news-card scroll-mt-24 outline-hidden">
+      <NewsTop n={n} title={title} mark={mark} corner={place === "page" && readAt && <PutAway card={() => newsCard(n, readAt)} id={n.id} name={n.record} />} />
+      {yours.length > 0 && <YourVersion matches={yours} />}
+      <Rows rows={rows.filter(([label]) => inSight(label))} />
+      <Disclosure label="The whole story, and how we know" className="mt-3 text-sm">
+        <Rows rows={rows.filter(([label]) => !inSight(label) && (!inDigest || label !== "In short"))} />
         <ol className="mt-4 space-y-3 border-l pb-1 pl-4 leading-relaxed">
           {n.steps.map((s) => <li key={s.sha256 + s.at}><p>{source(s.url, formatMoment(s.at) ?? s.at)}</p><p className="break-words">{s.text}</p>{fileRead(s.file)}</li>)}
           {[...n.confirmed, ...n.behind].map((p) => <li key={p.publisher + p.text}><p>{source(p.url, p.publisher)}</p><p className="break-words">{p.text}</p>{fileRead(p.file)}</li>)}
         </ol>
         <p className="mt-3"><Link to="/trace" search={{ q: n.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {n.record}</Link></p>
       </Disclosure>
-    </>
-  );
-  return (
-    <li id={cardId(n)} tabIndex={-1} className="sil-case-reader sil-news-card scroll-mt-24 outline-hidden">
-      <NewsTop n={n} title={title} mark={mark} corner={place === "page" && readAt && <PutAway card={() => newsCard(n, readAt)} id={n.id} name={n.record} />} />
-      {yours.length > 0 && <YourVersion matches={yours} />}
-      {open ? facts : <Disclosure label="What it means, and what to do" className="mt-3 text-sm">{facts}</Disclosure>}
       {added.length > 0 && <YourVersion matches={added} />}
       {(asks || readAt) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
@@ -117,7 +117,6 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partia
   const seen = here.filter((n) => of[n.id]?.state === "known" && !before(n).some((m) => m.answer === "affected"));
   const parts = groups(here.filter((n) => !seen.includes(n)), before);
   const told = knownText(Object.values(of));
-  const first = parts[0]?.rows[0];
   // While it is still looking a card can still change, so it can be taken along once the search is done.
   const readAt = finding.final && finding.observed_at ? finding.observed_at : null;
   const digest = readAt !== null && here.length - seen.length > 1;
@@ -129,7 +128,7 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partia
     setAdded((before) => [...before, name]);
     toast.success(`${name} is on your list. News about it comes first from now on.`);
   }
-  const cards = (part: News[], place: "page" | "away" | null = latest ? "page" : null) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} place={place} open={n === first} mark={of[n.id]} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest} readAt={readAt} onUse={use} />)}</ul>;
+  const cards = (part: News[], place: "page" | "away" | null = latest ? "page" : null) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} place={place} mark={of[n.id]} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest} readAt={readAt} onUse={use} />)}</ul>;
   return <>{told && <p role="status" className="mb-3 text-[15px]">{told}</p>}{digest && <Digest finding={seen.length + away.length > 0 ? { ...finding, fixes: parts.flatMap((p) => p.rows) } : finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
     <section key={name} aria-label={name} {...(rows.some((n) => n.level === "alert") ? { role: "alert" } : {})} className="mb-5">
       {note && <p className="mb-3 text-[15px]"><span className="font-semibold">{name}.</span> {note}</p>}

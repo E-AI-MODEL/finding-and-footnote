@@ -55,8 +55,15 @@ describe("news", () => {
     const { container } = render(<NewsView finding={finding} />);
     const card = container.querySelector("li");
     const labels = [...(card?.querySelectorAll("dt") ?? [])].map((dt) => [dt.textContent, dt.closest("details, [data-disclosure]") !== null || dt.closest(".sil-card-fold") !== null]);
-    expect(labels.filter(([, folded]) => !folded).map(([label]) => label)).toEqual(["In short", "What is it", "Why it matters", "What to do", "Who says so"]);
-    expect(labels.filter(([, folded]) => folded).map(([label]) => label)).toEqual(["What happened", "Who is that", "Still behind"]);
+    expect(labels.filter(([, folded]) => !folded).map(([label]) => label)).toEqual(["Why it matters", "What to do"]);
+    expect(labels.filter(([, folded]) => folded).map(([label]) => label)).toEqual(["In short", "What is it", "What happened", "Who says so", "Who is that", "Still behind"]);
+    // With an effect to read, that takes the place of why it matters.
+    const [n] = finding.fixes ?? [];
+    if (!n) throw new Error("no news");
+    const effect = { record: n.record, says: "An attacker comes in over the network without an account.", by: "Apache", kinds: [], products: ["Apache ActiveMQ"], product_count: 1 };
+    const { container: other } = render(<NewsView finding={{ fixes: [{ ...n, effect }] }} />);
+    expect([...other.querySelectorAll("li dt")].filter((dt) => !dt.closest("details, [data-disclosure]")).map((dt) => dt.textContent)).toEqual(["What to do"]);
+    expect(other.textContent).toContain("What can happen");
   });
   it("links what it says about a product and an organisation to its source, and refuses a file that links elsewhere", () => {
     render(<NewsView finding={finding} />);

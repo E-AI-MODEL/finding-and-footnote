@@ -51,3 +51,28 @@ homebrew-cask: Copyright (c) 2013-present, Homebrew contributors, under the same
 - [anchore/nvd-data-overrides](https://github.com/anchore/nvd-data-overrides), CC0 1.0. One JSON file is captured for a record whose version list changed. Its version ranges and the date of the CVE record it was built from are shown.
 - [projectdiscovery/nuclei-templates](https://github.com/projectdiscovery/nuclei-templates), MIT. Only the dates of the versions of one file are read, through GitHub's list of commits. The template is not fetched.
 - Pull requests of [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma), [elastic/detection-rules](https://github.com/elastic/detection-rules), [splunk/security_content](https://github.com/splunk/security_content) and [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel). GitHub's answer to one search is captured. Number, day and state are shown. No rule is fetched.
+
+## CWE list
+
+`sil_explorer/weaknesses.py` holds the names and technical impacts of the [CWE list](https://cwe.mitre.org), version 4.15 of 16 July 2024, taken from the copy of the XML in the npm package cwe-sdk 1.1.19. Copyright (c) 2006-2024, The MITRE Corporation. CWE and the CWE logo are trademarks of The MITRE Corporation.
+
+CWE Usage: MITRE hereby grants you a non-exclusive, royalty-free license to use
+CWE for research, development, and commercial purposes. Any copy you make for
+such purposes is authorized on the condition that you reproduce MITRE’s
+copyright designation and this license in any such copy.
+
+DISCLAIMERS
+
+ALL DOCUMENTS AND THE INFORMATION CONTAINED IN THE CWE ARE PROVIDED ON AN
+"AS IS" BASIS AND THE CONTRIBUTOR, THE ORGANIZATION HE/SHE REPRESENTS OR IS
+SPONSORED BY (IF ANY), THE MITRE CORPORATION, ITS BOARD OF TRUSTEES, OFFICERS,
+AGENTS, AND EMPLOYEES, DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF THE INFORMATION THEREIN WILL NOT
+INFRINGE ANY RIGHTS OR ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR
+A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+IN NO EVENT SHALL THE CONTRIBUTOR, THE ORGANIZATION HE/SHE REPRESENTS OR IS
+SPONSORED BY (IF ANY), THE MITRE CORPORATION, ITS BOARD OF TRUSTEES, OFFICERS,
+AGENTS, AND EMPLOYEES BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE INFORMATION OR THE USE OR OTHER DEALINGS IN THE CWE.

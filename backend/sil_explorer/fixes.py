@@ -22,7 +22,7 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import versions, what, who
+from . import effects, versions, what, who
 from .conclude import clean, en_date, sha256
 
 READS, FOLLOWED, PAIRS, CHECKED, CHECKS, MAX_ROWS = 16, 8, 10, 3, 2, 12      # commits read, records and pairs followed, of those also in NVD and GitHub, issue searches, items
@@ -725,10 +725,8 @@ def _list(items):
 
 
 def _impact(doc, rating, listed, other=None, other_listed=None, marked=False):
-    """How much it matters, only in the words of others: the rating, what the vector says, and what CISA knows about attacks."""
+    """How much it matters, only in the words of others: the rating, and what CISA knows about attacks. What somebody can do with it stands in `effects.py`."""
     out = [f"Rated {rating[0][0].lower()}{rating[0][1:]} by {rating[1]}." if rating else f"{_up(_author(doc))} gives no rating in figures."]
-    if rating and (told_ := who.effect(rating[2])):
-        out.append(told_)
     use = _use(doc)
     if listed:
         out.append("CISA lists it as used in attacks.")
@@ -767,7 +765,7 @@ def _known(doc, found, product=None, docs=()):
     """What the product is, and where that and the facts about the publisher come from."""
     said = what.describe(doc, found, product)
     return {"what": said["text"] if said else None, "about": [{**s, "of": "what"} for s in (said or {}).get("sources") or []] + [{"publisher": a, "url": u, "of": "who"} for a, u in who.sources(_short(doc), _vendors(doc))],
-            "names": what.names([doc, *docs]), "use": what.use(doc, product), "affected": versions.listed([doc, *docs])}
+            "effect": effects.of(str((doc.get("cveMetadata") or {}).get("cveId") or ""), doc, docs), "names": what.names([doc, *docs]), "use": what.use(doc, product), "affected": versions.listed([doc, *docs])}
 
 
 def _dot(name, value, state="same"):
@@ -886,8 +884,8 @@ def report(state, captures, asked=()):
     return out[:MAX_ROWS]
 
 
-def schema(text, arr, opt, boolean):
+def schema(text, arr, opt, boolean, number):
     """The strict shape, mirrored in src/lib/sil.schema.ts."""
     place = {"publisher": text(160), "text": text(300), "url": text(600), "sha256": text(64), "file": opt(text(600))}
-    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(600), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "names": arr(text(200), 24), "use": opt(text(80)), "affected": versions.schema(text, arr, opt, boolean), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
+    return arr({"id": text(20), "kind": text(20), "level": text(10), "record": text(40), "records": arr(text(40), 60), "title": text(400), "happened": text(700), "impact": text(600), "said": text(400), "do": text(400), "rating": opt(text(40)), "exploited": opt(boolean), "who": text(700), "what": opt(text(600)), "heard": opt(text(400)), "effect": opt(effects.schema(text, arr, opt, number)), "names": arr(text(200), 24), "use": opt(text(80)), "affected": versions.schema(text, arr, opt, boolean), "about": arr({"publisher": text(160), "url": text(600), "of": text(4)}, 6), "trail": arr({"name": text(40), "value": text(40), "state": text(10)}, 3),
                 "steps": arr({"at": text(40), "text": text(400), "url": text(600), "sha256": text(64), "file": opt(text(600))}, 2), "confirmed": arr(place, 6), "behind": arr(place, 6)}, MAX_ROWS)

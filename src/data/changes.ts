@@ -1,6 +1,7 @@
 // What changed in Project SIL, newest first: one short line per change that a visitor can notice. Every pull request that changes what
 // somebody sees or how a result comes about adds a line here (AGENTS.md).
 export const CHANGES: readonly (readonly [day: string, what: string])[] = [
+  ["2026-12-29", "Every card opens with what can happen and which products are affected, read from the record. The CVE number stands small below the title. The rest is one tap away."],
   ["2026-12-27", "A newly reported fix or severity and a change across regrouped cards count as news; kept cards are no longer removed by the feed limit."],
   ["2026-12-27", "Your feed: what Nuggets finds by itself comes in as cards, by day. Keep any card, or put it away with the cross and the next one takes its place."],
   ["2026-12-27", "Nuggets follows its news over the chain: golden nuggets stand on top, and every item says whether it is new, changed or seen before."],

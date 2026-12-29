@@ -41,7 +41,7 @@ def news(docs, held=(), asked=(), feed=True):
 class Mark(unittest.TestCase):
     def test_a_mark_that_was_just_set_is_news_and_the_publisher_says_it(self):
         [n] = news({"CVE-2026-95606": [record(tag=False, changed="2026-10-07T17:49:58.857Z"), record()]}, {"CVE-2026-95606": "2026-12-23"})
-        self.assertEqual(n["title"], "Now marked as used in attacks: CVE-2026-95606 in The Events Calendar. CISA's list of 25 December 2026 does not have it.")
+        self.assertEqual(n["title"], "Now marked as used in attacks: a vulnerability in The Events Calendar. CISA's list of 25 December 2026 does not have it.")
         self.assertIn("On 23 December 2026 it marked the record as known to be exploited.", n["happened"])
         self.assertTrue(n["said"].startswith("Patchstack says so, with a mark in the record. It does not say how it knows"))
         self.assertIn("that is no second source", n["said"])          # Previdian follows the mark within minutes
@@ -123,7 +123,7 @@ class OneRecord(unittest.TestCase):
             f, report = validate(p.dir, build(p, final=True, run_id="r1"), p.cfg["lineage_edges"], final=True)
         self.assertIsNotNone(f, report)
         self.assertEqual(asked, [{"vuln_id": "CVE-2026-95606", "per_page": 100}])
-        self.assertIn("marked as used in attacks: CVE-2026-95606", f["fixes"][0]["title"])
+        self.assertIn("marked as used in attacks: a vulnerability in The Events Calendar", f["fixes"][0]["title"])
 
     def test_only_one_record_or_one_day_can_be_asked(self):
         ok = lambda *q: X.allowed("vulnerability.circl.lu", "/api/kev/", q)      # noqa: E731
