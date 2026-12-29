@@ -20,7 +20,7 @@ class ThreeVersions(QuestionPipeline):
 
     def finalize(self):
         commit = {"sha": "c" * 40, "date": "2030-01-02T08:00:00Z", "message": "Add"}
-        self.fetcher.transport.kev["c" * 40] = self.fetcher.transport.kev[NEW]
+        self.given.kev["c" * 40] = self.given.kev[NEW]
         raw, record, _ = self._kev_at(commit, CVE)
         rep = self._kev_rep(CVE, commit, raw, record)
         self.finish(self.reserve(self.source(rep.reference, rep.publisher, rep.origin), "older version"), "observed", [rep])

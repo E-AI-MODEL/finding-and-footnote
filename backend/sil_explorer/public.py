@@ -700,6 +700,9 @@ class Builder:
         if p.stop_reason == "runtime_budget":
             return "timeout", status
         if not comps:
+            # What was never asked because the time was over says nothing about a source.
+            if p.out_of_time and not any(n for k, n in hard.items() if k != "budget_exhausted"):
+                return "timeout", status
             if ok == 0 and hard:
                 return ("rate_limited" if hard.get("rate_limited", 0) >= max(hard.values()) else "source_unavailable"), status
             if ok == 0 and any(v["search_failed"] for v in hosts.values()):
