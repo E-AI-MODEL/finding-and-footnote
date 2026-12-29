@@ -1,6 +1,7 @@
 // The cards of every function, each made from what its page shows. Nothing is added: the texts are those of the result.
 import { ALWAYS, type Brief } from "./sil.brief";
 import { SITE, type Card } from "./sil.card";
+import { effectOf, effectRows, type Effect } from "./sil.effect";
 import { formatMoment } from "./sil.format";
 import { chainOf, goldKind, isSilent, stationState, type Chain, type Gold, shortGold } from "./sil.gold";
 import { readable } from "./sil.readable";
@@ -29,6 +30,8 @@ const row = (label: string, ...lines: (string | null | undefined)[]): Card["rows
   return said.length > 0 ? [{ label, lines: said }] : [];
 };
 
+const effectCard = (e: Effect | null): Card["rows"] => effectRows(e).flatMap(([label, text]) => row(label, text));
+
 export const newsCard = (n: News, at: string): Card => ({
   tag: LEVELS.find(([level]) => level === n.level)?.[1] ?? "News", day: newsDay(n), title: n.title, records: n.trail ?? null, rating: n.rating,
   rows: newsRows(n).filter(([label]) => DECIDE.includes(label)).flatMap(([label, text]) => row(label, text)),
@@ -48,12 +51,12 @@ function overChain(chain: Chain | undefined): Card["rows"] {
   return row("Over the chain", ...seen(chain).map((s) => `${s.publisher}: ${s.value} (${stationState(s).text})`), gaps > 0 ? `${gaps} ${gaps === 1 ? "station was" : "stations were"} not seen.` : null);
 }
 
-export function goldCard(finding: Pick<Finding, "chains">, n: Gold, at: string): Card {
+export function goldCard(finding: Pick<Finding, "chains"> & Partial<Pick<Finding, "effects" | "fixes">>, n: Gold, at: string): Card {
   const chain = chainOf(finding, n);
   const { title, records } = shortGold(n, chain);
   return {
     tag: "Golden nugget", day: "", title, records: records.length > 1 ? records : null,
-    rows: [...row("What was found", n.title), ...row("What kind", `${goldKind(n)}.`), ...row("Why it matters", n.why), ...row("Does anyone know?", n.known), ...row("Another explanation", n.otherwise), ...row("Next step", n.next), ...overChain(chain)],
+    rows: [...row("What was found", n.title), ...effectCard(effectOf(finding, n.record)), ...row("What kind", `${goldKind(n)}.`), ...row("Why it matters", n.why), ...row("Does anyone know?", n.known), ...row("Another explanation", n.otherwise), ...row("Next step", n.next), ...overChain(chain)],
     links: [...cve(n.record), ...(chain ? seen(chain).map((s) => s.url) : [])], limit: "Loss or harm is not established.", ...about(n.record), at, own: false,
   };
 }
@@ -70,7 +73,7 @@ export function briefCard(finding: Finding, brief: Brief, subject: string, trail
   const record = onlyCve(finding);
   return {
     tag: finding.scope.mode === "nuggets" ? "Nuggets" : finding.scope.mode === "inquiry" ? "Discovery" : "Signal Trace", day: day(finding.observed_at), title: brief.headline, records: trail?.records ?? null,
-    rows: [...(brief.headline.includes(subject) ? [] : row("About", subject)), ...row("What was found", ...brief.found), ...row("What is uncertain", ...brief.uncertain), ...row("What you can do", ...brief.next)],
+    rows: [...effectCard(effectOf(finding, record)), ...(brief.headline.includes(subject) ? [] : row("About", subject)), ...row("What was found", ...brief.found), ...row("What is uncertain", ...brief.uncertain), ...row("What you can do", ...brief.next)],
     links: [...(record ? cve(record) : []), ...evidenceLinks(finding)], limit: ALWAYS, ...about(record), at: finding.observed_at, own: false,
   };
 }

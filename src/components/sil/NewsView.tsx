@@ -13,12 +13,14 @@ import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
 import { cardId, Digest } from "./Digest";
 import { Disclosure } from "./Disclosure";
+import { EffectView } from "./EffectView";
 import { BringBack, PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
 import { TakeCard } from "./TakeCard";
 import { YourVersion } from "./YourVersion";
 
+const ON_TOP = ["What can happen", "Affected products"];      // the card opens with these
 const OPEN = 3;      // the rest of a group is one tap away
 const source = (url: string, name: string) => (url ? <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{name}<span className="sr-only"> (opens in a new window)</span></a> : <span className="font-medium">{name}</span>);
 
@@ -30,7 +32,9 @@ export function NewsTop({ n, title, mark, corner }: { n: News; title: string; ma
       {n.trail && <Drawing records={n.trail} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{n.title}</h3>
       {mark?.state === "changed" && <p className="mt-2 text-[15px] leading-relaxed break-words"><span className="font-semibold">What changed since your last check: </span>{mark.changes.join(" ")}</p>}
+      {!n.title.includes(n.record) && <p className="mt-1.5 font-mono text-xs text-muted-foreground">{n.record}{(n.records?.length ?? 1) > 1 && ` and ${(n.records?.length ?? 1) - 1} more`}</p>}
       <SeverityScale rating={n.rating} className="mt-2.5" />
+      {n.effect && <EffectView effect={n.effect} heaviest={(n.records?.length ?? 1) > 1} className="mt-3" />}
     </>
   );
 }
@@ -56,7 +60,7 @@ function Card({ n, open, mark, yours, added, readAt, place, inDigest, onUse }: {
   // With only WordPress on the list, the plugin itself can still be added, and then its version.
   const asks = Boolean(use) && added.length === 0 && yours.every((m) => m.answer === "wide");
   // The digest above already says it in short.
-  const rows = newsRows(n).filter(([label]) => !inDigest || label !== "In short");
+  const rows = newsRows(n).filter(([label]) => (!inDigest || label !== "In short") && !ON_TOP.includes(label));
   const facts = (
     <>
       <Rows rows={rows.filter(([label]) => DECIDE.includes(label))} />

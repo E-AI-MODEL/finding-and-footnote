@@ -393,7 +393,7 @@ def _attack(group, state, feed, digest, found, own, others, captures):
     echo = own_mark and marks.FOLLOWS in held
     more = [c["publisher"] for c in confirmed if (certain != "list" or c["publisher"] not in lists_) and not (echo and c["publisher"] == KNOWN_LISTS[marks.FOLLOWS][0])]
     return {"kind": "attacked", "level": "alert" if sure else "early", "record": record, "records": ids[:60],
-            "title": f"{'Now ' + SAYS[certain][0].lower() + SAYS[certain][1:] if older else SAYS[certain]}: {f'{len(ids)} vulnerabilities' if many else record}{where}." + (f" CISA's list of {F._day(dated)} does not have {'them' if many else 'it'}." if absent else ""),
+            "title": f"{'Now ' + SAYS[certain][0].lower() + SAYS[certain][1:] if older else SAYS[certain]}: {f'{len(ids)} vulnerabilities{where}' if many else f'a vulnerability{where}' if where else record}." + (f" CISA's list of {F._day(dated)} does not have {'them' if many else 'it'}." if absent else ""),
             "happened": said if mixed else f"{F._up(author)} published {names}{', the heaviest' if many else ''} on {F._day(published)}. {said}",
             "impact": (f"About {record}, the heaviest: " if mixed else "") + F._impact(doc, rating, listed),
             "said": (f"Microsoft says so in its Security Update Guide." if certain == "guide" else f"{F._list(lists_)} {'say' if lists_[1:] else 'says'} so, not the record." if certain == "list" else f"{F._up(author)} says so, with a mark in the {'records' if many else 'record'}. It does not say how it knows, or when the attacks took place." if certain == "mark" else f"{F._up(author)} says so in the {'records' if many else 'record'}.")

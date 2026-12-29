@@ -134,7 +134,7 @@ class InDiscovery(unittest.TestCase):
         news, f = self.go(World())
         n = f["fixes"][0]
         self.assertEqual((n["kind"], n["level"], n["exploited"]), ("attacked", "early", False))
-        self.assertEqual(n["title"], "Already used in attacks: CVE-2026-159194 in Forgejo. CISA's list of 25 January 2030 does not have it.")
+        self.assertEqual(n["title"], "Already used in attacks: a vulnerability in Forgejo. CISA's list of 25 January 2030 does not have it.")
         self.assertIn("as exploited in the wild in December 2026", n["happened"])
         self.assertIn("15.0.15 and 17.0.5", n["do"])
         self.assertEqual(n["behind"][0]["publisher"], "CISA's list of vulnerabilities used in attacks")

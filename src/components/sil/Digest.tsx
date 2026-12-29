@@ -1,6 +1,7 @@
 import { digestCard, pickedBy } from "@/lib/sil.digest";
 import type { News } from "@/lib/sil.news";
 import type { Finding } from "@/lib/sil.schema";
+import { effectLines } from "@/lib/sil.effect";
 import { inPlain } from "@/lib/sil.words";
 import { severityText } from "@/lib/sil.card";
 import { formatMoment } from "@/lib/sil.format";
@@ -31,6 +32,7 @@ function Items({ news }: { news: News[] }) {
             <h3 className="font-semibold break-words">{p.about}</h3>
             {p.what && <p className="text-sm text-muted-foreground">{p.what}</p>}
             <p>{p.text}</p>
+            {n.effect && <p className="mt-1"><span className="font-medium">What can happen:</span> {effectLines(n.effect)[0]}</p>}
             <p className="mt-1"><span className="font-medium">Ask:</span> {p.ask}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground"><span>{severityText(n.rating)}. {p.sure}.</span><button type="button" onClick={() => goTo(cardId(n))} className="min-h-11 cursor-pointer font-medium text-foreground underline underline-offset-4">Details<span className="sr-only"> of {p.about}</span></button></p>
           </li>

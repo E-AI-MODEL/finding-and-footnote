@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, Minus } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
+import { effectOf } from "@/lib/sil.effect";
 import { briefCard } from "@/lib/sil.cards";
 import { brief } from "@/lib/sil.brief";
 import { formatMoment, repeatRun } from "@/lib/sil.format";
@@ -234,7 +235,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
         {at && <ReadAt at={at} className="mb-3" />}
         <NewsView finding={finding} />
         <HighAlert finding={finding} className="mb-5" />
-        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} quiet={summary.headline === finding.fixes?.[0]?.title} card={at ? () => briefCard(finding, summary, title === summary.headline ? runTitle(finding.scope) : title, resultTrail(finding)) : null} />
+        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} effect={(finding.fixes ?? []).some((n) => n.record === onlyCve(finding)) ? null : effectOf(finding, onlyCve(finding))} quiet={summary.headline === finding.fixes?.[0]?.title} card={at ? () => briefCard(finding, summary, title === summary.headline ? runTitle(finding.scope) : title, resultTrail(finding)) : null} />
         {search.problem && (
           <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}

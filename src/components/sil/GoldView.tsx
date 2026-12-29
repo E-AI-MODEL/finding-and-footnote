@@ -2,18 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { chainCard, goldCard } from "@/lib/sil.cards";
+import { effectOf } from "@/lib/sil.effect";
 import { goldHistory } from "@/lib/sil.engine";
 import { formatMoment } from "@/lib/sil.format";
 import { CHAIN_INTRO, chainOf, GOLD_INTRO, goldKind, goldText, isSilent, SILENT_INTRO, otherChains, shortGold, silentGaps, stepName, stepStatus, type Chain, type Gold } from "@/lib/sil.gold";
 import type { Finding } from "@/lib/sil.schema";
 import { ChainView } from "./ChainView";
+import { EffectView } from "./EffectView";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
 import { BringBack, PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { TakeCard } from "./TakeCard";
 
-type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id">;
+type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id"> & Partial<Pick<Finding, "effects" | "fixes">>;
 
 function Trail({ steps }: { steps: Gold["trail"] }) {
   return (
@@ -93,12 +95,14 @@ export const useGoldHistory = (finding: Shown) => useQuery({ queryKey: ["gold-hi
 export function GoldCard({ finding, n, before, place = null }: { finding: Shown; n: Gold; before: string | undefined; place?: "page" | "away" | null }) {
   const chain = chainOf(finding, n);
   const { title, text, records } = shortGold(n, chain);
+  const effect = effectOf(finding, n.record);
   return (
     <li tabIndex={-1} className="sil-case-reader sil-news-card outline-hidden">
       <div className="sil-reader-heading"><p className="sil-section-tag">Golden nugget{before && " · Seen before"}</p><div className="flex shrink-0 items-center gap-2"><p className="sil-section-tag">{n.record}</p>{place === "page" && <PutAway card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} />}</div></div>
       {records.length > 1 && <Drawing records={records} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{title}</h3>
       <p className="mt-2 text-[15px] leading-relaxed break-words">{text}</p>
+      {effect && <EffectView effect={effect} className="mt-3" />}
       <p className="mt-2 text-[15px] leading-relaxed"><span className="font-semibold">Next step: </span>{n.next}</p>
       <Disclosure label="How it travelled, and how we know" className="mt-3 text-sm">
         {chain && <div className="mt-2 pl-2.5"><ChainView chain={chain} /></div>}

@@ -17,6 +17,7 @@ from . import agent_docs as D
 from . import carried
 from .chain import SAME_LIMITS, same_limits
 from . import external_sources as X
+from . import effects
 from . import fixes
 from . import gold
 from . import nuggets
@@ -121,7 +122,8 @@ FINDING = {"schema": text(40), "run_id": text(40), "final": B, "origin": text(20
                                     "passage": ("raw", nuggets.MAX_PASSAGE), "passage_length": N, "question": text(600), "others": text(600),
                                     "why": text(300), "harmless": text(200), "next": text(600)}, nuggets.MAX_ROWS)),
            **{name: optional(spec) for name, spec in gold.schema(text, arr, opt, N, optional).items()},
-           "fixes": optional(fixes.schema(text, arr, opt, B)),
+           "fixes": optional(fixes.schema(text, arr, opt, B, N)),
+           "effects": optional(arr(effects.schema(text, arr, opt, N), 12)),
            "stories": optional(story.schema(text, arr)),
            "publications": optional({"listed_records": N, "read_records": N, "listed_updates": N, "read_updates": N, "cut_off": B, "publications": N,
                                      "followed": arr({"author": text(80), "address": text(600), "records": N, "lead": text(40), "products": arr(text(120), 5),
@@ -621,6 +623,9 @@ def validate(run_dir, finding, edges, *, final):
     finding.pop("fixes", None)
     if (final or finding["scope"]["mode"] == "nuggets") and (news := fixes.report(v.snapshot["state"], v.captures, finding["scope"]["identifiers"])):
         finding["fixes"] = [{**r, **{k: [{**x, "url": x["url"] if url_ok(x["url"]) else ""} for x in r[k]] for k in ("steps", "confirmed", "behind")}} for r in news]
+    finding.pop("effects", None)
+    if told := effects.report(v.snapshot["state"], v.captures, [*finding["scope"]["identifiers"], *(n["record"] for n in finding.get("gold") or [])]):
+        finding["effects"] = told
     finding.pop("stories", None)
     if result and (told := story.of_run(result, v.snapshot["state"], v.captures)):
         # An address outside the source list is no link, but the step stays.

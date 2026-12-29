@@ -1,5 +1,6 @@
 // News that has not reached everyone: somebody did what a record said, and is still affected. The sentences come from
 // backend/sil_explorer/fixes.py, built from the captured records; this file only puts them in order and names the level.
+import { effectRows } from "./sil.effect";
 import { formatMoment } from "./sil.format";
 import type { Finding } from "./sil.schema";
 import { inPlain } from "./sil.words";
@@ -13,14 +14,14 @@ export const newsHead = (n: News): string => (LEVELS.find(([level]) => level ===
 export type NewsRow = [label: string, text: string, sources?: { publisher: string; url: string }[]];
 
 /** What stands open on a card: enough to decide. The rest is one tap away. */
-export const DECIDE: readonly string[] = ["In short", "What is it", "Why it matters", "What to do", "Who says so", "How well known"];
+export const DECIDE: readonly string[] = ["In short", "What can happen", "Affected products", "What is it", "Why it matters", "What to do", "Who says so", "How well known"];
 
 /** What to know, in the order in which someone decides: the news in one plain sentence, what the product is, what happened, how much it matters, what to do, who says so and who is behind. */
 export function newsRows(n: News): NewsRow[] {
   const behind = n.behind.map((p) => `${p.publisher}: ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}`).join(" ");
   const from = (of: "what" | "who") => (n.about ?? []).filter((s) => s.of === of);
   const { about, text } = inPlain(n);
-  return [["In short", `${about}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`], ...(n.what ? [["What is it", n.what, from("what")] satisfies NewsRow] : []), ["What happened", n.happened], ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who, from("who")] satisfies NewsRow] : []), ...(n.heard ? [["How well known", n.heard] satisfies NewsRow] : []), ...(behind ? [["Still behind", behind] satisfies NewsRow] : [])];
+  return [["In short", `${about}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`], ...(n.what ? [["What is it", n.what, from("what")] satisfies NewsRow] : []), ["What happened", n.happened], ...effectRows(n.effect), ["Why it matters", n.impact], ["What to do", n.do], ["Who says so", n.said], ...(n.who ? [["Who is that", n.who, from("who")] satisfies NewsRow] : []), ...(n.heard ? [["How well known", n.heard] satisfies NewsRow] : []), ...(behind ? [["Still behind", behind] satisfies NewsRow] : [])];
 }
 
 /** The day of the news: when it was published, or when a record was corrected. */

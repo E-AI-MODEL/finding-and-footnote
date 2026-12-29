@@ -1,6 +1,8 @@
 import { TakeCard } from "@/components/sil/TakeCard";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { RecordTrail } from "@/components/sil/RecordTrail";
+import { EffectView } from "@/components/sil/EffectView";
+import type { Effect } from "@/lib/sil.effect";
 import type { Card } from "@/lib/sil.card";
 import type { Trail } from "@/lib/sil.trail";
 import { ALWAYS, type Brief } from "@/lib/sil.brief";
@@ -12,10 +14,11 @@ const PARTS = [
 ] as const;
 
 /** The first screen of a result: the answer in one line and three short lists. Everything below it is the evidence. */
-export function BriefView({ brief, subject, state, trail, quiet = false, card = null }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean; card?: (() => Card) | null }) {
+export function BriefView({ brief, subject, state, trail, quiet = false, card = null, effect = null }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean; card?: (() => Card) | null; effect?: Effect | null }) {
   const text = (
     <>
       <div className="[&>section:first-child]:border-t-0">
+        {effect && <section className="border-t py-2.5" aria-label="What can happen"><EffectView effect={effect} /></section>}
         {PARTS.map(([key, title]) => brief[key].length > 0 && (
           <section key={key} className="border-t py-2.5" aria-label={title}>
             <h2 className="text-sm font-semibold">{title}</h2>

@@ -189,6 +189,10 @@ export const outcomeSchema = z.enum([
 
 const versionState = z.enum(["affected", "unaffected", "unknown"]);
 // `file` is the address that was read, where the link for a reader opens another page. Absent in files from before 26 December 2026.
+const effect = z.strictObject({
+  record: text(40), says: opt(300), by: opt(160), kinds: z.array(z.strictObject({ id: text(12), name: text(200), can: z.array(text(80)).max(20), url: text(100) })).max(2),
+  products: z.array(text(200)).max(24), product_count: z.number().int().nonnegative(),
+});
 const newsPlace = z.strictObject({ publisher: text(160), text: text(300), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), file: opt(600).optional() });
 const inquiryId = z.string().regex(/^[0-9a-f]{64}$/);
 export const inquiryItemSchema = z.strictObject({
@@ -320,12 +324,14 @@ export const findingSchema = z.strictObject({
   // How much was read for this, also when nothing was found.
   nugget_scan: z.strictObject({ files: z.number().int(), found: z.number().int(), shown: z.number().int(), ordinary: z.number().int().nonnegative().optional(), not_read: z.array(z.strictObject({ url: text(600), reason: text(200) })).max(4096) }).optional(),
   // Somebody did what a record said and is still affected. "alert": confirmed in a second place and rated high, or used in attacks. See backend/sil_explorer/fixes.py.
+  // What can happen and to which products, for the records that were asked about. See backend/sil_explorer/effects.py.
+  effects: z.array(effect).max(12).optional(),
   fixes: z.array(z.strictObject({
     id: text(20), kind: z.enum(["withdrawn", "incomplete", "now_affected", "attacked", "fresh"]), level: z.enum(["alert", "early", "confirmed", "single"]), record: text(40),
     // Every record of an item that holds more than one.
     records: z.array(text(40)).max(60).optional(),
     // Who published it, and the drawing: which record says what. Absent in files from before 26 December 2026.
-    who: text(700).optional(), what: opt(600).optional(), heard: opt(400).optional(),
+    who: text(700).optional(), what: opt(600).optional(), heard: opt(400).optional(), effect: effect.nullable().optional(),
     // What the records call the software, and a short name for it. The visitor's own list is held against this on the device (sil.remember.ts).
     names: z.array(text(200)).max(24).optional(), use: opt(80).optional(),
     // What the records say about versions, in the order of the record. The visitor's own version is held against it on the device (sil.versions.ts).
