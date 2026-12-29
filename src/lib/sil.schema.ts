@@ -190,7 +190,7 @@ export const outcomeSchema = z.enum([
 const versionState = z.enum(["affected", "unaffected", "unknown"]);
 // `file` is the address that was read, where the link for a reader opens another page. Absent in files from before 26 December 2026.
 const effect = z.strictObject({
-  record: text(40), says: opt(300), by: opt(160), kinds: z.array(z.strictObject({ id: text(12), name: text(200), can: z.array(text(80)).max(20), url: text(100) })).max(2),
+  record: text(40), says: opt(300), by: opt(160), kinds: z.array(z.strictObject({ id: text(12), name: text(200), can: z.array(text(80)).max(20), url: z.string().regex(/^https:\/\/cwe\.mitre\.org\/data\/definitions\/\d{1,5}\.html$/) })).max(2),
   products: z.array(text(200)).max(24), product_count: z.number().int().nonnegative(),
 });
 const newsPlace = z.strictObject({ publisher: text(160), text: text(300), url: text(600), sha256: z.string().regex(/^[0-9a-f]{64}$/), file: opt(600).optional() });

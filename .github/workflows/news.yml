@@ -1,0 +1,58 @@
+# Makes the news on the home page: the same check of Nuggets that a visitor runs, every six hours. The result goes to the branch
+# latest-news and nowhere else. The page shows nothing that is older than twelve hours, so one check that fails goes unnoticed and two do not.
+name: Fresh news
+on:
+  schedule:
+    - cron: "23 3,9,15,21 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/news.yml, backend/scripts/shared_news.py]
+permissions: {}
+concurrency:
+  group: fresh-news
+jobs:
+  check:
+    # Reads the sources. This part cannot write anything to the repository.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh backend/scripts/fetch_ngbse.sh
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+      - run: |
+          git fetch --quiet --depth=1 origin latest-news && git show FETCH_HEAD:news.json > "$RUNNER_TEMP/before.json" || rm -f "$RUNNER_TEMP/before.json"
+          python3 backend/scripts/shared_news.py "$RUNNER_TEMP/news.json" --before "$RUNNER_TEMP/before.json"
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: news
+          path: ${{ runner.temp }}/news.json
+          retention-days: 7
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: news
+          path: ${{ runner.temp }}/new
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --quiet --depth=1 origin latest-news; then git checkout --quiet -B latest-news FETCH_HEAD; else git checkout --quiet --orphan latest-news; git rm -rfq .; fi
+          cp "$RUNNER_TEMP/new/news.json" news.json
+          git add news.json
+          git commit --quiet -m "News of $(date -u +%FT%H:%MZ)"
+          git push --quiet origin latest-news
