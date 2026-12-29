@@ -1,6 +1,7 @@
 // The app's only way to research: the real NGBSE engine, running in this browser (see engine/engine.worker.ts).
 // Every status and finding is checked against the strict schema before it is kept or shown.
 import type { DiscoveryDays } from "./sil.format";
+import { afterAwake } from "./engine/awake";
 import { z } from "zod";
 import { inquiryStatus, readInquiryLog, rememberInquiryFinding } from "./sil.inquiry";
 import { forgetCarry, openQuestions, readCarry, without, writeCarry, type Kept, type Waiting } from "./engine/carry";
@@ -56,7 +57,7 @@ type Answer = Extract<FromWorker, { kind: "reply" }>;
 type Engine = { worker: Worker; waiting: Map<number, (answer: Answer) => void>; notes: Map<number, (text: string) => void> };
 
 let engine: Engine | null = null;
-let active: { id: string; timer: number; waitingForInquiryStart: boolean } | null = null;
+let active: { id: string; cancelTimer: () => void; waitingForInquiryStart: boolean } | null = null;
 let counter = 0;
 /** What waits for the running search to end, such as an Agent Trace. */
 const queue = new Set<() => void>();
@@ -101,7 +102,7 @@ function ended(record: RunRecord, state: "failed" | "cancelled" | "interrupted",
 
 function release(id: string) {
   if (active?.id !== id) return;
-  window.clearTimeout(active.timer);
+  active.cancelTimer();
   active = null;
   for (const resolve of queue) resolve();
   queue.clear();
@@ -139,9 +140,9 @@ function onMessage(source: Engine, data: unknown) {
   }
   if (status.data.id !== message.id) return;
   if (active.waitingForInquiryStart && status.data.state === "running" && status.data.started_at) {
-    window.clearTimeout(active.timer);
+    active.cancelTimer();
     active.waitingForInquiryStart = false;
-    active.timer = window.setTimeout(() => stop(message.id, "interrupted", true), INQUIRY_COMPLETION_LIMIT_MS);
+    active.cancelTimer = afterAwake(() => stop(message.id, "interrupted", true), INQUIRY_COMPLETION_LIMIT_MS);
   }
   let finding = record.finding;
   if (message.finding !== null) {
@@ -315,7 +316,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   if (!status.success) return fail("invalid_response");
   save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
   const isInquiry = data.inquiryDays !== undefined;
-  active = { id, waitingForInquiryStart: isInquiry, timer: window.setTimeout(
+  active = { id, waitingForInquiryStart: isInquiry, cancelTimer: afterAwake(
     () => stop(id, "interrupted", true), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
   ) };
   send(target, { kind: "run", id, scope: answer.value, created, ...(earlier ? { earlier } : {}) });

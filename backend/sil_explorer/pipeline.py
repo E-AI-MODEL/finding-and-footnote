@@ -174,6 +174,24 @@ def build_config(scope, budgets=None):
 OWN = "-org:E-AI-MODEL"         # the owner of this app and of NGBSE
 
 
+class Awake:
+    """Tells how long this device slept. A phone stops the page when somebody opens another app or locks it, and the clock goes on. No step of a
+    run takes longer than a minute: a request ends after 25 seconds, and once more through another route. What lies above that was a pause."""
+    STEP = 60.0
+
+    def __init__(self):
+        self.last, self.slept = time.monotonic(), 0.0
+
+    def mark(self):
+        """Called at every step. Returns True when the device slept since the step before."""
+        now = time.monotonic()
+        pause = now - self.last - self.STEP
+        self.last = now
+        if pause > 0:
+            self.slept += pause
+        return pause > 0
+
+
 class QuestionPipeline(P.Pipeline):
     def __init__(self, scope, run_dir, *, hooks=None, transport=None, budgets=None, previous=None, **kw):
         self.scope = scope
@@ -189,14 +207,19 @@ class QuestionPipeline(P.Pipeline):
         self.origins_asked = set()
         self.silences = {}      # CVE record -> what its product list leaves out without any change
         self.matched = 0        # how many records a product or package search matched at the sources
-        request = transport or guarded_transport
-        if scope["mode"] == "inquiry":
-            deadline = time.monotonic() + INQUIRY_BUDGET["max_runtime_seconds"]
-            underlying = request
-            def request(method, host, path, **kwargs):
-                if time.monotonic() >= deadline:
-                    return ApiReply("budget_exhausted", detail="Inquiry runtime budget exhausted")
-                return underlying(method, host, path, **kwargs)
+        self.awake = Awake()
+        self.out_of_time = False      # something was left unread because the time was over
+        self.given = underlying = transport or guarded_transport
+        deadline = time.monotonic() + INQUIRY_BUDGET["max_runtime_seconds"] if scope["mode"] == "inquiry" else None
+
+        def request(method, host, path, **kwargs):
+            self.awake.mark()
+            if deadline is not None and time.monotonic() >= deadline + self.awake.slept:
+                self.out_of_time = True
+                return ApiReply("budget_exhausted", detail="Inquiry runtime budget exhausted")
+            reply = underlying(method, host, path, **kwargs)
+            # A pause breaks the request that was on its way. That says nothing about the source, so it is asked once more.
+            return underlying(method, host, path, **kwargs) if self.awake.mark() and reply.status == "unreachable" else reply
         super().__init__(build_config(scope, budgets), run_dir, transport=request,
                          arm="ngbse", previous=previous, **kw)
         read_once_per_head(self.ledger)
@@ -239,6 +262,10 @@ class QuestionPipeline(P.Pipeline):
             self.carry, self.expired, self.reported_before = {}, {}, {}
             self.negatives.append({"kind": "carry_unavailable", "detail": f"the questions of the earlier run could not be read ({type(exc).__name__})"})
 
+    def runtime_left(self):
+        self.awake.mark()
+        return super().runtime_left() + self.awake.slept
+
     def can_act(self, searches=False):
         if self.hooks.cancelled():
             self.was_cancelled = True
@@ -248,8 +275,11 @@ class QuestionPipeline(P.Pipeline):
         if self.judging:
             return super().can_act()        # these checks do not use the engine's search contract
         st, kept = self.budget_state(), {k: self.kept(k) for k in KEPT_FOR_CHECKS}
+        if self.runtime_left() <= kept["seconds"]:
+            self.out_of_time = True
+            return False
         return (st["actions_used"] < st["actions_max"] - kept["actions"] and st["requests_used"] < st["requests_max"] - kept["requests"]
-                and (not searches or st["searches_used"] < st["searches_max"]) and self.runtime_left() > kept["seconds"])
+                and (not searches or st["searches_used"] < st["searches_max"]))
 
     def stopped_by(self):
         """Which limit ended the reading of sources: a run can run out of time with requests left."""

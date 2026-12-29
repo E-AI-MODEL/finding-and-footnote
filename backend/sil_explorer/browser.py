@@ -204,7 +204,7 @@ class BrowserHooks(Hooks):
         found, total, limit = [], 0, 0
         try:
             if p:
-                limit = int(p.cfg["budgets"]["max_runtime_seconds"])
+                limit = int(p.cfg["budgets"]["max_runtime_seconds"] + p.awake.slept)
                 found, total = live.highlights(p)
         except Exception as exc:  # noqa: BLE001
             LOGGER.warning("Live view unavailable (%s)", type(exc).__name__)
