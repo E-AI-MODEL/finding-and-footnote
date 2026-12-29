@@ -13,7 +13,7 @@ export const newsHead = (n: News): string => (LEVELS.find(([level]) => level ===
 
 export type NewsRow = [label: string, text: string, sources?: { publisher: string; url: string }[]];
 
-/** What stands open on a card: enough to decide. The rest is one tap away. */
+/** What goes along on a card that somebody copies or shares. On the page less stands open (NewsView.tsx). */
 export const DECIDE: readonly string[] = ["In short", "What can happen", "Affected products", "What is it", "Why it matters", "What to do", "Who says so", "How well known"];
 
 /** What to know, in the order in which someone decides: the news in one plain sentence, what the product is, what happened, how much it matters, what to do, who says so and who is behind. */

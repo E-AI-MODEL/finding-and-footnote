@@ -19,6 +19,11 @@ describe("what can happen", () => {
     expect(screen.getByText(/^In general, this kind of weakness can let somebody run their own code or commands, change files or read files\./)).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe("https://cwe.mitre.org/data/definitions/22.html");
   });
+  it("tells two kinds of weakness in one sentence, with each effect once", () => {
+    const [kind] = effect.kinds;
+    if (!kind) throw new Error("no kind");
+    expect(effectRows({ ...effect, kinds: [kind, { ...kind, id: "CWE-59", can: ["read files", "get past a protection"] }] })[0]?.[1]).toMatch(/ In general, these kinds of weakness can let somebody run their own code or commands, change files, read files or get past a protection\.$/);
+  });
   it("names every affected product one tap away, and says how many there are", () => {
     render(<EffectView effect={effect} />);
     expect(productText(effect)).toBe("Red Hat Build of Apache Camel, Red Hat build of Keycloak, Red Hat build of Quarkus and 1 more");

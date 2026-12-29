@@ -7,7 +7,8 @@ export type Effect = NonNullable<Finding["effects"]>[number];
 const either = (items: readonly string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items.at(-1) ?? ""}`);
 const SHOWN = 3;
 
-export const kindText = (k: Effect["kinds"][number]): string => `In general, this kind of weakness can let somebody ${either(k.can)}.`;
+/** One sentence for every kind that the record names, with each effect once. */
+export const kindText = (kinds: Effect["kinds"]): string | null => (kinds.length === 0 ? null : `In general, ${kinds.length === 1 ? "this kind" : "these kinds"} of weakness can let somebody ${either([...new Set(kinds.flatMap((k) => k.can))])}.`);
 
 /** The products that the record counts as affected. It never says who uses them. */
 export function productText(e: Effect, most = SHOWN): string | null {
@@ -16,7 +17,7 @@ export function productText(e: Effect, most = SHOWN): string | null {
   return `${e.products.slice(0, most).join(", ")}${rest > 0 ? ` and ${rest} more` : ""}`;
 }
 
-export const effectLines = (e: Effect): string[] => [...(e.says ? [e.says] : []), ...e.kinds.map(kindText)];
+export const effectLines = (e: Effect): string[] => [e.says, kindText(e.kinds)].filter((line) => line !== null);
 
 export const effectRows = (e: Effect | null | undefined): [label: string, text: string, sources?: { publisher: string; url: string }[]][] => {
   if (!e) return [];
