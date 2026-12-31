@@ -489,6 +489,20 @@ export function safeUrl(value: string | null, hosts = PUBLIC_HOSTS): boolean {
 const reportSchema = z.object({ schema: z.enum(["sil-explorer/report/v1", "sil-explorer/report/v2", REPORT_SCHEMA]), finding: findingSchema, engine: reportEngineSchema.nullable().optional() });
 
 /** Reads a report file. Returns the finding it holds, or null when the file is not a report or links anywhere else. */
+// A Python object and a Zod object can serialize the same fields in different orders.
+// Follow the shape of the validated projection. Arrays, missing fields and extra fields still matter.
+function sameProjection(actual: unknown, expected: unknown): boolean {
+  if (actual === expected) return true;
+  if (Array.isArray(expected)) {
+    return Array.isArray(actual) && actual.length === expected.length &&
+      expected.every((value: unknown, i: number) => sameProjection(actual[i], value));
+  }
+  if (!isObject(actual) || !isObject(expected)) return false;
+  const keys = Object.keys(expected).filter((key) => expected[key] !== undefined);
+  return keys.length === Object.keys(actual).length &&
+    keys.every((key) => Object.hasOwn(actual, key) && sameProjection(actual[key], expected[key]));
+}
+
 export function readReportBundle(text: string): { finding: Finding; engine: ReportEngine | null } | null {
   let raw: unknown;
   try {
@@ -518,7 +532,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     if (!isObject(raw)) return null;
     const bundle = raw;
     for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "chains_omitted", "carried", "publications", "fixes", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
-      if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
+      if (!sameProjection(bundle[key], expected[key])) return null;
     }
   }
   const refs = new Set(f.evidence.map((e) => e.ref));

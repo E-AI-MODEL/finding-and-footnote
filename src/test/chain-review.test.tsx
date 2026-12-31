@@ -35,6 +35,16 @@ describe("Python findings in the browser", () => {
     expect(findingToMarkdown(old)).toContain(old.integrity?.engine_commit);
   });
 
+  it("accepts reordered object keys but rejects changes to values, fields or array order", () => {
+    const file = findingToExport(finding);
+    const reordered = Object.fromEntries(Object.entries(file.integrity ?? {}).toReversed());
+    const report = { ...file, integrity: reordered };
+    expect(readReport(JSON.stringify(report))).toEqual(finding);
+    expect(readReport(JSON.stringify({ ...report, integrity: { ...reordered, validated: -1 } }))).toBeNull();
+    expect(readReport(JSON.stringify({ ...report, integrity: { ...reordered, extra: true } }))).toBeNull();
+    expect(readReport(JSON.stringify({ ...report, claims: file.claims.toReversed() }))).toBeNull();
+  });
+
   it("rejects duplicated, reversed and missing references", () => {
     for (const ids of [[], row.comparison_ids.toReversed(), [...row.comparison_ids, ...row.comparison_ids], ["c:bad"]]) {
       expect(findingSchema.safeParse({ ...finding, chains: [{ ...row, comparison_ids: ids }] }).success).toBe(false);
