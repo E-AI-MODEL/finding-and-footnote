@@ -39,7 +39,7 @@ import type { Finding } from "@/lib/sil.schema";
 import { deliverFile } from "@/lib/sil.actions";
 import { useReady } from "@/lib/sil.ready";
 
-export const Route = createFileRoute("/inquiry")({ head: () => ({meta: [{title: "Agent Discovery | SIL Explorer"}]}), component: InquiryBoard });
+export const Route = createFileRoute("/inquiry")({ head: () => ({meta: [{title: "Discovery | SIL Explorer"}]}), component: InquiryBoard });
 const statusTone: Record<InquiryStatus, string> = {
   open: "border-brand/25 bg-brand-soft text-brand",
   unconfirmed: "border-input bg-secondary text-foreground",
@@ -238,7 +238,7 @@ function InquiryBoard() {
     {recent && <>{recent.final && <ReadAt at={recent.observed_at} className="mb-4" />}<Outcome finding={recent} id={recent.run_id} /><StoryView at={recent.final ? recent.observed_at : null} finding={{ fixes: recent.fixes, stories: untold(recent) }} /><StartHere points={startPoints(recent)} cve={null} show={() => void navigate({to: "/result/$id", params: {id: recent.run_id}})} /></>}
     {recent && goldFound && <GoldView finding={recent} research />}
     {first.length > 0 && <Panel id="first-title" title={first.length === 1 ? "One question to start with" : `${first.length === 2 ? "Two" : "Three"} questions to start with`}>
-      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">What can change a security decision stands first. One tap starts the check.</p>
+      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">One tap starts the check.</p>
       <div className="space-y-4">{first.map(card)}</div>
     </Panel>}
     {recent && <WhatNow choices={exportChoices(recent, recent.run_id)} note="This result is saved on this device." />}

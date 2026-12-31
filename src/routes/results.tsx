@@ -61,32 +61,10 @@ function RunsPage() {
   return (
     <div>
       <PageHero title="Saved results">
-        <p>Your reports, receipts attached. Every value still links back to its source. This device keeps your 30 most recent results for three days, or longer if you save them. We don’t store what you typed. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Dossier archive</Link></p>
+        <p>Your earlier checks. This device keeps the newest 30 for three days, or longer if you save them. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Research cases</Link></p>
       </PageHero>
       <div className="page-panels">
       {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}
-      <Panel id="open-title" title="Open a report">
-        <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
-          Choose a file (JSON)
-          <input
-            type="file"
-            accept="application/json,.json"
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) open.mutate(file);
-              event.target.value = "";
-            }}
-          />
-        </label>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Opening a report does not run a new search.</p>
-        {(open.isError || (open.isSuccess && !open.data?.ok)) && (
-          <p role="alert" className="mt-2 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
-            This file is not a SIL Explorer report, or it is damaged. It was not opened.
-          </p>
-        )}
-      </Panel>
-
       {runs.isPending && (
         <ul className="grid gap-2" aria-label="Loading results">
           <RunRowSkeleton />
@@ -104,9 +82,9 @@ function RunsPage() {
       {runs.data?.ok && items.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed p-8 text-center">
           <p className="text-lg font-semibold">No results yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Run a check or open a JSON report.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Look up a product or CVE number, and the result shows here.</p>
           <Link to="/trace" className={`${newQuestion} mt-5`}>
-            Start a trace
+            Look something up
           </Link>
         </div>
       )}
@@ -128,7 +106,28 @@ function RunsPage() {
           </TiltList>
         </Panel>
       )}
-      <ExportPage name="results" data={{ schema: "sil-explorer/page/v1", page: "results", runs: items, saved: [...saved] }} disabled={!runs.data?.ok} />
+      <Panel id="open-title" title="Open a report file">
+        <label className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent focus-within:ring-3 focus-within:ring-ring">
+          Choose a file (JSON)
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) open.mutate(file);
+              event.target.value = "";
+            }}
+          />
+        </label>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">A report that you or somebody else exported here.</p>
+        {(open.isError || (open.isSuccess && !open.data?.ok)) && (
+          <p role="alert" className="mt-2 rounded-2xl border border-brand/40 bg-card p-3.5 text-sm leading-relaxed">
+            This file is not a SIL Explorer report, or it is damaged. It was not opened.
+          </p>
+        )}
+      </Panel>
+      {items.length > 0 && <ExportPage name="results" data={{ schema: "sil-explorer/page/v1", page: "results", runs: items, saved: [...saved] }} />}
       </div>
     </div>
   );

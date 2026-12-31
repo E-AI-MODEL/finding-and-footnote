@@ -15,7 +15,6 @@ export function StartHere({ points, cve, show }: { points: StartPoint[]; cve: st
   const linked = new Set<string>();
   return (
     <Panel id="start-here" title={points.length > 0 ? "Where to start" : "Look further"}>
-      {points.length > 0 && <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Suggestions from fixed rules, each with its reason. They say nothing about importance for you. You choose.</p>}
       <ul className="space-y-2">
         {points.map((p) => {
           const { part } = p;

@@ -211,7 +211,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   const capped = finding.scope.mode === "keyword" && finding.scope.matched > checked && checked > 0;
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
   if (search.busy !== null) return <Working title="Getting ready" now="Starting the next check." />;
-  const gold = <div className="mt-6"><GoldView finding={finding} /></div>;
+  const gold = <GoldView finding={finding} />;
   // Without a nugget or a silent gap there is nothing here to act on, so it stands below the evidence.
   const told = inNews(finding);   // what the news tells already is not told twice
   const known = (s: Story) => recordsOf(s).every((id) => told.has(id));
@@ -233,18 +233,17 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
     <div className="animate-in fade-in duration-500">
       <section aria-label="Summary" className="pt-5 sm:pt-7">
         {at && <ReadAt at={at} className="mb-3" />}
+        {capped && (
+          <p className="mb-4 border-l-2 border-[var(--dossier-red)] pl-3 text-[15px] leading-relaxed">
+            <span className="font-semibold">This covers {checked} of {finding.scope.matched.toLocaleString("en-GB")} records about {runTitle(finding.scope)}.</span> For a full answer, look up one CVE number or a more exact product name.
+          </p>
+        )}
         <NewsView finding={finding} />
         <HighAlert finding={finding} className="mb-5" />
         <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} effect={(finding.fixes ?? []).some((n) => n.record === onlyCve(finding)) ? null : effectOf(finding, onlyCve(finding))} quiet={summary.headline === finding.fixes?.[0]?.title} card={at ? () => briefCard(finding, summary, title === summary.headline ? runTitle(finding.scope) : title, resultTrail(finding)) : null} />
         {search.problem && (
           <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
             {search.problem}
-          </p>
-        )}
-        {capped && (
-          <p className="mt-3 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
-            <span className="font-semibold">Query matched {finding.scope.matched} advisories.</span> Checked {checked} within the search limits. Narrow your search with a specific version or CVE ID for
-            deeper analysis.
           </p>
         )}
       </section>
@@ -269,7 +268,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
           )}
         </WhatNow>
       )}
-      {stands && gold}
+      {stands && <div className="mt-6">{gold}</div>}
       {finding.publications && <div className="mt-6"><PublicationsView finding={finding} /></div>}
       {finding.carried && <div className="mt-6"><CarriedView finding={finding} /></div>}
       <div className="panel panel-flush mt-6 [&>details:last-child]:border-b-0">
@@ -279,7 +278,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
             Show hashes and commits
           </SquashSwitch>
         </div>
-        <p className="border-b px-4 py-3 text-sm leading-relaxed text-muted-foreground sm:px-5">You don’t need this to act. It shows where every statement above comes from.</p>
+        <p className="border-b px-4 py-3 text-sm leading-relaxed text-muted-foreground sm:px-5">Where every statement above comes from.</p>
 
         {facts.length > 0 && (
           <Fold id="key-facts" title="Key facts" count={facts.length} opened={isOpen("key-facts")} onToggle={toggle}>
@@ -356,7 +355,7 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
       </Fold>
       <AuditDetails finding={finding} imported={Boolean(imported)} />
       </div>
-      {!stands && gold}
+      {!stands && finding.chains && <Disclosure label="Golden nuggets: none in this result" className="panel mt-6">{gold}</Disclosure>}
     </div>
   );
 }

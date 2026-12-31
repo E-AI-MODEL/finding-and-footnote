@@ -57,7 +57,7 @@ export function startPoints(finding: Finding): StartPoint[] {
       out.push({ title: story.title, why: "One source changed its own record. A copy from before that day can still give the old answer.", quote: null, part: "differences", links: [], cves: cvesIn(cve(c.record)) });
       continue;
     }
-    out.push({ title: changeTitle(c), why: what ?? "One source changed its own record. Both versions are kept.", quote: null, part: "differences", links: [], cves: cvesIn(cve(c.record)) });
+    out.push({ title: changeTitle(c), why: what ?? "One source changed its own record. See what it said before and after.", quote: null, part: "differences", links: [], cves: cvesIn(cve(c.record)) });
   }
   return out.slice(0, MOST);
 }

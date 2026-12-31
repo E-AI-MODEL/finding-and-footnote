@@ -8,12 +8,11 @@ import type { Trail } from "@/lib/sil.trail";
 import { ALWAYS, type Brief } from "@/lib/sil.brief";
 
 const PARTS = [
-  ["found", "What was found"],
-  ["uncertain", "What is uncertain"],
   ["next", "What you can do"],
+  ["found", "What was found"],
 ] as const;
 
-/** The first screen of a result: the answer in one line and three short lists. Everything below it is the evidence. */
+/** The first screen of a result: the answer in one line and two short lists; what is uncertain waits one tap away. Everything below it is the evidence. */
 export function BriefView({ brief, subject, state, trail, quiet = false, card = null, effect = null }: { brief: Brief; subject: string; state: string; trail: Trail | null; quiet?: boolean; card?: (() => Card) | null; effect?: Effect | null }) {
   const text = (
     <>
@@ -28,7 +27,8 @@ export function BriefView({ brief, subject, state, trail, quiet = false, card = 
           </section>
         ))}
       </div>
-      <Disclosure label="How to read this result" className="text-sm">
+      <Disclosure label="What is uncertain" className="text-sm">
+        <ul className="space-y-2 pb-3 leading-relaxed">{brief.uncertain.map((line) => <li key={line} className="break-words">{line}</li>)}</ul>
         <p className="pb-2 leading-relaxed text-muted-foreground">{ALWAYS} {state}</p>
       </Disclosure>
       {card && <TakeCard card={card} name={brief.headline} className="justify-end border-t pt-1" />}

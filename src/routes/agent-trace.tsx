@@ -27,7 +27,7 @@ export const Route = createFileRoute("/agent-trace")({
   head: () => ({
     meta: [
       { title: "Agent Trace | SIL Explorer" },
-      { name: "description", content: "Follow a rule for an AI agent from policy to action, with a source for every step." },
+      { name: "description", content: "See where AI agents were at work on a vulnerability or a GitHub project, and what they did." },
     ],
   }),
   component: AgentTracePage,
@@ -193,10 +193,12 @@ function Result({ trace, open, follow }: { trace: AgentTrace; open: (source: str
             </ul>
           </Disclosure>
         )}
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground">
+        <Disclosure label="Limits of this trace" className="mt-4 text-sm">
+        <ul className="list-disc space-y-1 pl-5 leading-relaxed text-muted-foreground">
           {trace.limits.map((line) => <li key={line}>{line}</li>)}
           <li>An open question is not a finding and does not establish information loss.</li>
         </ul>
+        </Disclosure>
       </Panel>
       <WhatNow
         choices={[

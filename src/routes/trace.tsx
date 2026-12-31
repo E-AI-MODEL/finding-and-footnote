@@ -23,12 +23,12 @@ export const Route = createFileRoute("/trace")({
       {
         name: "description",
         content:
-          "Compare CVE Program, NVD, GitHub Advisory, OSV.dev and CISA KEV: find stale due dates, conflicting versions and changed severity, with evidence for every value.",
+          "Look up a product or CVE number. See what each public source says, and where they disagree.",
       },
       { property: "og:title", content: "Signal Trace | SIL Explorer" },
       {
         property: "og:description",
-        content: "Find changes and discrepancies between public vulnerability sources, with the exact source for every value.",
+        content: "Look up a product or CVE number. See what each public source says, and where they disagree.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
