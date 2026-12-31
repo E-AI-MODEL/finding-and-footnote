@@ -1,2 +1,2 @@
 # The research service and the NGBSE engine use the Python standard library only (Python 3.10+).
-# The engine itself is pinned by commit: d6dc0c3ec36ec84e9dacb98a5d949c371c1699ae (see scripts/fetch_ngbse.sh).
+# The engine itself is pinned by commit: 9ed53c5ecc8300fada49d9422b9b052471242fc3 (see scripts/fetch_ngbse.sh).

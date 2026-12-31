@@ -17,7 +17,7 @@ describe("planGithubRequest", () => {
     expect(planGithubRequest(`/repos/cisagov/kev-data/commits/${"a".repeat(40)}?per_page=1`)).not.toBeNull();
     expect(planGithubRequest(`/repos/someone/private-repo/commits/${"a".repeat(40)}`)?.mustBePublic).toBe("someone/private-repo");
     // Any other repository is only read after GitHub has said that it is public.
-    expect(planGithubRequest("/repos/cisagov/kev-data/commits?per_page=1")?.mustBePublic).toBeNull();
+    expect(planGithubRequest("/repos/cisagov/kev-data/commits?per_page=1")?.mustBePublic).toBe("cisagov/kev-data");
     expect(planGithubRequest("/repos/someone/private-repo/commits")?.mustBePublic).toBe("someone/private-repo");
   });
 

@@ -112,25 +112,36 @@ def proposals(doc, ident=None):
     return out
 
 
-def _search(p, words, query, ident=None):
-    """One search in the four publishers. Each proposal is kept as an observation of its own, with the day it was opened."""
+def _search(p, words, query, ident=None, page=1):
+    """One page of the four publishers. Each proposal gets an observation with the day it was opened."""
     source = p.source("https://api.github.com/search/issues#detection-rules", "Publishers of detection rules (GitHub)", "github-search")
-    aid = p.reserve(source, words)
-    cap = p.fetcher.get("api.github.com", "/search/issues", [("q", " ".join([query, "is:pr", *(f"repo:{r}" for r in RULES)])), ("per_page", PAGE)])
-    found, extra = [], []
+    aid = p.reserve(source, words if page == 1 else f"{words} (page {page})")
+    params = [("q", " ".join([query, "is:pr", *(f"repo:{r}" for r in RULES)])), ("per_page", PAGE)]
+    if page > 1:
+        params.append(("page", page))
+    cap = p.fetcher.get("api.github.com", "/search/issues", params)
+    found, extra, total, more, incomplete = [], [], 0, False, False
     try:
         doc = cap.json() if cap.status == "observed" else {}
         found = proposals(doc, ident)
-        if int(doc.get("total_count") or 0) > PAGE:
-            p.negatives.append({"kind": "discovery_sample_limit", "identifier": "Publishers of detection rules", "detail": f"{doc['total_count']} pull requests match; the first {PAGE} were read"})
+        total = int(doc.get("total_count") or 0)
+        incomplete = bool(doc.get("incomplete_results")) or len(doc.get("items") or []) < max(0, min(PAGE, total - (page - 1) * PAGE))
+        more = total > page * PAGE
     except (ValueError, TypeError, AttributeError):
-        pass
+        incomplete = True
     for repo, number, named, opened, state in found:
         for cve in named:
             field = f"rule_change:{repo}#{number}"
             extra.append(("obs:" + sha256("|".join([aid, cve, field, state]).encode())[:32], cve, field, state, opened, f"{cap.url}#sha256={cap.sha256}"))
     status, ids = p.finish(aid, "no_result" if cap.status == "observed" and not extra else cap.status, [], extra)
     p.trace.append({"round": p.round, "task": "detections", "route": "rules", "target": ident or "recent", "attempt": aid, "status": status, "observations": len(ids), "reason": "Did a publisher of detection rules take it up?"})
+    # Only an exact CVE can use a second page. Each page has its own attempt and capture.
+    if more and ident and page == 1 and not incomplete and p.can_act():
+        found += _search(p, words, query, ident, page=2)
+    elif more or incomplete or (page > 1 and cap.status != "observed"):
+        detail = (f"{total} pull requests match; only {page * PAGE} were read" if more and not incomplete
+                  else f"Detection rule search page {page} was incomplete or unavailable")
+        p.negatives.append({"kind": "discovery_sample_limit", "identifier": "Publishers of detection rules", "detail": detail})
     return found
 
 

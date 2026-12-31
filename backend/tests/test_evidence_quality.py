@@ -176,7 +176,7 @@ class ThirdPlaceTests(unittest.TestCase):
 
         def __call__(self, method, host, path, *, params=(), **kw):
             if path == "/rest/json/cvehistory/2.0" and self.logged:
-                return self.ok({"cveChanges": [{"change": {"cveId": CVE, "eventName": "CVE Modified", "created": self.logged, "sourceIdentifier": "x",
+                return self.ok({"startIndex": 0, "totalResults": 1, "cveChanges": [{"change": {"cveId": CVE, "eventName": "CVE Modified", "created": self.logged, "sourceIdentifier": "x",
                                                            "details": [{"action": "Added", "type": "Reference", "newValue": f"x: {LINK}"}]}}]})
             return super().__call__(method, host, path, params=params, **kw)
 

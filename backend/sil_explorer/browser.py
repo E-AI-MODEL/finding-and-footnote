@@ -238,7 +238,7 @@ def run(rid, scope_json, created, root, fetch, emit, cancelled=None, budgets_jso
         if earlier:
             previous = base / "earlier"
             try:
-                carried.unpack(*earlier, previous, only)
+                previous = carried.unpack(*earlier, previous, only, scope)
             except Exception as exc:  # noqa: BLE001  damage costs the earlier questions, not the run: the pipeline records it
                 LOGGER.warning("Earlier questions not read (%s)", type(exc).__name__)
         pipeline = QuestionPipeline(scope, base / rid, previous=previous, hooks=hooks, transport=browser_transport(fetch),

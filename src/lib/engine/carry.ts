@@ -11,6 +11,7 @@ const keptSchema = z.object({
   journal: z.custom<Uint8Array>((value) => ArrayBuffer.isView(value) && value.byteLength > 0),
 });
 const openSchema = z.object({ carry: z.string(), open: z.array(z.object({ gap: z.string(), question: z.string(), also: z.array(z.string()) })) });
+const subjectSchema = z.object({ records: z.array(z.string()), cve: z.string().nullish() });
 const filesSchema = z.looseObject({ entries: z.array(z.looseObject({ origin_gap: z.string().optional() })) });
 export type Waiting = z.infer<typeof openSchema>["open"][number];
 export type Kept = z.infer<typeof keptSchema>;
@@ -52,4 +53,25 @@ export function without(kept: Kept, answered: ReadonlySet<string>): Kept {
   const files = filesSchema.parse(JSON.parse(state.carry));
   const carry = JSON.stringify({ ...files, entries: files.entries.filter((e) => !gaps.has(e.origin_gap ?? "")) });
   return { ...kept, state: JSON.stringify({ carry, open: state.open.filter((q) => !gaps.has(q.gap)) }) };
+}
+
+/** Narrow a local copy to open questions for one exact CVE. Discovery alone may replace the saved files. */
+export function forRecord(kept: Kept | null, record: string): Kept | null {
+  if (!kept || !/^CVE-\d{4}-\d{4,}$/.test(record)) return null;
+  try {
+    const state = openSchema.parse(JSON.parse(kept.state));
+    const files = filesSchema.parse(JSON.parse(state.carry));
+    const open = new Set(state.open.flatMap((q) => [q.gap, ...q.also]));
+    const entries = files.entries.filter((entry) => {
+      const q = subjectSchema.safeParse(entry["inquiry"]);
+      return open.has(entry.origin_gap ?? "") && q.success && q.data.cve === record &&
+        q.data.records.length === 1 && q.data.records[0] === record;
+    });
+    if (!entries.length) return null;
+    const gaps = new Set(entries.map((entry) => entry.origin_gap));
+    const carry = JSON.stringify({ ...files, entries, reported: {} });
+    return { ...kept, state: JSON.stringify({ carry, open: state.open.filter((q) => gaps.has(q.gap)) }) };
+  } catch {
+    return null;
+  }
 }

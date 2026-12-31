@@ -1,9 +1,18 @@
-import { BEYOND, phenomenonText, stationState, type Chain } from "@/lib/sil.gold";
+import { Disclosure } from "./Disclosure";
+import { BEYOND, revisionLines, relatedLines, type ChainContext, phenomenonText, stationState, type Chain } from "@/lib/sil.gold";
 
 /** One fact over the chain, station by station. What was not seen stands there too. */
-export function ChainView({ chain }: { chain: Chain }) {
+export function ChainView({ chain, finding }: { chain: Chain; finding: ChainContext }) {
+  const revisions = revisionLines(finding, chain);
+  const related = relatedLines(finding, chain);
   return (
     <div>
+      {revisions.length > 0 && (
+        <Disclosure label={`Source history (${revisions.length} changes)`} className="mb-3 text-sm">
+          <ol className="my-2 space-y-1 break-words">{revisions.map((line) => <li key={line}>{line}</li>)}</ol>
+          <p className="text-xs text-muted-foreground">Copies are compared against the latest change.</p>
+        </Disclosure>
+      )}
       <ol className="border-l-2 border-input">
         {chain.stations.map((s, i) => {
           const state = stationState(s);
@@ -29,6 +38,11 @@ export function ChainView({ chain }: { chain: Chain }) {
         {chain.phenomena.map((p) => <li key={p}>{phenomenonText(p)}</li>)}
         <li>{BEYOND}</li>
       </ul>
+      {related.length > 0 && (
+        <Disclosure label={`Also recorded for ${chain.record} in this run`} className="mt-2 text-sm">
+          <ul className="mt-1 space-y-1 break-words">{[...new Set(related)].map((line) => <li key={line}>{line}</li>)}</ul>
+        </Disclosure>
+      )}
     </div>
   );
 }

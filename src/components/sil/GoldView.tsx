@@ -15,7 +15,7 @@ import { BringBack, PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { TakeCard } from "./TakeCard";
 
-type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id"> & Partial<Pick<Finding, "effects" | "fixes">>;
+type Shown = Pick<Finding, "gold" | "chains" | "observed_at" | "run_id"> & Partial<Pick<Finding, "effects" | "fixes" | "comparisons" | "nuggets" | "chains_omitted">>;
 
 function Trail({ steps }: { steps: Gold["trail"] }) {
   return (
@@ -33,13 +33,13 @@ function Trail({ steps }: { steps: Gold["trail"] }) {
 }
 
 /** A fact of the chain without a nugget, with the condition it misses. A silent gap also has its own seed. */
-function Followed({ c, before, at }: { c: Chain; before: string | undefined; at: string }) {
+function Followed({ finding, c, before, at }: { finding: Shown; c: Chain; before: string | undefined; at: string }) {
   return (
     <li>
       {isSilent(c) && <p className="text-xs font-medium text-signal">Silently missing{before && `. Still open: seen before on this device, on ${formatMoment(before) ?? before}`}</p>}
       <p className="font-medium leading-snug break-words">{c.title}</p>
       <p className="mt-0.5 mb-3 text-xs text-muted-foreground">No golden nugget: {c.missing}</p>
-      <div className="pl-2.5"><ChainView chain={c} /></div>
+      <div className="pl-2.5"><ChainView finding={finding} chain={c} /></div>
       {c.follow_up && (
         <>
           <dl className="mt-3 space-y-2 leading-relaxed">
@@ -60,7 +60,7 @@ function Nugget({ finding, n, before, research }: { finding: Shown; n: Gold; bef
     <li className="rounded-lg border border-brand/40 p-4">
       <p className="text-xs text-muted-foreground">{goldKind(n)}{before && `. Seen before on this device, on ${formatMoment(before) ?? before}`}</p>
       <p className="mt-1 text-base leading-snug font-semibold break-words">{n.title}</p>
-      {chain && <div className="mt-4 pl-2.5"><ChainView chain={chain} /></div>}
+      {chain && <div className="mt-4 pl-2.5"><ChainView finding={finding} chain={chain} /></div>}
       <dl className="mt-4 space-y-2 text-sm leading-relaxed">
         {[["Why it matters", n.why], ["Does anyone know?", n.known], ["Another explanation", n.otherwise], ["Next step", n.next]].map(([label, value]) => (
           <div key={label}><dt className="inline font-semibold">{label}{label?.endsWith("?") ? " " : ": "}</dt><dd className="inline">{value}</dd></div>
@@ -80,10 +80,11 @@ export function OtherFacts({ finding, before, label, className }: { finding: Sho
   if (rest.length === 0) return null;
   return (
     <Disclosure label={`${label} (${rest.length})`} open={silent.length > 0 || undefined} className={className ?? "mt-4 text-sm"}>
+      {finding.chains_omitted && <p className="mt-1 text-muted-foreground">The display limit left out {finding.chains_omitted} further chains.</p>}
       {rest.length > silent.length && <p className="mt-1 text-muted-foreground">{CHAIN_INTRO}</p>}
       {silent.length > 0 && <p className="mt-2 text-muted-foreground">{SILENT_INTRO}</p>}
       <ul className="mt-3 space-y-5">
-        {rest.map((c) => <Followed key={c.id} c={c} before={before?.[c.id]} at={finding.observed_at} />)}
+        {rest.map((c) => <Followed finding={finding} key={c.id} c={c} before={before?.[c.id]} at={finding.observed_at} />)}
       </ul>
     </Disclosure>
   );
@@ -105,7 +106,7 @@ export function GoldCard({ finding, n, before, place = null }: { finding: Shown;
       {effect && <EffectView effect={effect} className="mt-3" />}
       <p className="mt-2 text-[15px] leading-relaxed"><span className="font-semibold">Next step: </span>{n.next}</p>
       <Disclosure label="How it travelled, and how we know" className="mt-3 text-sm">
-        {chain && <div className="mt-2 pl-2.5"><ChainView chain={chain} /></div>}
+        {chain && <div className="mt-2 pl-2.5"><ChainView finding={finding} chain={chain} /></div>}
         <dl className="mt-4 space-y-2 leading-relaxed">
           {[["Why it matters", n.why], ["Does anyone know?", n.known], ["Another explanation", n.otherwise]].map(([label, value]) => (
             <div key={label}><dt className="inline font-semibold">{label}{label?.endsWith("?") ? " " : ": "}</dt><dd className="inline">{value}</dd></div>

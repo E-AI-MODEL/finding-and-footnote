@@ -77,8 +77,36 @@ export function goldText(finding: Pick<Finding, "gold" | "chains">): string | nu
   return `No golden nugget in this run. ${n === 0 ? "No changed fact could be followed over the chain." : `${n === 1 ? "One changed fact was" : `${n} changed facts were`} followed over the chain, and none met the conditions of a golden nugget.`} That is a normal outcome.${silentGaps(finding).length > 0 ? ` ${silentGaps(finding).length === 1 ? "One silent gap stands" : `${silentGaps(finding).length} silent gaps stand`} in the chain below.` : ""}`;
 }
 
-function stationLines(c: Chain): string[] {
-  return c.stations.map((s) => `- ${s.function} ${s.step}, ${s.publisher}: ${stationState(s).text}. ${s.value}${s.version_at ? ` (${s.version_at.slice(0, 10)})` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? ` (SHA-256 of the captured file: ${s.sha256})` : ""}`);
+export type ChainContext = Pick<Finding, "chains" | "chains_omitted"> & Partial<Pick<Finding, "comparisons" | "nuggets">>;
+
+/** A later copy can only be compared with the last revision. Earlier values stay dated observations. */
+export function revisionLines(finding: ChainContext, c: Chain): string[] {
+  if (c.comparison_ids.length < 2) return [];
+  const byId = new Map(finding.comparisons?.map((row) => [row.id, row]));
+  return c.comparison_ids.flatMap((id) => {
+    const row = byId.get(id);
+    if (!row) return [];
+    const [a, b] = row.panels;
+    if (!a || !b) return [];
+    return [`${b.effective_at ?? "Undated"} · ${a.value} → ${b.value} (${id})`];
+  });
+}
+
+/** Only an exact record in the same finding connects rows. No causal inference or raw source text. */
+export function relatedLines(finding: ChainContext, c: Chain): string[] {
+  const other = (finding.chains ?? []).filter((row) => row.id !== c.id && row.record === c.record);
+  const unusual = finding.nuggets?.filter((n) => n.places.some((p) => p.record === c.record)).length ?? 0;
+  return [...other.map((row) => row.title), ...(unusual ? [`Unusual text in source files (${unusual})`] : [])];
+}
+
+function stationLines(c: Chain, finding: Finding): string[] {
+  const revisions = revisionLines(finding, c);
+  const related = relatedLines(finding, c);
+  return [
+    ...(revisions.length ? ["- Source history. Copies are compared against the latest change.", ...revisions.map((s) => "  - " + s)] : []),
+    ...(related.length ? [`- Also recorded for ${c.record} in this run`, ...related.map((s) => "  - " + s)] : []),
+    ...c.stations.map((s) => `- ${s.function} ${s.step}, ${s.publisher}: ${stationState(s).text}. ${s.value}${s.version_at ? ` (${s.version_at.slice(0, 10)})` : ""}${s.url ? `, ${s.url}` : ""}${s.sha256 ? ` (SHA-256 of the captured file: ${s.sha256})` : ""}`),
+  ];
 }
 
 const trailLine = (t: Gold["trail"][number]): string => `- ${stepName(t).replace("?", "")}: ${t.text} (${stepStatus(t)}; journal ${t.id})`;
@@ -93,17 +121,18 @@ export function goldLines(finding: Finding): string[] {
     "### Golden nuggets",
     "",
     goldText(finding) ?? GOLD_INTRO,
+    ...(finding.chains_omitted ? [`The display limit left out ${finding.chains_omitted} further chains.`] : []),
     "",
     ...(finding.gold ?? []).flatMap((n) => {
       const c = chainOf(finding, n);
       return [
         `#### ${n.title}`, "", `- ${goldKind(n)}.`, `- Why it matters: ${n.why}`, `- Does anyone know? ${n.known}`, `- Another explanation: ${n.otherwise}`, `- Next step: ${n.next}`,
-        "", "The chain:", "", ...(c ? [...stationLines(c), ...c.phenomena.map((p) => `- ${phenomenonText(p)}`)] : []), `- ${BEYOND}`,
+        "", "The chain:", "", ...(c ? [...stationLines(c, finding), ...c.phenomena.map((p) => `- ${phenomenonText(p)}`)] : []), `- ${BEYOND}`,
         "", "How the engine got here:", "", ...n.trail.map(trailLine), "",
       ];
     }),
     ...(rest.length > 0 ? ["### Other facts followed over the chain", "", ...(rest.length > silent.length ? [CHAIN_INTRO, ""] : []), ...(silent.length > 0 ? [SILENT_INTRO, ""] : []), ...rest.flatMap((c) => [
-      `#### ${isSilent(c) ? "Silently missing: " : ""}${c.title}`, "", ...stationLines(c), ...(isSilent(c) ? [`- ${phenomenonText("omission")}`] : []),
+      `#### ${isSilent(c) ? "Silently missing: " : ""}${c.title}`, "", ...stationLines(c, finding), ...(isSilent(c) ? [`- ${phenomenonText("omission")}`] : []),
       ...(c.follow_up ? [`- Still open: ${c.follow_up.question}`, `- Next step: ${c.follow_up.next}`] : []), `- No golden nugget: ${c.missing ?? ""}`,
       ...(c.follow_up && c.follow_up.trail.length > 0 ? ["", "How the engine got here:", "", ...c.follow_up.trail.map(trailLine)] : []), ""]), BEYOND, ""] : []),
   ];

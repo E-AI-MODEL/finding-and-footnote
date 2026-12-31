@@ -37,7 +37,7 @@ class GoldWorld(World):
         q = dict(params)
         if path == "/search/issues" and q.get("per_page") == 1:
             self.asked.append(q["q"])
-            return self.ok({"total_count": self.known, "items": []}) if self.known is not None else ApiReply("rate_limited", http_status=429)
+            return self.ok({"total_count": self.known, "incomplete_results": False, "items": []}) if self.known is not None else ApiReply("rate_limited", http_status=429)
         if self.affected and path == "/repos/CVEProject/cvelistV5/commits":
             return self.ok([{"sha": sha, "commit": {"committer": {"date": at}, "message": "update"}} for sha, at in ((NEW, "2030-01-20T00:00:00Z"), (OLD, "2030-01-02T00:00:00Z"))])
         if self.affected and "/CVEProject/cvelistV5/" in path:
@@ -207,7 +207,7 @@ class ConditionTests(unittest.TestCase):
         self.assertTrue(n["why"].endswith("Whether anyone was misled or harmed is a separate question and is not established."))
 
     def test_each_condition_is_named_when_it_is_missed(self):
-        self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22", known=2))[0]), "2 public issues or pull requests name both sides already.")
+        self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22", known=2))[0]), "GitHub returned 2 matches for both terms. Their meaning still needs checking.")
         self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22", known=None))[0]), "Whether others know it could not be checked (rate limited).")
         self.assertEqual(self.missing(checked(GoldWorld(nvd_due="2030-01-22"), reference=SOON)[0]), "It is still within the usual refresh time.")
         self.assertEqual(self.missing(checked(GoldWorld(issue_text=f"{CVE} is due 2030-02-01."))[0]), "Every step that was seen followed.")

@@ -13,7 +13,7 @@ export const FIXED_REPOS = [
 const REPO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/;
 const VALUE_MAX = 300;
 
-type Rule = { match: RegExp; keys: string[]; search?: boolean; /** Always confirm that the repository is public, also for one on the fixed list. */ checkRepo?: boolean };
+type Rule = { match: RegExp; keys: string[]; search?: boolean };
 
 const RULES: Rule[] = [
   { match: /^\/advisories$/, keys: ["cve_id", "ghsa_id", "affects", "ecosystem", "type", "sort", "direction", "updated", "published", "modified", "per_page"] },
@@ -21,17 +21,18 @@ const RULES: Rule[] = [
   { match: /^\/repos\/([^/]+\/[^/]+)\/commits$/, keys: ["path", "since", "until", "per_page", "page"] },
   { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}$/, keys: ["per_page", "page"] },
   // What Agent Trace reads of a repository that the visitor names. Every such repository is confirmed public first.
-  { match: /^\/repos\/([^/]+\/[^/]+)\/pulls$/, keys: ["state", "sort", "direction", "per_page"], checkRepo: true },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/pulls\/\d{1,9}(\/(commits|reviews))?$/, keys: ["per_page"], checkRepo: true },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}\/check-runs$/, keys: ["per_page"], checkRepo: true },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/pulls$/, keys: ["state", "sort", "direction", "per_page"] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/pulls\/\d{1,9}(\/(commits|reviews))?$/, keys: ["per_page"] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/commits\/[0-9a-f]{40}\/check-runs$/, keys: ["per_page"] },
   // What agents do in it: the list of its files, and whether a workflow ran. Never its logs, artifacts or settings.
-  { match: /^\/repos\/([^/]+\/[^/]+)\/git\/trees\/[0-9a-f]{40}$/, keys: ["recursive"], checkRepo: true },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/actions\/workflows\/[A-Za-z0-9_.-]{1,90}\.ya?ml\/runs$/, keys: ["per_page", "created"], checkRepo: true },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/git\/trees\/[0-9a-f]{40}$/, keys: ["recursive"] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/actions\/workflows\/[A-Za-z0-9_.-]{1,90}\.ya?ml\/runs$/, keys: ["per_page", "created"] },
   // The list of issues also holds GitHub's record of the app that opened a pull request.
-  { match: /^\/repos\/([^/]+\/[^/]+)\/issues$/, keys: ["state", "sort", "direction", "per_page"], checkRepo: true },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}$/, keys: [], checkRepo: true },
-  { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}\/comments$/, keys: ["per_page"], checkRepo: true },
-  { match: /^\/search\/(issues|commits|repositories)$/, keys: ["q", "per_page", "sort"], search: true },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/issues$/, keys: ["state", "sort", "direction", "per_page"] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}$/, keys: [] },
+  { match: /^\/repos\/([^/]+\/[^/]+)\/issues\/\d{1,9}\/comments$/, keys: ["per_page"] },
+  { match: /^\/search\/issues$/, keys: ["q", "per_page", "sort", "page"], search: true },
+  { match: /^\/search\/(commits|repositories)$/, keys: ["q", "per_page", "sort"], search: true },
 ];
 
 export type GithubPlan = {
@@ -76,8 +77,9 @@ export function planGithubRequest(raw: string): GithubPlan | null {
       query.set(key, rule.search && key === "q" ? `${value} is:public` : value);
     }
     if (rule.search && !seen.has("q")) return null;
+    if (rule.search && seen.has("page") && (query.get("page") !== "2" || query.get("per_page") !== "100" || !query.get("q")?.includes("is:pr"))) return null;
     const text = query.toString();
-    return { target: url.pathname + (text ? `?${text}` : ""), mustBePublic: repo && (rule.checkRepo || !FIXED_REPOS.includes(repo)) ? repo : null };
+    return { target: url.pathname + (text ? `?${text}` : ""), mustBePublic: repo || null };
   }
   return null;
 }

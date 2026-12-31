@@ -293,6 +293,7 @@ export const findingSchema = z.strictObject({
   review: reviewSchema.optional(),
   external_sources: z.array(externalSourceSchema).max(27).optional(),
   // One fact per row, followed over the 17 functions of the chain: every station the run saw, and the ones it did not see.
+  chains_omitted: z.number().int().positive().optional(),
   chains: z.array(z.strictObject({
     id: text(20), record: text(40), subject: z.enum(["deadline", "instruction", "versions", "severity", "listing", "origin", "products", "detection"]), label: text(80), title: text(400),
     phenomena: z.array(z.enum(["propagation", "persistence", "amplification", "accumulation", "recovery", "return", "omission"])).max(6),
@@ -301,7 +302,7 @@ export const findingSchema = z.strictObject({
     stations: z.array(z.strictObject({ function: z.string().regex(/^N(?:0[1-9]|1[0-7])$/), step: text(40), publisher: text(160), record: text(40),
       state: z.enum(["changed", "followed", "stopped", "third_value", "waiting", "not_comparable", "not_seen", "names", "leaves_out"]), value: text(300), version_at: opt(40), url: text(600), observation: text(40),
       sha256: z.string().regex(/^(?:[0-9a-f]{64})?$/) })).min(1).max(32),
-    comparison_ids: z.array(text(20)).max(64),
+    comparison_ids: z.array(text(20)).max(2048),
     // Only for a silent gap: what its seed asked in this run, and what stays open.
     follow_up: z.strictObject({ question: text(300), next: text(300), trail: z.array(trailStep).max(64) }).optional(),
   })).max(64).optional(),
@@ -375,11 +376,24 @@ export const findingSchema = z.strictObject({
   }),
 }).superRefine((f, ctx) => {
   if (f.schema !== "sil-explorer/finding/v3") {
-    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.carried || f.fixes || f.stories || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
+    if (f.integrity || f.review || f.external_sources || f.nuggets || f.nugget_scan || f.gold || f.chains || f.chains_omitted || f.carried || f.fixes || f.stories || f.publications || f.inquiry) ctx.addIssue({ code: "custom", message: "Legacy findings cannot claim v3 verification" });
     return;
   }
+  const revisions = new Map(f.comparisons.filter((c) => c.kind === "revision").map((c) => [c.id, c]));
+  const rows = f.chains ?? [];
+  if ((f.chains_omitted && rows.length !== 64) || new Set(rows.map((c) => c.id)).size !== rows.length ||
+      rows.some((row) => {
+        const first = revisions.get(row.comparison_ids[0] ?? "");
+        const needsRevision = row.subject !== "products" && row.subject !== "detection";
+        return needsRevision !== (row.comparison_ids.length > 0) || new Set(row.comparison_ids).size !== row.comparison_ids.length || row.comparison_ids.some((id, index) => {
+          const c = revisions.get(id);
+          const prior = revisions.get(row.comparison_ids[index - 1] ?? "");
+          return !c || c.record !== row.record || c.field !== first?.field || c.panels[1]?.channel !== first.panels[1]?.channel ||
+            (prior && Date.parse(prior.panels[1]?.effective_at ?? "") > Date.parse(c.panels[1]?.effective_at ?? ""));
+        });
+      })) ctx.addIssue({ code: "custom", message: "Invalid chain revision history or coverage" });
   const chains = new Set((f.chains ?? []).filter((c) => c.missing === null).map((c) => c.id));
-  if ((f.gold ?? []).length !== chains.size || (f.gold ?? []).some((n) => !chains.has(n.chain))) ctx.addIssue({ code: "custom", message: "A golden nugget without its chain" });
+  if ((f.gold ?? []).length !== chains.size || new Set(f.gold?.map((n) => n.chain)).size !== chains.size || (f.gold ?? []).some((n) => !chains.has(n.chain))) ctx.addIssue({ code: "custom", message: "A golden nugget without its chain" });
   const i = f.integrity;
   const ids = new Set(f.comparisons.map(c => c.id));
   const refs = new Set(f.evidence.map(e => e.ref));

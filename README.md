@@ -143,14 +143,14 @@ bunx tsc --noEmit
 bun run build
 ```
 
-The Python tests need NGBSE at the pinned commit, `d6dc0c3ec36ec84e9dacb98a5d949c371c1699ae`, in a folder of its own:
+The Python tests need NGBSE at the pinned commit, `9ed53c5ecc8300fada49d9422b9b052471242fc3`, in a folder of its own:
 
 ```sh
 cd backend/tests
 NGBSE_ROOT=/path/to/NGBSE20.3 PYTHONPATH=.. python -m unittest discover -s .
 ```
 
-All tests use fixtures. A green test says nothing about a source that is down today.
+The integration checks compare the engine manifest and file hashes against the same checkout used by scheduled news and the Python service. Browser tests read earlier exports and a fresh Python timeline. These checks use fixtures. They do not measure live source availability.
 
 </details>
 

@@ -3,15 +3,18 @@ import { z } from "zod";
 import { followUps, openLeads, scopeQuery } from "./sil.format";
 import type { Finding } from "./sil.schema";
 
+const count = z.number().int().min(0).max(2048);
 const candidateSchema = z.strictObject({
   id: z.string().regex(/^lead-\d+$/),
   query: z.string().min(1).max(120),
   label: z.string().min(1).max(160),
   basis: z.string().min(1).max(300),
+  context: z.strictObject({ not_seen: count, stopped: count, waiting: count, not_reached: count }).optional(),
 });
 
 export const deepSearchInputSchema = z.strictObject({
   answer: z.string().max(1200),
+  remainingQueries: z.number().int().min(1).max(10).optional(),
   scope: z.strictObject({
     identifiers: z.array(z.string().max(40)).max(3),
     focus: z.array(z.string().max(40)).max(5),
@@ -33,6 +36,7 @@ export function deepSearchLimitReached(finding: Finding, explored: readonly stri
 export function deepSearchInput(finding: Finding, explored: readonly string[] = []): DeepSearchInput | null {
   const seen = new Set([scopeQuery(finding.scope), ...explored]);
   if (deepSearchLimitReached(finding, explored)) return null;
+  const remainingQueries = MAX_CHAIN_QUERIES - seen.size;
   const leads = [
     ...openLeads(finding).flatMap((lead) => (lead.query === null ? [] : [{ query: lead.query, label: lead.text, basis: lead.text }])),
     ...followUps(finding.scope).map((lead) => ({ ...lead, basis: lead.label })),
@@ -42,9 +46,21 @@ export function deepSearchInput(finding: Finding, explored: readonly string[] = 
     seen.add(lead.query);
     return true;
   });
-  const candidates = unique.slice(0, 10).map((lead, index) => ({ ...lead, id: `lead-${index + 1}` }));
+  const candidates = unique.slice(0, 10).map((lead, index) => {
+    const ids = new Set(lead.query.match(/\b(?:CVE-\d{4}-\d{4,}|GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})\b/g) ?? []);
+    const stations = (finding.chains ?? []).filter((c) => ids.has(c.record)).flatMap((c) => c.stations);
+    const stalled = (finding.carried?.asked ?? []).filter((a) => ids.has(a.record) && a.outcome === "not_reached");
+    const context = {
+      not_seen: stations.filter((s) => s.state === "not_seen").length,
+      stopped: stations.filter((s) => s.state === "stopped").length,
+      waiting: stations.filter((s) => s.state === "waiting").length,
+      not_reached: stalled.length,
+    };
+    return { ...lead, id: "lead-" + (index + 1), ...(stations.length || stalled.length ? { context } : {}) };
+  });
   if (candidates.length === 0) return null;
   return {
+    remainingQueries,
     answer: finding.answer,
     scope: {
       identifiers: finding.scope.identifiers,

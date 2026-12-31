@@ -135,6 +135,25 @@ class ScannerTests(unittest.TestCase):
 
 
 class RuleTests(unittest.TestCase):
+    def test_a_second_page_for_one_cve_has_its_own_capture_and_a_visible_limit(self):
+        class Pages(ReceiverWorld):
+            def __call__(self, method, host, path, *, params=(), **kw):
+                q = dict(params)
+                if path == "/search/issues" and "repo:SigmaHQ/sigma" in q["q"]:
+                    page = q.get("page", 1)
+                    pages.append(page)
+                    items = [proposal(number=3, title="new: something unrelated")] * 100
+                    if page == 2:
+                        items[0] = proposal(number=42)
+                    return self.ok({"total_count": 220, "items": items, "incomplete_results": False})
+                return super().__call__(method, host, path, params=params, **kw)
+
+        pages = []
+        p, f = run(Pages())
+        self.assertEqual(pages, [1, 2])
+        self.assertTrue(any(s["url"].endswith("/pull/42") for s in chain(f, "detection")["stations"]))
+        self.assertTrue(any("only 200" in n.get("detail", "") for n in p.negatives))
+
     def test_rules_and_a_check_next_to_the_day_of_the_list(self):
         _, f = run(ReceiverWorld(rules=[proposal(), proposal("elastic/detection-rules", 8, "[New] Widget", f"About {CVE}", "2030-01-06T09:00:00Z", "2030-01-07T09:00:00Z", ("Rule: New",))],
                                  checks=["2030-01-08T09:00:00Z", "2030-01-04T09:00:00Z"]))
