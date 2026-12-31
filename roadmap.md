@@ -14,7 +14,7 @@
 
 
 ## Current request
-- [ ] Combine repeated CISA KEV addition questions at their origin for every future run, retain all evidence and test separate events.
+- [x] Combine repeated CISA KEV addition questions at their origin for every future run. Live browser Discovery: 6 questions retain all 10 basis observations, no duplicate events. Separate-event and evidence-retention tests pass; full research and app test suites pass. Not published.
 - [x] Refine the homepage layout and replace vague menu subtitles with concise function descriptions. Checked on phone and desktop.
 - [x] Check that homepage news content comes only from real results. Owner confirmed fixed summary sentence forms are allowed; no invented news added.
 - [x] Show research sources and clarify SIL's purpose and the four function choices on the homepage. Phone and desktop checked; source coverage expands and closes.
