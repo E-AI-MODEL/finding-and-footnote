@@ -14,6 +14,7 @@
 
 
 ## Current request
+- [ ] Combine repeated CISA KEV addition questions at their origin for every future run, retain all evidence and test separate events.
 - [x] Refine the homepage layout and replace vague menu subtitles with concise function descriptions. Checked on phone and desktop.
 - [x] Check that homepage news content comes only from real results. Owner confirmed fixed summary sentence forms are allowed; no invented news added.
 - [x] Show research sources and clarify SIL's purpose and the four function choices on the homepage. Phone and desktop checked; source coverage expands and closes.

@@ -295,12 +295,18 @@ def candidates(snapshot, result, finding, run_dir, aside=None):
             rationale="The CVE Program published this identifier in its last update. No record of it was read at the other sources in this run. "
                       "That is normal shortly after publication and is not a delay or a loss.")
     for record, observations in by_record.items():
-        once = {(o["field"], o["value"], o["version_at"]): (oid, o) for oid, o in reversed(observations)}
-        for oid, o in once.values():        # the same version read by two routes gives one question
+        # A KEV addition is one event on its own date, even when several captured
+        # versions or read routes repeat it. Keep every observation as its basis.
+        additions = defaultdict(list)
+        for oid, o in observations:
             if o["field"] == "date_added" and start <= str(o["value"])[:10] <= end:
-                add("new_kev", digest([record, o["value"]]), "Do downstream records reflect the newly listed KEV entry and its applicable instructions?",
-                    "Compare dated catalogue and downstream values; allow the documented refresh interval.", [oid], record,
-                    rationale="A dated KEV addition was observed. No downstream delay is inferred.")
+                additions[str(o["value"])[:10]].append(oid)
+        for added, basis in sorted(additions.items()):
+            add("new_kev", digest([record, added]), "Do downstream records reflect the newly listed KEV entry and its applicable instructions?",
+                "Compare dated catalogue and downstream values; allow the documented refresh interval.", basis, record,
+                rationale="A dated KEV addition was observed. No downstream delay is inferred.")
+        once = {(o["field"], o["value"], o["version_at"]): (oid, o) for oid, o in reversed(observations)}
+        for oid, o in once.values():
             if o["field"] == "vuln_status" and o["value"] == "Analyzed" and start <= o["version_at"][:10] <= end:
                 add("recent_nvd_analyzed", digest([record, o["version_at"]]), "Did a substantive scope, severity or instruction change accompany the NVD update?",
                     "Compare dated revisions of the original CVE record and NVD; do not assume a propagation direction.", [oid], record,

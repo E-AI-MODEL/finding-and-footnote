@@ -6,6 +6,7 @@ export const DISAGREE = [
   ["Severity", "The rating of the record’s own author comes first. If the author gave none, the rating that another party, such as CISA, added to the record is used. The name stands next to it, and Project SIL adds no score of its own."],                       // fixes._metrics, fixes._rating
   ["Used in attacks", "One source that says so is enough to report it. The card names that source, says whether a second one was found, and shows apart whether CISA’s list has it."],        // early.sign, early._attack
   ["Copies", "A list that takes over what another one says adds no second voice."],            // marks.FOLLOWS
+  ["CISA questions", "Repeated copies of the same dated KEV addition produce one question per vulnerability. All observations and evidence links stay attached; different addition dates remain separate."], // inquiry.candidates
   ["Counter-checks", "An incomplete GitHub search leaves a question open. A claim about who published a reference first also needs a complete, dated NVD response."],
   ["No answer", "A source that did not answer is named, and the result says that news can be missing. Silence never counts as “no”."],    // sourceWarnings, fixes._exploited
 ] as const;

@@ -11,7 +11,26 @@ from sil_explorer.interpret import interpret
 from sil_explorer.pipeline import QuestionPipeline
 from sil_explorer.public import build
 from sil_explorer.validate import validate
-from sil_explorer.inquiry import digest, target_of
+from sil_explorer.inquiry import candidates, digest, target_of
+
+
+def kev_questions(rows):
+    """Isolate the KEV trigger with captured-copy observations, not live sources."""
+    observations, sources, evidence, comparisons = {}, {}, [], []
+    for n, (record, added, version, publisher) in enumerate(rows):
+        oid, sid, ref = f"obs:{n}", f"source:{n}", f"ev:{n}"
+        sources[sid] = {"reference": f"https://example.org/{publisher}/{n}", "origin": publisher}
+        observations[oid] = {"record": record, "field": "date_added", "value": added, "version_at": version, "source_id": sid}
+        evidence.append({"observation": oid, "ref": ref, "record": record, "field": "date_added"})
+        comparisons.append({"id": f"c:{n}", "record": record, "kind": "plain", "field": "date_added",
+                            "panels": [{"evidence_ref": ref}], "sil_classification": None})
+    snapshot = {"state": {"observations": observations, "sources": sources, "seed_candidates": {}, "attempts": {}}}
+    finding = {"evidence": evidence, "comparisons": comparisons}
+    result = {"window": {"window_start_utc": "2030-01-24T00:00:00Z", "reference_utc": "2030-01-26T12:00:00Z"}}
+    with patch("sil_explorer.inquiry.detect", return_value=[]), patch("sil_explorer.inquiry.N.questions", return_value=[]), \
+         patch("sil_explorer.inquiry.once_per_file", return_value={}), patch("sil_explorer.inquiry.receivers.chains", return_value=[]), \
+         patch("sil_explorer.inquiry.same_base", return_value=False), patch("sil_explorer.inquiry.effective", return_value="equal"):
+        return candidates(snapshot, result, finding, "/unused")
 
 
 class DiscoveryWorld(World):
@@ -32,6 +51,50 @@ def inquiry_run(tmp, world=None):
 
 
 class InquiryTests(unittest.TestCase):
+    def test_kev_copies_share_one_question_with_every_evidence_link(self):
+        rows = [(CVE, "2030-01-24", f"2030-01-{day}T08:00:00Z", publisher)
+                for day, publisher in ((24, "cisa"), (25, "cisa"), (26, "kev-mirror"))]
+        # This is a producer rule in every run, independent of input order.
+        for ordered in (rows, list(reversed(rows))):
+            questions = kev_questions(ordered)
+            self.assertEqual(len(questions), 1)
+            q = questions[0]
+            self.assertEqual(q["basis_ids"], ["obs:0", "obs:1", "obs:2"])
+            self.assertEqual(q["evidence_refs"], ["ev:0", "ev:1", "ev:2"])
+            self.assertEqual(q["comparison_ids"], ["c:0", "c:1", "c:2"])
+            self.assertEqual(q["evidence_status_now"], "documents_compared")
+            self.assertEqual(q["status"], "open")
+            self.assertFalse(q["loss_claimed"])
+
+    def test_kev_different_vulnerabilities_and_addition_dates_stay_separate(self):
+        rows = [(CVE, "2030-01-24", "2030-01-26T08:00:00Z", "cisa"),
+                (CVE, "2030-01-25", "2030-01-26T08:00:00Z", "cisa"),
+                ("CVE-2030-99999", "2030-01-24", "2030-01-26T08:00:00Z", "cisa"),
+                (CVE, "2030-01-20", "2030-01-26T08:00:00Z", "cisa")]
+        questions = kev_questions(rows)
+        self.assertEqual(len(questions), 3)
+        self.assertEqual(sorted(q["basis_ids"] for q in questions), [["obs:0"], ["obs:1"], ["obs:2"]])
+        self.assertEqual(len({q["id"] for q in questions}), 3)
+
+    def test_validated_discovery_keeps_the_basis_of_all_kev_copies(self):
+        world = DiscoveryWorld()
+        for entry in world.kev.values():
+            entry["dateAdded"] = "2030-01-24"
+        with tempfile.TemporaryDirectory() as tmp:
+            p, _, finding, report = inquiry_run(tmp, world)
+            self.assertIsNotNone(finding, report)
+            questions = [q for q in finding["inquiry"]["inquiries"] if q["origin"] == "new_kev"]
+            self.assertEqual(len(questions), 1)
+            q = questions[0]
+            state = p.ledger.read()["state"]
+            basis = {oid for oid, o in state["observations"].items()
+                     if o["record"] == CVE and o["field"] == "date_added" and o["value"] == "2030-01-24"}
+            self.assertGreater(len(basis), 1)
+            self.assertEqual(set(q["basis_ids"]), basis)
+            exported = [e for e in finding["evidence"] if e["observation"] in basis]
+            self.assertEqual(set(q["evidence_refs"]), {e["ref"] for e in exported})
+            self.assertFalse(q["loss_claimed"])
+
     def test_a_batch_of_http_references_has_one_place(self):
         places = {target_of(f"WEB http://www.openwall.com/lists/oss-security/2026/12/24/{n}") for n in (16, 17, 18)}
         self.assertEqual(places, {"www.openwall.com/lists/oss-security"})
