@@ -8,6 +8,7 @@ of the questions. Nothing here is evidence, and a source that was read is not an
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from .conclude import clean
@@ -32,6 +33,9 @@ def _open(state):
 def _wording(entry):
     """The question as Discovery shows it: the statement itself instead of the engine's claim ID."""
     claim = (entry.get("inquiry") or {}).get("claim")
+    if claim and (match := re.match(r"\[silence\] The CVE record of (CVE-\d{4}-\d{4,}) names (.+?) in its text and leaves ", claim)):
+        from .silence import QUESTION
+        return clean(QUESTION.format(match[2], match[1]), 300)
     return clean(f"Is there evidence for or against this recorded statement: “{clean(claim, 380)}”?" if claim else entry["question"], 600)
 
 
@@ -62,13 +66,26 @@ def pack(run_dir):
     return json.dumps({"carry": text, "open": _waiting(json.loads(text))}), data
 
 
-def unpack(state, journal, where, only=None):
+def unpack(state, journal, where, only=None, scope=None):
     """Writes what pack() gave as a previous run directory. `only` keeps the one question that belongs to a gap."""
     where = Path(where)
     where.mkdir(parents=True)
     carry = json.loads(json.loads(state)["carry"])
     if only is not None:
         carry["entries"] = [e for e in carry["entries"] if e.get("origin_gap") == only and not e.get("expired")]
+    elif scope and scope["mode"] != "inquiry":
+        # A plain CVE lookup can revisit only that CVE. Do not run searches or follow other targets.
+        ids = scope["identifiers"]
+        if len(ids) != 1 or scope.get("publishers") or scope.get("focus") or scope.get("keywords") or not re.fullmatch(r"CVE-\d{4}-\d{4,}", ids[0]):
+            return None
+        def matches(e):
+            q = e.get("inquiry") or {}
+            return (q.get("records") == ids and q.get("cve") == ids[0]
+                    and all(s["task"].get("target", "").split("@")[0] == ids[0] for s in _steps(e)))
+        carry["entries"] = [e for e in _open(carry) if matches(e)]
+        if not carry["entries"]:
+            return None
+        carry["reported"] = {}
     (where / STATE).write_text(json.dumps(carry, ensure_ascii=False))
     (where / JOURNAL).write_bytes(journal)          # as it was: the engine replays it and checks the recorded head
     return where

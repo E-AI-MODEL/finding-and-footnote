@@ -1,0 +1,46 @@
+name: SIL integration checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - name: Fetch the same engine as the scheduled news
+        run: sh backend/scripts/fetch_ngbse.sh
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+      - name: Check Python and reproduce the browser manifest
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+          PYTHONPATH: backend:backend/tests:${{ runner.temp }}/ngbse
+        run: |
+          python3 -m unittest discover -s backend/tests
+          python3 backend/scripts/engine_manifest.py
+          git diff --exit-code -- src/lib/engine/manifest.ts
+      - name: Check the web app and older exports
+        run: |
+          bun install --frozen-lockfile
+          bun run lint
+          bunx tsc --noEmit
+          bun run test --maxWorkers=3
+          bun run build
+      - name: Read a freshly generated Python timeline in TypeScript
+        env:
+          NGBSE_ROOT: ${{ runner.temp }}/ngbse
+          PYTHONPATH: backend:backend/tests:${{ runner.temp }}/ngbse
+        run: |
+          python3 backend/scripts/make_fixtures.py
+          bun run test src/test/chain-review.test.tsx

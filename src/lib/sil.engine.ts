@@ -4,7 +4,7 @@ import type { DiscoveryDays } from "./sil.format";
 import { afterAwake } from "./engine/awake";
 import { z } from "zod";
 import { inquiryStatus, readInquiryLog, rememberInquiryFinding } from "./sil.inquiry";
-import { forgetCarry, openQuestions, readCarry, without, writeCarry, type Kept, type Waiting } from "./engine/carry";
+import { forRecord, forgetCarry, openQuestions, readCarry, without, writeCarry, type Kept, type Waiting } from "./engine/carry";
 import { manifest } from "./engine/manifest";
 import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
@@ -292,7 +292,10 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");
   const scope = scopeSchema.safeParse(parseJson(answer.value));
   if (!scope.success || engine !== target) return fail("backend_unavailable");
-  const kept = data.inquiryDays !== undefined || data.gap ? await travelling() : null;
+  const [record] = scope.data.identifiers;
+  const single = record && scope.data.identifiers.length === 1 &&
+    (data.nuggets?.cve === record || (!data.nuggets && data.question.trim().toUpperCase() === record));
+  const kept = data.inquiryDays !== undefined || data.gap ? await travelling() : single ? forRecord(await travelling(), record) : null;
   const earlier = kept && (data.gap === undefined || openQuestions(kept).some((q) => q.gap === data.gap)) ? { state: kept.state, journal: kept.journal, only: data.gap ?? "" } : undefined;
   if (engine !== target) return fail("backend_unavailable");
   if (active) return fail("busy");

@@ -141,6 +141,13 @@ class Hooks:
         """A part of the news is ready, while the rest is still being read."""
 
 
+def listing_priority(rep):
+    f = rep.fields
+    if rep.origin == "cisa-kev":
+        return not any(not f.get(key) for key in ("due_date", "required_action", "product"))
+    return not (f.get("cisa_exploit_add") or not f.get("cpe_criteria") or not f.get("cwes"))
+
+
 def build_config(scope, budgets=None):
     cfg = P.load_config(SIL / "sil-config.json")
     cfg["budgets"] = {**cfg["budgets"], **BUDGETS, **(budgets or {})}
@@ -397,7 +404,8 @@ class QuestionPipeline(P.Pipeline):
         plan, _, tasks, decisions = self.derive_tasks()
         # Only a correction that is older than the time a copy gets can be missing somewhere, so the scanner data is asked about those.
         ours = [{**t, "order": older.index(t["target"])} for t in tasks if t["kind"] == "scanner-data" and t["target"] in older]
-        asked, left = self.run_tasks([*ours, *(t for t in tasks if t.get("silent"))])
+        revisit = self.carry_reassess(fill=self.carry_left())[:self.carry_left()] if one and self.carry else []
+        asked, left = self.run_tasks([*ours, *(t for t in tasks if t.get("silent")), *revisit])
         receivers.ask_detections(self, *(one or ["recent"]))
         self.pending = []
         left += [self._task_label(t, "kept_for_trace") for t in tasks if t["kind"] != "scanner-data" and not t.get("silent")]
@@ -642,6 +650,9 @@ class QuestionPipeline(P.Pipeline):
             reps = []
         status, ids = self.finish(aid, cap.status if cap else "error", reps)
         self.trace.append({"round": self.round, "task": kind, "route": "kev-feed" if kev else "nvd", "target": kind, "attempt": aid, "status": status, "observations": len(ids), "reason": "Bounded public discovery listing"})
+        # Spend the same three slots on visible omissions or KEV handovers first. Keep source order within each group.
+        if self.scope["mode"] == "inquiry":
+            reps.sort(key=listing_priority)
         for rep in reps[:3]:
             cve = rep.identifier
             self.track(cve, kind)

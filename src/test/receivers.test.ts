@@ -38,7 +38,7 @@ describe("who takes a vulnerability up after the records", () => {
 
   it("asks GitHub only for the dates of a public check and for proposals", () => {
     const path = "/repos/projectdiscovery/nuclei-templates/commits?path=http%2Fcves%2F2026%2FCVE-2026-1234.yaml&per_page=100";
-    expect(planGithubRequest(path)?.mustBePublic).toBeNull();
+    expect(planGithubRequest(path)?.mustBePublic).toBe("projectdiscovery/nuclei-templates");
     expect(planGithubRequest("/repos/projectdiscovery/nuclei-templates/contents/http/cves")).toBeNull();
     expect(planGithubRequest("/search/code?q=CVE-2026-1234")).toBeNull();
     expect(planGithubRequest(`/search/issues?q=${encodeURIComponent('"CVE-2026" created:>=2026-12-20 is:pr repo:SigmaHQ/sigma repo:elastic/detection-rules repo:splunk/security_content repo:Azure/Azure-Sentinel -org:E-AI-MODEL')}&per_page=100`)?.target).toContain("is%3Apublic");

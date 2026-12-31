@@ -60,6 +60,18 @@ class CarriedTests(unittest.TestCase):
         self.assertEqual(state, "finished")
         return json.loads(sent[-1]), (kept[0] if kept else None)
 
+    def test_a_single_cve_revisits_its_own_open_questions_without_overwriting_discovery(self):
+        from test_nuggets_run import scope
+        first, kept = self.go(TravelWorld())
+        for target in [browser.scope_of(CVE), json.dumps(scope(CVE))]:
+            f, again = self.go(TravelWorld(), kept, scope=target)
+            self.assertIsNone(again)
+            self.assertEqual(f["carried"]["from_run"], first["run_id"])
+            self.assertEqual({q["record"] for q in f["carried"]["asked"]}, {CVE})
+        for target in [browser.scope_of(CVE + " severity"), json.dumps(scope())]:
+            f, again = self.go(TravelWorld(), kept, scope=target)
+            self.assertNotIn("carried", f)
+
     def test_a_question_is_asked_again_without_its_subject_in_any_list(self):
         first, kept = self.go(TravelWorld())
         self.assertNotIn("carried", first)

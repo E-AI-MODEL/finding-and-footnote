@@ -51,7 +51,7 @@ class SilentWorld(World):
         if path == "/search/issues":
             self.queries.append(q["q"])
             if q.get("per_page") in (1, "1"):
-                return self.ok({"total_count": self.known, "items": []})
+                return self.ok({"total_count": self.known, "incomplete_results": False, "items": []})
             if self.reported and q["q"].startswith("repo:CVEProject/cvelistV5"):
                 return self.ok({"total_count": 1, "items": [self.rows("CVEProject/cvelistV5", 9, f"{self.name}: products are missing.")]})
             hit = self.issue if q["q"].startswith('"') else None
@@ -180,7 +180,7 @@ class NuggetTests(unittest.TestCase):
         self.assertIn("on purpose", n["otherwise"])
 
     def test_the_condition_that_it_misses_stands_with_it(self):
-        for kw, told in (({"review": False}, "Blindspot review"), ({"known": 2}, "2 public issues or pull requests name the missing and the listed product"),
+        for kw, told in (({"review": False}, "Blindspot review"), ({"known": 2}, "GitHub returned 2 matches for the missing and the listed product"),
                          ({"changed": "2026-12-21T16:54:28Z"}, "less than 72 hours ago"), ({"reported": 1}, "names this record already")):
             c, rows = self.judged(**kw)
             self.assertIn(told, c["missing"])

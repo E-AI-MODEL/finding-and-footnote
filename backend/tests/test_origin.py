@@ -42,7 +42,11 @@ class OriginWorld(World):
         def commits(*rows):
             return self.ok([{"sha": sha, "commit": {"committer": {"date": at}, "message": "update"}} for sha, at in rows if at <= q.get("until", "9")])
         if path == "/search/issues" and q.get("per_page") == 1:
-            return self.ok({"total_count": self.known, "items": []})
+            return self.ok({"total_count": self.known, "incomplete_results": False, "items": []})
+        if path.endswith("/cvehistory/2.0"):
+            return self.ok({"startIndex": 0, "totalResults": 1, "cveChanges": [{"change": {
+                "cveId": CVE, "eventName": "Initial Analysis", "created": "2030-01-21T11:00:00.000",
+                "sourceIdentifier": "nvd@nist.gov", "details": [{"type": "CWE", "newValue": "CWE-20"}]}}]})
         if path == "/advisories":
             return self.ok([{"ghsa_id": GHSA, "cve_id": CVE, "type": "reviewed", "severity": "high", "published_at": "2030-01-05T00:00:00Z", "updated_at": "2030-01-24T10:00:00Z",
                              "html_url": f"https://github.com/advisories/{GHSA}", "vulnerabilities": [], "references": [BASE, LINK], "summary": "Widget flaw", "identifiers": []}])

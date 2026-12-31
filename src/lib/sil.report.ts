@@ -213,7 +213,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     ...alertLines(finding),
     `# SIL Explorer report: ${reportTitle(finding)}`,
     "",
-    `${engine !== undefined ? "Recorded in the imported file (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Journal and captures verified" : "Recorded (verification details unavailable)") : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${engine === undefined ? "Engine NGBSE20.3 at commit " + manifest.commit : engine === null ? "Original engine not recorded." : "Reported engine " + engine.name + " at commit " + engine.commit + "."}`,
+    `${engine !== undefined ? "Recorded in the imported file (not rechecked)" : finding.final ? (finding.integrity?.verification.state === "verified" ? "Journal and captures verified" : "Recorded (verification details unavailable)") : "Interim result of a running check"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${engine === undefined ? "Engine NGBSE20.3 at commit " + (finding.integrity?.engine_commit ?? manifest.commit) : engine === null ? "Original engine not recorded." : "Reported engine " + engine.name + " at commit " + engine.commit + "."}`,
     "",
     "## 1. Executive summary",
     "",
@@ -407,7 +407,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     schema: REPORT_SCHEMA,
     // First in the file, so nobody has to scroll for it. Taken from "nuggets" below.
     ...(highAlerts(finding).length > 0 ? { high_alert: highAlerts(finding).map((n) => ({ alert: nuggetName(n), status: nuggetStatus(n), passage: n.passage, places: n.places, do_now: n.next })) } : {}),
-    engine: engine === undefined ? { name: "NGBSE20.3", repository: manifest.repository, commit: manifest.commit, rules: finding.schema } : engine,
+    engine: engine === undefined ? { name: "NGBSE20.3", repository: manifest.repository, commit: finding.integrity?.engine_commit ?? manifest.commit, rules: finding.schema } : engine,
     status: finding.final ? "final" : "interim",
     outcome: finding.outcome,
     checked_at: finding.observed_at,
@@ -424,6 +424,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
     external_sources: finding.external_sources ?? [],
     ...(finding.gold ? { gold: finding.gold } : {}),
     ...(finding.chains ? { chains: finding.chains } : {}),
+    ...(finding.chains_omitted ? { chains_omitted: finding.chains_omitted } : {}),
     ...(finding.carried ? { carried: finding.carried } : {}),
     ...(finding.publications ? { publications: finding.publications } : {}),
     ...(finding.fixes ? { fixes: finding.fixes } : {}),
@@ -516,7 +517,7 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
-    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "carried", "publications", "fixes", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
+    for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "chains_omitted", "carried", "publications", "fixes", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
       if (JSON.stringify(bundle[key]) !== JSON.stringify(expected[key])) return null;
     }
   }

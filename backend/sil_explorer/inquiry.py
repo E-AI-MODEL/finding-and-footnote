@@ -49,25 +49,37 @@ def target_of(reference):
 
 
 def shared_changes(finding):
-    """Groups of records that gained a reference to the same place within minutes of each other."""
+    """Same reference destination or same complete transition on the same channel, within minutes."""
     full = {e["ref"]: e.get("value_full") for e in finding["evidence"]}
     ids = {e["ref"]: e["observation"] for e in finding["evidence"]}
     rows = defaultdict(list)
     for c in finding["comparisons"]:
-        if c["kind"] != "revision" or c["field"] != "references" or not all(p["evidence_ref"] for p in c["panels"]):
+        if c["kind"] != "revision" or len(c["panels"]) != 2 or not all(p["evidence_ref"] for p in c["panels"]):
             continue
         try:
+            a, b = c["panels"]
+            when = datetime.fromisoformat(b["effective_at"])
+            if not when.tzinfo:
+                continue
+            if c["field"] != "references":
+                if c["field"] not in {"severity", "cwes", "listed", "ransomware_use", "due_date", "required_action"}:
+                    continue
+                old, new = (full[p["evidence_ref"]] for p in (a, b))
+                if not old or not new or old == new or not a.get("channel") or a["channel"] != b.get("channel"):
+                    continue
+                key = (c["field"], a["channel"], old, new)
+                rows[key].append((when, c["record"], [ids[p["evidence_ref"]] for p in c["panels"]]))
+                continue
             old, new = (set(json.loads(full[p["evidence_ref"]])) for p in c["panels"])
-            when = datetime.fromisoformat(c["panels"][1]["effective_at"])
         except (TypeError, ValueError, KeyError):
             continue
         for where in {t for r in new - old if (t := target_of(r))}:
-            rows[where].append((when, c["record"], [ids[p["evidence_ref"]] for p in c["panels"]]))
+            rows[("references", where)].append((when, c["record"], [ids[p["evidence_ref"]] for p in c["panels"]]))
     out = []
-    for where, found in sorted(rows.items()):
+    for key, found in sorted(rows.items()):
         found.sort(key=lambda r: (r[0], r[1]))
         if len({r[1] for r in found}) >= CLUSTER_MIN and found[-1][0] - found[0][0] <= CLUSTER_SPAN:
-            out.append({"where": where, "records": sorted({r[1] for r in found}), "basis": sorted({o for r in found for o in r[2]}),
+            out.append({"field": key[0], "where": key[1], "signature": digest(key), "records": sorted({r[1] for r in found}), "basis": sorted({o for r in found for o in r[2]}),
                         "minutes": max(1, round((found[-1][0] - found[0][0]).total_seconds() / 60))})
     return out
 
@@ -180,13 +192,16 @@ def candidates(snapshot, result, finding, run_dir, aside=None):
                           "basis_ids": sorted(set(basis)), "seed_ids": sorted(seeds.get(origin_id or key, [])),
                           "evidence_refs": refs, "comparison_ids": sorted(linked), "status": "answered" if answer else "open", **({"answer": clean(answer, 600)} if answer else {})}
     groups = shared_changes(finding)
-    batched = {record for group in groups for record in group["records"]}
+    batched = {record for group in groups if group["field"] == "references" for record in group["records"]}
     for group in groups:
         names = group["records"]
-        add("shared_change", digest([group["where"], names]),
-            f"{len(names)} records gained a reference to {group['where']} within {group['minutes']} minutes. Was this one bulk update?",
+        field = group["field"]
+        change = (f"gained a reference to {group['where']}" if field == "references" else
+                  f"show the same change to {field.replace('_', ' ')} on {group['where']}")
+        add("shared_change", digest([group["where"] if field == "references" else group["signature"], names]),
+            f"{len(names)} records {change} within {group['minutes']} minutes. Was this one bulk update?",
             "Compare the publisher's commits for these records and look for one shared change. Records: " + ", ".join(names) + ".",
-            group["basis"], rationale="The same kind of change was recorded on several records at nearly the same time. A shared cause is likely but not established.")
+            group["basis"], rationale="The same kind of change was recorded on several records at nearly the same time. A shared cause has not been established.")
     for c in finding["comparisons"]:
         basis = [e["observation"] for p in c["panels"] for e in finding["evidence"] if e["ref"] == p["evidence_ref"]]
         if c["kind"] == "revision" and c["field"] == "listed" and c["panels"][1]["value"] == "false":

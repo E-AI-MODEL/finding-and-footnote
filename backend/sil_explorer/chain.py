@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .conclude import SEVERITY_LEVEL, clean, en_date, low, sha256, who
@@ -397,8 +397,13 @@ def _elsewhere(c, state, captures):
     # NVD's record gives no date for a reference; its change log does.
     for digest in sorted({_digest(x) for x in state["observations"].values() if x["record"] == o["record"] and x["field"].startswith("nvd_change:")}):
         try:
-            rows = json.loads((Path(captures) / f"{digest}.bin").read_bytes())["cveChanges"]
-            added = [r["change"]["created"] for r in rows if any(d.get("type") == "Reference" and any(str(d.get("newValue") or "").endswith(u) for u in wanted) for d in r["change"].get("details") or [])]
+            raw = (Path(captures) / f"{digest}.bin").read_bytes()
+            if sha256(raw) != digest:
+                continue
+            rows = json.loads(raw)["cveChanges"]
+            added = [r["change"]["created"] for r in rows if r["change"].get("cveId") == o["record"]
+                     and any(d.get("type") == "Reference" and set(str(d.get("newValue") or "").split()) & wanted
+                             for d in r["change"].get("details") or [])]
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
         for at in added:
@@ -442,18 +447,19 @@ def _phenomena(stations, back, returned):
 
 
 def build(state, comparisons, captures, reference):
-    """Every fact that changed in what the run read, with its stations. Newest step of each record and field only."""
+    """Keep the observed sequence. Judge the current copies against the latest change only."""
     now, out = _when(reference), []
-    newest = {}
+    histories = {}
     for c in comparisons:
         if c["kind"] == "revision":
             key = (c["record"], c["panels"][1]["channel"], c["field"])
-            if key not in newest or str(c["panels"][1]["effective_at"]) > str(newest[key]["panels"][1]["effective_at"]):
-                newest[key] = c
-    for (record, channel, field), c in sorted(newest.items()):
+            histories.setdefault(key, []).append(c)
+    for (record, channel, field), changes in sorted(histories.items()):
+        changes.sort(key=lambda x: (_when(x["panels"][1]["effective_at"]) or datetime.min.replace(tzinfo=timezone.utc), x["id"]))
+        c = changes[-1]
         a, b = c["panels"]
         pair = [_obs(state, p["evidence_ref"]) for p in (a, b)]
-        base = {"record": record, "label": c["field_label"], "gap": gap_of(state, pair, "temporal_change"), "comparison_ids": [c["id"]], "ordinary": None, "party": None, "effect": None}
+        base = {"record": record, "label": c["field_label"], "gap": gap_of(state, pair, "temporal_change"), "comparison_ids": [x["id"] for x in changes], "ordinary": None, "party": None, "effect": None}
         day, returned, back, note = _day(b["effective_at"]), False, False, None
         if "origin" in c and (found := _third_party(c, state, captures)):
             stations = found["stations"]
@@ -467,6 +473,11 @@ def build(state, comparisons, captures, reference):
         elif channel == "cvelist-git" and field == "cna_affected":
             found = _versions(c, state, captures, now)
             if found is None:
+                if len(changes) > 1:
+                    out.append({**base, "subject": "versions", "terms": [None, None],
+                                "stations": [_start(c, state, "N05")], "phenomena": [],
+                                "ordinary": "The latest version change cannot be compared with the copies.",
+                                "title": f"The CVE record of {record} changed its affected versions {len(changes)} times in the revisions read."})
                 continue
             subject, stations, terms, base["effect"] = "versions", found["stations"], found["terms"], found.get("effect")
             note = found.get("note")
@@ -494,4 +505,4 @@ def build(state, comparisons, captures, reference):
     for x in out:
         ends = [s["publisher"] + s["state"] for s in x["stations"]]
         x["key"] = sha256("|".join([x["record"], x["subject"], x["label"], x["stations"][0]["value"], *ends]).encode())[:12]
-    return out[:MAX_CHAINS]
+    return out

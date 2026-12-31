@@ -1,6 +1,6 @@
 # SIL Explorer research service: the unmodified NGBSE engine at a pinned commit plus the integration layer.
 FROM python:3.12-slim
-ARG NGBSE_COMMIT=d6dc0c3ec36ec84e9dacb98a5d949c371c1699ae
+ARG NGBSE_COMMIT=9ed53c5ecc8300fada49d9422b9b052471242fc3
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && git clone https://github.com/E-AI-MODEL/NGBSE20.3 /opt/ngbse \

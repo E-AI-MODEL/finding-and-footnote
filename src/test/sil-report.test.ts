@@ -268,6 +268,10 @@ describe("v3 audit regression", () => {
     const f = structuredClone(full);
     const original = f.comparisons;
     f.comparisons = Array.from({ length: n }, (_, i) => ({ ...original[i % original.length]!, id: "c:" + i.toString(16).padStart(12, "0") }));
+    // Keep the chain linked when assigning synthetic IDs for the size regression.
+    for (const chain of f.chains ?? []) {
+      chain.comparison_ids = chain.comparison_ids.map((id) => f.comparisons[original.findIndex((c) => c.id === id)]!.id);
+    }
     f.conclusion = f.conclusion ? { ...f.conclusion, trails: [] } : null;
     f.counts.comparisons = n;
     if (!f.integrity) throw new Error("Missing audit fixture");

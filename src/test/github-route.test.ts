@@ -10,7 +10,7 @@ let isPrivate = true;
 function github(url: string): Response {
   asked.push(url.slice(GATEWAY.length));
   const repo = /^\/repos\/[^/]+\/[^/?]+$/.test(url.slice(GATEWAY.length));
-  return new Response(JSON.stringify(repo ? { private: isPrivate } : [{ title: "secret plan" }]), { status: 200, headers: { "x-github-request-id": "1", "content-type": "application/json" } });
+  return new Response(JSON.stringify(repo ? { private: isPrivate, visibility: isPrivate ? "private" : "public" } : [{ title: "secret plan" }]), { status: 200, headers: { "x-github-request-id": "1", "content-type": "application/json" } });
 }
 const get = (path: string) => readGithub(new Request(`https://app.example/api/github?u=${encodeURIComponent(path)}`));
 
@@ -34,11 +34,19 @@ describe("reading GitHub with the owner's connection", () => {
     expect(new Set(asked)).toEqual(new Set(["/repos/owner/hidden"]));
   });
 
-  it("asks again after a few minutes, so a repository that became private is closed", async () => {
+  it("refuses internal or ambiguous visibility, even for a fixed publisher", async () => {
+    for (const body of [{ private: false }, { private: false, visibility: "internal" }, { visibility: "public" }]) {
+      const fetcher = vi.fn(() => Promise.resolve(Response.json(body)));
+      vi.stubGlobal("fetch", fetcher);
+      expect((await get("/repos/cisagov/kev-data/commits")).status).toBe(404);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("checks visibility again on the very next read", async () => {
     isPrivate = false;
     expect((await get("/repos/owner/open/pulls")).status).toBe(200);
     isPrivate = true;
-    vi.advanceTimersByTime(6 * 60_000);
     expect((await get("/repos/owner/open/pulls")).status).toBe(404);
     expect(asked).toEqual(["/repos/owner/open", "/repos/owner/open/pulls", "/repos/owner/open"]);
   });

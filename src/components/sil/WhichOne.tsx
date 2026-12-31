@@ -6,23 +6,23 @@ import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 
 export const CHECKS = [
   {
-    to: "/nuggets", name: "Nuggets", id: "01",
-    when: "Security news in everyday words, with a digest to pass on", action: "Open Nuggets",
-    benefit: "Attacks that a record mentions, fixes that turned out not to be enough, and critical flaws in products that were attacked before. Each with what to do and what to ask your team.",
-  },
-  {
-    to: "/inquiry", name: "Discovery", id: "02",
+    to: "/inquiry", name: "Discovery", id: "01",
     when: "Search deeper: what changed, and what is still open", action: "Open Discovery",
     benefit: "Catch the edits nobody announced, and the questions they leave open. Each lead is a place to start.",
   },
   {
+    to: "/nuggets", name: "Nuggets", id: "02",
+    when: "Security news in everyday words, with a digest to pass on", action: "Open Nuggets",
+    benefit: "Attacks that a record mentions, fixes that turned out not to be enough, and critical flaws in products that were attacked before. Each with what to do and what to ask your team.",
+  },
+  {
     to: "/trace", name: "Signal Trace", id: "03",
-    when: "Follow one CVE from source to source", action: "Open Signal Trace",
+    when: "Follow a CVE or product from source to source", action: "Open Signal Trace",
     benefit: "See who says what, side by side: what matches, what doesn’t, and what’s still out of date.",
   },
   {
     to: "/agent-trace", name: "Agent Trace", id: "04",
-    when: "See whether an AI agent followed a rule", action: "Open Agent Trace",
+    when: "Check agent actions against rules, logs and public records", action: "Open Agent Trace",
     benefit: "See if a rule made it all the way to what the agent did. No log entry for the approval? You’ll see the gap.",
   },
 ] as const;

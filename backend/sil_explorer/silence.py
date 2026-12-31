@@ -23,7 +23,7 @@ PREFIX = "[silence]"
 RECORD_CHANNELS = ("cve-services", "cvelist-git")
 # CPE names that a vendor writes differently. Other names have to match as they are.
 WRITTEN = {"iphone_os": ("iOS", "iPhone OS"), "mac_os_x": ("macOS", "OS X"), "mac_os": ("macOS",)}
-QUESTION = "Which copies and tools took over this product list, and does anyone who matches on it miss {0}?"
+QUESTION = "Which copies and tools took over the product list for {1}, and does anyone who matches on it miss {0}?"
 OTHERWISE = "The maker can leave a product out on purpose, or cover it in another record."
 NEXT = "Compare the maker's own advisory with the product list, and check whether your scanner matches on the CVE record or on NVD."
 
@@ -239,6 +239,6 @@ def chains(state, captures, reference):
                     "phenomena": ["omission"],
                     "title": clean(f"The CVE record of {record} names {gone} in its text and leaves {'it' if len(row['missing']) == 1 else 'them'} out of its product list."
                                    + (f" The same gap stands in {words(held)}." if held else ""), 400),
-                    "question": clean(QUESTION.format(gone), 300), "next": NEXT,
+                    "question": clean(QUESTION.format(gone, record), 300), "next": NEXT,
                     "key": sha256("|".join([record, "products", *sorted(row["products"])]).encode())[:12]})
     return out

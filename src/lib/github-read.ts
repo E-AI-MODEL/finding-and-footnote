@@ -3,14 +3,10 @@ import { planGithubRequest } from "./github-proxy";
 // The research engine reads GitHub from the visitor's browser, where GitHub allows only a handful of
 // requests per hour. This makes the same read-only requests through the owner's GitHub connection,
 // which has far more room. It never takes a free address: src/lib/github-proxy.ts allows only the fixed,
-// public request shapes the engine uses, and it never returns anything from a private repository.
+// public request shapes the engine uses, and we check current visibility before each repository read.
 const GATEWAY = "https://connector-gateway.lovable.dev/github";
 const PASSED_ON = ["content-type", "link", "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "last-modified", "etag", "date"];
 const ACCEPT = /^[a-z0-9.+/*;=, -]{1,200}$/i;
-// Only a public repository is remembered, and not for long: an owner can make it private at any time.
-const PUBLIC_FOR = 5 * 60_000;
-const knownPublic = new Map<string, number>();
-
 const off = () => new Response("GitHub connection not available", { status: 503, headers: { "Cache-Control": "no-store" } });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -20,6 +16,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function ask(target: string, accept: string, lovableKey: string, githubKey: string) {
   return fetch(GATEWAY + target, {
     redirect: "manual",
+    cache: "no-store",
     headers: { Accept: accept, Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": githubKey },
     signal: AbortSignal.timeout(20_000),
   });
@@ -34,22 +31,20 @@ export async function readGithub(request: Request): Promise<Response> {
   const wanted = request.headers.get("accept") ?? "";
   const accept = ACCEPT.test(wanted) ? wanted : "application/vnd.github+json";
   try {
-    if (plan.mustBePublic && (knownPublic.get(plan.mustBePublic) ?? 0) < Date.now()) {
+    if (plan.mustBePublic) {
       const repo = await ask(`/repos/${plan.mustBePublic}`, "application/vnd.github+json", lovableKey, githubKey);
       if (repo.status === 404) return new Response(null, { status: 404 });
       // One refused repository is not a broken connection: only report that when GitHub itself did not answer.
       if (repo.status !== 200) return repo.headers.get("x-github-request-id") ? new Response(null, { status: repo.status }) : off();
       const body: unknown = await repo.json();
-      const isPublic = isRecord(body) && body["private"] === false;
-      if (knownPublic.size > 500) knownPublic.clear();
+      const isPublic = isRecord(body) && body["private"] === false && body["visibility"] === "public";
       if (!isPublic) return new Response(null, { status: 404 });
-      knownPublic.set(plan.mustBePublic, Date.now() + PUBLIC_FOR);
     }
     const upstream = await ask(plan.target, accept, lovableKey, githubKey);
     // A refusal that does not come from GitHub itself means the connection is not usable:
     // tell the engine so it reads GitHub directly instead.
     if (!upstream.headers.get("x-github-request-id") && upstream.status !== 200) {
-      console.error(`GitHub connection failed [${upstream.status}]: ${(await upstream.text()).slice(0, 300)}`);
+      console.error("GitHub connection failed", upstream.status);
       return off();
     }
     const headers = new Headers({ "Cache-Control": "no-store" });
