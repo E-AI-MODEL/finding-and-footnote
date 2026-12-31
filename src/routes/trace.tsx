@@ -7,7 +7,6 @@ import { z } from "zod";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { ProgressRing } from "@/components/sil/motion";
 import { PageHero } from "@/components/sil/PageHero";
-import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 import { Working } from "@/components/sil/Working";
 import { Suggestions } from "@/components/sil/Suggestions";
 import { dossierCode, findIdentifiers } from "@/lib/sil.format";
@@ -107,7 +106,7 @@ function SignalTrace() {
   return (
     <div>
       <PageHero title="Signal Trace">
-        <p>Got a CVE? See who says what. NVD, CISA, GitHub, Microsoft, and Red Hat, side by side: what matches, what doesn’t, what changed, and what’s still out of date.</p>
+        <p>Type a product or CVE number. You see what each source says, and where they disagree.</p>
       </PageHero>
 
       <div className="page-panels">
@@ -207,7 +206,6 @@ function SignalTrace() {
           )}
         </div>
       </form>
-      <div className="mt-4"><WorkspaceFigure workspace="/trace" /></div>
       </section>
       <Suggestions disabled={starting || Boolean(busyRun)} onPick={search} />
 

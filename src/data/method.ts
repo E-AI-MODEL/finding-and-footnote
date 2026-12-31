@@ -1,4 +1,4 @@
-// How Project SIL works its way to news: the strategy, in one list for the home page (the short line) and the explanation (both lines).
+// How Project SIL works its way to news: the strategy, in one list for the explanation.
 export const METHOD = [
   ["Follow the handover", "A vulnerability passes from its maker to the CVE list, NVD, CISA, GitHub and the Linux distributions. News stands where one of them has something that the next one has not taken over.",
     "So the same fact is held against every source that should have it, date by date."],

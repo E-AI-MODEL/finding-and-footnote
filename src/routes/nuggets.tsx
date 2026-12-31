@@ -28,7 +28,7 @@ import { newsExport, verifyAuditDigest } from "@/lib/sil.report";
 import type { Finding, RunStatus } from "@/lib/sil.schema";
 import { untold } from "@/lib/sil.story";
 
-const ABOUT = "What changed in the last days, and who has not caught up yet: attacks, fixes that were not enough, and corrections that did not reach everyone. With a digest to pass on.";
+const ABOUT = "What is being attacked right now, and which fixes were not enough. In plain words, ready to share.";
 
 export const Route = createFileRoute("/nuggets")({
   head: () => ({ meta: [{ title: "Nuggets | SIL Explorer" }, { name: "description", content: ABOUT }] }),
@@ -152,7 +152,7 @@ function Nuggets() {
       <div className="page-panels">
         <Panel id="get-title" title="News of the last 3 days">
           <button type="button" disabled={blocked || !ready} onClick={() => void start(null)} className="press inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-lg action px-5 text-base font-semibold disabled:opacity-65">Get the news <ArrowRight className="ml-2 size-5" strokeWidth={1.75} aria-hidden="true" /></button>
-          <p className="mt-2 text-sm text-muted-foreground">The first news shows while it is still looking. After that it follows corrections of the past week to who still has the old version.</p>
+          <p className="mt-2 text-sm text-muted-foreground">The first news appears while it is still looking.</p>
           {blocked && <p role="status" className="mt-2 text-sm">{byItself ? "Looking for new news now, because you asked for that under Remember. You can keep reading." : "Another check is running. Wait until it is done, or stop it first."}</p>}
           {failed && <p role="alert" className="mt-2 text-sm leading-relaxed">{failed.title}. {failed.text}</p>}
         </Panel>

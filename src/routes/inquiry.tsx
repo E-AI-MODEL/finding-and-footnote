@@ -10,7 +10,6 @@ import type { Nugget } from "@/lib/sil.alert";
 import { useStartSearch } from "@/components/sil/Leads";
 import { exportChoices } from "@/components/sil/ExportMenu";
 import { Outcome } from "@/components/sil/Outcome";
-import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 import { StartHere } from "@/components/sil/StartHere";
 import { startPoints } from "@/lib/sil.start";
 import { untold } from "@/lib/sil.story";
@@ -196,11 +195,10 @@ function InquiryBoard() {
   </div>;
   return <div>
     <PageHero title="Discovery">
-      {!recent && <p>What did you miss this week? Records change after they’re published, and nobody sends you a memo. Discovery finds the changes and the questions they leave open.</p>}
+      {!recent && <p>Pick a period. You see what changed in that time, and what is still unclear.</p>}
     </PageHero>
     {search.problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{search.problem}</p>}
     <div className="page-panels">
-    {!recent && <WorkspaceFigure workspace="/inquiry" />}
     <Panel id="start-title" title={recent ? "Start a new discovery" : "Start a discovery"}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <fieldset className="w-full min-w-0 sm:w-auto">
@@ -259,7 +257,7 @@ function InquiryBoard() {
     </Disclosure>}
     {recent?.publications && <PublicationsView finding={recent} />}
     {recent?.carried && <Disclosure label={`Asked again from last time (${recent.carried.asked.length})`} className="panel"><div><CarriedView finding={recent} /></div></Disclosure>}
-    {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} open questions on this device</button> :
+    {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} open questions on this device</button> : (board.entries.length > 0 || log.isError) &&
     <Panel id="inquiry-board-title" title="All open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
       {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="text-sm">
@@ -301,8 +299,8 @@ function InquiryBoard() {
       </div>
     </Disclosure>}
     <CredentialCheck />
-    <ExportPage name="inquiry" label={`Export all runs and questions (${board.findings.length} ${board.findings.length === 1 ? "run" : "runs"}, raw JSON)`}
-      hint="Everything Discovery keeps on this device: every run, every question and your own notes. For one result only, choose “Keep the evidence” above." disabled={log.isError || !board.findings.length} onExport={() => {void exportBoard()}}/>
+    {board.findings.length > 0 && <ExportPage name="inquiry" label={`Export all runs and questions (${board.findings.length} ${board.findings.length === 1 ? "run" : "runs"}, raw JSON)`}
+      hint="Everything Discovery keeps on this device: every run, every question and your own notes. For one result only, choose “Keep the evidence” above." disabled={log.isError} onExport={() => {void exportBoard()}}/>}
     </div>
   </div>;
 }

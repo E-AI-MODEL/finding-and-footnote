@@ -12,20 +12,33 @@ import { isFresh, readShared } from "@/lib/sil.shared";
 
 const { fixes = [] } = findingSchema.parse(JSON.parse(readFileSync("src/test/fixtures/early.json", "utf8")));
 const file = (hours: number) => ({ schema: "sil-explorer/shared-news/v1", observed_at: new Date(Date.now() - hours * 3_600_000).toISOString(), engine_commit: "", run: "", card: fixes[1]?.id, shown: [], fixes });
-function home(reply: () => Promise<Response>) {
+function home(reply: () => Promise<Response>, typed = "") {
   vi.stubGlobal("fetch", vi.fn(reply));
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><HomeNews /></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><HomeNews typed={typed} /></QueryClientProvider>);
 }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-describe("the card on the home page", () => {
-  it("shows the item whose turn it is, with the time of reading", async () => {
+describe("the news on the home page", () => {
+  it("shows every item, the one whose turn it is first, with the time of reading", async () => {
     home(async () => Response.json(file(2)));
-    expect(await screen.findByRole("heading", { name: fixes[1]?.title ?? "" })).toBeTruthy();
-    expect(screen.getByText("Check it yourself")).toBeTruthy();
+    await screen.findByRole("heading", { name: "News of the last 3 days" });
+    const items = screen.getAllByText(/^Look up CVE-/).map((link) => link.textContent);
+    expect(items[0]).toBe(`Look up ${fixes[1]?.record}`);
+    expect(items).toHaveLength(fixes.length);
     expect(screen.getByText(/^Read from the sources on/)).toBeTruthy();
   });
-  it("shows no card and no example when the news is older than twelve hours or cannot be read", async () => {
+  it("shows only the news about the product that somebody types, and says so when there is none", async () => {
+    const wanted = fixes.find((n) => n.use && n.names?.length);
+    home(async () => Response.json(file(2)), wanted?.use ?? "");
+    await screen.findByRole("heading", { name: `In the news: ${wanted?.use}` });
+    const shown = screen.getAllByText(/^Look up CVE-/).map((item) => item.textContent);
+    expect(shown).toContain(`Look up ${wanted?.record}`);
+    expect(shown.length).toBeLessThan(fixes.length);
+    cleanup();
+    home(async () => Response.json(file(2)), "Nonexistentproduct");
+    expect(await screen.findByText(/^Nothing about “Nonexistentproduct” in this list/)).toBeTruthy();
+  });
+  it("shows no news and no example when the news is older than twelve hours or cannot be read", async () => {
     home(async () => Response.json(file(13)));
     expect(await screen.findByRole("heading", { name: "See what changed in the last three days" })).toBeTruthy();
     cleanup();

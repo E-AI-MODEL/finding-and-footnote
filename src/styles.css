@@ -393,8 +393,6 @@ details.panel[open] { padding-bottom: .9rem; }
 .sil-home-intro { padding-block: clamp(2.15rem, 5vw, 4.5rem) clamp(1.85rem, 4.5vw, 2.85rem); }
 .sil-section-tag { font-size: .75rem; letter-spacing: .075em; text-transform: uppercase; font-weight: 600; color: var(--muted-foreground); }
 .sil-home-intro::before { content: ""; display: block; width: 1.5rem; border-top: 1px solid var(--dossier-red); margin-bottom: .85rem; }
-/* It only gets the focus when the intro ends, for a screen reader. It is nothing to press. */
-#sil-title:focus-visible { outline: none; }
 .sil-home h1 { margin-top: .5rem; max-width: 20ch; font-size: clamp(2.15rem, 7vw, 3.75rem); line-height: 1.05; letter-spacing: -.025em; font-weight: 600; text-wrap: balance; }
 .sil-home-lede { max-width: 52ch; margin-top: 1rem; line-height: 1.5; color: var(--muted-foreground); }
 .sil-primary-action { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .7rem; padding: .5rem .8rem; border: 1px solid var(--input); background: var(--background); color: var(--foreground); font-size: .95rem; font-weight: 600; border-radius: var(--radius); }
@@ -555,11 +553,13 @@ details[open] > .sil-disclosure-summary > .sil-disclosure-icon { transform: rota
 .sil-take-choice:hover { background: var(--secondary); }
 .sil-take-icon { width: 1.5rem; height: 1.5rem; flex: none; color: var(--muted-foreground); }
 .sil-take-arrow { width: 1rem; height: 1rem; flex: none; color: var(--dossier-red); }
-.sil-home-functions { display: grid; gap: .75rem; }
+.sil-home-functions { display: grid; column-gap: 2.5rem; }
+.sil-home-functions a + a { border-top: 1px solid var(--border); }
+.sil-home-items > li:first-child > .sil-fold { border-top: 0; }
 .sil-home-functions a { display: flex; min-height: 3.65rem; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .7rem; }
 .sil-home-functions a:hover { background: var(--secondary); }
 .sil-home-functions svg { flex: none; color: var(--dossier-red); }
-@media (min-width: 53rem) { .sil-home-functions { grid-template-columns: 1fr 1fr; gap: 1rem; } }
+@media (min-width: 53rem) { .sil-home-functions { grid-template-columns: 1fr 1fr; } .sil-home-functions a:nth-child(2) { border-top: 0; } .sil-front { align-items: start; } }
 .sil-reader-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--border); }
 .sil-reader-step { min-height: 3.15rem; padding: .3rem .1rem .5rem; border-bottom: 1px solid transparent; display: grid; align-content: center; gap: .15rem; font-size: clamp(.72rem, 1.4vw, .89rem); cursor: pointer; }
 .sil-reader-step time { font-size: .75rem; color: var(--muted-foreground); }
@@ -669,15 +669,3 @@ html:has(.sil-home-film[open]) { overflow: hidden; }
 }
 .sil-home-film-skip:focus-visible { outline: 2px solid var(--dossier-red); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .sil-home-film { transition: none; } }
-.sil-home-film-follow {
-  position: absolute;
-  top: calc(50% + .4rem);
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(11rem, 26vw, 21rem);
-  height: clamp(2.75rem, 7vw, 5rem);
-  border-radius: var(--radius);
-  background: transparent;
-  cursor: pointer;
-}
-.sil-home-film-follow:focus-visible { outline: 2px solid var(--dossier-red); }

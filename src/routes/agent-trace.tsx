@@ -10,7 +10,6 @@ import { TraceProjects } from "@/components/sil/TraceProjects";
 import { TakeCard } from "@/components/sil/TakeCard";
 import { WhatNow } from "@/components/sil/WhatNow";
 import { RecordTrail } from "@/components/sil/RecordTrail";
-import { WorkspaceFigure } from "@/components/sil/WorkspaceFigure";
 import { projectTrail } from "@/lib/sil.trail";
 import { Working } from "@/components/sil/Working";
 import eaiwork from "@/data/agent-trace-eaiwork.jsonl?raw";
@@ -249,13 +248,21 @@ function AgentTracePage() {
   return (
     <div>
       <PageHero title="Agent Trace">
-        {!made && <p>You changed the rule. Did your agent get the message? Follow it from policy to action and see where the trail goes cold. No log? The metadata still talks. We show you what points to an agent, and how sure that is.</p>}
+        {!made && <p>See where AI agents were at work on a vulnerability or a GitHub project, and what they did.</p>}
       </PageHero>
       {problem && <p role="alert" className="mb-4 rounded-lg border border-brand/40 bg-card p-4 text-[15px] leading-relaxed">{problem}</p>}
       <div className="page-panels">
-        {!made && <WorkspaceFigure workspace="/agent-trace" />}
         {made && !busy && <Result key={made.sha256} trace={made} open={(next) => { setTyped(next.startsWith("repo:") ? next.slice(5) : ""); trace(log, next); }} follow={(name) => trace(log, `cve:${repo}@${name}`)} />}
-        <Panel id="trace-start-title" title={made ? "Start another trace" : "Sources"}>
+        <Panel id="trace-start-title" title={made ? "Start another trace" : "What do you want to check?"}>
+          <form onSubmit={follow}>
+            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">CVE number or public GitHub project</label>
+            <div className="sil-front-input mt-1.5 bg-card">
+              <input id="trace-repo" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="CVE-2025-55182" />
+              <button type="submit" disabled={busy || typed.trim() === ""} >Review <ArrowRight size={15} aria-hidden="true" /></button>
+            </div>
+          </form>
+          <Disclosure label="Use your own log, or the published rules" className="mt-4" open={log !== null || (page !== "" && repo === "")}>
+          <div className="pb-1">
           <div className="sm:grid sm:grid-cols-2 sm:gap-x-8">
             <div>
               <p className="text-sm leading-6 font-medium">Your log <span className="font-normal text-muted-foreground">(recorded activity)</span></p>
@@ -277,22 +284,13 @@ function AgentTracePage() {
               </select>
             </div>
           </div>
-          <form onSubmit={follow} className="mt-4">
-            <label htmlFor="trace-repo" className="block text-sm leading-6 font-medium">Vulnerability or public repository</label>
-            <div className="sil-front-input mt-1.5 bg-card">
-              <input id="trace-repo" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} value={typed} disabled={busy} onChange={(event) => setTyped(event.target.value)} placeholder="CVE-2025-55182 or github.com/owner/name" />
-              <button type="submit" disabled={busy || typed.trim() === ""} >Review <ArrowRight size={15} aria-hidden="true" /></button>
-            </div>
-          </form>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Metadata often tells what the text doesn’t. For a CVE: every party, program and run that touched the record, what fell out along the way, and which public projects name it. You choose which project to follow. For a repository: who wrote the work, the agents that run there, what they may change, and where text from outside could steer them.{" "}
-            <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button>
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Compare a log with the published rules. Use a log you’re allowed to read; it stays on this device. Or open an example:{" "}
+            Your log stays on this device. No log at hand? Open an example:{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "connector", log: { name: "example log", text: example }, page: null })}>blocked connector</button> or{" "}
             <button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => void startTrace({ example: "eaiwork", log: { name: "worker-events.jsonl", text: eaiwork }, page: null })}>paused EAIwork mission</button>.
           </p>
+          <p className="text-sm"><button type="button" disabled={busy} className={`${link} text-foreground`} onClick={() => { setTyped(""); trace(log, "linked"); }}>Check all our linked sources</button></p>
+          </div>
           <Disclosure label="What a log needs" className="mt-2">
             <div className="space-y-2 pb-3 text-sm leading-relaxed">
               <p>Each entry needs a time and an action. The rest makes the trace sharper: <span className="font-mono text-[13px]">step, agent, target, scope, source, result, actor, task, parent, policy, mission, effect</span>.</p>
@@ -302,6 +300,7 @@ function AgentTracePage() {
               <p>Set <span className="font-mono text-[13px]">step</span> to policy, start, handoff, check or action. Without it the words of the action decide, and the trace shows which word that was. Common names from audit exports, such as CreationTime, Operation and UserId, are recognised.</p>
               <p>An entry that cannot be placed is listed with the reason. It is not left out.</p>
             </div>
+          </Disclosure>
           </Disclosure>
         </Panel>
       </div>

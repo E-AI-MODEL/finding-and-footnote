@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 
 import { startRun } from "@/lib/sil.engine";
 import { dossierCode } from "@/lib/sil.format";
 import { PROBLEM } from "@/lib/sil.labels";
 
-export function HomeTraceSearch() {
-  const [query, setQuery] = useState("");
+export function HomeTraceSearch({ query, setQuery }: { query: string; setQuery: (text: string) => void }) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const run = useMutation({
@@ -35,13 +34,13 @@ export function HomeTraceSearch() {
   }
 
   return (
-    <form onSubmit={submit} role="search" aria-label="Trace a vulnerability" className="sil-front-search">
-      <label htmlFor="sil-home-query" className="sr-only">Product or vulnerability ID</label>
+    <form onSubmit={submit} role="search" aria-label="Look up a product or vulnerability" className="sil-front-search">
+      <label htmlFor="sil-home-query" className="sr-only">Product name or CVE number</label>
       <div className="sil-front-input">
         <input id="sil-home-query" name="query" type="text" inputMode="search" maxLength={600}
           autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
-          placeholder="Product name or CVE ID" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <button type="submit" disabled={busy || query.trim().length < 2}>Trace <ArrowRight size={15} aria-hidden="true" /></button>
+          placeholder="Product name or CVE number" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <button type="submit" disabled={busy || query.trim().length < 2}>Look up <ArrowRight size={15} aria-hidden="true" /></button>
       </div>
       {busy && <p role="status" className="mt-1 text-xs text-muted-foreground">Opening your check…</p>}
       {error && <p role="alert" className="mt-1 text-sm text-muted-foreground">{error}</p>}
