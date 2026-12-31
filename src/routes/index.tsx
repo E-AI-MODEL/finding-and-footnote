@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ScanSearch, Newspaper, Route as RouteIcon, Fingerprint } from "lucide-react";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -11,6 +11,13 @@ import { FUNCTIONS } from "@/lib/sil.places";
 
 const TITLE = "Project SIL | Security Information Loss";
 const ABOUT = "Find security details that changed, disagree or were left out as information travels between sources. Discover changes, read recent findings or trace a vulnerability or agent.";
+const TOOLS = [
+  { ...FUNCTIONS[0], icon: ScanSearch, use: "Discover overlooked changes", outcome: "Compare sources and follow up on missing details." },
+  { ...FUNCTIONS[1], icon: Newspaper, use: "Read recent findings", outcome: "Attacks, changed fixes and the sources behind them." },
+  { ...FUNCTIONS[2], icon: RouteIcon, use: "Follow one vulnerability", outcome: "Compare severity, versions and changes across sources." },
+  { ...FUNCTIONS[3], icon: Fingerprint, use: "Trace agent activity", outcome: "Inspect public project activity or your own log." },
+] as const;
+const SOURCES = ["CVE", "NVD", "CISA", "GitHub", "OSV", "EUVD", "Microsoft", "Red Hat", "Ubuntu", "SUSE"];
 
 export const Route = createFileRoute("/")({
   // Signal Trace used to live here; an old address with a query still opens it.
@@ -30,19 +37,19 @@ function HomePage() {
   return (
     <div className="sil-home sil-home-editorial">
         <section className="sil-home-opening" aria-labelledby="sil-title">
-          <p className="sil-section-tag">Security Information Loss</p>
-          <h1 id="sil-title">SIL</h1>
-          <p className="sil-home-lede">Find what changed, disagrees or was left out as security information moves between sources.</p>
+          <div className="sil-home-masthead"><h1 id="sil-title">SIL</h1><p className="sil-section-tag">Security<br />Information Loss</p></div>
+          <p className="sil-home-lede">Security sources change. SIL finds the differences and missing details.</p>
           <HomeTraceSearch query={query} setQuery={setQuery} />
         </section>
         <nav aria-label="Functions" className="sil-home-tools">
-          {FUNCTIONS.map((f) => (
-            <Link key={f.to} to={f.to}><span><span className="block">{f.label}</span><span className="mt-1 block text-xs font-normal leading-snug text-muted-foreground">{f.detail}</span></span><ArrowRight size={14} aria-hidden="true" /></Link>
+          {TOOLS.map((f) => (
+            <Link key={f.to} to={f.to} className="press"><span className="sil-home-tool-head"><f.icon size={18} strokeWidth={1.5} aria-hidden="true" /><span>{f.label}</span><ArrowRight size={14} aria-hidden="true" /></span><span className="sil-home-tool-use">{f.use}</span><span className="sil-home-tool-outcome">{f.outcome}</span></Link>
           ))}
         </nav>
-      <section className="mb-5" aria-label="Research sources">
-        <p className="text-xs leading-relaxed text-muted-foreground"><span className="font-semibold text-foreground">Sources</span> · CVE · NVD · CISA · GitHub · OSV</p>
-        <Disclosure label="All sources & coverage">
+      <section className="sil-home-source-section" aria-label="Research sources">
+        <div className="sil-home-source-heading"><h2>Research sources</h2><span>Coverage varies by search</span></div>
+        <ul className="sil-home-source-list" aria-label="Vulnerability sources">{SOURCES.map((name) => <li key={name}>{name}</li>)}</ul>
+        <Disclosure label="Agent, detection & other sources">
           <dl className="space-y-3 pb-1 text-sm leading-relaxed">
             <div><dt className="font-semibold">Vulnerabilities & advisories</dt><dd className="text-muted-foreground">CVE, NVD, CISA KEV & ICS, GitHub Security Advisories, OSV, EUVD, Microsoft MSRC, Red Hat, Ubuntu and SUSE.</dd></div>
             <div><dt className="font-semibold">Attack & detection metadata</dt><dd className="text-muted-foreground">CIRCL, Exploit-DB and Metasploit indexes; Anchore Grype data, Nuclei checks and detection-rule proposals.</dd></div>
