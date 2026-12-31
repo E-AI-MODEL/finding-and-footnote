@@ -35,7 +35,7 @@ export function MainNav() {
                   <Menu.Close asChild>
                     <Link to="/nuggets" hash="remember" className="sil-menu-link">
                       <span className="font-semibold">Remember</span>
-                      <span className="text-sm text-muted-foreground">Your software first, and when to look</span>
+                      <span className="text-sm text-muted-foreground">Software and versions you use</span>
                     </Link>
                   </Menu.Close>
                 )}

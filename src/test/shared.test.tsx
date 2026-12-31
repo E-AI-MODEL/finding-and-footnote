@@ -21,7 +21,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("the news on the home page", () => {
   it("shows every item, the one whose turn it is first, with the time of reading", async () => {
     home(async () => Response.json(file(2)));
-    await screen.findByRole("heading", { name: "News of the last 3 days" });
+    await screen.findByText(/^Read from the sources on/);
     const items = screen.getAllByText(/^Look up CVE-/).map((link) => link.textContent);
     expect(items[0]).toBe(`Look up ${fixes[1]?.record}`);
     expect(items).toHaveLength(fixes.length);
@@ -30,7 +30,7 @@ describe("the news on the home page", () => {
   it("shows only the news about the product that somebody types, and says so when there is none", async () => {
     const wanted = fixes.find((n) => n.use && n.names?.length);
     home(async () => Response.json(file(2)), wanted?.use ?? "");
-    await screen.findByRole("heading", { name: `In the news: ${wanted?.use}` });
+    await screen.findByRole("heading", { name: `Findings: ${wanted?.use}` });
     const shown = screen.getAllByText(/^Look up CVE-/).map((item) => item.textContent);
     expect(shown).toContain(`Look up ${wanted?.record}`);
     expect(shown.length).toBeLessThan(fixes.length);
@@ -40,10 +40,12 @@ describe("the news on the home page", () => {
   });
   it("shows no news and no example when the news is older than twelve hours or cannot be read", async () => {
     home(async () => Response.json(file(13)));
-    expect(await screen.findByRole("heading", { name: "See what changed in the last three days" })).toBeTruthy();
+    expect(await screen.findByText("No recent findings loaded.")).toBeTruthy();
+    expect(screen.queryAllByText(/^Look up CVE-/)).toHaveLength(0);
     cleanup();
     home(async () => new Response("", { status: 404 }));
-    await waitFor(() => expect(screen.getByRole("heading").textContent).toBe("See what changed in the last three days"));
+    await waitFor(() => expect(screen.getByText("No recent findings loaded.")).toBeTruthy());
+    expect(screen.queryAllByText(/^Look up CVE-/)).toHaveLength(0);
     expect(readFileSync("src/components/sil/HomeNews.tsx", "utf8")).not.toMatch(/CVE-\d{4}-\d/);
   });
   it("refuses a file that is not the agreed one, or that links elsewhere", () => {

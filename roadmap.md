@@ -12,3 +12,7 @@
 - [ ] Opdracht "geldig bewijs draagt de conclusie" (21 dec 2026): afgekeurd bewijs haalt ook pijl, zin en status weg; vraag blijft bewaard tot hercontrole; antwoord, verslag en JSON uit dezelfde bevinding; archief met kwalificatie; testtabel en twee voorbeeldbestanden. Niet publiceren zonder akkoord.
 - [x] English one-page result (21 Dec 2026): English interface and query words, no tabs, export on top (Markdown and JSON), grouped differences, versions table, publication timeline, audit proof switch, product and package scoping. Checked with invented reports on phone and desktop and two live checks (GHSA-fvcv-3m26-pcqx, "Mitel MiCollab"). Not built: reuse of earlier responses on retry (it would stamp old data with a new retrieval time); retry re-runs the whole check. Not published.
 
+
+## Current request
+- [x] Refine the homepage layout and replace vague menu subtitles with concise function descriptions. Checked on phone and desktop.
+- [x] Check that homepage news content comes only from real results. Owner confirmed fixed summary sentence forms are allowed; no invented news added.

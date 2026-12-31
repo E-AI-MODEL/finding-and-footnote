@@ -6,11 +6,10 @@ import { z } from "zod";
 import { HomeIntro } from "@/components/sil/HomeIntro";
 import { HomeNews } from "@/components/sil/HomeNews";
 import { HomeTraceSearch } from "@/components/sil/HomeTraceSearch";
-import { Panel } from "@/components/sil/PageHero";
 import { FUNCTIONS } from "@/lib/sil.places";
 
-const TITLE = "Project SIL | Is something you use being attacked?";
-const ABOUT = "Read which products are being attacked and which fixes were not enough, in plain words. Or look up a product you use. Free, no account.";
+const TITLE = "Project SIL | Security Information Loss";
+const ABOUT = "Compare security sources to find changed and missing details. Search a product or vulnerability, or read the latest findings.";
 
 export const Route = createFileRoute("/")({
   // Signal Trace used to live here; an old address with a query still opens it.
@@ -28,23 +27,20 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const [query, setQuery] = useState("");
   return (
-    <div className="sil-home sil-home-compact">
-      <div className="sil-front sil-work-start">
-        <section className="sil-home-intro" aria-labelledby="sil-title">
-          <h1 id="sil-title">Is something you use being attacked?</h1>
-          <p className="sil-home-lede">Read the latest security news in plain words, or look up a product.</p>
+    <div className="sil-home sil-home-editorial">
+        <section className="sil-home-opening" aria-labelledby="sil-title">
+          <p className="sil-section-tag">Security Information Loss</p>
+          <h1 id="sil-title">SIL</h1>
+          <p className="sil-home-lede">Compare security sources. Find changed and missing details.</p>
           <HomeTraceSearch query={query} setQuery={setQuery} />
         </section>
-        <HomeNews typed={query} />
-      </div>
-      <Panel id="more" title="More you can do">
-        <nav aria-label="Functions" className="sil-home-functions">
+        <nav aria-label="Functions" className="sil-home-tools">
           {FUNCTIONS.map((f) => (
-            <Link key={f.to} to={f.to}><span><span className="font-semibold">{f.label}</span><span className="block text-sm text-muted-foreground">{f.detail}</span></span><ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link key={f.to} to={f.to}><span>{f.label}</span><ArrowRight size={14} aria-hidden="true" /></Link>
           ))}
         </nav>
-      </Panel>
-      <div className="mt-3 flex flex-wrap items-center gap-x-6">
+      <HomeNews typed={query} />
+      <div className="sil-home-footnotes">
         <HomeIntro />
         <Link to="/how-it-works" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">How it works</Link>
       </div>

@@ -94,9 +94,10 @@ export function HomeNews({ typed = "" }: { typed?: string }) {
   const items = (part: News[]) => <ul className="sil-home-items">{part.map((item) => <Item key={item.id} n={item} mark={of[item.id]} />)}</ul>;
   return (
     <section aria-labelledby="home-news" className="panel">
-      <div className="panel-head"><h2 id="home-news" className="text-base font-semibold">{hits.length > 0 ? `In the news: ${name}` : n ? "News of the last 3 days" : shared.isPending ? "Getting the latest news" : "See what changed in the last three days"}</h2></div>
+      <div className="panel-head"><h2 id="home-news" className="text-base font-semibold">{hits.length > 0 ? `Findings: ${name}` : "Latest findings"}</h2><span className="sil-section-tag">Last 3 days</span></div>
       <div className="panel-body">
         {asked && <p role="status" className={hits.length > 0 ? "sr-only" : "pb-2 text-sm"}>{hits.length > 0 ? `${hits.length} in the news about ${name}` : `Nothing about “${name}” in this list. Tap Look up to search the sources.`}</p>}
+        {!n && <p className="sil-home-empty" role="status">{shared.isPending ? "Loading findings…" : "No recent findings loaded."}</p>}
         {n && items(list.slice(0, SHOWN))}
         {list.length > SHOWN && <Disclosure label={`${list.length - SHOWN} more`}>{items(list.slice(SHOWN))}</Disclosure>}
         <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${n ? "border-t pt-3" : ""}`}>
