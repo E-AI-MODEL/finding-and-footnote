@@ -1,10 +1,22 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Play } from "lucide-react";
 
-/** The intro film, for whoever asks for it. It never stands between a visitor and the page. */
+/** The existing film opens the homepage and can be skipped or replayed. */
 export function HomeIntro() {
   const panel = useRef<HTMLDialogElement>(null);
   const player = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const dialog = panel.current;
+    const video = player.current;
+    if (!dialog || !video) return;
+    dialog.showModal();
+    video.src = window.matchMedia("(max-width: 640px) and (orientation: portrait)").matches
+      ? "/intro/project-sil-portrait.mp4"
+      : "/intro/project-sil.mp4";
+    video.play().catch(() => dialog.close());
+    return () => { video.pause(); dialog.close(); };
+  }, []);
 
   function open() {
     const video = player.current;
@@ -31,7 +43,7 @@ export function HomeIntro() {
           Security Information Loss. Follow the chain from the first report of a vulnerability
           through advisories, databases, scanners and news coverage to the public. By EAI.
         </p>
-        <button type="button" className="sil-home-film-skip" onClick={close}>Close</button>
+        <button type="button" className="sil-home-film-skip" onClick={close}>Skip intro</button>
       </dialog>
     </>
   );
