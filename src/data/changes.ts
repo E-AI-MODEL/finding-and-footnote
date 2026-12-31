@@ -1,6 +1,7 @@
 // What changed in Project SIL, newest first: one short line per change that a visitor can notice. Every pull request that changes what
 // somebody sees or how a result comes about adds a line here (AGENTS.md).
 export const CHANGES: readonly (readonly [day: string, what: string])[] = [
+  ["2026-12-31", "The intro keeps its opening, style and length, with updated research sources and all four SIL functions."],
   ["2026-12-31", "The existing intro film opens the homepage again. Skip it to start immediately, or replay it from the page."],
   ["2026-12-31", "The homepage gives each function a distinct purpose and keeps the main research sources visible without opening a list."],
   ["2026-12-31", "The homepage explains SIL's purpose, shows what each function covers and lists the research sources with their coverage."],
