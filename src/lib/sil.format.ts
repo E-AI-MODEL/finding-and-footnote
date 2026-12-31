@@ -12,6 +12,18 @@ export function formatMoment(value: string | null): string | null {
   return hasTime ? `${DATE.format(date)}, ${TIME.format(date)} UTC` : DATE.format(date);
 }
 
+const AGE = /^Changed (in the last \d+ days|more than 30 days ago)$/;
+
+/** How old a change was when it was read, from its own dates. Results from before 31 December 2026 can hold "more than 30 days ago" for
+ *  a change of a few days old, so the recorded words are never shown as they stand. Mirrors age_text in public.py. */
+export function changeAge(c: Pick<Finding["comparisons"][number], "kind" | "freshness" | "panels">): string | null {
+  const last = c.panels.at(-1);
+  if (c.kind !== "revision" || !c.freshness || !AGE.test(c.freshness) || !last?.effective_at || !last.observed_at) return c.freshness;
+  const days = (Date.parse(last.observed_at) - Date.parse(last.effective_at)) / 86_400_000;
+  if (Number.isNaN(days)) return c.freshness;
+  return days <= 7 ? "Changed in the last 7 days" : days <= 30 ? "Changed in the last 30 days" : "Changed more than 30 days ago";
+}
+
 /** Splits two values into shared start, differing middle and shared end. */
 export function diffParts(a: string, b: string): { head: string; midA: string; midB: string; tail: string } {
   let start = 0;

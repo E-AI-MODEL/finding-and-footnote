@@ -25,7 +25,7 @@ from .reading import once_per_file
 from . import origin
 from . import story
 from .inquiry import report as inquiry_report
-from .conclude import derive
+from .conclude import derive, lead_with_news
 from .audit import audit_value, classification, comparison_limit, integrity, outcome_digest, review_block, MAX_VALUE, cvss_base
 from .public import (FIELD, REVERSED, REVISION_CHANNELS, SCHEMA_ID, MAX_DISPLAY, MAX_COMPARISONS, PUBLISHER, publications, clean, expand, fragment, sha256, version_tokens)
 
@@ -623,6 +623,7 @@ def validate(run_dir, finding, edges, *, final):
     finding.pop("fixes", None)
     if (final or finding["scope"]["mode"] == "nuggets") and (news := fixes.report(v.snapshot["state"], v.captures, finding["scope"]["identifiers"])):
         finding["fixes"] = [{**r, **{k: [{**x, "url": x["url"] if url_ok(x["url"]) else ""} for x in r[k]] for k in ("steps", "confirmed", "behind")}} for r in news]
+    finding["answer"] = lead_with_news(finding)
     finding.pop("effects", None)
     if told := effects.report(v.snapshot["state"], v.captures, [*finding["scope"]["identifiers"], *(n["record"] for n in finding.get("gold") or [])]):
         finding["effects"] = told
@@ -630,6 +631,8 @@ def validate(run_dir, finding, edges, *, final):
     if result and (told := story.of_run(result, v.snapshot["state"], v.captures)):
         # An address outside the source list is no link, but the step stays.
         finding["stories"] = [{**s, **{k: [{**x, "url": x["url"] if url_ok(x["url"]) else ""} for x in s[k]] for k in ("steps", "places")}} for s in told]
+        finding["open_questions"] = story.ask_once(finding["open_questions"], finding["stories"])
+        finding["review"]["follow_up_tasks"] = finding["open_questions"]
     if final and finding["scope"]["mode"] == "inquiry":
         finding["inquiry"] = inquiry_report(v.snapshot, result, finding, run_dir)
     finding["integrity"] = outcome_digest(finding)          # last: it covers everything that was derived above

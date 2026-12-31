@@ -13,7 +13,8 @@ import { z } from "zod";
 import { manifest } from "./engine/manifest";
 import { ALWAYS, brief } from "./sil.brief";
 import { startPoints } from "./sil.start";
-import { formatMoment, panelLabel, periodText } from "./sil.format";
+import { changeAge, formatMoment, panelLabel, periodText } from "./sil.format";
+import { inquiryOverview } from "./sil.overview";
 import { RESULT, TERMINOLOGY } from "./sil.labels";
 import { findingSchema, reportEngineSchema, type ReportEngine, type Comparison, type Conclusion, type Coverage, type Finding } from "./sil.schema";
 import { staleText } from "./sil.stale";
@@ -169,7 +170,7 @@ function detailLines(c: Comparison, n: number, numbers: Map<string, string>): st
     lines.push(`  ${panel.url}`);
   });
   if (c.origin) lines.push(`- Possible origin: ${originText(c.origin)} ${c.origin.url} (SHA-256 of the two captured versions: ${c.origin.captures.join(", ")})`);
-  for (const note of [c.timing, c.freshness, ...c.notes]) if (note) lines.push(`- Note: ${note}`);
+  for (const note of [c.timing, changeAge(c), ...c.notes]) if (note) lines.push(`- Note: ${note}`);
   return lines;
 }
 
@@ -229,6 +230,7 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
     ...carriedLines(finding),
     "### Full answer and scope",
     "",
+    ...(finding.scope.mode === "nuggets" && finding.fixes?.[0] ? [`${finding.fixes[0].title} ${finding.fixes[0].said}`, ""] : []),
     c ? c.sentence : finding.answer,
     ...silentGaps(finding).slice(0, 3).flatMap((g) => ["", `Silently missing: ${g.title}`]),
   ];
@@ -360,6 +362,8 @@ export function findingToMarkdown(finding: Finding, engine?: ReportEngine | null
 }
 
 /** The complete audit bundle: stable English keys, the same evidence numbers, and the checked finding itself, unredacted. */
+const claimNotes = (c: Comparison, age: string | null): string[] => [c.timing, age, ...c.notes].filter((note): note is string => Boolean(note));
+
 export function findingToExport(finding: Finding, engine?: ReportEngine | null) {
   if (!findingSchema.safeParse(finding).success || finding.counts.comparisons !== finding.comparisons.length ||
       new Set(finding.comparisons.map(c => c.id)).size !== finding.comparisons.length ||
@@ -399,7 +403,7 @@ export function findingToExport(finding: Finding, engine?: ReportEngine | null) 
       url: panel.url,
       evidence: panel.evidence_ref ? (numbers.get(panel.evidence_ref) ?? null) : null,
     })),
-    notes: [c.timing, c.freshness, ...c.notes].filter((note): note is string => Boolean(note)),
+    notes: claimNotes(c, changeAge(c)),
     ...(c.origin ? { possible_origin: c.origin } : {}),
     analysis: c.analysis,
   }));
@@ -531,8 +535,11 @@ export function readReportBundle(text: string): { finding: Finding; engine: Repo
     const expected = findingToExport(f, parsed.data.engine ?? null);
     if (!isObject(raw)) return null;
     const bundle = raw;
+    // A file from before 31 December 2026 has the recorded words for the age of a change, which could contradict its dates.
+    const byId = new Map(f.comparisons.map((c) => [c.id, c]));
+    const recorded = expected.claims.map((claim) => { const c = byId.get(claim.id); return c ? { ...claim, notes: claimNotes(c, c.freshness) } : claim; });
     for (const key of ["claims", "evidence", "integrity", "review", "external_sources", "gold", "chains", "chains_omitted", "carried", "publications", "fixes", "stories", "nuggets", "nugget_scan", "high_alert", "inquiry"] as const) {
-      if (!sameProjection(bundle[key], expected[key])) return null;
+      if (!sameProjection(bundle[key], expected[key]) && !(key === "claims" && sameProjection(bundle[key], recorded))) return null;
     }
   }
   const refs = new Set(f.evidence.map((e) => e.ref));
@@ -619,6 +626,7 @@ export async function historyExport(board: InquiryLog) {
     holds: "all runs and questions of Discovery on this device",
     runs: board.findings.map((f) => ({ run_id: f.run_id, observed_at: f.observed_at, questions: f.inquiry?.inquiries.length ?? 0, sha256_audit: f.integrity?.sha256_audit ?? null, sha256_outcome: f.integrity?.sha256_outcome ?? null })),
     question_count: board.entries.length,
+    overview: inquiryOverview(board),
     sha256_log: await digest(canonicalAudit(contents)),
     ...board,
   };

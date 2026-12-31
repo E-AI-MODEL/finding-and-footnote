@@ -6,7 +6,7 @@ import { useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText } from "@/lib/sil.actions";
 import { comparisonCard } from "@/lib/sil.cards";
-import { diffParts, findIdentifiers, formatMoment, panelLabel, wordDiff, type DiffPart } from "@/lib/sil.format";
+import { changeAge, diffParts, findIdentifiers, formatMoment, panelLabel, wordDiff, type DiffPart } from "@/lib/sil.format";
 import { readable, type Readable } from "@/lib/sil.readable";
 import { originText, relationText, resultText } from "@/lib/sil.report";
 import type { Comparison, Evidence, Panel } from "@/lib/sil.schema";
@@ -293,7 +293,8 @@ export function ComparisonView({ at, comparison: c, numbers, evidence, proof, on
   const merged = Boolean(texts) || refs !== null;
   const wide = c.panels.some((p) => p.value.length > 48) || c.panels.length > 2;
   const cols = proof ? "grid-cols-1 sm:grid-cols-2" : merged || !wide ? "grid-cols-2" : c.panels.length === 3 ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2";
-  const notes = [c.timing, c.freshness ? `${c.freshness}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
+  const age = changeAge(c);
+  const notes = [c.timing, age ? `${age}.` : null, ...c.notes].filter((note): note is string => Boolean(note));
   return (
     <article id={c.id} className="scroll-mt-36 rounded-2xl border bg-card p-3 sm:p-4" aria-labelledby={`${c.id}-title`}>
       <ClaimLoss comparison={c} />

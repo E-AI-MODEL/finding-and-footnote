@@ -60,6 +60,11 @@ class Alone(unittest.TestCase):
         self.assertTrue(asked and all((q["per_page"], q["page"]) == (1, 100000) for q in asked))
         self.assertLessEqual(len(asked), 4)
 
+    def test_the_answer_names_the_first_news(self):
+        f = go(E.World())[0]
+        self.assertTrue(f["answer"].startswith(f["fixes"][0]["title"]))
+        self.assertIn(f["fixes"][0]["said"][:40], f["answer"])
+
     def test_one_cve_costs_a_handful_of_questions(self):
         f, _, p = go(F.ActiveMQ(), "CVE-2026-34197", ref=F.T.REF)
         self.assertEqual([(n["level"], n["record"]) for n in f["fixes"]], [("alert", "CVE-2026-45505")])

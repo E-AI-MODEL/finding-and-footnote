@@ -267,13 +267,41 @@ def _of_arrival(cve, state):
             "checked": ["The times are the ones that each source gives itself."], "open": []}
 
 
-def _together(rows):
-    """[one row, or several that belong together]: at least three records of one product whose statement changed in the same way at
-    nearly the same time. The limits are those of the open question about changes in bulk (`inquiry.py`), so both say the same."""
+def _form(row):
+    """How the end of the listed ranges is written before and after, without the numbers: ("up to #", "before #"). None when the start of a
+    range moved too, or when more than the listed versions changed: then it is no change of the same form."""
+    changes = row["steps"][-1]["changes"]
+    if not changes or _rejected(row) or any(c["kind"] != "other_versions" for c in changes):
+        return None
+    sides = [[re.fullmatch(r"(?:from (\S+) (?:and )?)?(up to|before) \S+", v) for c in changes for v in _versions(c[side])] for side in ("before", "after")]
+    if not all(sides) or not all(m for side in sides for m in side) or {m[1] for m in sides[0]} != {m[1] for m in sides[1]}:
+        return None
+    old, new = ({m[2] for m in side} for side in sides)
+    return (old.pop(), new.pop()) if len(old) == len(new) == 1 and old != new else None
+
+
+def _author(row, state):
+    """Who publishes the record, as the record itself says it."""
+    return next((str(o["value"]) for o in reversed(list(state["observations"].values())) if o["record"] == row["record"] and o["field"] == "assigner" and o["value"]), None)
+
+
+def _together(rows, state):
+    """[one row, or several that belong together]: at least three records whose statement changed in the same way at nearly the same time,
+    first those of one product, then those of one publisher that wrote its ranges in another form."""
+    out, rest = [], []
+    for group in _near(rows, lambda row: (_kind(row), tuple(sorted({p["name"] for p in row["steps"][-1]["says"]})))):
+        (out if len(group) > 1 else rest).append(group)
+    alone = [row for [row] in rest]
+    same = {id(row): (who, form) for row in alone if (form := _form(row)) and (who := _author(row, state))}
+    return out + _near(alone, lambda row: ("versions", same.get(id(row), row["record"])))
+
+
+def _near(rows, key):
+    """The limits are those of the open question about changes in bulk (`inquiry.py`), so both say the same."""
     from .inquiry import CLUSTER_MIN, CLUSTER_SPAN
     by, out = {}, []
     for row in rows:
-        by.setdefault((_kind(row), tuple(sorted({p["name"] for p in row["steps"][-1]["says"]}))), []).append(row)
+        by.setdefault(key(row), []).append(row)
     for (kind, _), found in by.items():
         found.sort(key=lambda r: (datetime.fromisoformat(r["steps"][-1]["at"]), r["record"]))
         while found:
@@ -287,24 +315,39 @@ def _together(rows):
 DID = {"versions": "changed their affected versions", "fix": "now name a fixed version", "products": "changed which products they name"}
 
 
-def _of_group(group):
+def _of_group(group, state):
     """Records that changed together, told once. Every record keeps its own line with its own source."""
-    kind, names = _kind(group[0]), [p["name"] for p in group[0]["steps"][-1]["says"]]
+    kind, names = _kind(group[0]), list(dict.fromkeys(p["name"] for r in group for p in r["steps"][-1]["says"]))
+    form = _form(group[0]) if len({frozenset(p["name"] for p in r["steps"][-1]["says"]) for r in group}) > 1 else None
     at = [datetime.fromisoformat(r["steps"][-1]["at"]) for r in group]
     span = max(1, round((at[-1] - at[0]).total_seconds() / 60))
     told = [{"at": r["steps"][-1]["at"], "text": clean(f"{r['record']}: {_step(r['steps'][-1], False)}", 600), "url": r["steps"][-1]["url"] or "", "sha256": r["steps"][-1]["capture"]} for r in group]
     # Several records in one captured file would make lines that cannot be told apart, so the record leads each line.
     return {"kind": kind, "record": group[0]["record"], "records": [r["record"] for r in group][:60],
-            "title": f"{len(group)} CVE records of {_list(names, 2)} {DID[kind]}, within {span} minute{'' if span == 1 else 's'}.",
-            "means": "The same kind of change in several records at nearly the same time can be one update of the administration. The records do not give a reason. A check on an earlier copy can give another answer." + _hollow(group[0]),
+            "title": f"{len(group)} CVE records of {_author(group[0], state) if form else _list(names, 2)} {DID[kind]}{f' in the same way: “{form[0]}” became “{form[1]}”' if form else ''}, within {span} minute{'' if span == 1 else 's'}.",
+            "means": (f"It is about {_list(names)}. " if form else "") + "The same kind of change in several records at nearly the same time can be one update of the administration. The records do not give a reason. A check on an earlier copy can give another answer." + _hollow(group[0]),
             "steps": told[:MAX_STEPS], "places": [], "open": [{"question": "Why were these records changed together?", "how": "The records give no reason. The author can say."}],
             "checked": [f"{sum(r['versions_read'] for r in group)} dated versions of these {len(group)} records were read.", *([f"The first {MAX_STEPS} are shown."] if len(group) > MAX_STEPS else [])]}
+
+
+def ask_once(questions, stories):
+    """Records that changed together have one question, not one each."""
+    several = {record: s for s in stories if len(s["records"]) > 1 for record in s["records"]}
+    out, asked = [], set()
+    for q in questions:
+        s = several.get(q["record"]) if q["subject"] == "versions" and q["text"].startswith("Why w") else None
+        if s is None:
+            out.append(q)
+        elif s["id"] not in asked:
+            asked.add(s["id"])
+            out.append({**q, "text": clean(f"Why were the affected versions of {_list(s['records'], 12)} changed together? The records give no reason.", 4000), "record": s["record"]})
+    return out
 
 
 def tell(meaning, state, read, fresh=()):
     """Every story in the values of a run. `read` gives the full text of an observation; `fresh` are the new records that were followed."""
     from .inquiry import severity_context
-    rows = [s for group in _together([r for r in meaning or [] if _kind(r)]) if (s := _of_group(group) if len(group) > 1 else _of_versions(group[0], state, read))]
+    rows = [s for group in _together([r for r in meaning or [] if _kind(r)], state) if (s := _of_group(group, state) if len(group) > 1 else _of_versions(group[0], state, read))]
     rows += [_of_context(row, state) for row in severity_context(state["observations"])]
     rows += [s for cve in fresh if (s := _of_arrival(cve, state))]
     rows.sort(key=lambda s: (ORDER.index(s["kind"]), s["record"]))

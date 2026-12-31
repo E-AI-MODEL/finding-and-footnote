@@ -34,6 +34,16 @@ class OlderVersions(unittest.TestCase):
         finding = next(x for x in (out if isinstance(out, tuple) else (out,)) if isinstance(x, dict) and "comparisons" in x)
         return finding, [c for c in finding["comparisons"] if c["kind"] == "revision"]
 
+    def test_the_age_of_a_change_follows_its_own_date(self):
+        """CVE-2026-42415 changed on 28 December; the check of 31 December called that more than 30 days ago."""
+        from datetime import datetime
+        from sil_explorer.public import age_text
+        now = datetime.fromisoformat("2026-12-31T21:06:25+00:00")
+        said = lambda at: age_text({"status": "historical", "basis_at": at}, now)      # noqa: E731
+        self.assertEqual(said("2026-12-28T14:11:41+00:00"), "Changed in the last 7 days")
+        self.assertEqual(said("2026-12-10T00:00:00+00:00"), "Changed in the last 30 days")
+        self.assertEqual(said("2026-10-06T00:00:00+00:00"), "Changed more than 30 days ago")
+
     def test_the_correction_is_shown_once_and_nothing_is_rejected(self):
         finding, rows = self.changes(CorrectedWorld())
         ranges = [c for c in rows if c["field"] == "cna_affected"]

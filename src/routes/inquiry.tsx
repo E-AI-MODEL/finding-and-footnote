@@ -12,6 +12,7 @@ import { exportChoices } from "@/components/sil/ExportMenu";
 import { Outcome } from "@/components/sil/Outcome";
 import { StartHere } from "@/components/sil/StartHere";
 import { startPoints } from "@/lib/sil.start";
+import { lastRun, splitByRun } from "@/lib/sil.overview";
 import { untold } from "@/lib/sil.story";
 import { Working } from "@/components/sil/Working";
 import { RunProgress } from "@/components/sil/RunProgress";
@@ -136,6 +137,7 @@ function InquiryBoard() {
   const [starting, setStarting] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [wholeBoard, setWholeBoard] = useState(false);
+  const [earlierOpen, setEarlierOpen] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [filter, setFilter] = useState<InquiryStatus | "all">("all");
   const [agent, setAgent] = useState("");
@@ -151,12 +153,14 @@ function InquiryBoard() {
   const waiting = useQuery({queryKey: ["waiting-questions", latest?.id, latest?.state, board.entries.reduce((n, e) => n + e.history.length, 0)], queryFn: waitingQuestions});
   const agentMatches = board.entries.filter(e => matchesInquiryAgent(e.item, agent));
   const filtered = agentMatches.filter(e => filter === "all" || inquiryStatus(e) === filter);
-  const nuggets = filtered.filter(e => isNugget(e.item.origin));
-  const aboutAgents = filtered.filter(e => isAgent(e.item.origin));
-  const questions = filtered.filter(e => !isNugget(e.item.origin) && !isAgent(e.item.origin));
+  // What the last run asked stands on the page; older questions stay, folded below it.
+  const { latest: asked, earlier } = splitByRun(filtered, board);
+  const nuggets = asked.filter(e => isNugget(e.item.origin));
+  const aboutAgents = asked.filter(e => isAgent(e.item.origin));
+  const questions = asked.filter(e => !isNugget(e.item.origin) && !isAgent(e.item.origin));
   const kinds = sameKind(questions, e => e.item);
   const settled = new Set(board.entries.filter(e => inquiryStatus(e) !== "open").map(e => e.item.id));
-  const recent = board.findings.filter(f => f.inquiry).toSorted((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
+  const recent = lastRun(board);
   // A high alert shows as soon as the interim result holds it, not only when the run is done.
   const running = busy?.scope.mode === "inquiry" && busy.partial_available ? busy : undefined;
   const interim = useQuery({queryKey: ["run", running?.id, "alert", running?.progress.requests], enabled: Boolean(running),
@@ -257,8 +261,8 @@ function InquiryBoard() {
     </Disclosure>}
     {recent?.publications && <PublicationsView finding={recent} />}
     {recent?.carried && <Disclosure label={`Asked again from last time (${recent.carried.asked.length})`} className="panel"><div><CarriedView finding={recent} /></div></Disclosure>}
-    {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} open questions on this device</button> : (board.entries.length > 0 || log.isError) &&
-    <Panel id="inquiry-board-title" title="All open questions" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
+    {first.length > 0 && !wholeBoard ? <button type="button" className="min-h-12 w-full rounded-lg border border-input bg-card px-4 text-left text-sm font-medium hover:bg-accent" onClick={() => setWholeBoard(true)}>Show all {questions.length} {questions.length === 1 ? "question" : "questions"} from the last run</button> : (board.entries.length > 0 || log.isError) &&
+    <Panel id="inquiry-board-title" title="Questions from the last run" aside={<span aria-live="polite">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>}>
       <div className="space-y-4">
       {board.entries.length > 0 && <Disclosure label={agent || filter !== "all" ? "Filter questions (active)" : "Filter questions"} className="text-sm">
         <div className="space-y-3">
@@ -296,6 +300,12 @@ function InquiryBoard() {
       <div>
         <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">Text that nobody asked for, such as a command, a key or an e-mail address. A reason to look, not proof of an attack or a leak.</p>
         <div className="space-y-4">{sameKind(nuggets, e => e.item).map(group)}</div>
+      </div>
+    </Disclosure>}
+    {earlier.length > 0 && <Disclosure label={`From earlier runs (${earlier.length})`} className="panel" onToggle={event => setEarlierOpen(event.currentTarget.open)}>
+      <div>
+        <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">The last run did not ask these again. They stay here with your notes until you settle them.</p>
+        {earlierOpen && <div className="space-y-4">{sameKind(earlier, e => e.item).map(group)}</div>}
       </div>
     </Disclosure>}
     <CredentialCheck />

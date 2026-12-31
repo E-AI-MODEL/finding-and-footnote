@@ -198,6 +198,29 @@ class Together(unittest.TestCase):
         self.assertEqual(len(self.told([self.row(n, f"2026-12-2{n}T23:01:00+00:00") for n in (1, 2, 3)])), 3)
         self.assertEqual(len(self.told([self.row(n, "2026-12-23T23:01:00+00:00", name=f"P{n}") for n in (1, 2, 3)])), 3)
 
+    def test_one_publisher_that_rewrote_the_ranges_of_several_products_is_one_story(self):
+        """Four records of VulnCheck, changed within four seconds on 25 December 2026, were told as four separate changes."""
+        real = [("136915", "24.521", "hortusfox-web", "up to 6.4", "before 6.5"), ("136916", "25.810", "hortusfox-web", "up to 6.4", "before 6.5"),
+                ("145083", "27.113", "MONAI", "up to 1.5.2", "before 1.6.1"), ("149508", "28.423", "uv", "from 0.1.29 up to 0.13.9", "from 0.1.29 and before 0.13.10")]
+        rows = []
+        for n, at, name, before, after in real:
+            row = self.row(int(n), f"2026-12-25T12:30:{at}000+00:00", name=name)
+            row["steps"][0]["says"] = [{"name": name, "says": [("listed", [before])]}]
+            row["steps"][1].update(says=[{"name": name, "says": [("listed", [after])]}], changes=[{"kind": "other_versions", "name": name, "before": [("listed", [before])], "after": [("listed", [after])]}])
+            rows.append(row)
+        def tell(authors):
+            observations = {f"obs:{i}": {"record": r["record"], "field": "assigner", "value": who} for i, (r, who) in enumerate(zip(rows, authors))}
+            with patch("sil_explorer.inquiry.severity_context", return_value=[]):
+                return story.tell(rows, {"observations": observations, "sources": {}}, lambda oid: "")
+        [s] = tell(["VulnCheck"] * 4)
+        self.assertEqual(s["title"], "4 CVE records of VulnCheck changed their affected versions in the same way: “up to” became “before”, within 1 minute.")
+        self.assertEqual(len(s["steps"]), 4)
+        self.assertIn("hortusfox-web, MONAI and uv", s["means"])
+        self.assertEqual(len(tell(["VulnCheck", "VulnCheck", "Other", "Another"])), 4)
+        asked = story.ask_once([{"record": r["record"], "subject": "versions", "text": "Why was it changed?"} for r in rows], [s])
+        self.assertEqual(len(asked), 1)
+        self.assertTrue(all(r["record"] in asked[0]["text"] for r in rows))
+
     def test_a_rejected_record_is_called_that(self):
         row = self.row(1, "2026-12-23T23:01:00+00:00")
         row["steps"][1].update(state="REJECTED", says=[], changes=[{"kind": "removed", "name": "Chrome", "before": [], "after": []}])

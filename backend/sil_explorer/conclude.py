@@ -370,6 +370,14 @@ def settle(outcome, comps, final):
     return "completed" if results & (DIFFERS | {"changed"}) else "no_difference" if "equal" in results else "insufficient_evidence"
 
 
+def lead_with_news(finding):
+    """The answer of Nuggets names its first news item, in the order of the news itself. The conclusion stays what it is: the comparison and its limits."""
+    if finding["scope"]["mode"] != "nuggets" or not finding.get("fixes"):
+        return finding["answer"]
+    first = finding["fixes"][0]
+    return clean(f"{first['title']} {first['said']}", 1200)
+
+
 def derive(finding, *, removed=0):
     """Rebuild every derived part of a finding from its comparisons. Returns a new finding."""
     f = dict(finding)

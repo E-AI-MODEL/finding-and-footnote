@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 from . import use_ngbse
@@ -109,10 +110,19 @@ def trace_group(entry):
 OTHER_FIELD = {"nvd_change": "Entry in NVD's change log", "issue_state": "State of a public issue", "issue_created_at": "Opening of a public issue", "issue_labels": "Labels of a public issue",
                "issue_author": "Author of a public issue", "issue_state_kept": "State kept in an issue", "comment_author": "Author of an answer", "comment_ref": "Reference in an answer",
                "comment_state": "State kept in an answer", "commit_mention": "Commit that names the record", "rule_change": "Proposal of a detection rule", "public_check": "Public check for the vulnerability", "publication": "Publication in the CVE list"}
-FRESHNESS = {"current_priority": "Changed in the last 7 days", "current": "Changed in the last 30 days",
-             "historical": "Changed more than 30 days ago", "stale_republished": "Older change, republished only recently",
+FRESHNESS = {"stale_republished": "Older change, republished only recently",
              "modification_unverified": "New version; whether the content changed cannot be told",
              "undated_review": "No date known", "future_rejected": "The date lies in the future"}
+
+
+def age_text(freshness, reference):
+    """How old a change is, from its own date. The engine's word "historical" means older than the window of the run, which can be one day."""
+    if freshness["status"] not in {"current_priority", "current", "historical"} or not freshness.get("basis_at"):
+        return FRESHNESS.get(freshness["status"])
+    days = (reference - datetime.fromisoformat(freshness["basis_at"])).total_seconds() / 86400
+    return "Changed in the last 7 days" if days <= 7 else "Changed in the last 30 days" if days <= 30 else "Changed more than 30 days ago"
+
+
 SIDE_BY_SIDE = (("cve-services", "cna_affected"), ("nvd-api", "cpe_ranges"), ("github-api", "affected"), ("osv-api", "affected_events"))
 VERSION = re.compile(r"(?<![\w.])\d+(?:\.\d+){1,3}(?:[-.]?[A-Za-z0-9]+)?(?![\w.]*\.\d)")
 HOST_PUBLISHER = {"api.github.com": "GitHub", "raw.githubusercontent.com": "GitHub (files)", "api.osv.dev": "OSV.dev",
@@ -392,7 +402,7 @@ class Builder:
                             "relevant": False,
                             "relation": {"type": "same_record", "directed": True, "label": "Later version of the same record",
                                          "documentation": None, "edge": None},
-                            "panels": [a, b], "timing": None, "freshness": FRESHNESS.get(rev["freshness"]["status"]),
+                            "panels": [a, b], "timing": None, "freshness": age_text(rev["freshness"], self.p.window.reference),
                             "notes": notes, "analysis": None,
                             **({"origin": origin} if name == "references" and (origin := self.origin(rev)) else {})})
         for (ident, channel), versions in sorted(self.p.obs.items()):
