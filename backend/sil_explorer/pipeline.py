@@ -52,7 +52,7 @@ BUDGETS = {"max_rounds": 3, "max_actions": 70, "max_searches": 10, "max_requests
 NEWS_BUDGET = {"max_requests": 170, "max_actions": 170, "max_runtime_seconds": 210, "max_tasks_per_round": 60}
 KEPT_FOR_CHAIN = {"actions": 60, "requests": 60, "seconds": 90}
 BACK_CHECKED = 4         # older corrections looked up in NVD
-INQUIRY_WINDOWS = {(1, 12), (3, None), (7, None), (30, None)}      # days, and hours when the period is shorter than a day
+INQUIRY_WINDOWS = {(1, h) for h in range(1, 24)} | {(d, None) for d in (1, 3, 7, 30)}      # days, and hours when the period is shorter than a day
 NEWEST_CVES = ("raw.githubusercontent.com", "/CVEProject/cvelistV5/main/cves/delta.json")
 NVD_SAMPLE = 10
 NEWEST_FOLLOWED = 2      # each one costs a slow NVD request; the run has a time limit
@@ -159,8 +159,10 @@ def build_config(scope, budgets=None):
     cfg["publisher_repos"] = [*cfg["publisher_repos"], "CVEProject/cvelistV5"]
     cfg["initial_searches"] = 4 if scope["mode"] == "inquiry" else 0
     if scope["mode"] == "inquiry":
-        if (scope.get("window_days"), scope.get("window_hours")) not in INQUIRY_WINDOWS:
-            raise ValueError("Inquiry window must be 12 hours, or 3, 7 or 30 days")
+        hours = scope.get("window_hours")
+        if (type(scope.get("window_days")) is not int or (hours is not None and type(hours) is not int)
+                or (scope.get("window_days"), hours) not in INQUIRY_WINDOWS):
+            raise ValueError("Inquiry window must be 1 to 24 hours, or 3, 7 or 30 days")
         cfg["budgets"].update(INQUIRY_BUDGET)
     if scope["mode"] == "nuggets":
         if scope.get("window_days") != 3 or not all(S.CVE.fullmatch(i) for i in scope["identifiers"]) or len(scope["identifiers"]) > 1:

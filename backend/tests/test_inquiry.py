@@ -133,9 +133,17 @@ class InquiryTests(unittest.TestCase):
             self.assertEqual(len({i["id"] for i in r["inquiries"]+r["deferred"]}), r["candidates"])
 
     def test_no_arbitrary_inquiry_window(self):
-        for days, hours in ((90, None), (1, None), (1, 6), (3, 12)):
+        for days, hours in ((90, None), (2, None), (1, 0), (1, 24), (1, True), (1, 1.5), (3, 12)):
             with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
                 QuestionPipeline(dict(interpret("recent changes"), mode="inquiry", window_days=days, window_hours=hours), Path(tmp)/"r", transport=World())
+
+    def test_hourly_discovery_bounds(self):
+        for hours in range(1, 25):
+            with self.subTest(hours=hours), tempfile.TemporaryDirectory() as tmp:
+                p = QuestionPipeline(dict(interpret("recent changes"), mode="inquiry", keywords=[],
+                                          window_days=1, window_hours=hours if hours < 24 else None),
+                                     Path(tmp)/"run", transport=DiscoveryWorld(), reference=REF, sleep=lambda _: None)
+                self.assertEqual((p.window.reference - p.window.start).total_seconds(), 3600 * hours)
 
     def test_twelve_hours_are_twelve_hours_in_every_request(self):
         asked = []

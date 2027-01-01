@@ -75,7 +75,7 @@ PUBLISHERS = {
 }
 PERIOD = re.compile(r"\b(?:last|past|previous)\s+(?:(\d{1,3})\s+)?(hour|hours|day|days|week|weeks|month|months)\b")
 MAX_WINDOW_DAYS = 30     # the engine refuses a longer window
-MIN_HOURS = 12           # the shortest period a run looks back
+MIN_HOURS = 1           # the shortest period a run looks back
 STOP = set("""a an and or of in on to is are was were be been being that this these those also for with as at by from into
 about did do does done has have had same other others source sources publication publications publisher publishers changed
 change changes revised revision revisions reach reached downstream upstream between describe describes security information

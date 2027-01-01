@@ -377,7 +377,7 @@ class QuestionTests(Base):
         long = interpret("log4j last 900 days")
         self.assertEqual(long["window_days"], 30)       # bounded by what the engine accepts, and said so
         self.assertIn("longest period is 30 days", " ".join(long["not_examined"]))
-        self.assertEqual([(r["window_days"], r["window_hours"]) for r in map(interpret, ("last 12 hours", "log4j last 3 hours", "last 72 hours"))], [(1, 12), (1, 12), (3, None)])
+        self.assertEqual([(r["window_days"], r["window_hours"]) for r in map(interpret, ("last 12 hours", "log4j last 3 hours", "last 72 hours"))], [(1, 12), (1, 3), (3, None)])
 
     def test_zero_day_words_ask_what_cisa_lists_as_exploited(self):
         for text in ("zero day", "zero-day", "0-day", "zeroday", "exploited now", "exploited in the wild"):

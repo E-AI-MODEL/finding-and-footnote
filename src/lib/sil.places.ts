@@ -10,8 +10,9 @@ export const FEED = { to: "/feed", label: "Your feed", detail: "Latest findings 
 export const SAVED = { to: "/results", label: "Saved results", detail: "Saved searches and reports", group: "Yours" } as const;
 export const REMEMBER = { to: "/remember", label: "Remember", detail: "Software and versions you use", group: "Yours" } as const;
 
-/** The four places of the bar. Trace and Yours lead to what stands below them. `holds` are the pages that belong to a place. */
+/** The five places of the bar. Trace and Yours lead to what stands below them. `holds` are the pages that belong to a place. */
 export const TABS = [
+  { to: "/", label: "Home", holds: ["/"] },
   { to: "/inquiry", label: "Discovery", holds: ["/inquiry"] },
   { to: "/nuggets", label: "Nuggets", holds: ["/nuggets"] },
   { to: "/trace", label: "Trace", holds: ["/trace", "/agent-trace", "/result"] },

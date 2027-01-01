@@ -226,8 +226,8 @@ function askedFields(scope: Pick<AskedScope, "focus" | "fields">): string[] {
 
 /** The period a check looked back, in words; empty for the usual 30 days. */
 export function periodText(scope: { window_days?: number | null; window_hours?: number | undefined }): string {
-  if (scope.window_hours) return `last ${scope.window_hours} hours`;
-  return scope.window_days && scope.window_days !== 30 ? `last ${scope.window_days} days` : "";
+  if (scope.window_hours) return `last ${scope.window_hours} hour${scope.window_hours === 1 ? "" : "s"}`;
+  return scope.window_days && scope.window_days !== 30 ? `last ${scope.window_days} day${scope.window_days === 1 ? "" : "s"}` : "";
 }
 
 /**
@@ -242,9 +242,10 @@ export function scopeQuery(scope: AskedScope): string {
   return [...scope.identifiers, ...scope.keywords, ...words, publishers, period].filter((part) => part !== "").join(" ");
 }
 
-/** How far a Discovery looks back, in days. Half a day is 12 hours, the shortest period. */
+/** How far a Discovery looks back, in days. Presets remain available alongside hourly selection. */
 export const DISCOVERY_DAYS = [0.5, 3, 7, 30] as const;
-export type DiscoveryDays = (typeof DISCOVERY_DAYS)[number];
+export const DISCOVERY_WINDOWS = [...Array.from({ length: 24 }, (_, i) => (i + 1) / 24), 3, 7, 30];
+export type DiscoveryDays = (typeof DISCOVERY_WINDOWS)[number];
 export type Repeat = { question: string; inquiryDays?: DiscoveryDays; nuggets?: { cve: string | null } };
 
 /**
@@ -254,7 +255,7 @@ export type Repeat = { question: string; inquiryDays?: DiscoveryDays; nuggets?: 
 export function repeatRun(scope: AskedScope & { mode?: string }): Repeat | null {
   if (scope.mode === "nuggets") return { question: "", nuggets: { cve: scope.identifiers[0] ?? null } };
   if (scope.mode === "inquiry") {
-    const days = scope.window_hours === 12 ? 0.5 : DISCOVERY_DAYS.find((n) => n === scope.window_days);
+    const days = DISCOVERY_WINDOWS.find((n) => scope.window_hours !== undefined ? scope.window_days === 1 && n < 1 && n * 24 === scope.window_hours : n >= 1 && n === scope.window_days);
     return days ? { question: "", inquiryDays: days } : null;
   }
   const question = scopeQuery(scope);

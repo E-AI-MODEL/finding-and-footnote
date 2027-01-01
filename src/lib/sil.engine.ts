@@ -1,6 +1,6 @@
 // The app's only way to research: the real NGBSE engine, running in this browser (see engine/engine.worker.ts).
 // Every status and finding is checked against the strict schema before it is kept or shown.
-import type { DiscoveryDays } from "./sil.format";
+import { DISCOVERY_WINDOWS, type DiscoveryDays } from "./sil.format";
 import { afterAwake } from "./engine/awake";
 import { z } from "zod";
 import { inquiryStatus, readInquiryLog, rememberInquiryFinding } from "./sil.inquiry";
@@ -292,6 +292,7 @@ export async function forgetQuestions(): Promise<void> {
 export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: DiscoveryDays; gap?: string; origin?: Origin; nuggets?: { cve: string | null } } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
+  if (data.inquiryDays !== undefined && !DISCOVERY_WINDOWS.includes(data.inquiryDays)) return fail("rejected");
   if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
   engine ??= boot();
   const target = engine;
@@ -299,7 +300,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   if (data.nuggets?.cve && !/^CVE-\d{4}-\d{4,}$/.test(data.nuggets.cve)) return fail("rejected");
   const answer = data.nuggets ? { ok: true, value: JSON.stringify({ ...bare, mode: "nuggets", identifiers: data.nuggets.cve ? [data.nuggets.cve] : [], window_days: 3 }) } as const : data.inquiryDays === undefined
     ? await ask(target, (n) => ({ kind: "scope", n, question: data.question }), 120_000)
-    : { ok: true, value: JSON.stringify({mode: "inquiry", identifiers: [], focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, ...(data.inquiryDays === 0.5 ? { window_days: 1, window_hours: 12 } : { window_days: data.inquiryDays }), not_examined: []}) } as const;
+    : { ok: true, value: JSON.stringify({mode: "inquiry", identifiers: [], focus: [], focus_labels: [], keywords: [], package: null, publishers: [], publisher_labels: [], directed: false, ...(data.inquiryDays < 1 ? { window_days: 1, window_hours: data.inquiryDays * 24 } : { window_days: data.inquiryDays }), not_examined: []}) } as const;
   if (!answer.ok) return fail("reason" in answer && answer.reason === "rejected" ? "rejected" : "backend_unavailable");
   const scope = scopeSchema.safeParse(parseJson(answer.value));
   if (!scope.success || engine !== target) return fail("backend_unavailable");

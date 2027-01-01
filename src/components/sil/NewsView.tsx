@@ -11,6 +11,7 @@ import { knownText, type Mark } from "@/lib/sil.known";
 import { matchesIn, placeOf, type Match } from "@/lib/sil.mine";
 import { NOTHING, setSoftware, useRemembered } from "@/lib/sil.remember";
 import type { Finding } from "@/lib/sil.schema";
+import { FindingFilters,useWindow } from "./FindingFilters";
 import { cardId, Digest } from "./Digest";
 import { Disclosure } from "./Disclosure";
 import { EffectView } from "./EffectView";
@@ -122,9 +123,11 @@ export function useNewsOrder(finding: Pick<Finding, "fixes"> & Partial<Pick<Find
 export function NewsView({ finding, only }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "sources" | "run_id" | "final" | "observed_at">>; only?: string }) {
   // Added from a card on this page: that card stays where it is while somebody reads, and goes first the next time.
   const [added, setAdded] = useState<string[]>([]);
-  const { software, of, latest, before, away, here, seen, parts, told } = useNewsOrder(finding, added);
+  const { software, of, latest, before, away, here, seen, parts: original, told } = useNewsOrder(finding, added);
+  const filters=useWindow(original.flatMap(p=>p.rows),Date.parse(finding.observed_at??""));
   // While it is still looking a card can still change, so it can be taken along once the search is done.
   const readAt = finding.final && finding.observed_at ? finding.observed_at : null;
+  const parts=!readAt || filters.news.length<=1 || filters.items.length===filters.news.length ? original : original.map(p=>({...p,rows:p.rows.filter(n=>filters.items.includes(n))})).filter(p=>p.rows.length);
   const digest = readAt !== null && here.length - seen.length > 1;
   function use(name: string) {
     if (!setSoftware(name, true)) {
@@ -139,14 +142,14 @@ export function NewsView({ finding, only }: { finding: Pick<Finding, "fixes"> & 
     const one = (finding.fixes ?? []).filter((n) => n.id === only);
     return cards(one, away.some((n) => n.id === only) ? "away" : latest ? "page" : null);
   }
-  return <>{told && <p role="status" className="mb-3 text-[15px]">{told}</p>}{digest && <Digest finding={seen.length + away.length > 0 ? { ...finding, fixes: parts.flatMap((p) => p.rows) } : finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
+  return <>{readAt && filters.news.length>1&&<><FindingFilters state={filters}/>{parts.length===0&&<p>No matching findings.</p>}</>}{told && <p role="status" className="mb-3 text-[15px]">{told}</p>}{digest && parts.length>0 && <Digest finding={seen.length + away.length > 0 || filters.items.length!==filters.news.length ? { ...finding, fixes: parts.flatMap((p) => p.rows) } : finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
     <section key={name} aria-label={name} {...(rows.some((n) => n.level === "alert") ? { role: "alert" } : {})} className="mb-5">
       {note && <p className="mb-3 text-[15px]"><span className="font-semibold">{name}.</span> {note}</p>}
       {cards(rows.slice(0, OPEN))}
       {rows.length > OPEN && <Disclosure label={`${rows.length - OPEN} more: ${name.toLowerCase()}`} className="panel mt-5 text-sm"><div className="py-3">{cards(rows.slice(OPEN))}</div></Disclosure>}
     </section>
   ))}
-    {parts.length === 0 && seen.length + away.length > 0 && <p className="mb-5 text-[15px]">That was all the news of this check. What you saw or put away is below.</p>}
+    {original.length === 0 && seen.length + away.length > 0 && <p className="mb-5 text-[15px]">That was all the news of this check. What you saw or put away is below.</p>}
     {seen.length > 0 && <Disclosure label={`Seen before, and unchanged (${seen.length})`} className="panel mb-5 text-sm"><div className="py-3">{cards(seen)}</div></Disclosure>}
     {away.length > 0 && <Disclosure label={`Put away (${away.length})`} className="panel mb-5 text-sm"><div className="py-3">{cards(away, "away")}</div></Disclosure>}</>;
 }

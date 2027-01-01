@@ -16,6 +16,7 @@ import { RunProgress } from "@/components/sil/RunProgress";
 import { Working } from "@/components/sil/Working";
 import { deliverFile } from "@/lib/sil.actions";
 import { cancelRun, forgetQuestions, getRunResult, listRuns, startRun, waitingQuestions } from "@/lib/sil.engine";
+import { PeriodDial } from "@/components/sil/ResearchDial";
 import { DISCOVERY_DAYS, type DiscoveryDays } from "@/lib/sil.format";
 import { emptyInquiryLog, readInquiryLog, rememberInquiryFinding } from "@/lib/sil.inquiry";
 import { endedText, isActive, PROBLEM } from "@/lib/sil.labels";
@@ -60,7 +61,8 @@ function Start({ busy, onStart, children }: { busy: RunStatus | undefined; onSta
             <div className="grid grid-cols-4 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
               {DISCOVERY_DAYS.map((d) => <button key={d} type="button" aria-pressed={days === d} disabled={Boolean(busy)} onClick={() => setDays(d)} className={`min-h-12 px-1 text-sm font-medium transition-colors disabled:opacity-65 ${days === d ? "chosen" : "hover:bg-accent"}`}>{d < 7 ? `${d * 24} hours` : `${d} days`}</button>)}
             </div>
-            {days === 0.5 && <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">Shows what is new. Whether NVD lags behind can only be judged after 72 hours. CISA gives a day without a time, so its list is read per day.</p>}
+            <PeriodDial hours={days*24} disabled={Boolean(busy)} choose={h=>setDays(h/24)} />
+            {days <= 1 && <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">Shows what is new. Whether NVD lags behind can only be judged after 72 hours. CISA gives a day without a time, so its list is read per day.</p>}
           </fieldset>
           <button type="button" disabled={!ready || Boolean(busy)} className="press mt-3 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg action px-5 text-[15px] font-semibold disabled:opacity-65 sm:w-auto" onClick={() => onStart(days)}>Start discovery <ArrowRight size={16} aria-hidden="true" /></button>
           {n > 0 && !busy && waiting.data && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{n === 1 ? "1 open question" : `${n} open questions`} from {waiting.data.since.slice(0, 10)} {n === 1 ? "goes" : "go"} along with the next run.{" "}
