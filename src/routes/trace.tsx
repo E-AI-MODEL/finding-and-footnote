@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, X } from "lucide-react";
@@ -6,6 +7,7 @@ import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
 import { ProgressRing } from "@/components/sil/motion";
+import { PeriodDial } from "@/components/sil/ResearchDial";
 import { TraceSwitch } from "@/components/sil/TraceSwitch";
 import { PageHero } from "@/components/sil/PageHero";
 import { Working } from "@/components/sil/Working";
@@ -210,6 +212,11 @@ function SignalTrace() {
             </p>
           )}
         </div>
+        {!caseCode && !busyRun && <PeriodDial hours={Number(trimmed.match(/(?:last|past|previous) (\d+) hours?$/i)?.[1]??0)} choose={h=>{
+          const base=trimmed.replace(/\b(?:last|past|previous)\s+(?:\d+\s+)?(?:hours?|days?|weeks?|months?)\b/gi,"").trim();
+          const next=(base+" last "+h+" hours").trim();
+          if(next.length<=MAX)setQuestion(next);else toast.error("Shorten the query first");
+        }}/>}
       </form>
       </section>
       <Suggestions disabled={starting || Boolean(busyRun)} onPick={search} />

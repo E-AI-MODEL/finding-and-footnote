@@ -13,9 +13,9 @@ import { FUNCTIONS } from "@/lib/sil.places";
 const TITLE = "Project SIL | Security Information Loss";
 const ABOUT = "Find security details that changed, disagree or were left out as information travels between sources. Discover changes, read recent findings or trace a vulnerability or agent.";
 const TOOLS = [
-  { ...FUNCTIONS[0], icon: ScanSearch, use: "Discover overlooked changes", outcome: "Compare sources and follow up on missing details." },
+  { ...FUNCTIONS[0], icon: ScanSearch, use: "Source changes", outcome: "Compare sources and follow up on missing details." },
   { ...FUNCTIONS[1], icon: Newspaper, use: "Read recent findings", outcome: "Attacks, changed fixes and the sources behind them." },
-  { ...FUNCTIONS[2], icon: RouteIcon, use: "Follow one vulnerability", outcome: "Compare severity, versions and changes across sources." },
+  { ...FUNCTIONS[2], icon: RouteIcon, use: "Vulnerability records", outcome: "Compare severity, versions and changes across sources." },
   { ...FUNCTIONS[3], icon: Fingerprint, use: "Trace agent activity", outcome: "Inspect public project activity or your own log." },
 ] as const;
 const SOURCES = ["CVE", "NVD", "CISA", "GitHub", "OSV", "EUVD", "Microsoft", "Red Hat", "Ubuntu", "SUSE"];
@@ -39,9 +39,10 @@ function HomePage() {
     <div className="sil-home sil-home-editorial">
         <section className="sil-home-opening" aria-labelledby="sil-title">
           <div className="sil-home-masthead"><h1 id="sil-title">SIL</h1><p className="sil-section-tag">Security<br />Information Loss</p></div>
-          <p className="sil-home-lede">Security sources change. SIL finds the differences and missing details.</p>
+          <p className="sil-home-lede">Changes and discrepancies in security reports.</p>
           <HomeTraceSearch query={query} setQuery={setQuery} />
         </section>
+        <HomeNews typed={query} />
         <nav aria-label="Functions" className="sil-home-tools">
           {TOOLS.map((f) => (
             <Link key={f.to} to={f.to} className="press"><span className="sil-home-tool-head"><f.icon size={18} strokeWidth={1.5} aria-hidden="true" /><span>{f.label}</span><ArrowRight size={14} aria-hidden="true" /></span><span className="sil-home-tool-use">{f.use}</span><span className="sil-home-tool-outcome">{f.outcome}</span></Link>
@@ -59,7 +60,7 @@ function HomePage() {
           <p className="text-xs leading-relaxed text-muted-foreground">Sources depend on the function and your search. Each result shows what was read, when it was read and what could not be reached.</p>
         </Disclosure>
       </section>
-      <HomeNews typed={query} />
+
       <div className="sil-home-footnotes">
         <HomeIntro />
         <Link to="/how-it-works" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">How it works</Link>

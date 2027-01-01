@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: Reac
 import { NewsView } from "@/components/sil/NewsView";
 import { TakeCard } from "@/components/sil/TakeCard";
 import { newsCard } from "@/lib/sil.cards";
-import { allRead, bringBack, FEED_DAYS, keep, letGo, putAway, takeIn, trimmed, type FeedItem } from "@/lib/sil.feed";
+import { allRead, fileCard, bringBack, FEED_DAYS, keep, letGo, putAway, takeIn, trimmed, type FeedItem } from "@/lib/sil.feed";
 import { messageFor, NOTHING, remember } from "@/lib/sil.remember";
 import { findingSchema } from "@/lib/sil.schema";
 
@@ -120,4 +120,15 @@ describe("putting a card away", () => {
     expect(titles()[0]).toBe("Item 1");
     expect(screen.queryByText("Put away (1)")).toBeNull();
   });
+});
+
+it("keeps a collection on a refreshed card and releases it with the card", async () => {
+  const n = five[0]!;
+  await keep(newsCard(n, "2026-12-27"), n.id);
+  await fileCard(n.id, "School");
+  expect(kept()[0]?.collection).toBe("School");
+  await takeIn(check("collection", [n]), false);
+  expect(kept().find(row => row.key === n.id)?.collection).toBe("School");
+  await letGo(n.id);
+  expect(kept().find(row => row.key === n.id)?.collection).toBeFalsy();
 });

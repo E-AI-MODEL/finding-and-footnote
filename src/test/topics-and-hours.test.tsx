@@ -17,7 +17,11 @@ describe("a period of 12 hours", () => {
     expect(scopeParts(scope)).toContain("last 12 hours");
     expect(repeatRun(scope)).toEqual({ question: "", inquiryDays: 0.5 });
     expect(repeatRun({ ...scope, mode: "topic" })?.question).toContain("last 12 hours");
-    expect(repeatRun({ ...inquiry.scope, window_days: 1 })).toBeNull();
+    expect(repeatRun({ ...inquiry.scope, window_days: 1 })).toEqual({ question: "", inquiryDays: 1 });
+    expect(repeatRun({ ...inquiry.scope, window_days: 2 })).toBeNull();
+    for (let hour=1;hour<24;hour++) {
+      expect(repeatRun({...scope,window_hours:hour})).toEqual({question:"",inquiryDays:hour/24});
+    }
   });
   it("passes the strict check of a result", () => {
     expect(findingSchema.shape.scope.safeParse(scope).success).toBe(true);

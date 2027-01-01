@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { PeriodDial } from "@/components/sil/ResearchDial";
 import { ExportPage } from "@/components/sil/AuditDetails";
 import { FeedCard } from "@/components/sil/FeedCard";
 import { PageHero } from "@/components/sil/PageHero";
@@ -52,7 +53,19 @@ function Feed() {
   const { unread } = useRemembered();
   useEffect(() => { if (remembered().unread !== null) remember({ unread: null }); }, [unread]);
 
-  const chosen = inView[view];
+  const [collection,setCollection]=useState("");
+  const names=[...new Set(inView.kept.flatMap(item=>item.collection?[item.collection]:[]))];
+  const selected=view==="kept"&&names.includes(collection)?collection:"";
+  const [hours,setHours]=useState(0);
+  const [end,setEnd]=useState(0);
+  const [offset,setOffset]=useState(0);
+  const available=inView[view].filter(item=>!selected||item.collection===selected);
+  const inPeriod=(before:number)=>available.filter(item=>{
+    const age=(end-Date.parse(item.at))/3600000;
+    return age>=before&&age<before+hours;
+  });
+  const chosen=hours?inPeriod(offset):available;
+  const previous=hours?inPeriod(offset+hours):[];
   const [first, rest] = [chosen.filter((item) => fresh.has(item.key)), chosen.filter((item) => !fresh.has(item.key))];
   const shown = more ? rest : rest.slice(0, SHOWN);
   const often = EVERY.find(([hours]) => hours === every && hours > 0)?.[1].toLowerCase();
@@ -64,13 +77,29 @@ function Feed() {
           <div role="group" aria-label="What to show" className="grid grid-cols-2 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
             {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={`min-h-12 cursor-pointer px-2 text-sm font-medium transition-colors ${view === id ? "chosen" : "hover:bg-accent"}`}>{label} ({inView[id].length})</button>)}
           </div>
+          {items.length>0&&<details className="mt-3"><summary className="cursor-pointer">History · {hours?hours+" hours":"All dates"}</summary>
+            <PeriodDial hours={hours} choose={h=>{setHours(h);setEnd(Date.now())}}/>
+            {hours>0&&<>
+              <label>End · {offset} hours ago<input className="block w-full" type="range" min={0} max={720} step={1} value={offset} onChange={e=>setOffset(e.target.valueAsNumber)}/></label>
+              <p className="text-sm">{chosen.length} cards · {previous.length} in the previous period. Based on when cards entered this feed. Updated cards replace earlier versions.</p>
+              <button type="button" className="min-h-11 underline" onClick={()=>{setHours(0);setOffset(0)}}>All dates</button>
+            </>}
+          </details>}
+          <datalist id="sil-collections">{names.map(n=><option key={n} value={n}/>)}</datalist>
+          {view==="kept"&&<label className="mt-3 block">Collection
+            <select className="ml-2 max-w-full rounded-lg border p-2" value={selected} onChange={e=>setCollection(e.target.value)}>
+              <option value="">All collections</option>
+              {names.map(n=><option key={n}>{n}</option>)}
+            </select>
+          </label>}
           <p className="mt-2 text-sm text-muted-foreground">{often ? `Looks for news ${often}, while the site is open.` : "Looks for news only when you ask."} <Link to="/remember" className="underline underline-offset-4">Change</Link></p>
         </div>
-        {chosen.length === 0 && <Empty view={view} every={every} />}
+        {hours>0&&chosen.length===0&&<p>No cards in this period.</p>}
+        {!hours && chosen.length === 0 && <Empty view={view} every={every} />}
         {first.length > 0 && <section aria-label="New since you last looked"><p role="status" className="mb-3 text-[15px] font-semibold">{first.length} new since you last looked</p><Cards part={first} cross={view === "all"} /></section>}
         {byDay(shown).map(({ day, part }) => <section key={day} aria-label={day}><h2 className="mb-3 text-base font-semibold">{day}</h2><Cards part={part} cross={view === "all"} /></section>)}
         {rest.length > shown.length && <button type="button" onClick={() => setMore(true)} className="min-h-12 w-full cursor-pointer rounded-lg border border-input bg-card text-sm font-medium hover:bg-accent">Show {rest.length - shown.length} older</button>}
-        {items.length > 0 && <ExportPage name="feed" data={{ schema: "sil-explorer/feed/v1", items }} label="Export this feed (raw JSON)" hint={`A card you kept stays until you let it go. The others go after ${FEED_DAYS} days.`} />}
+        {items.length > 0 && <ExportPage name="feed" data={{ schema: "sil-explorer/feed/v1", items:items.map(item=>({...item,collection:undefined})) }} label="Export this feed (raw JSON)" hint={`A card you kept stays until you let it go. The others go after ${FEED_DAYS} days.`} />}
       </div>
     </div>
   );

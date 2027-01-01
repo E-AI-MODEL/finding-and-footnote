@@ -20,6 +20,7 @@ const cardSchema = z.object({
   limit: line.nullable(), about: line.nullable(), check: line.nullable(), at: line, own: z.boolean(),
 });
 const itemSchema = z.object({
+  collection: z.string().max(50).optional(),
   key: line, card: cardSchema, state: z.enum(["new", "changed"]).nullable(), changes: z.array(line).max(16), kept: z.boolean(),
   /** Put away with the cross: out of sight until something about it changes. When it was also kept, it stays under Kept. */
   away: z.boolean(),
@@ -106,7 +107,9 @@ const set = (card: Card, id: string | undefined, patch: Partial<Pick<FeedItem, "
 });
 export const keep = (card: Card, id?: string): Promise<void> => set(card, id, { kept: true });
 export const putAway = (card: Card, id?: string): Promise<void> => set(card, id, { away: true });
-export const letGo = (key: string): Promise<void> => change((items) => items.map((item) => (item.key === key ? { ...item, kept: false } : item)));
+export const fileCard = (key: string, collection: string): Promise<void> => change(items => items.map(item =>
+  item.key === key && item.kept ? { ...item, collection: collection.trim().slice(0, 50) } : item));
+export const letGo = (key: string): Promise<void> => change((items) => items.map((item) => (item.key === key ? { ...item, kept: false, collection: "" } : item)));
 export const bringBack = (key: string): Promise<void> => change((items) => items.map((item) => (item.key === key ? { ...item, away: false } : item)));
 export const allRead = (): Promise<void> => (loaded && !now.some((item) => item.unread) ? Promise.resolve() : change((items) => items.map((item) => (item.unread ? { ...item, unread: false } : item))));
 
@@ -119,7 +122,7 @@ export async function takeIn(finding: Finding, byItself: boolean) {
   let gold: Gold[] = [];
   await change((items) => {
     const had = new Map(items.map((item) => [item.key, item]));
-    const item = (key: string, card: Card, state: FeedItem["state"], changes: string[]): FeedItem => ({ key, card: plain(card), state, changes, kept: had.get(key)?.kept ?? false, away: false, unread: byItself, at: finding.observed_at });
+    const item = (key: string, card: Card, state: FeedItem["state"], changes: string[]): FeedItem => ({ key, card: plain(card), state, changes, kept: had.get(key)?.kept ?? false, collection: had.get(key)?.collection ?? "", away: false, unread: byItself, at: finding.observed_at });
     const found = (finding.gold ?? []).filter((n) => !had.has(n.id));
     gold = found;
     const added = [

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { linksOf } from "@/lib/sil.card";
-import type { FeedItem } from "@/lib/sil.feed";
+import { fileCard, type FeedItem } from "@/lib/sil.feed";
 import { formatMoment } from "@/lib/sil.format";
 import { Disclosure } from "./Disclosure";
 import { Drawing } from "./RecordTrail";
@@ -30,6 +30,14 @@ export function FeedCard({ item, cross }: { item: FeedItem; cross: boolean }) {
           {c.about && <p><Link to="/trace" search={{ q: c.about }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Check {c.about} now</Link></p>}
         </Disclosure>
       )}
+      {item.kept && <form className="mt-3 flex items-center gap-2" onSubmit={e=>{
+        e.preventDefault();
+        const value=new FormData(e.currentTarget).get("collection");
+        if(typeof value==="string")void fileCard(item.key,value);
+      }}>
+        <input aria-label="Collection name" placeholder="Collection name" maxLength={50} name="collection" className="min-w-0 flex-1 rounded-lg border p-2" defaultValue={item.collection} list="sil-collections"/>
+        <button type="submit" className="min-h-11 text-sm underline">Save collection</button>
+      </form>}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
         <TakeCard card={() => c} id={item.key} name={c.title} away={cross} className="ml-auto" />
       </div>
