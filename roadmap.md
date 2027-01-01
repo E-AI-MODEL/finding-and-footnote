@@ -18,3 +18,5 @@
 - [x] Refine the homepage layout and replace vague menu subtitles with concise function descriptions. Checked on phone and desktop.
 - [x] Check that homepage news content comes only from real results. Owner confirmed fixed summary sentence forms are allowed; no invented news added.
 - [x] Show research sources and clarify SIL's purpose and the four function choices on the homepage. Phone and desktop checked; source coverage expands and closes.
+- [x] SIL breken en herstellen (1 jan 2027): onleesbare bronnen, streepjes en namen met een cijfer, herstarten na verbindingsverlies of herladen, bestanden apart van eigen nieuws, links, geblokkeerde opslag, datums in logs. Dezelfde aanvallen herhaald in de app. Niet gepubliceerd (wacht op: akkoord van de eigenaar).
+- [ ] Gedeeld nieuws elke twee uur: nagaan of de homepage een dag lang nieuws houdt (wacht op: de nieuwe planning op GitHub).

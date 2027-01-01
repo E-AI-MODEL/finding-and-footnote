@@ -142,7 +142,8 @@ function InquiryBoard() {
   const [filter, setFilter] = useState<InquiryStatus | "all">("all");
   const [agent, setAgent] = useState("");
   const runs = useQuery({queryKey: ["runs"], queryFn: listRuns, refetchInterval: 2000});
-  const current = runs.data?.ok ? runs.data.data.runs : [];
+  // A result from a file is no check of this device: it neither stands for the last run nor settles a question.
+  const current = runs.data?.ok ? runs.data.data.runs.filter(r => !r.imported) : [];
   const busy = current.find(isActive);
   const latest = current.find(r => r.scope.mode === "inquiry");
   // The log is read in full each time, so it is only polled while a run can still add to it.
@@ -232,7 +233,7 @@ function InquiryBoard() {
         {(latest.state === "failed" || latest.state === "interrupted") && <p role="alert" className="mt-2 text-sm text-muted-foreground">
           {latest.outcome === "timeout"
             ? latest.phase === "queued" ? "The browser engine did not finish starting in time. " : "The run exceeded the browser time limit. "
-            : latest.state === "interrupted" ? `${endedText(latest).text} ` : "The run did not finish. "}
+            : latest.state === "interrupted" || latest.phase === "queued" ? `${endedText(latest).text} ` : "The run did not finish. "}
           When the run stopped: {latest.phase_label}, {latest.progress.requests} requests, {latest.progress.comparisons} comparisons. {latest.partial_available ? "Only an interim result is available." : "No interim result is available."}
         </p>}
       </div>}

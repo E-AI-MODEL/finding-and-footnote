@@ -28,6 +28,7 @@ from . import gold
 from .reading import Reader, in_bursts, note_nvd, read_once_per_head
 from . import nuggets
 from . import receivers
+from . import replies
 from . import silence
 from .inquiry import BUDGET as INQUIRY_BUDGET
 
@@ -216,7 +217,8 @@ class QuestionPipeline(P.Pipeline):
         self.matched = 0        # how many records a product or package search matched at the sources
         self.awake = Awake()
         self.out_of_time = False      # something was left unread because the time was over
-        self.given = underlying = transport or guarded_transport
+        self.given = transport or guarded_transport
+        underlying = replies.checked(self.given)
         deadline = time.monotonic() + INQUIRY_BUDGET["max_runtime_seconds"] if scope["mode"] == "inquiry" else None
 
         def request(method, host, path, **kwargs):

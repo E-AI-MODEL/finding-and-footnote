@@ -15,10 +15,11 @@ import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
 import { deeperGain } from "@/lib/deep-search";
 import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
 import { repeatRun } from "@/lib/sil.format";
+import { linkText } from "@/lib/sil.search";
 import { endedText, isActive, runStateText, runTitle, statusPill, type Pill } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/result/$id")({
-  validateSearch: z.object({ ref: z.string().optional(), proof: z.boolean().optional() }),
+  validateSearch: z.object({ ref: linkText, proof: z.boolean().optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Result | SIL Explorer" },

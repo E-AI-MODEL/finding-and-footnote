@@ -78,9 +78,18 @@ function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Keeps the engine files between visits. A browser that keeps nothing may refuse this at once. */
+async function keptFiles(): Promise<Cache | null> {
+  try {
+    return await caches.open(`ngbse-${manifest.commit}`);
+  } catch {
+    return null;
+  }
+}
+
 async function verified(file: EngineFile): Promise<Uint8Array> {
   const url = `https://raw.githubusercontent.com/${manifest.repository}/${manifest.commit}/${file.path.split("/").map(encodeURIComponent).join("/")}`;
-  const cache = await caches.open(`ngbse-${manifest.commit}`).catch(() => null);
+  const cache = await keptFiles();
   const stored = await cache?.match(url);
   const response = stored ?? (await fetch(url));
   if (!response.ok) throw new Error(`engine file not available: ${file.path}`);
@@ -146,7 +155,11 @@ let engine: Promise<Pyodide> | null = null;
 let historyReady = false;
 
 function ready(): Promise<Pyodide> {
-  engine ??= boot();
+  engine ??= boot().catch((error: unknown) => {
+    console.error("The research engine could not be loaded", error);
+    port.postMessage({ kind: "down" });
+    throw error;
+  });
   return engine;
 }
 
@@ -178,7 +191,6 @@ async function handle(message: ToWorker) {
     }
   } catch (error) {
     console.error(error);
-    engine = null;
     port.postMessage({ kind: "reply", n: message.n, ok: false, reason: "failed" });
     return;
   }
@@ -209,6 +221,4 @@ self.addEventListener("message", (event: MessageEvent<unknown>) => {
   const message = event.data;
   if (isToWorker(message)) queue = queue.then(() => handle(message));
 });
-void ready().catch(() => {
-  engine = null;
-});
+void ready().catch(() => undefined); // said with "down"

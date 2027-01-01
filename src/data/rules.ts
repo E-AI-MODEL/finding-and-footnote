@@ -8,7 +8,7 @@ export const DISAGREE = [
   ["Copies", "A list that takes over what another one says adds no second voice."],            // marks.FOLLOWS
   ["CISA questions", "Repeated copies of the same dated KEV addition produce one question per vulnerability. All observations and evidence links stay attached; different addition dates remain separate."], // inquiry.candidates
   ["Counter-checks", "An incomplete GitHub search leaves a question open. A claim about who published a reference first also needs a complete, dated NVD response."],
-  ["No answer", "A source that did not answer is named, and the result says that news can be missing. Silence never counts as “no”."],    // sourceWarnings, fixes._exploited
+  ["No answer", "A source that did not answer, or answered with something unreadable, is named, and the result says that news can be missing. Silence never counts as “no”."],    // sourceWarnings, fixes._exploited
 ] as const;
 
 export const ORDER = ["used in attacks", "severe and seen in a second place", "seen in a second place, or rated high or critical", "the rating", "the newest first"] as const;      // fixes.report

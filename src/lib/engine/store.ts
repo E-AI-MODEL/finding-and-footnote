@@ -17,6 +17,15 @@ export const recordSchema = z.object({
 });
 export type RunRecord = z.infer<typeof recordSchema>;
 
+/** True when this browser keeps nothing, such as with all site data blocked. Results then last until the page closes. */
+export function storageOff(): boolean {
+  try {
+    return typeof indexedDB === "undefined";
+  } catch {
+    return true;
+  }
+}
+
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("sil-explorer", 1);

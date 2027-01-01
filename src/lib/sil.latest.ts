@@ -12,7 +12,7 @@ export const useRuns = () => {
 
 /** The newest finished news. One that was cut short stands in only while there is no finished one. */
 export const lastNews = (runs: RunStatus[]) => {
-  const news = runs.filter((r) => r.scope.mode === "nuggets" && r.scope.identifiers.length === 0 && !isActive(r));
+  const news = runs.filter((r) => r.scope.mode === "nuggets" && r.scope.identifiers.length === 0 && !r.imported && !isActive(r));
   return news.find((r) => r.final_available) ?? news.find((r) => r.partial_available);
 };
 

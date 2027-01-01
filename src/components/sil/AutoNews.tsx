@@ -15,7 +15,7 @@ import type { RunStatus } from "@/lib/sil.schema";
 const FIRST_MS = 4000;       // the page itself goes first
 const LOOK_MS = 60_000;
 
-const isNews = (run: RunStatus) => run.scope.mode === "nuggets" && run.scope.identifiers.length === 0;
+const isNews = (run: RunStatus) => run.scope.mode === "nuggets" && run.scope.identifiers.length === 0 && !run.imported;
 
 /** Starts one search when it is time and nothing else runs. A search that failed is tried again after an hour. */
 async function look(client: QueryClient) {

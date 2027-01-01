@@ -32,7 +32,7 @@ export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
   no_sources: { title: "Nothing found", text: "No sources were found for this query. That does not mean nothing is wrong." },
   no_difference: { title: "Completed", text: "No difference found. This holds only for what was checked." },
   insufficient_evidence: { title: "Not enough found", text: "There was too little to compare the sources fairly." },
-  source_unavailable: { title: "Sources unreachable", text: "The sources did not respond. Try again later." },
+  source_unavailable: { title: "Sources unreachable", text: "The sources did not give an answer that can be read. Try again later." },
   rate_limited: { title: "Rate limited", text: "The sources are rate limiting requests. Try again in an hour." },
   timeout: { title: "Completed with warnings", text: "The time limit was reached. You see what was found until then." },
   cancelled: { title: "Stopped", text: "You stopped the check. You see what was found until then." },
@@ -41,11 +41,14 @@ export const OUTCOME: Record<Outcome, { title: string; text: string }> = {
 
 /** A run that was cut off is not a fault of the check: the page went away, or it took too long. */
 const CUT_OFF = { title: "Interrupted", text: "This check stopped halfway, because the page was closed, reloaded or put away by the browser. A phone can do that when another app is in front. Run it again and keep this page open." };
+/** The engine never started, so nothing was asked of any source. */
+const NOT_STARTED = { title: "Could not start", text: "The research engine could not be loaded. Check your internet connection and try again." };
 const TOO_LONG = { title: "Time limit reached", text: "The check took too long and stopped before there was a result. Run it again, or ask about one source or one field." };
 
 /** What a finished run says about itself. Without a result, a text may not point to one. */
-export function endedText(run: Pick<RunStatus, "state" | "outcome" | "partial_available" | "final_available">): { title: string; text: string } {
+export function endedText(run: Pick<RunStatus, "state" | "outcome" | "partial_available" | "final_available"> & { phase?: RunStatus["phase"] }): { title: string; text: string } {
   if (run.state === "interrupted" && run.outcome === "backend_error") return CUT_OFF;
+  if (run.state === "failed" && run.phase === "queued") return NOT_STARTED;
   if (run.outcome === "timeout" && !run.partial_available && !run.final_available) return TOO_LONG;
   return OUTCOME[run.outcome ?? "cancelled"];
 }
@@ -83,7 +86,7 @@ export function sourceWarnings(finding: Pick<Finding, "coverage" | "sources">): 
 export const PROBLEM: Record<BackendProblem, string> = {
   backend_unavailable: "The search could not start. Check your internet connection and try again.",
   busy: "A check is already running. Wait until it is done or stop it first.",
-  rejected: "This query is too short or too long. Use 2 to 600 characters.",
+  rejected: "No product name or CVE number could be read here. Use Latin letters and 2 to 600 characters.",
   not_found: "This result no longer exists.",
   invalid_response: "The response arrived damaged and is not shown. Try again.",
 };

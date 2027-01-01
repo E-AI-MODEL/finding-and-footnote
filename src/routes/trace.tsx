@@ -8,15 +8,17 @@ import { Disclosure } from "@/components/sil/Disclosure";
 import { ProgressRing } from "@/components/sil/motion";
 import { PageHero } from "@/components/sil/PageHero";
 import { Working } from "@/components/sil/Working";
+import { StorageNote } from "@/components/sil/StorageNote";
 import { Suggestions } from "@/components/sil/Suggestions";
 import { dossierCode, findIdentifiers } from "@/lib/sil.format";
 import { listRuns, previewScope, startRun, warmEngine } from "@/lib/sil.engine";
 import { scopeParts } from "@/lib/sil.report";
 import { isActive, PROBLEM, runStateText } from "@/lib/sil.labels";
+import { linkText } from "@/lib/sil.search";
 import { missingSubjects } from "@/lib/sil.themes";
 
 export const Route = createFileRoute("/trace")({
-  validateSearch: z.object({ q: z.string().optional(), theme: z.string().optional(), gap: z.string().max(100).optional() }),
+  validateSearch: z.object({ q: linkText, theme: linkText, gap: z.string().max(100).optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Signal Trace | SIL Explorer" },
@@ -110,6 +112,7 @@ function SignalTrace() {
       </PageHero>
 
       <div className="page-panels">
+      <StorageNote />
       <section aria-label="Trace a record">
       {gap && trimmed === q && <p className="mb-3 text-sm leading-relaxed text-muted-foreground">The open question from your Discovery goes along with this trace.</p>}
       <form onSubmit={submit} role="search" noValidate>

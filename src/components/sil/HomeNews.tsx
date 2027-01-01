@@ -50,7 +50,7 @@ function Item({ n, mark }: { n: News; mark: Mark | undefined }) {
   );
 }
 
-/** The home page opens with news of at most twelve hours old: from this device, or from the check that the project runs every six hours. Without
+/** The home page opens with news of at most twelve hours old: from this device, or from the check that the project runs every two hours. Without
  * either there is no list, only the button. No example ever takes its place. */
 export function HomeNews({ typed = "" }: { typed?: string }) {
   const client = useQueryClient();

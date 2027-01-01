@@ -101,6 +101,23 @@ class LogTests(unittest.TestCase):
         lines = made(text=json.dumps(BLOCK) + "\nbroken {\n" + json.dumps(ACT))
         self.assertEqual([u["line"] for u in lines["unplaced"]], [2])
 
+    def test_times_as_a_number_or_a_written_day_are_read(self):
+        want = "2026-12-31T10:00:00+00:00"
+        for told in (1798711200, "1798711200", 1798711200000, "31/12/2026 10:00", "12/31/2026 10:00:00 AM", "31.12.2026 10:00", "2026-12-31 10:00:00 UTC"):
+            self.assertEqual(T._time(told)[0], want, told)
+
+    def test_a_day_that_can_be_two_days_is_not_guessed(self):
+        t = made(BLOCK, {**ACT, "time": "03/04/2026 10:00"})
+        self.assertEqual([u["line"] for u in t["unplaced"]], [2])
+        self.assertIn("two different days", t["unplaced"][0]["reason"])
+
+    def test_a_log_without_one_readable_time_says_that_and_nothing_else(self):
+        for told in ("03/04/2026 10:00", "yesterday"):
+            with self.assertRaisesRegex(Unusable, "No line of this log has a time that can be read.*2026-12-31T10:00:00Z"):
+                made({**BLOCK, "time": told})
+        with self.assertRaises(Unusable):
+            made(text="[[1]]")
+
     def test_a_file_that_is_no_log_is_refused_with_a_reason(self):
         for text in ("just a letter", "", "[]"):
             with self.assertRaises(Unusable):

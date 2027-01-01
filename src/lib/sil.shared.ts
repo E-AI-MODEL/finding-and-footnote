@@ -1,4 +1,4 @@
-// The news for somebody who has not checked anything yet: one check of Nuggets that the project runs every six hours (.github/workflows/news.yml),
+// The news for somebody who has not checked anything yet: one check of Nuggets that the project runs every two hours (.github/workflows/news.yml),
 // kept as one file. Nothing about the visitor is sent, and nothing that is older than twelve hours is shown.
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";

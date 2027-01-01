@@ -450,6 +450,8 @@ export const statusSchema = z.strictObject({
   partial_available: z.boolean(),
   final_available: z.boolean(),
   outcome: z.union([outcomeSchema, z.literal("backend_error")]).nullable(),
+  // Set by this page, never by the engine: the result was opened from a file, so it is no check of this device.
+  imported: z.literal(true).optional(),
 });
 
 export const runListSchema = z.strictObject({ runs: z.array(statusSchema).max(60) });

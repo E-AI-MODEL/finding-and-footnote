@@ -39,10 +39,11 @@ DIFFERS = {"different", "earlier_value_shown", "both_values_shown"}
 NO_RESULT = {"no_sources": "No sources were found for this query.",
              "insufficient_evidence": "Sources were found, but nothing that can be compared.",
              "rate_limited": "The check did not complete: the sources are rate limiting requests.",
-             "source_unavailable": "The check did not complete: the sources were unreachable.",
+             "source_unavailable": "The check did not complete: the sources could not be read.",
              "timeout": "Time ran out before anything could be compared.",
              "cancelled": "Stopped before anything could be compared.",
              "in_progress": "Nothing to show yet."}
+RECORD_HOLDERS = {GROUP_LABEL[g] for g in ("cve", "nvd", "github", "osv")}      # they keep a record per vulnerability
 OBSERVED_ONLY = "Compared only; propagation between these sources is not proven."
 
 
@@ -321,6 +322,8 @@ def conclude(finding, comps, removed):
             answer = "not_established"
             sentence = (f"Nothing was established on {what}{' of ' + where if where else ''}." if comps
                         else NO_RESULT.get(outcome, "Nothing could be compared."))
+            if not comps and (unknown := no_record(scope, coverage, outcome)):
+                sentence = unknown
             if not comps and outcome in {"no_sources", "insufficient_evidence", "no_difference"}:
                 limit.append("Finding nothing within the checked scope does not mean nothing is wrong elsewhere.")
     pages = next((e["versions"] // 2 for e in coverage if e["publisher"] == GROUP_LABEL["agent-docs"]), 0)
@@ -352,6 +355,17 @@ def conclude(finding, comps, removed):
     return {"outcome": answer, "relation": relation, "loss": loss, "sentence": clean(sentence, 500),
             "limit": clean(" ".join(limit), 900), "relation_text": relation_text, "relation_url": relation_url,
             "reach": clean(reach, 300), "trails": [c["id"] for c in picked]}
+
+
+def no_record(scope, coverage, outcome):
+    """What to say about a number that no source with records of its own holds. A list such as CISA KEV can answer "not listed";
+    that is no record. It never says that the number does not exist."""
+    ids = scope.get("identifiers") or []
+    states = [e["state"] for e in coverage if e["publisher"] in RECORD_HOLDERS]
+    if not ids or outcome not in {"no_sources", "insufficient_evidence"} or "not_found" not in states or {"examined", "partly"} & set(states):
+        return None
+    who = "None of the sources that answered" if "not_examined" in states else "None of the sources that were checked"
+    return f"{who} has a record of {' or '.join(ids)}."
 
 
 def record_id(panel):

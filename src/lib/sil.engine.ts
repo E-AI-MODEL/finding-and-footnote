@@ -8,15 +8,17 @@ import { forRecord, forgetCarry, openQuestions, readCarry, without, writeCarry, 
 import { manifest } from "./engine/manifest";
 import { exploredQueries } from "./engine/chain";
 import { sortKept } from "./engine/keep";
+import { holdRun, letRunGo, runsInTabs } from "./engine/locks";
 import type { FromWorker, ToWorker } from "./engine/protocol";
-import { readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
+import { storageOff, readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
 import { traceReplySchema, type AgentTrace, type TraceRequest } from "./sil.trace";
 import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus, type ReportEngine } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
 const INQUIRY_STARTUP_LIMIT_MS = 120_000;
 const INQUIRY_COMPLETION_LIMIT_MS = 480_000;
-const STALE_MS = 90_000;
+const STALE_MS = 90_000;      // only where the browser cannot tell whether another tab still runs it
+const START_MS = 3000;        // the room a new run has to make itself known to other tabs
 
 const fromWorker = z.union([
   z.object({ kind: z.literal("reply"), n: z.number(), ok: z.literal(true), value: z.string() }),
@@ -25,6 +27,7 @@ const fromWorker = z.union([
   z.object({ kind: z.literal("carry"), id: z.string(), state: z.string(), journal: z.custom<Uint8Array>((v) => ArrayBuffer.isView(v)) }),
   z.object({ kind: z.literal("ended"), id: z.string() }),
   z.object({ kind: z.literal("note"), n: z.number(), text: z.string().max(300) }),
+  z.object({ kind: z.literal("down") }),
 ]);
 const scopeSchema = z.object({
   mode: z.string(),
@@ -70,7 +73,7 @@ function fail(problem: BackendProblem): { ok: false; problem: BackendProblem } {
 }
 
 function supported(): boolean {
-  return typeof window !== "undefined" && typeof Worker !== "undefined" && typeof indexedDB !== "undefined";
+  return typeof window !== "undefined" && typeof Worker !== "undefined";
 }
 
 function parseJson(text: string): unknown {
@@ -104,6 +107,7 @@ function release(id: string) {
   if (active?.id !== id) return;
   active.cancelTimer();
   active = null;
+  letRunGo(id);
   for (const resolve of queue) resolve();
   queue.clear();
 }
@@ -112,6 +116,11 @@ function onMessage(source: Engine, data: unknown) {
   const parsed = fromWorker.safeParse(data);
   if (!parsed.success) return;
   const message = parsed.data;
+  if (message.kind === "down") {
+    source.worker.terminate();
+    crashed(source);      // the next attempt gets a new worker
+    return;
+  }
   if (message.kind === "reply") {
     source.waiting.get(message.n)?.(message);
     source.waiting.delete(message.n);
@@ -233,11 +242,13 @@ function stop(id: string, state: "cancelled" | "interrupted", timedOut = false) 
 }
 
 /** A run that says it is busy but is not running on this page was cut off (the page was closed or reloaded). */
-function settle(record: RunRecord): RunRecord {
+function settle(record: RunRecord, tabs: ReadonlySet<string> | null): RunRecord {
   const busy = record.status.state === "queued" || record.status.state === "running";
   if (!busy || active?.id === record.id) return record;
   const last = Date.parse(record.status.updated_at ?? record.status.created_at);
-  if (Number.isFinite(last) && Date.now() - last < STALE_MS) return record;
+  if (tabs) {
+    if (tabs.has(record.id) || Date.now() - record.created < START_MS) return record;
+  } else if (Number.isFinite(last) && Date.now() - last < STALE_MS) return record;
   const closed = ended(record, "interrupted");
   save(closed);
   return closed;
@@ -245,7 +256,7 @@ function settle(record: RunRecord): RunRecord {
 
 async function find(id: string): Promise<RunRecord | null> {
   const record = live.get(id) ?? (await readRun(id).catch(() => null));
-  return record ? settle(record) : null;
+  return record ? settle(record, await runsInTabs()) : null;
 }
 
 /** Starts loading the engine so the first search does not have to wait for it. */
@@ -322,6 +333,7 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
   active = { id, waitingForInquiryStart: isInquiry, cancelTimer: afterAwake(
     () => stop(id, "interrupted", true), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
   ) };
+  holdRun(id, () => active?.id === id);
   send(target, { kind: "run", id, scope: answer.value, created, ...(earlier ? { earlier } : {}) });
   return { ok: true, data: { id, state: "queued" } };
 }
@@ -372,7 +384,7 @@ export async function importFinding({ data }: { data: { finding: Finding; engine
   try {
     await writeRun(record);
   } catch {
-    return fail("backend_unavailable");
+    if (!storageOff()) return fail("backend_unavailable");
   }
   live.set(id, record);
   return { ok: true, data: { id } };
@@ -411,7 +423,8 @@ export async function listRuns(): Promise<Reply<{ runs: RunStatus[]; saved: stri
   try {
     stored = await readRuns();
   } catch {
-    return fail("backend_unavailable");
+    if (!storageOff()) return fail("backend_unavailable");
+    stored = [];
   }
   const merged = new Map(stored.map((record) => [record.id, record]));
   for (const [id, record] of live) merged.set(id, record);
@@ -426,7 +439,8 @@ export async function listRuns(): Promise<Reply<{ runs: RunStatus[]; saved: stri
     live.delete(record.id);
     void removeRun(record.id).catch(() => undefined);
   }
-  return { ok: true, data: { runs: kept.map((record) => settle(record).status), saved } };
+  const tabs = await runsInTabs();
+  return { ok: true, data: { runs: kept.map((record) => ({ ...settle(record, tabs).status, ...(record.imported ? { imported: true as const } : {}) })), saved } };
 }
 
 export async function getRunStatus({ data }: { data: { id: string } }): Promise<Reply<RunStatus>> {
@@ -435,18 +449,18 @@ export async function getRunStatus({ data }: { data: { id: string } }): Promise<
   return record ? { ok: true, data: record.status } : fail("not_found");
 }
 
-/** Every finished check of Nuggets that this device still holds, the newest first. */
+/** Every finished check of Nuggets that this device made and still holds, the newest first. */
 export async function newsHistory(): Promise<Finding[]> {
   if (!supported()) return [];
-  return (await readRuns().catch((): RunRecord[] => [])).toSorted((a, b) => b.created - a.created).flatMap(({ finding }) => (finding?.final && finding.scope.mode === "nuggets" ? [finding] : []));
+  return (await readRuns().catch((): RunRecord[] => [])).toSorted((a, b) => b.created - a.created).flatMap(({ finding, imported }) => (!imported && finding?.final && finding.scope.mode === "nuggets" ? [finding] : []));
 }
 
 /** Golden nuggets and silent gaps in earlier results on this device, with the first date: each is measured against what was seen before. */
 export async function goldHistory(before: string): Promise<Record<string, string>> {
   if (!supported()) return {};
   const first: Record<string, string> = {};
-  for (const { finding } of await readRuns().catch((): RunRecord[] => [])) {
-    if (!finding || finding.observed_at >= before) continue;
+  for (const { finding, imported } of await readRuns().catch((): RunRecord[] => [])) {
+    if (imported || !finding || finding.observed_at >= before) continue;
     for (const n of [...(finding.gold ?? []), ...(finding.chains ?? []).filter((c) => c.subject === "products")]) if (!first[n.id] || finding.observed_at < (first[n.id] ?? "")) first[n.id] = finding.observed_at;
   }
   return first;
@@ -458,7 +472,8 @@ export async function getRunChain({ data }: { data: { id: string } }): Promise<{
   const stored = await readRuns().catch((): RunRecord[] => []);
   const merged = new Map(stored.map((record) => [record.id, record]));
   for (const [id, record] of live) merged.set(id, record);
-  const all = [...merged.values()].map((record) => settle(record));
+  const tabs = await runsInTabs();
+  const all = [...merged.values()].map((record) => settle(record, tabs));
   const own = merged.get(data.id);
   return { parent: own?.parent_id ?? null, explored: exploredQueries(all, data.id), imported: own?.imported === true, report_engine: own?.imported ? own.report_engine ?? null : undefined };
 }

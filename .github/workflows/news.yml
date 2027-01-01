@@ -1,9 +1,10 @@
-# Makes the news on the home page: the same check of Nuggets that a visitor runs, every six hours. The result goes to the branch
-# latest-news and nowhere else. The page shows nothing that is older than twelve hours, so one check that fails goes unnoticed and two do not.
+# Makes the news on the home page: the same check of Nuggets that a visitor runs, every two hours. GitHub
+# skips some of those times, so there are more of them than twelve hours of news need. The result goes to the branch
+# latest-news and nowhere else. The page shows nothing that is older than twelve hours, so a few checks in a row can fail before somebody notices.
 name: Fresh news
 on:
   schedule:
-    - cron: "23 3,9,15,21 * * *"
+    - cron: "23 */2 * * *"
   workflow_dispatch:
   push:
     branches: [main]

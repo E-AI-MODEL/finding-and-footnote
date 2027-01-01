@@ -22,6 +22,7 @@ from sil_explorer.pipeline import ALLOWED_HOSTS, BUDGETS, Hooks, QuestionPipelin
 from sil_explorer.public import build, fragment, sha256  # noqa: E402
 from sil_explorer.validate import FINDING, check_schema, validate  # noqa: E402
 from world import CVE, INJECTION, World  # noqa: E402
+from ngbse.public_transport import ApiReply  # noqa: E402
 
 REF = datetime(2030, 1, 26, 12, 0, tzinfo=timezone.utc)
 QUESTION = f"Did the revised deadline of {CVE} reach the other publications?"
@@ -68,6 +69,25 @@ class InterpretTests(unittest.TestCase):
         self.assertEqual(interpret("openssl severity")["focus"], ["severity"])
         self.assertEqual(interpret("published on 2024-12-31")["identifiers"], [])
 
+    def test_a_number_is_read_with_every_kind_of_dash(self):
+        for typed in ("CVE\u20112021\u201144228", "CVE\u20132021\u201344228", "CVE\u20142021\u201444228", "CVE\u22122021\u221244228", "CVE202144228",
+                      "\uff23\uff36\uff25\uff0d\uff12\uff10\uff12\uff11\uff0d\uff14\uff14\uff12\uff12\uff18", "CVE-2021-\u200b44228"):
+            self.assertEqual(interpret(typed)["identifiers"], ["CVE-2021-44228"], typed)
+
+    def test_a_name_that_starts_with_a_number_stays_whole(self):
+        for typed, expected in (("7-zip", ["7-zip"]), ("7zip", ["7zip"]), ("3CX", ["3cx"]), ("1Password", ["1password"]), ("log4j 2.14-beta", ["log4j", "beta"]),
+                                ("2nd WordPress", ["wordpress"]), ("\u00d8rsted", ["orsted"])):
+            self.assertEqual(interpret(typed)["keywords"], expected, typed)
+
+    def test_a_name_that_cannot_be_read_starts_no_other_search(self):
+        for typed in ("\u0411\u0438\u0442\u0440\u0438\u043a\u0441", "\u5fae\u4fe1 severity", "!!!", "C++"):
+            with self.assertRaises(ValueError, msg=typed):
+                interpret(typed)
+        both = interpret("WordPress \u0411\u0438\u0442\u0440\u0438\u043a\u0441")
+        self.assertEqual(both["keywords"], ["wordpress"])
+        self.assertIn("\u0411\u0438\u0442\u0440\u0438\u043a\u0441", " ".join(both["not_examined"]))
+        self.assertEqual(interpret("recent changes")["mode"], "topic")
+
     def test_rejects_unusable_input(self):
         for bad in ("", "x", "a" * 601, None, "tab\x00null"):
             with self.assertRaises(ValueError):
@@ -75,6 +95,38 @@ class InterpretTests(unittest.TestCase):
 
 
 class ResearchTests(Base):
+    def test_replies_that_cannot_be_read_are_no_absence(self):
+        """HTTP 200 with a login page or another document: nothing was read, so nothing can be missing."""
+        for body in (b"<html>log in</html>", b'{"a": [null]}', b'"x"'):
+            with tempfile.TemporaryDirectory() as tmp:
+                _, _, f, report = run(tmp, lambda method, host, path, **kw: World().ok(body, "text/plain" if host.startswith("raw") else "application/json"))
+                self.assertIsNotNone(f, report)
+                self.assertEqual(f["outcome"], "source_unavailable", body)
+                self.assertNotIn("No sources were found", f["answer"])
+                self.assertEqual({c["state"] for c in f["coverage"] if c["publisher"] in {"NVD", "CVE Program", "CISA KEV"}}, {"not_examined"})
+
+    def test_one_unreadable_source_is_named_and_the_rest_still_counts(self):
+        world = World()
+        _, _, f, report = run(self.tmp.name, lambda method, host, path, **kw: world.ok(b"<html>") if host == "services.nvd.nist.gov" else world(method, host, path, **kw))
+        self.assertIsNotNone(f, report)
+        self.assertEqual(f["outcome"], "partial")
+        self.assertEqual(next(c["state"] for c in f["coverage"] if c["publisher"] == "NVD"), "not_examined")
+
+    def test_a_number_without_a_record_is_said_so(self):
+        world = World()
+
+        def empty(method, host, path, **kw):
+            if host == "www.cisa.gov" or "kev-data" in path:
+                return world(method, host, path, **kw)
+            if path.startswith("/search/"):
+                return world.ok({"items": [], "total_count": 0, "incomplete_results": False})
+            if host == "services.nvd.nist.gov":
+                return world.ok({"vulnerabilities": [], "cveChanges": [], "totalResults": 0})
+            return ApiReply("no_result", http_status=404)
+        _, _, f, report = run(self.tmp.name, empty, "CVE-2030-99999")
+        self.assertIsNotNone(f, report)
+        self.assertEqual(f["conclusion"]["sentence"], "None of the sources that were checked has a record of CVE-2030-99999.")
+
     def test_revised_deadline_equal_downstream_and_stale_issue(self):
         p, _, f, report = run(self.tmp.name, World())
         self.assertEqual(report["removed"], [])

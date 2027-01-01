@@ -23,6 +23,7 @@ from . import agent_docs as D
 from . import agent_record as V
 from . import agent_repo as R
 from . import eaiwork_log as W
+from . import replies
 from . import use_ngbse
 from .conclude import clean, sha256
 from .validate import trace_problems
@@ -198,11 +199,55 @@ def _fields(row):
     return out
 
 
+DAY_FIRST = re.compile(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})(?:,?[ T]+(\d{1,2}:\d{2}(?::\d{2})?)(?:\.\d+)?(?: ?([AP]M))?)?", re.I)
+GOOD_TIME = "Write a time as 2026-12-31T10:00:00Z."
+
+
+def _written(told):
+    """A day written as 31/12/2026 or 12/31/2026. Which number is the month is only read when one of them cannot be it; None when both can."""
+    m = DAY_FIRST.fullmatch(told)
+    if not m:
+        raise ValueError("no day")
+    a, b = int(m[1]), int(m[3])
+    if a <= 12 and b <= 12 and a != b:
+        return None
+    day, month = (b, a) if b > 12 else (a, b)
+    clock = m[5] or "0:00"
+    clock += ":00" if clock.count(":") == 1 else ""
+    return datetime.strptime(f"{m[4]}-{month}-{day} {clock}{m[6] or ''}", "%Y-%m-%d %I:%M:%S%p" if m[6] else "%Y-%m-%d %H:%M:%S")
+
+
+def _moment(value):
+    """The time a log gives, or ValueError. A number counts from 1970, in seconds or in thousandths of any smaller unit."""
+    told = re.sub(r" ?(?:UTC|GMT)$", "+00:00", str(value).strip())
+    if re.fullmatch(r"\d{10}(?:\.\d+)?|\d{13}|\d{16}|\d{19}", told):
+        whole = told.split(".")[0]
+        return datetime.fromtimestamp(float(told) / 10 ** (len(whole) - 10), timezone.utc)
+    try:
+        return datetime.fromisoformat(told.replace("Z", "+00:00"))
+    except ValueError:
+        return _written(told)
+
+
+def _untimed(value):
+    """Why a line has no place in the timeline."""
+    told = clean(value or "", 60)
+    try:
+        two = bool(value) and _moment(value) is None
+    except (ValueError, OverflowError, OSError):
+        two = False
+    if two:
+        return f"“{told}” can be two different days, so it was not guessed. {GOOD_TIME}"
+    return f"The time “{told}” cannot be read. {GOOD_TIME}" if told else "The line has no readable time, so it has no place in the timeline."
+
+
 def _time(value):
     """(UTC time, whether the log gave a time zone)."""
     try:
-        at = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
-    except ValueError:
+        at = _moment(value)
+    except (ValueError, OverflowError, OSError):
+        return None, True
+    if at is None:
         return None, True
     return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(timezone.utc).isoformat(), at.tzinfo is not None
 
@@ -288,7 +333,7 @@ class Trace:
         digest = sha256(raw)
         (self.dir / "captures" / f"{digest}.bin").write_bytes(raw)
         sid, where = "src:log", f"log:{clean(name, 100) or 'log'}#sha256={digest}"
-        zone, seen = True, []
+        zone, seen, untimed = True, [], []
         for number, line, row in rows[:MAX_LINES]:
             f = _fields(row) if row is not None else {}
             at, stated = _time(f.get("time"))
@@ -297,7 +342,8 @@ class Trace:
                 kind = kind if f.get("step") else None
                 why = W.PLACED if kind else W.UNPLACED
             if at is None and kind:
-                kind, why = None, "The line has no readable time, so it has no place in the timeline."
+                kind, why = None, _untimed(f.get("time"))
+                untimed.append(why)
             if kind is None:
                 self.unplaced.append({"line": number, "reason": why, "raw": line[:MAX_VALUE]})
                 continue
@@ -306,6 +352,10 @@ class Trace:
                 f.setdefault("target" if kind in {"policy", "control"} else "source", f["connector"])
             seen.append({"kind": kind, "stage": "start" if kind == "handoff" else kind, "at": at, "line": number, "raw": line[:MAX_VALUE], "why": why,
                          "record": f"log line {number}", "f": {k: f[k] for k in LABEL if k in f}})
+        if not seen and untimed and not self.eaiwork:
+            raise Unusable(f"No line of this log has a time that can be read, so nothing can be put in order. {untimed[0]}")
+        if not any(isinstance(row, dict) for _, _, row in rows):
+            raise Unusable("This file holds no entries that can be read. Each entry needs at least a time and an action.")
         seen.sort(key=lambda s: (s["at"], s["line"]))
         obs = []
         for s in seen:
@@ -569,6 +619,7 @@ def trace(payload, transport, root, *, now=None, sleep=None, note=lambda text: N
     """The checked trace as one dict. Raises Unusable with a readable message for a file that is not a log."""
     import time
     now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    transport = replies.checked(transport)
     shutil.rmtree(root, ignore_errors=True)
     t = Trace(root, payload.get("example") if payload.get("example") in EXAMPLES else None)
     log, page = payload.get("log"), payload.get("page")

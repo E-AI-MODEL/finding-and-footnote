@@ -124,13 +124,19 @@ export function formatLocal(value: string | null): string | null {
 const CVE = /\bCVE-\d{4}-\d{4,7}\b/gi;
 const GHSA = /\bGHSA(?:-[23456789cfghjmpqrvwx]{4}){3}\b/gi;
 
+/** Plain signs for what a phone, a document or another keyboard made of them. Mirrors PLAIN in interpret.py. */
+export const plainSigns = (typed: string): string => typed
+  .replace(/[\u2010-\u2015\u2212\uFE58\uFE63]/g, "-")
+  .replace(/[\uFF01-\uFF5E]/g, (sign) => String.fromCharCode(sign.charCodeAt(0) - 0xfee0))
+  .replace(/\u00AD|\u200B|\u200C|\u200D|\u2060|\uFEFF/g, "");
+
 /**
  * Identifiers a text names, as a hint while typing. The research service decides for itself
  * (backend/sil_explorer/interpret.py); it examines at most three.
  */
 export function findIdentifiers(typed: string): { used: string[]; dropped: string[] } {
-  const text = typed
-    .replace(/\bCVE[\s_:-]*((?:19|20)\d{2})[\s_-]+(\d{4,7})\b/gi, "CVE-$1-$2")
+  const text = plainSigns(typed)
+    .replace(/\bCVE[\s_:-]*((?:19|20)\d{2})[\s_-]*(\d{4,7})\b/gi, "CVE-$1-$2")
     .replace(/(?<![\w.-])((?:19|20)\d{2})-(\d{4,7})(?![\w-])/g, "CVE-$1-$2")
     .replace(/\bGHSA((?:[\s_-]+[23456789cfghjmpqrvwx]{4}){3})\b/gi, (_, tail: string) => `GHSA-${(tail.toLowerCase().match(/[0-9a-z]{4}/g) ?? []).join("-")}`);
   const cves = [...new Set((text.match(CVE) ?? []).map((m) => m.toUpperCase()))].toSorted();

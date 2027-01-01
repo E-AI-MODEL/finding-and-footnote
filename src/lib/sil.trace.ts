@@ -1,6 +1,8 @@
 // Agent Trace: the report the engine makes of one log and one public page, and its Markdown export.
 import { z } from "zod";
 
+import { plainSigns } from "./sil.format";
+
 const text = (max: number) => z.string().max(max);
 const count = z.number().int().nonnegative();
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
@@ -108,7 +110,7 @@ export const insideRepo = (s: TraceStep): boolean => /^(Runs here: |Agent code: 
 export const ofRead = (found: number, read: number | null): string => (read === null ? "not read" : `${found} of ${read}`);
 
 /** The number of a vulnerability from what was typed, or null. */
-export const cveId = (typed: string): string | null => /^CVE-\d{4}-\d{4,7}$/.exec(typed.trim().toUpperCase())?.[0] ?? null;
+export const cveId = (typed: string): string | null => /^CVE-\d{4}-\d{4,7}$/.exec(plainSigns(typed).trim().toUpperCase())?.[0] ?? null;
 
 /** What is visible in a project, in words. These facts are also the reason for a suggestion. */
 export const projectFacts = (p: TraceProject): string[] => [

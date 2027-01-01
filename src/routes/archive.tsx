@@ -14,17 +14,18 @@ import { useStartSearch } from "@/components/sil/Leads";
 import { deliverFile } from "@/lib/sil.actions";
 import { getHistory } from "@/lib/sil.engine";
 import { caseMarkdown, caseRecheck, caseText, CATEGORY } from "@/lib/sil.history";
+import { linkText } from "@/lib/sil.search";
 import type { History, HistoryFinding } from "@/lib/sil.schema";
 
 const historyQuery = queryOptions({ queryKey: ["history"], queryFn: () => getHistory(), staleTime: 600_000 });
 
 export const Route = createFileRoute("/archive")({
   validateSearch: z.object({
-    party: z.string().optional(),
-    type: z.string().optional(),
-    status: z.string().optional(),
-    id: z.string().optional(),
-    case: z.string().optional(),
+    party: linkText,
+    type: linkText,
+    status: linkText,
+    id: linkText,
+    case: linkText,
   }),
   head: () => ({
     meta: [

@@ -22,10 +22,17 @@ MIN_QUESTION = 2
 MAX_QUESTION = 600
 # Loosely typed identifiers, as people type them in a search box: "cve 2021 44228", "2021-44228",
 # "ghsa jfh8 c2jp 5v3q". They are rewritten to the canonical form before anything else reads the text.
-LOOSE_CVE = re.compile(r"\bCVE[\s_:-]*((?:19|20)\d{2})[\s_-]+(\d{4,7})\b", re.I)
+LOOSE_CVE = re.compile(r"\bCVE[\s_:-]*((?:19|20)\d{2})[\s_-]*(\d{4,7})\b", re.I)
 BARE_CVE = re.compile(r"(?<![\w.-])((?:19|20)\d{2})-(\d{4,7})(?![\w-])")
 LOOSE_GHSA = re.compile(r"\bGHSA((?:[\s_-]+[23456789cfghjmpqrvwx]{4}){3})\b", re.I)
 MAX_IDENTIFIERS = 3
+# What a phone, a document or another keyboard makes of plain signs: every kind of dash, full-width signs, and signs without a width.
+PLAIN = {**dict.fromkeys([*range(0x2010, 0x2016), 0x2212, 0xFE58, 0xFE63], "-"), **{0xFF01 + i: chr(0x21 + i) for i in range(94)},
+         **dict.fromkeys([0xAD, *range(0x200B, 0x200E), 0x2060, 0xFEFF])}
+LETTERS = str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "Æ": "AE", "ß": "ss", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D"})
+# A name may start with a number: 7-zip, 3CX, 1Password. "24h" and "2nd" are no names.
+WORD = re.compile(r"(?<![a-z0-9.+-])\d{1,4}-?[a-z][a-z0-9.+-]{1,30}|[a-z][a-z0-9.+-]{1,30}")
+COUNTED = re.compile(r"\d+-?(?:st|nd|rd|th|hrs?|hours?|days?|weeks?|months?|years?)")
 
 # Hosts whose URLs name a record this service can address through a reviewed route.
 KNOWN_URL_HOSTS = {"nvd.nist.gov", "github.com", "osv.dev", "www.cve.org", "cve.org", "www.cisa.gov", "api.osv.dev"}
@@ -162,15 +169,24 @@ def canonical(text):
     return "".join(out)
 
 
+def _unread(text):
+    """The words in letters that cannot be searched for here, such as Cyrillic or Chinese."""
+    return [w for w in text.split() if any(ch.isalpha() and not ch.isascii() for ch in unicodedata.normalize("NFKD", w.translate(LETTERS)))]
+
+
 def _fold(text):
-    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").lower()
+    return unicodedata.normalize("NFKD", text.translate(LETTERS)).encode("ascii", "ignore").decode("ascii").lower()
+
+
+def clean_note(words):
+    return f"Not searched for, because only Latin letters can be read here: {' '.join(words)[:120]}"
 
 
 def interpret(question):
     """Return the research scope for a question, or raise ValueError for unusable input."""
     if not isinstance(question, str):
         raise ValueError("question must be text")
-    text = canonical(" ".join(question.split()))
+    text = canonical(" ".join(question.translate(PLAIN).split()))
     if not MIN_QUESTION <= len(text) <= MAX_QUESTION or any(ord(ch) < 32 for ch in text):
         raise ValueError("question length")
     cves = sorted({m.upper() for m in CVE.findall(text)})
@@ -193,9 +209,9 @@ def interpret(question):
     if "cisa" in publishers and "kev" in folded and not focus and not identifiers and len(publishers) == 1:
         focus = ["deadline"]          # "kev" on its own asks about the catalogue's deadlines, as before
     keywords = []
-    for w in re.findall(r"[a-z][a-z0-9.+-]{1,30}", plain):
+    for w in WORD.findall(plain):
         w = w.strip(".+-")
-        if len(w) >= 2 and w not in STOP and w not in keywords:
+        if len(w) >= 2 and w not in STOP and w not in keywords and not COUNTED.fullmatch(w):
             keywords.append(w)
     keywords = [package["purl"][:40]] if package else keywords[:3]
     if identifiers:
@@ -204,6 +220,10 @@ def interpret(question):
         mode = "keyword"
     else:
         mode = "topic"
+    unread = _unread(URL.sub(" ", text))
+    # A search for everything recent is no answer to a name that could not be read.
+    if mode == "topic" and (unread or not (focus or publishers or window_days or re.search(r"[a-z]{2}", folded))):
+        raise ValueError("no product name or number that can be read")
     return {"mode": mode, "identifiers": identifiers, "focus": focus, "focus_labels": [FOCUS_LABEL[f] for f in focus],
             "keywords": keywords if mode == "keyword" else [],
             "package": package if mode == "keyword" else None,
@@ -211,4 +231,5 @@ def interpret(question):
             "window_days": window_days, "window_hours": window_hours,
             "not_examined": ([f"You named more than {MAX_IDENTIFIERS} IDs. Not checked: {', '.join(dropped)}"] if dropped else [])
             + ([f"This link was not opened because the site is not on the source list: {h}" for h in sorted(set(ignored_urls))][:3])
+            + ([clean_note(unread)] if unread else [])
             + ([f"The longest period is {MAX_WINDOW_DAYS} days. Older changes were not searched for."] if too_long else [])}

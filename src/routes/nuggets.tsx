@@ -21,6 +21,7 @@ import type { Gold } from "@/lib/sil.gold";
 import { cancelRun, newsHistory, startRun } from "@/lib/sil.engine";
 import { lastNews, useResult, useRuns } from "@/lib/sil.latest";
 import { endedText, isActive, PROBLEM, sourceWarnings } from "@/lib/sil.labels";
+import { findIdentifiers } from "@/lib/sil.format";
 import { useReady } from "@/lib/sil.ready";
 import { remember, remembered, useRemembered } from "@/lib/sil.remember";
 import { deliverFile } from "@/lib/sil.actions";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/nuggets")({
   component: Nuggets,
 });
 
-const cveIn = (text: string) => /CVE-\d{4}-\d{4,}/i.exec(text)?.[0].toUpperCase() ?? null;
+const cveIn = (text: string) => findIdentifiers(text).used.find((id) => id.startsWith("CVE-")) ?? null;
 const oneOf = (run: RunStatus) => run.scope.identifiers[0] ?? null;
 
 /** What one check gave: first what stands out over the chain, then the news, then what else was followed. Sources that did not answer are always named. */
@@ -94,7 +95,7 @@ function Nuggets() {
   const { auto } = useRemembered();
   const byItself = busy !== undefined && busy.id === auto;
   const running = busy?.scope.mode === "nuggets" && !byItself ? busy : undefined;
-  const mine = all.filter((r) => r.scope.mode === "nuggets");
+  const mine = all.filter((r) => r.scope.mode === "nuggets" && !r.imported);
   const newsRun = lastNews(all);
   const newest = mine.find((r) => !isActive(r));
   const lastOne = newest && oneOf(newest) && newest.final_available ? newest : undefined;

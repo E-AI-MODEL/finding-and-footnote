@@ -22,6 +22,7 @@ export function RunRow({ run, saved = false }: { run: RunStatus; saved?: boolean
               {run.state === "running" && <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
               {runStateText(run)}
             </span>
+            {run.imported && <span className="rounded-sm border border-input px-1.5 text-xs font-medium">From a file</span>}
             {saved && (
               <span className="rounded-sm border border-primary/30 bg-brand-soft px-1.5 text-xs font-medium text-brand">
                 Saved

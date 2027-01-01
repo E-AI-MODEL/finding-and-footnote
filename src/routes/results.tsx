@@ -6,6 +6,7 @@ import { AskResults } from "@/components/sil/AskResults";
 import { PageHero, Panel } from "@/components/sil/PageHero";
 import { Notice } from "@/components/sil/controls";
 import { TiltList } from "@/components/sil/motion";
+import { StorageNote } from "@/components/sil/StorageNote";
 import { RunRow, RunRowSkeleton } from "@/components/sil/RunList";
 import { importFinding, listRuns } from "@/lib/sil.engine";
 import { readReportBundle, verifyAuditDigest, verifyProjection } from "@/lib/sil.report";
@@ -64,6 +65,7 @@ function RunsPage() {
         <p>Your earlier checks. This device keeps the newest 30 for three days, or longer if you save them. <Link to="/archive" className="font-medium text-foreground underline underline-offset-4">Research cases</Link></p>
       </PageHero>
       <div className="page-panels">
+      <StorageNote />
       {(trace !== null || done.some((run) => run.final_available || run.partial_available)) && <AskResults ids={done.map((run) => run.id)} />}
       {runs.isPending && (
         <ul className="grid gap-2" aria-label="Loading results">

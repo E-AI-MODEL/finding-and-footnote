@@ -1,6 +1,10 @@
 // What changed in Project SIL, newest first: one short line per change that a visitor can notice. Every pull request that changes what
 // somebody sees or how a result comes about adds a line here (AGENTS.md).
 export const CHANGES: readonly (readonly [day: string, what: string])[] = [
+  ["2027-01-01", "A source that answers with something unreadable counts as not read, never as nothing found. A CVE number without a record says so."],
+  ["2027-01-01", "Search reads every kind of dash and names such as 7-zip and 3CX. A name in letters it cannot read no longer starts a search for something else."],
+  ["2027-01-01", "A check can start again at once after a lost connection or a reload. Opening a report file no longer hides your own news."],
+  ["2027-01-01", "Agent Trace reads more kinds of dates. When it can read none, it says so and shows how to write one."],
   ["2026-12-31", "Discovery asks once about each dated CISA KEV addition, keeping the evidence from every captured copy together."],
   ["2026-12-31", "A change of a few days old is no longer called older than 30 days. Records that one publisher changed together are told once, and Discovery shows the questions of the last run apart from earlier ones."],
   ["2026-12-31", "The intro keeps its opening, style and length, with updated research sources and all four SIL functions."],

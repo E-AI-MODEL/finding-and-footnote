@@ -11,4 +11,6 @@ export type FromWorker =
   | { kind: "status"; id: string; status: string; finding: string | null }
   | { kind: "carry"; id: string; state: string; journal: Uint8Array }
   | { kind: "ended"; id: string }
-  | { kind: "note"; n: number; text: string };
+  | { kind: "note"; n: number; text: string }
+  // The engine could not be loaded. This worker cannot recover from that: a browser remembers a failed import, so the page starts a new one.
+  | { kind: "down" };
