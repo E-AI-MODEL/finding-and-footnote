@@ -11,6 +11,7 @@
   <a href="#what-you-can-do">What you can do</a> ·
   <a href="#a-real-result">A real result</a> ·
   <a href="#how-it-works">How it works</a> ·
+  <a href="#the-security-information-chain">The chain</a> ·
   <a href="#sources">Sources</a> ·
   <a href="#limits">Limits</a> ·
   <a href="#run-it-yourself">Run it yourself</a>
@@ -89,6 +90,14 @@ flowchart TD
 - **No AI writes the news.** Texts are built with fixed rules from what the records say. Deep search is the one place where a model helps: it may choose between next questions that the engine already found.
 - **Evidence first.** Every answer of a source is kept with its checksum. A result that does not pass both checks is not shown.
 - **No score of our own.** You see the rating that a source gave, and who gave it.
+
+## The security information chain
+
+Security information moves through 17 functions, from the first report to verification and reassessment. SIL follows both the information route and the delivery of the fix, including the places where security tools and teams use that information.
+
+![The 17 functions of the security information chain, with two parallel routes and feedback.](docs/images/security-information-chain.svg)
+
+[Explore all 17 functions, current source coverage and development priorities.](docs/security-information-chain.md)
 
 ## Sources
 
