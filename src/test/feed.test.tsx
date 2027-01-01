@@ -86,21 +86,26 @@ describe("the feed", () => {
     const c = newsCard(five[0]!, "2026-12-27");
     render(<TakeCard card={() => c} id="f:1" name="x" />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /^Keep in your feed: x$/ }));
+    await choose(/^More ?: x$/, /^Keep/);
     await flush();
-    expect(screen.getByRole("button", { name: /^Kept/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Kept")).toBeTruthy();
     await letGo("f:1");
   });
 });
 
-describe("the cross on a card", () => {
+async function choose(menu: RegExp, item: RegExp) {
+  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+}
+
+describe("putting a card away", () => {
   it("puts it away, and the next one takes its place", async () => {
     const finding = check("a", five, []);
     remember({ marks: { run: "a", of: {} } });
     render(<NewsView finding={finding} />);
     await flush();
     expect(titles().slice(0, 3)).toEqual(["Item 1", "Item 2", "Item 3"]);
-    fireEvent.click(screen.getByRole("button", { name: "Put away: CVE-2026-10001" }));
+    await choose(/^More ?: CVE-2026-10001$/, /^Put away/);
     await flush();
     expect(titles().slice(0, 3)).toEqual(["Item 2", "Item 3", "Item 4"]);
     expect(screen.getByText("Put away (1)")).toBeTruthy();
@@ -113,6 +118,6 @@ describe("the cross on a card", () => {
     render(<NewsView finding={check("one", five, [])} />);
     await flush();
     expect(titles()[0]).toBe("Item 1");
-    expect(screen.queryByRole("button", { name: /^Put away/ })).toBeNull();
+    expect(screen.queryByText("Put away (1)")).toBeNull();
   });
 });

@@ -18,8 +18,10 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as InquiryRouteImport } from './routes/inquiry'
 import { Route as NuggetsRouteImport } from './routes/nuggets'
 import { Route as OnderzoekenRouteImport } from './routes/onderzoeken'
+import { Route as RememberRouteImport } from './routes/remember'
 import { Route as ResultsRouteImport } from './routes/results'
 import { Route as TraceRouteImport } from './routes/trace'
+import { Route as YoursRouteImport } from './routes/yours'
 import { Route as ApiGithubRouteImport } from './routes/api/github'
 import { Route as ApiNewestRouteImport } from './routes/api/newest'
 import { Route as ApiSourceRouteImport } from './routes/api/source'
@@ -72,6 +74,11 @@ const OnderzoekenRoute = OnderzoekenRouteImport.update({
   path: '/onderzoeken',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RememberRoute = RememberRouteImport.update({
+  id: '/remember',
+  path: '/remember',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResultsRoute = ResultsRouteImport.update({
   id: '/results',
   path: '/results',
@@ -80,6 +87,11 @@ const ResultsRoute = ResultsRouteImport.update({
 const TraceRoute = TraceRouteImport.update({
   id: '/trace',
   path: '/trace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YoursRoute = YoursRouteImport.update({
+  id: '/yours',
+  path: '/yours',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubRoute = ApiGithubRouteImport.update({
@@ -123,8 +135,10 @@ export interface FileRoutesByFullPath {
   '/inquiry': typeof InquiryRoute
   '/nuggets': typeof NuggetsRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/remember': typeof RememberRoute
   '/results': typeof ResultsRoute
   '/trace': typeof TraceRoute
+  '/yours': typeof YoursRoute
   '/api/github': typeof ApiGithubRoute
   '/api/newest': typeof ApiNewestRoute
   '/api/source': typeof ApiSourceRoute
@@ -142,8 +156,10 @@ export interface FileRoutesByTo {
   '/inquiry': typeof InquiryRoute
   '/nuggets': typeof NuggetsRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/remember': typeof RememberRoute
   '/results': typeof ResultsRoute
   '/trace': typeof TraceRoute
+  '/yours': typeof YoursRoute
   '/api/github': typeof ApiGithubRoute
   '/api/newest': typeof ApiNewestRoute
   '/api/source': typeof ApiSourceRoute
@@ -162,8 +178,10 @@ export interface FileRoutesById {
   '/inquiry': typeof InquiryRoute
   '/nuggets': typeof NuggetsRoute
   '/onderzoeken': typeof OnderzoekenRoute
+  '/remember': typeof RememberRoute
   '/results': typeof ResultsRoute
   '/trace': typeof TraceRoute
+  '/yours': typeof YoursRoute
   '/api/github': typeof ApiGithubRoute
   '/api/newest': typeof ApiNewestRoute
   '/api/source': typeof ApiSourceRoute
@@ -183,8 +201,10 @@ export interface FileRouteTypes {
     | '/inquiry'
     | '/nuggets'
     | '/onderzoeken'
+    | '/remember'
     | '/results'
     | '/trace'
+    | '/yours'
     | '/api/github'
     | '/api/newest'
     | '/api/source'
@@ -202,8 +222,10 @@ export interface FileRouteTypes {
     | '/inquiry'
     | '/nuggets'
     | '/onderzoeken'
+    | '/remember'
     | '/results'
     | '/trace'
+    | '/yours'
     | '/api/github'
     | '/api/newest'
     | '/api/source'
@@ -221,8 +243,10 @@ export interface FileRouteTypes {
     | '/inquiry'
     | '/nuggets'
     | '/onderzoeken'
+    | '/remember'
     | '/results'
     | '/trace'
+    | '/yours'
     | '/api/github'
     | '/api/newest'
     | '/api/source'
@@ -241,8 +265,10 @@ export interface RootRouteChildren {
   InquiryRoute: typeof InquiryRoute
   NuggetsRoute: typeof NuggetsRoute
   OnderzoekenRoute: typeof OnderzoekenRoute
+  RememberRoute: typeof RememberRoute
   ResultsRoute: typeof ResultsRoute
   TraceRoute: typeof TraceRoute
+  YoursRoute: typeof YoursRoute
   ApiGithubRoute: typeof ApiGithubRoute
   ApiNewestRoute: typeof ApiNewestRoute
   ApiSourceRoute: typeof ApiSourceRoute
@@ -316,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnderzoekenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/remember': {
+      id: '/remember'
+      path: '/remember'
+      fullPath: '/remember'
+      preLoaderRoute: typeof RememberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/results': {
       id: '/results'
       path: '/results'
@@ -328,6 +361,13 @@ declare module '@tanstack/react-router' {
       path: '/trace'
       fullPath: '/trace'
       preLoaderRoute: typeof TraceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/yours': {
+      id: '/yours'
+      path: '/yours'
+      fullPath: '/yours'
+      preLoaderRoute: typeof YoursRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github': {
@@ -385,8 +425,10 @@ const rootRouteChildren: RootRouteChildren = {
   InquiryRoute: InquiryRoute,
   NuggetsRoute: NuggetsRoute,
   OnderzoekenRoute: OnderzoekenRoute,
+  RememberRoute: RememberRoute,
   ResultsRoute: ResultsRoute,
   TraceRoute: TraceRoute,
+  YoursRoute: YoursRoute,
   ApiGithubRoute: ApiGithubRoute,
   ApiNewestRoute: ApiNewestRoute,
   ApiSourceRoute: ApiSourceRoute,

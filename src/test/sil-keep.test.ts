@@ -33,4 +33,12 @@ describe("which results stay on the device", () => {
     expect(kept).toHaveLength(KEEP_RUNS + 1);
     expect(dropped.map((r) => r.id)).toEqual([`p${KEEP_RUNS}`, `p${KEEP_RUNS + 1}`]);
   });
+
+  it("keeps the results that a kept follow-up began from, so the way back works", () => {
+    const fresh = { id: "c", created: now - 1, parent_id: "b" }, middle = { id: "b", created: now - 2 * KEEP_MS, parent_id: "a" };
+    const first = { id: "a", created: now - 3 * KEEP_MS }, other = { id: "x", created: now - 3 * KEEP_MS };
+    const { kept, dropped } = sortKept([fresh, middle, first, other], { saved: new Set(), busy: idle, now });
+    expect(kept.map((r) => r.id)).toEqual(["c", "b", "a"]);
+    expect(dropped.map((r) => r.id)).toEqual(["x"]);
+  });
 });

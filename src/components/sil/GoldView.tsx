@@ -11,7 +11,7 @@ import { ChainView } from "./ChainView";
 import { EffectView } from "./EffectView";
 import { Disclosure } from "./Disclosure";
 import { Panel } from "./PageHero";
-import { BringBack, PutAway } from "./PutAway";
+import { BringBack } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { TakeCard } from "./TakeCard";
 
@@ -33,7 +33,7 @@ function Trail({ steps }: { steps: Gold["trail"] }) {
 }
 
 /** A fact of the chain without a nugget, with the condition it misses. A silent gap also has its own seed. */
-function Followed({ finding, c, before, at }: { finding: Shown; c: Chain; before: string | undefined; at: string }) {
+export function Followed({ finding, c, before, at }: { finding: Shown; c: Chain; before: string | undefined; at: string }) {
   return (
     <li>
       {isSilent(c) && <p className="text-xs font-medium text-signal">Silently missing{before && `. Still open: seen before on this device, on ${formatMoment(before) ?? before}`}</p>}
@@ -99,7 +99,7 @@ export function GoldCard({ finding, n, before, place = null }: { finding: Shown;
   const effect = effectOf(finding, n.record);
   return (
     <li tabIndex={-1} className="sil-case-reader sil-news-card outline-hidden">
-      <div className="sil-reader-heading"><p className="sil-section-tag">Golden nugget{before && " · Seen before"}</p><div className="flex shrink-0 items-center gap-2"><p className="sil-section-tag">{n.record}</p>{place === "page" && <PutAway card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} />}</div></div>
+      <div className="sil-reader-heading"><p className="sil-section-tag">Golden nugget{before && " · Seen before"}</p><p className="sil-section-tag">{n.record}</p></div>
       {records.length > 1 && <Drawing records={records} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{title}</h3>
       <p className="mt-2 text-[15px] leading-relaxed break-words">{text}</p>
@@ -115,7 +115,7 @@ export function GoldCard({ finding, n, before, place = null }: { finding: Shown;
         <Trail steps={n.trail} />
         <p className="mt-3"><Link to="/trace" search={{ q: n.record }} className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4">Follow {n.record}</Link></p>
       </Disclosure>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">{place === "away" && <BringBack id={n.id} name={n.title} />}<TakeCard card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} className="ml-auto" /></div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">{place === "away" && <BringBack id={n.id} name={n.title} />}<TakeCard card={() => goldCard(finding, n, finding.observed_at)} id={n.id} name={n.title} away={place === "page"} className="ml-auto" /></div>
     </li>
   );
 }

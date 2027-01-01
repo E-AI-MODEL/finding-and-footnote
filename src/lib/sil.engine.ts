@@ -12,7 +12,7 @@ import { holdRun, letRunGo, runsInTabs } from "./engine/locks";
 import type { FromWorker, ToWorker } from "./engine/protocol";
 import { storageOff, readRun, readRuns, readValue, removeRun, writeRun, writeValue, type RunRecord } from "./engine/store";
 import { traceReplySchema, type AgentTrace, type TraceRequest } from "./sil.trace";
-import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type History, type Reply, type RunResult, type RunStatus, type ReportEngine } from "./sil.schema";
+import { findingSchema, historySchema, statusSchema, type BackendProblem, type Finding, type Origin, type History, type Reply, type RunResult, type RunStatus, type ReportEngine } from "./sil.schema";
 
 const RUN_LIMIT_MS = 330_000;
 const INQUIRY_STARTUP_LIMIT_MS = 120_000;
@@ -289,7 +289,7 @@ export async function forgetQuestions(): Promise<void> {
 }
 
 /** `gap` hands one open question of an earlier Discovery to a trace; a Discovery takes them all along. */
-export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: DiscoveryDays; gap?: string; nuggets?: { cve: string | null } } }): Promise<Reply<{ id: string; state: "queued" }>> {
+export async function startRun({ data }: { data: { question: string; parentId?: string; inquiryDays?: DiscoveryDays; gap?: string; origin?: Origin; nuggets?: { cve: string | null } } }): Promise<Reply<{ id: string; state: "queued" }>> {
   if (!supported()) return fail("backend_unavailable");
   if (active) return fail("busy");
   if (data.parentId && !/^[0-9a-f]{32}$/.test(data.parentId)) return fail("not_found");
@@ -328,7 +328,8 @@ export async function startRun({ data }: { data: { question: string; parentId?: 
     outcome: null,
   });
   if (!status.success) return fail("invalid_response");
-  save({ id, created: Date.now(), status: status.data, finding: null, ...(data.parentId ? { parent_id: data.parentId, lead: data.question.slice(0, 120) } : {}) });
+  const parent = data.parentId ?? data.origin?.run;
+  save({ id, created: Date.now(), status: status.data, finding: null, ...(parent ? { parent_id: parent, lead: data.question.slice(0, 120) } : {}), ...(data.origin ? { origin: data.origin } : {}) });
   const isInquiry = data.inquiryDays !== undefined;
   active = { id, waitingForInquiryStart: isInquiry, cancelTimer: afterAwake(
     () => stop(id, "interrupted", true), isInquiry ? INQUIRY_STARTUP_LIMIT_MS : RUN_LIMIT_MS,
@@ -440,7 +441,7 @@ export async function listRuns(): Promise<Reply<{ runs: RunStatus[]; saved: stri
     void removeRun(record.id).catch(() => undefined);
   }
   const tabs = await runsInTabs();
-  return { ok: true, data: { runs: kept.map((record) => ({ ...settle(record, tabs).status, ...(record.imported ? { imported: true as const } : {}) })), saved } };
+  return { ok: true, data: { runs: kept.map((record) => ({ ...settle(record, tabs).status, ...(record.imported ? { imported: true as const } : {}), ...(record.origin ? { origin: record.origin } : {}) })), saved } };
 }
 
 export async function getRunStatus({ data }: { data: { id: string } }): Promise<Reply<RunStatus>> {
@@ -467,7 +468,7 @@ export async function goldHistory(before: string): Promise<Record<string, string
 }
 
 /** The result this deeper search started from, and every search already done from the same first result. */
-export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[]; imported: boolean; report_engine?: ReportEngine | null | undefined }> {
+export async function getRunChain({ data }: { data: { id: string } }): Promise<{ parent: string | null; explored: string[]; imported: boolean; origin?: Origin | undefined; report_engine?: ReportEngine | null | undefined }> {
   if (!supported()) return { parent: null, explored: [], imported: false };
   const stored = await readRuns().catch((): RunRecord[] => []);
   const merged = new Map(stored.map((record) => [record.id, record]));
@@ -475,7 +476,7 @@ export async function getRunChain({ data }: { data: { id: string } }): Promise<{
   const tabs = await runsInTabs();
   const all = [...merged.values()].map((record) => settle(record, tabs));
   const own = merged.get(data.id);
-  return { parent: own?.parent_id ?? null, explored: exploredQueries(all, data.id), imported: own?.imported === true, report_engine: own?.imported ? own.report_engine ?? null : undefined };
+  return { parent: own?.parent_id ?? null, explored: exploredQueries(all, data.id), imported: own?.imported === true, origin: own?.origin, report_engine: own?.imported ? own.report_engine ?? null : undefined };
 }
 
 export async function getRunResult({ data }: { data: { id: string } }): Promise<Reply<RunResult>> {

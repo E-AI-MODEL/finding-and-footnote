@@ -4,7 +4,6 @@ import { linksOf } from "@/lib/sil.card";
 import type { FeedItem } from "@/lib/sil.feed";
 import { formatMoment } from "@/lib/sil.format";
 import { Disclosure } from "./Disclosure";
-import { PutAway } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
 import { TakeCard } from "./TakeCard";
@@ -15,7 +14,7 @@ export function FeedCard({ item, cross }: { item: FeedItem; cross: boolean }) {
   const links = linksOf(c);
   return (
     <li tabIndex={-1} className="sil-case-reader sil-news-card outline-hidden">
-      <div className="sil-reader-heading"><p className="sil-section-tag">{c.tag}{state && <span className="text-brand"> · {state === "new" ? "New" : "Changed"}</span>}</p><div className="flex shrink-0 items-center gap-2">{c.day && <p className="sil-section-tag">{c.day}</p>}{cross && <PutAway card={() => c} id={item.key} name={c.title} />}</div></div>
+      <div className="sil-reader-heading"><p className="sil-section-tag">{c.tag}{state && <span className="text-brand"> · {state === "new" ? "New" : "Changed"}</span>}</p>{c.day && <p className="sil-section-tag">{c.day}</p>}</div>
       {c.records && <Drawing records={c.records} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{c.title}</h3>
       {changes.length > 0 && <p className="mt-2 text-[15px] leading-relaxed break-words"><span className="font-semibold">What changed: </span>{changes.join(" ")}</p>}
@@ -32,7 +31,7 @@ export function FeedCard({ item, cross }: { item: FeedItem; cross: boolean }) {
         </Disclosure>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
-        <TakeCard card={() => c} id={item.key} name={c.title} className="ml-auto" />
+        <TakeCard card={() => c} id={item.key} name={c.title} away={cross} className="ml-auto" />
       </div>
     </li>
   );

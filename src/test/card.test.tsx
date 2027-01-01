@@ -152,7 +152,8 @@ describe("the buttons", () => {
     setSoftware("Forgejo 15.0.3", true);
     render(<NewsView finding={early} />);
     expect(screen.getByText("You use Forgejo 15.0.3")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Copy as text: CVE-2026-159194$/ }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Share ?: CVE-2026-159194$/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /^Copy as text/ }));
     await act(async () => { await Promise.resolve(); });
     expect(wrote.mock.calls[0]?.[0]).toContain("CVE-2026-159194");
     expect(wrote.mock.calls[0]?.[0]).not.toMatch(/15\.0\.3|You use/);
@@ -163,15 +164,15 @@ describe("the buttons", () => {
     const [, c] = cards[0] ?? [];
     if (!c) throw new Error("no card");
     render(<TakeCard card={() => c} name="x" />);
-    fireEvent.keyDown(screen.getByRole("button", { name: /^Share or save as a file: x$/ }), { key: "Enter" });
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent?.replace(/(\)|Markdown|link).*/, "$1"))).toEqual(["Picture (.png)", "Markdown", "Copy as Markdown", "Copy the link"]);
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Share ?: x$/ }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent?.replace(/(\)|Markdown|link).*/, "$1"))).toEqual(["Copy as textFor a chat or a mail.", "Picture (.png)", "Markdown", "Copy as Markdown", "Copy the link"]);
     fireEvent.click(screen.getByRole("menuitem", { name: /^Copy as Markdown/ }));
     await act(async () => { await Promise.resolve(); });
     expect(wrote.mock.calls[0]?.[0]).toMatch(/^## /);
   });
   it("wait until the search is done", () => {
     render(<NewsView finding={{ ...early, final: false }} />);
-    expect(screen.queryByRole("button", { name: /^Copy/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Share/ })).toBeNull();
     expect(screen.getAllByRole("button", { name: /^I use this/ }).length).toBeGreaterThan(0);
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { exportChoices } from "@/components/sil/ExportMenu";
 import { RunProgress } from "@/components/sil/RunProgress";
-import { WhatNow } from "@/components/sil/WhatNow";
+import { ActionMenu } from "@/components/sil/ActionMenu";
 import { outcomeRows } from "@/lib/sil.outcome";
 import { plainQuestion, topQuestions } from "@/lib/sil.plain";
 import { findingToMarkdown } from "@/lib/sil.report";
@@ -76,7 +76,8 @@ describe("what a page shows while it works and when it is done", () => {
   it("says of every export what it is good for", () => {
     const go = vi.fn();
     const choices = exportChoices(silent, silent.run_id);
-    render(<WhatNow note="Kept." choices={choices.map((c) => ({ ...c, run: go }))} />);
+    render(<ActionMenu label="Share" name="this result" acts={choices.map((c) => ({ ...c, run: go }))} />);
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Share ?: this result$/ }), { key: "Enter" });
     for (const c of choices) expect(screen.getByText(c.hint)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Continue with your AI assistant"));
     expect(go).toHaveBeenCalledTimes(1);

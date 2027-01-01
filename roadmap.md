@@ -20,3 +20,4 @@
 - [x] Show research sources and clarify SIL's purpose and the four function choices on the homepage. Phone and desktop checked; source coverage expands and closes.
 - [x] SIL breken en herstellen (1 jan 2027): onleesbare bronnen, streepjes en namen met een cijfer, herstarten na verbindingsverlies of herladen, bestanden apart van eigen nieuws, links, geblokkeerde opslag, datums in logs. Dezelfde aanvallen herhaald in de app. Niet gepubliceerd (wacht op: akkoord van de eigenaar).
 - [ ] Gedeeld nieuws elke twee uur: nagaan of de homepage een dag lang nieuws houdt (wacht op: de nieuwe planning op GitHub).
+- [x] Eén gelaagde opbouw (1 jan 2027): overzicht, item, hele lijst en bewijs voor alle vier functies; vervolg komt terug bij zijn begin; balk met Discovery, Nuggets, Trace en Yours; één Share en één More. Twee echte vervolgstappen per functie nagelopen. Niet gepubliceerd (wacht op: akkoord van de eigenaar).

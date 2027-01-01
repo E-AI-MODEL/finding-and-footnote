@@ -27,7 +27,7 @@ function Empty({ view, every }: { view: View; every: number }) {
     <div className="panel panel-working text-[15px] leading-relaxed">
       <p>{view === "kept" ? "You kept no card yet. Tap Keep on any card, in every function, and it stays here." : "Nothing came in yet."}</p>
       {view === "all" && <p className="mt-1">{every > 0 ? "New items show here after the next check." : "Let Nuggets look by itself, and new items show here."}</p>}
-      <p className="mt-1 flex flex-wrap gap-x-5"><Link to="/nuggets" className={link}>Get the news</Link>{view === "all" && every === 0 && <Link to="/nuggets" hash="remember" className={link}>Look by itself</Link>}</p>
+      <p className="mt-1 flex flex-wrap gap-x-5"><Link to="/nuggets" className={link}>Get the news</Link>{view === "all" && every === 0 && <Link to="/remember" className={link}>Look by itself</Link>}</p>
     </div>
   );
 }
@@ -64,7 +64,7 @@ function Feed() {
           <div role="group" aria-label="What to show" className="grid grid-cols-2 divide-x divide-input overflow-hidden rounded-lg border border-input bg-card">
             {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={`min-h-12 cursor-pointer px-2 text-sm font-medium transition-colors ${view === id ? "chosen" : "hover:bg-accent"}`}>{label} ({inView[id].length})</button>)}
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{often ? `Looks for news ${often}, while the site is open.` : "Looks for news only when you ask."} <Link to="/nuggets" hash="remember" className="underline underline-offset-4">Change</Link></p>
+          <p className="mt-2 text-sm text-muted-foreground">{often ? `Looks for news ${often}, while the site is open.` : "Looks for news only when you ask."} <Link to="/remember" className="underline underline-offset-4">Change</Link></p>
         </div>
         {chosen.length === 0 && <Empty view={view} every={every} />}
         {first.length > 0 && <section aria-label="New since you last looked"><p role="status" className="mb-3 text-[15px] font-semibold">{first.length} new since you last looked</p><Cards part={first} cross={view === "all"} /></section>}

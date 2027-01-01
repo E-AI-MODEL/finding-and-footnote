@@ -15,6 +15,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { AutoNews } from "@/components/sil/AutoNews";
 import { MainNav } from "@/components/sil/MainNav";
+import { TabBar } from "@/components/sil/TabBar";
 import { RunStrip } from "@/components/sil/RunStrip";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
@@ -148,6 +149,7 @@ function RootComponent() {
       <header className="sil-topbar sticky top-0 z-40 border-b bg-background">
         <div className="sil-topbar-inner">
           <Link to="/" className="sil-wordmark">Project SIL</Link>
+          <TabBar />
           <MainNav />
         </div>
         <RunStrip />

@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { Disclosure } from "@/components/sil/Disclosure";
 import { ProgressRing } from "@/components/sil/motion";
+import { TraceSwitch } from "@/components/sil/TraceSwitch";
 import { PageHero } from "@/components/sil/PageHero";
 import { Working } from "@/components/sil/Working";
 import { StorageNote } from "@/components/sil/StorageNote";
@@ -107,6 +108,7 @@ function SignalTrace() {
   if (starting) return <Working title="Getting ready" now={`Starting: ${trimmed}. The first time takes a little longer, because the research engine loads in your browser.`} />;
   return (
     <div>
+      <TraceSwitch />
       <PageHero title="Signal Trace">
         <p>Type a product or CVE number. You see what each source says, and where they disagree.</p>
       </PageHero>

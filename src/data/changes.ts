@@ -1,6 +1,9 @@
 // What changed in Project SIL, newest first: one short line per change that a visitor can notice. Every pull request that changes what
 // somebody sees or how a result comes about adds a line here (AGENTS.md).
 export const CHANGES: readonly (readonly [day: string, what: string])[] = [
+  ["2027-01-01", "Every result opens with a short overview. Open one line for what it means and the next step; the whole list and the evidence are one tap further."],
+  ["2027-01-01", "A follow-up comes back to the question it began from, and shows what it added. You decide whether the question is settled."],
+  ["2027-01-01", "Discovery, Nuggets, Trace and Yours are always in reach. Open questions and Remember now stand under Yours."],
   ["2027-01-01", "A source that answers with something unreadable counts as not read, never as nothing found. A CVE number without a record says so."],
   ["2027-01-01", "Search reads every kind of dash and names such as 7-zip and 3CX. A name in letters it cannot read no longer starts a search for something else."],
   ["2027-01-01", "A check can start again at once after a lost connection or a reload. Opening a report file no longer hides your own news."],

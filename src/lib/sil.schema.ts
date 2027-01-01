@@ -419,6 +419,10 @@ export const findingSchema = z.strictObject({
   if (!valid) ctx.addIssue({ code: "custom", message: "Audit counts, evidence or verification are inconsistent" });
 });
 
+/** Where a follow-up began: the result, the item in it and its title. It only leads back; it is no evidence and no answer. */
+export const originSchema = z.strictObject({ run: z.string().regex(/^[0-9a-f]{32}$/), item: z.string().min(1).max(300), title: z.string().max(600) });
+export type Origin = z.infer<typeof originSchema>;
+
 export const statusSchema = z.strictObject({
   id: z.string().regex(/^[0-9a-f]{32}$/),
   state: z.enum(["queued", "running", "finished", "failed", "cancelled", "interrupted"]),
@@ -452,6 +456,8 @@ export const statusSchema = z.strictObject({
   outcome: z.union([outcomeSchema, z.literal("backend_error")]).nullable(),
   // Set by this page, never by the engine: the result was opened from a file, so it is no check of this device.
   imported: z.literal(true).optional(),
+  // Set by this page as well: the item that this check goes on from.
+  origin: originSchema.optional(),
 });
 
 export const runListSchema = z.strictObject({ runs: z.array(statusSchema).max(60) });

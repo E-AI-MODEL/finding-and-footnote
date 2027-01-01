@@ -10,7 +10,7 @@ import { TakeCard } from "./TakeCard";
 const source = (url: string, name: string) => <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{name}<span className="sr-only"> (opens in a new window)</span></a>;
 
 /** One story: what it comes down to first, then each step with its source, then what is still open. */
-function Told({ s, lead, at }: { s: Story; lead: boolean; at: string | null }) {
+export function Told({ s, lead, at }: { s: Story; lead: boolean; at: string | null }) {
   return (
     <article className="border-t pt-4 first:border-t-0 first:pt-0">
       <h3 className={`leading-snug font-semibold break-words ${lead ? "text-lg" : "text-base"}`}>{s.title}</h3>

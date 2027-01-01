@@ -8,7 +8,7 @@ import { listRuns } from "@/lib/sil.engine";
 import { useRemembered } from "@/lib/sil.remember";
 import { useTrace } from "@/lib/sil.trace.store";
 
-const PAGES = ["/", "/nuggets", "/feed", "/trace", "/inquiry", "/agent-trace", "/results", "/archive", "/how-it-works"] as const;
+const PAGES = ["/", "/nuggets", "/feed", "/trace", "/inquiry", "/agent-trace", "/results", "/yours", "/remember", "/archive", "/how-it-works"] as const;
 
 /** Keeps the phone awake while something runs. A locked phone pauses the page, and with it the work. */
 function useAwake(busy: boolean) {
@@ -34,6 +34,7 @@ function useAwake(busy: boolean) {
 export function RunStrip() {
   const router = useRouter();
   const path = useRouterState({ select: (state) => state.location.pathname });
+  const item = useRouterState({ select: (state) => state.location.search.item });
   const trace = useTrace();
   const runs = useQuery({ queryKey: ["runs"], queryFn: () => listRuns(), staleTime: 2000,
     refetchInterval: (query) => (query.state.data?.ok && query.state.data.data.runs.some(isActive) ? 2000 : 5000) });
@@ -57,9 +58,11 @@ export function RunStrip() {
   }, [theirs]);
 
   const inquiry = run?.scope.mode === "inquiry";
-  const nuggets = run?.scope.mode === "nuggets";
+  // A check of one fix has a page of its own, and a follow-up shows where it began.
+  const nuggets = run?.scope.mode === "nuggets" && run.scope.identifiers.length === 0;
+  const back = run?.origin;
   const home = run ? (nuggets ? "/nuggets" : inquiry ? "/inquiry" : `/result/${run.id}`) : "/agent-trace";
-  if (!busy || path === home) return null;
+  if (!busy || path === home || (back && item === back.item)) return null;
   const text = run ? `${nuggets ? "Nuggets" : inquiry ? "Discovery" : "Signal Trace"} is running. ${run.live?.now ?? run.phase_label}` : `Agent Trace is running. ${trace.note ?? ""}`;
   const link = "shrink-0 font-medium underline underline-offset-4";
   return (
@@ -67,7 +70,7 @@ export function RunStrip() {
       <div className="mx-auto flex min-h-10 max-w-[58.5rem] items-center gap-2.5 px-4 py-1.5 text-sm sm:px-5">
         <LoaderCircle className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         <span className="min-w-0 flex-1 break-words">{text}</span>
-        {!run ? <Link to="/agent-trace" className={link}>Open</Link> : nuggets ? <Link to="/nuggets" className={link}>Open</Link> : inquiry ? <Link to="/inquiry" className={link}>Open</Link> : <Link to="/result/$id" params={{ id: run.id }} className={link}>Open</Link>}
+        {back ? <Link to="/result/$id" params={{ id: back.run }} search={{ item: back.item }} className={link}>Open</Link> : !run ? <Link to="/agent-trace" className={link}>Open</Link> : nuggets ? <Link to="/nuggets" className={link}>Open</Link> : inquiry ? <Link to="/inquiry" className={link}>Open</Link> : <Link to="/result/$id" params={{ id: run.id }} className={link}>Open</Link>}
       </div>
     </div>
   );

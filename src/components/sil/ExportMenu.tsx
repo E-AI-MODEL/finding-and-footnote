@@ -1,17 +1,18 @@
 import { exportAudit } from "./AuditDetails";
-import { ChevronDown, Copy, FileCheck2, MessagesSquare, Send, type LucideIcon } from "lucide-react";
+import { Copy, FileCheck2, Image, Link2, MessagesSquare, Send } from "lucide-react";
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { copyText, deliverFile } from "@/lib/sil.actions";
+import type { Card } from "@/lib/sil.card";
 import { findingForAssistant, handoffName } from "@/lib/sil.handoff";
 import { copySummary, findingToMarkdown, reportName } from "@/lib/sil.report";
 import type { Finding, ReportEngine } from "@/lib/sil.schema";
+import { ActionMenu, type Act } from "./ActionMenu";
+import { shareActs } from "./TakeCard";
 
-const item = "h-auto min-h-11 rounded-xl px-3 py-2";
 const file = (text: string, name: string) => void deliverFile(new Blob([text], { type: "text/markdown;charset=utf-8" }), name);
 
-type Choice = { title: string; hint: string; icon: LucideIcon; run: () => void };
-/** Every way to take a result along, named after what it is good for. The menu and the page show the same list. */
+type Choice = Act & { hint: string; run: () => void };
+/** Every way to take a whole result along, named after what it is good for. */
 export function exportChoices(finding: Finding, id: string, engine?: ReportEngine | null, imported = false): Choice[] {
   return [
     { title: "Send it to a colleague", icon: Send, hint: "A readable report (.md) for a mail, a ticket, GitHub or Notion.", run: () => file(findingToMarkdown(finding, engine), `${reportName(finding, id)}.md`) },
@@ -21,26 +22,8 @@ export function exportChoices(finding: Finding, id: string, engine?: ReportEngin
   ];
 }
 
-/** The same choices at the top of a result, for someone who scrolled past them or comes back later. */
-export function ExportMenu({ finding, id, onAgain, engine, imported = false }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; onAgain: (() => void) | null; imported?: boolean }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg action px-3.5 text-[13px] font-medium">
-        Export
-        <ChevronDown className="size-4" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-1.5">
-        {exportChoices(finding, id, engine, imported).map((c) => (
-          <DropdownMenuItem key={c.title} className={item} onSelect={c.run}>
-            <span>{c.title}<span className="block text-xs text-muted-foreground">{c.hint}</span></span>
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className={item} onSelect={() => void copyText(`${window.location.origin}/result/${id}`, "Link copied. It only works in this browser.")}>
-          <span>Copy link<span className="block text-xs text-muted-foreground">Works in this browser only</span></span>
-        </DropdownMenuItem>
-        {onAgain && <DropdownMenuItem className={item} onSelect={onAgain}>Run this check again</DropdownMenuItem>}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+/** Share of a whole result: the report forms first, then the picture of its first lines. */
+export function ExportMenu({ finding, id, engine, imported = false, card }: { finding: Finding; engine?: ReportEngine | null | undefined; id: string; imported?: boolean; card?: (() => Card) | undefined }) {
+  const picture = card ? shareActs(card, null).filter((a) => a.icon === Image) : [];
+  return <ActionMenu label="Share" name="this result" acts={[...exportChoices(finding, id, engine, imported), ...picture, { title: "Copy link", icon: Link2, hint: "Works in this browser only.", run: () => void copyText(`${window.location.origin}/result/${id}`, "Link copied. It only works in this browser.") }]} />;
 }

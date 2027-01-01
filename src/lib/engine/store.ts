@@ -2,7 +2,7 @@
 // Only the interpreted scope, the status and the validated finding are kept; never the question a visitor typed.
 // A deeper search also keeps the result it started from and the lead it followed (a search the app built itself).
 import { z } from "zod";
-import { findingSchema, reportEngineSchema, statusSchema } from "../sil.schema";
+import { findingSchema, originSchema, reportEngineSchema, statusSchema } from "../sil.schema";
 
 export const recordSchema = z.object({
   id: z.string(),
@@ -11,6 +11,7 @@ export const recordSchema = z.object({
   finding: findingSchema.nullable(),
   parent_id: z.string().regex(/^[0-9a-f]{32}$/).optional(),
   lead: z.string().max(120).optional(),
+  origin: originSchema.optional(),
   // Opened from a shared report file: shown as it was written, never researched on this device.
   imported: z.boolean().optional(),
   report_engine: reportEngineSchema.nullable().optional(),

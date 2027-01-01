@@ -343,7 +343,7 @@ details.panel[open] { padding-bottom: .9rem; }
 /* Keep the global header short; page controls belong in their own workspace. */
 .sil-topbar-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: .5rem;
   min-height: 3.5rem;
@@ -352,7 +352,7 @@ details.panel[open] { padding-bottom: .9rem; }
   padding-inline: 1rem;
 }
 .sil-wordmark { grid-area: 1 / 1; width: fit-content; font-size: 1.125rem; font-weight: 600; }
-.sil-topbar-inner > .sil-menu-button { grid-area: 1 / 2; }
+.sil-topbar-inner > .sil-menu-button { grid-area: 1 / 3; }
 @media (min-width: 40rem) {
   .sil-topbar-inner { padding-inline: 1.25rem; }
 }
@@ -699,3 +699,25 @@ html:has(.sil-home-film[open]) { overflow: hidden; }
 }
 .sil-home-film-skip:focus-visible { outline: 2px solid var(--dossier-red); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .sil-home-film { transition: none; } }
+
+/* The layers: a line of an overview, and the bar that leads back and on. */
+.sil-item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 3.5rem; padding-block: .8rem; }
+.sil-item-list > li + li { border-top: 1px solid var(--border); }
+@media (hover: hover) { .sil-item-row:hover { background: var(--secondary); } }
+.sil-action-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+.sil-tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sil-tabbar a { display: grid; place-items: center; min-height: 3.5rem; font-size: .8125rem; font-weight: 500; border-top: 2px solid transparent; }
+.sil-tabbar a[aria-current] { border-top-color: var(--dossier-red); font-weight: 600; }
+@media (max-width: 47.99rem) {
+  .sil-action-bar, .sil-tabbar { position: fixed; inset: auto 0 0; z-index: 30; margin: 0; border-top: 1px solid var(--border); background: var(--background); padding-bottom: env(safe-area-inset-bottom); }
+  .sil-action-bar { padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); }
+  .sil-tabbar[data-deeper] { display: none; }
+  /* The room that the bar takes, so the last line of a page can be read. */
+  body { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  /* A keyboard leaves little room: the bar makes way while somebody types. */
+  body:has(:is(input:not([type="file"], [type="checkbox"]), textarea):focus) .sil-tabbar { display: none; }
+}
+@media (min-width: 48rem) {
+  .sil-tabbar { display: flex; gap: .25rem; }
+  .sil-tabbar a { min-height: 2.75rem; padding-inline: .8rem; font-size: .875rem; }
+}

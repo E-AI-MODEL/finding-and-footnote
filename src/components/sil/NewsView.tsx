@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -14,21 +14,22 @@ import type { Finding } from "@/lib/sil.schema";
 import { cardId, Digest } from "./Digest";
 import { Disclosure } from "./Disclosure";
 import { EffectView } from "./EffectView";
-import { BringBack, PutAway } from "./PutAway";
+import { BringBack } from "./PutAway";
 import { Drawing } from "./RecordTrail";
 import { SeverityScale } from "./SeverityScale";
 import { TakeCard } from "./TakeCard";
 import { YourVersion } from "./YourVersion";
 
 const ON_TOP = ["What can happen", "Affected products"];      // the card opens with these
+const NO_NAMES: string[] = [];
 const OPEN = 3;      // the rest of a group is one tap away
 const source = (url: string, name: string) => (url ? <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{name}<span className="sr-only"> (opens in a new window)</span></a> : <span className="font-medium">{name}</span>);
 
 /** The top of a card: what kind of news, from which day, who has it and who does not, and how severe it is. */
-export function NewsTop({ n, title, mark, corner }: { n: News; title: string; mark?: Mark | undefined; corner?: ReactNode }) {
+export function NewsTop({ n, title, mark }: { n: News; title: string; mark?: Mark | undefined }) {
   return (
     <>
-      <div className="sil-reader-heading"><p className="sil-section-tag">{title}{mark && mark.state !== "known" && <span className="text-brand"> · {mark.state === "new" ? "New" : "Changed"}</span>}{mark?.state === "known" && " · Seen before"}</p><div className="flex shrink-0 items-center gap-2"><p className="sil-section-tag">{newsDay(n)}</p>{corner}</div></div>
+      <div className="sil-reader-heading"><p className="sil-section-tag">{title}{mark && mark.state !== "known" && <span className="text-brand"> · {mark.state === "new" ? "New" : "Changed"}</span>}{mark?.state === "known" && " · Seen before"}</p><p className="sil-section-tag">{newsDay(n)}</p></div>
       {n.trail && <Drawing records={n.trail} />}
       <h3 className="mt-4 text-lg leading-snug font-semibold break-words">{n.title}</h3>
       {mark?.state === "changed" && <p className="mt-2 text-[15px] leading-relaxed break-words"><span className="font-semibold">What changed since your last check: </span>{mark.changes.join(" ")}</p>}
@@ -64,7 +65,7 @@ function Card({ n, mark, yours, added, readAt, place, inDigest, onUse }: { n: Ne
   const inSight = (label: string) => label === "What to do" || (!n.effect && label === "Why it matters");
   return (
     <li id={cardId(n)} tabIndex={-1} className="sil-case-reader sil-news-card scroll-mt-24 outline-hidden">
-      <NewsTop n={n} title={title} mark={mark} corner={place === "page" && readAt && <PutAway card={() => newsCard(n, readAt)} id={n.id} name={n.record} />} />
+      <NewsTop n={n} title={title} mark={mark} />
       {yours.length > 0 && <YourVersion matches={yours} />}
       <Rows rows={rows.filter(([label]) => inSight(label))} />
       <Disclosure label="The whole story, and how we know" className="mt-3 text-sm">
@@ -80,7 +81,7 @@ function Card({ n, mark, yours, added, readAt, place, inDigest, onUse }: { n: Ne
         <div className="mt-3 flex flex-wrap items-center gap-x-4 border-t pt-1.5">
           {asks && use && <button type="button" onClick={() => onUse(use)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium"><Plus className="size-4 shrink-0 text-brand" aria-hidden="true" /><span>I use this<span className="sr-only">: {use}</span></span></button>}
           {place === "away" && <BringBack id={n.id} name={n.record} />}
-          {readAt && <TakeCard card={() => newsCard(n, readAt)} id={n.id} name={n.record} className="ml-auto" />}
+          {readAt && <TakeCard card={() => newsCard(n, readAt)} id={n.id} name={n.record} away={place === "page"} className="ml-auto" />}
         </div>
       )}
     </li>
@@ -100,23 +101,28 @@ function groups(all: News[], matches: (n: News) => Match[]): Group[] {
   return [{ name: "About your software", rows: mine, note: note + listed }, ...LEVELS.map(([level, name]) => ({ name, rows: rest.filter((n) => n.level === level), note: null }))].filter((g) => g.rows.length > 0);
 }
 
-/** Stands above everything else. A high alert is confirmed in a second place and rated high, or used in attacks; one source says so. */
-export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "sources" | "run_id" | "final" | "observed_at">> }) {
+/** What the reading order of the news depends on in this browser: what was seen before or put away, and the software somebody uses. */
+export function useNewsOrder(finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "run_id">>, added: string[] = NO_NAMES) {
   const { software, packages, marks } = useRemembered();
-  const of = marks !== null && marks.run === finding.run_id ? marks.of : {};
-  // Added from a card on this page: that card stays where it is while somebody reads, and goes first the next time.
-  const [added, setAdded] = useState<string[]>([]);
-  const settled = software.filter((s) => !added.includes(s.name));
-  const before = (n: News) => matchesIn(n, { software: settled, packages });
-  // What was seen before and did not change stands folded, so the page shows what is new. News about a version that you run stays in sight.
+  const feed = useFeed();
   // Only the latest news has marks. Somebody who asks for one CVE, or opens an older result, sees all of it.
   const latest = marks !== null && marks.run === finding.run_id;
-  const feed = useFeed();
+  const of = latest ? marks.of : {};
+  const settled = software.filter((s) => !added.includes(s.name));
+  const before = (n: News) => matchesIn(n, { software: settled, packages });
   const away = latest ? (finding.fixes ?? []).filter((n) => feed.some((item) => item.key === n.id && item.away)) : [];
   const here = (finding.fixes ?? []).filter((n) => !away.includes(n));
+  // What was seen before and did not change stands folded, so the page shows what is new. News about a version that you run stays in sight.
   const seen = here.filter((n) => of[n.id]?.state === "known" && !before(n).some((m) => m.answer === "affected"));
   const parts = groups(here.filter((n) => !seen.includes(n)), before);
-  const told = knownText(Object.values(of));
+  return { software, of, latest, before, away, here, seen, parts, told: knownText(Object.values(of)) };
+}
+
+/** Every news item in full, one under the other, to read or to pass on. With `only` it is one card. A high alert is confirmed in a second place and rated high, or used in attacks; one source says so. */
+export function NewsView({ finding, only }: { finding: Pick<Finding, "fixes"> & Partial<Pick<Finding, "sources" | "run_id" | "final" | "observed_at">>; only?: string }) {
+  // Added from a card on this page: that card stays where it is while somebody reads, and goes first the next time.
+  const [added, setAdded] = useState<string[]>([]);
+  const { software, of, latest, before, away, here, seen, parts, told } = useNewsOrder(finding, added);
   // While it is still looking a card can still change, so it can be taken along once the search is done.
   const readAt = finding.final && finding.observed_at ? finding.observed_at : null;
   const digest = readAt !== null && here.length - seen.length > 1;
@@ -128,7 +134,11 @@ export function NewsView({ finding }: { finding: Pick<Finding, "fixes"> & Partia
     setAdded((before) => [...before, name]);
     toast.success(`${name} is on your list. News about it comes first from now on.`);
   }
-  const cards = (part: News[], place: "page" | "away" | null = latest ? "page" : null) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} place={place} mark={of[n.id]} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest} readAt={readAt} onUse={use} />)}</ul>;
+  const cards = (part: News[], place: "page" | "away" | null = latest ? "page" : null) => <ul className="space-y-5">{part.map((n) => <Card key={n.id} n={n} place={place} mark={of[n.id]} yours={before(n)} added={matchesIn(n, { software: software.filter((s) => added.includes(s.name)), packages: NOTHING.packages })} inDigest={digest && only === undefined} readAt={readAt} onUse={use} />)}</ul>;
+  if (only !== undefined) {
+    const one = (finding.fixes ?? []).filter((n) => n.id === only);
+    return cards(one, away.some((n) => n.id === only) ? "away" : latest ? "page" : null);
+  }
   return <>{told && <p role="status" className="mb-3 text-[15px]">{told}</p>}{digest && <Digest finding={seen.length + away.length > 0 ? { ...finding, fixes: parts.flatMap((p) => p.rows) } : finding} news={parts.flatMap((p) => p.rows)} at={readAt} />}{parts.map(({ name, rows, note }) => (
     <section key={name} aria-label={name} {...(rows.some((n) => n.level === "alert") ? { role: "alert" } : {})} className="mb-5">
       {note && <p className="mb-3 text-[15px]"><span className="font-semibold">{name}.</span> {note}</p>}

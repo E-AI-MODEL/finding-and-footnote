@@ -4,12 +4,14 @@
 
 Gemeten op telefoonformaat (393 × 706), met echte onderzoeken:
 
-| Scherm | Lengte | Knoppen en links | "What now?" staat na |
-|---|---|---|---|
-| Startschermen | 1 tot 1,5 scherm | 1 tot 10 | n.v.t. |
-| Nuggets, resultaat | 3,3 schermen | 16 | 2,2 schermen |
-| Agent Trace, resultaat | 5,5 schermen | 35 | 4,6 schermen |
-| Discovery, resultaat | 13,3 schermen | 82 | ruim 10 schermen |
+
+| Scherm                           | Lengte           | Knoppen en links | "What now?" staat na |
+| -------------------------------- | ---------------- | ---------------- | -------------------- |
+| Startschermen                    | 1 tot 1,5 scherm | 1 tot 10         | n.v.t.               |
+| &nbsp;&nbsp;Nuggets, resultaat | 3,3 schermen     | 16               | 2,2 schermen         |
+| Agent Trace, resultaat           | 5,5 schermen     | 35               | 4,6 schermen         |
+| Discovery, resultaat             | 13,3 schermen    | 82               | ruim 10 schermen     |
+
 
 De startschermen zijn dus niet het probleem. Het gaat mis na de eerste actie:
 
@@ -38,6 +40,7 @@ Elke laag beantwoordt één vraag. Je gaat met één tik dieper en met één tik
 Dit geldt voor Discovery, Nuggets, Signal Trace en Agent Trace. De namen blijven zoals ze zijn. Er verdwijnt geen informatie: alles krijgt één vaste plek.
 
 ### Laag 2: Overview
+
 - Eén hoofdzin, wanneer het gelezen is, en of een bron ontbrak.
 - Maximaal vijf regels, elk met een soort (News, Golden nugget, Change, Difference, Question) en één zin. Elke bevinding staat er één keer. De volgorde is die van de motor; er komt geen score.
 - "Show all" opent de volledige lijst, gegroepeerd per soort.
@@ -45,11 +48,13 @@ Dit geldt voor Discovery, Nuggets, Signal Trace en Agent Trace. De namen blijven
 - Een nieuw onderzoek starten wordt een kleine knop bovenaan in plaats van een blok boven het resultaat.
 
 ### Laag 3: Item
+
 - Wat er is, waarom het telt en wat je kunt doen.
 - Eén hoofdknop. Andere vervolgstappen staan onder "Other ways to look further".
 - Onderaan: vorige en volgende item, zodat je niet steeds terug hoeft.
 
 ### Laag 4: Evidence
+
 - De huidige vergelijkingen, versies, tijdlijn, controles en vingerafdrukken, op een eigen scherm.
 - Bewijs bij één item opent direct op de juiste plek.
 
@@ -81,12 +86,14 @@ Discovery   |   Nuggets   |   Trace   |   Yours
 
 ## Knoppen
 
-| Soort | Regel |
-|---|---|
-| Verdergaan | Eén per scherm, altijd op dezelfde plek, met rode pijl |
-| Openen | De hele regel is aantikbaar, zonder losse knop |
-| Meenemen | Eén knop "Share" per scherm: kopiëren, afbeelding, link, rapport |
-| Beheren | Eén knop "More": bewaren, wegleggen, opnieuw uitvoeren, alles exporteren |
+
+| Soort      | Regel                                                                    |
+| ---------- | ------------------------------------------------------------------------ |
+| Verdergaan | Eén per scherm, altijd op dezelfde plek, met rode pijl                   |
+| Openen     | De hele regel is aantikbaar, zonder losse knop                           |
+| Meenemen   | Eén knop "Share" per scherm: kopiëren, afbeelding, link, rapport         |
+| Beheren    | Eén knop "More": bewaren, wegleggen, opnieuw uitvoeren, alles exporteren |
+
 
 Dezelfde handeling heet overal hetzelfde.
 

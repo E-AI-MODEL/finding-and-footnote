@@ -1,41 +1,26 @@
 import { AuditDetails } from "./AuditDetails";
 import { ArrowDown, ArrowRight, Minus } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
-import { effectOf } from "@/lib/sil.effect";
-import { briefCard } from "@/lib/sil.cards";
-import { brief } from "@/lib/sil.brief";
-import { formatMoment, repeatRun } from "@/lib/sil.format";
-import { runTitle, sourceWarnings } from "@/lib/sil.labels";
+import { ALWAYS, brief } from "@/lib/sil.brief";
+import { formatMoment } from "@/lib/sil.format";
+import { outcomeRows } from "@/lib/sil.outcome";
+import { deferredTasks } from "@/lib/sil.groups";
+import { ActionBar, type Layer } from "./ActionBar";
 import { evidenceNumbers } from "@/lib/sil.report";
-import type { Comparison, Finding, ReportEngine } from "@/lib/sil.schema";
-import { groupComparisons, keyFacts, timeline, versionsComparisons, vulnerabilityName } from "@/lib/sil.summary";
+import type { Comparison, Finding } from "@/lib/sil.schema";
+import { groupComparisons, keyFacts, timeline, versionsComparisons } from "@/lib/sil.summary";
 import { ComparisonView } from "./ComparisonView";
 import { scanText } from "@/lib/sil.alert";
-import { HighAlert } from "./HighAlert";
 import { CarriedView } from "./CarriedView";
 import { PublicationsView } from "./PublicationsView";
-import { exportChoices } from "./ExportMenu";
 import { GoldView } from "./GoldView";
-import { WhatNow } from "./WhatNow";
-import { Working } from "./Working";
-import { silentGaps } from "@/lib/sil.gold";
-import { onlyCve, startPoints } from "@/lib/sil.start";
-import { inNews, recordsOf, untold, type Story } from "@/lib/sil.story";
-import { resultTrail } from "@/lib/sil.trail";
-import { ReadAt } from "./ReadAt";
-import { StartHere } from "./StartHere";
-import { NewsView } from "./NewsView";
-import { StoryView } from "./StoryView";
 import { Unusual } from "./Unusual";
-import { BriefView } from "./BriefView";
 import { CoverageList, Timeline } from "./Conclusion";
 import { SquashSwitch } from "./controls";
-import { DeepSearch } from "./DeepSearch";
 import { Disclosure, DisclosureSummary } from "./Disclosure";
 import { EvidenceList } from "./EvidenceList";
-import { useStartSearch } from "./Leads";
 import { KeyFacts } from "./Summary";
 import { VersionsTable } from "./VersionsTable";
 
@@ -161,25 +146,30 @@ function Fold({ id, title, count, opened, onToggle, children }: FoldProps) {
   );
 }
 
-type ViewProps = {
-  finding: Finding;
-  id: string;
-  evidenceRef: string | undefined;
-  explored: readonly string[] | undefined;
-  active: boolean;
-  engine?: ReportEngine | null | undefined;
-  imported?: boolean;
-  proof: boolean;
-  onProof: (on: boolean) => void;
-  onEvidence: (ref: string) => void;
-};
+type ViewProps = { finding: Finding; evidenceRef: string | undefined; imported?: boolean; proof: boolean; back: Layer; onProof: (on: boolean) => void; onEvidence: (ref: string) => void };
 
-/** One result as one page: the summary first, and the evidence below it in parts that stay closed until they are needed. */
-export function FindingView({ finding, id, evidenceRef, explored, active, engine, imported, proof, onProof, onEvidence }: ViewProps) {
-  const search = useStartSearch();
+/** What this run itself did: its limits, and what it put off. */
+function RunDetails({ inquiry }: { inquiry: NonNullable<Finding["inquiry"]> }) {
+  const tasks = deferredTasks(inquiry.deferred_tasks), aside = inquiry.set_aside ?? [];
+  return (
+    <div className="text-sm">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {([["Drafted", inquiry.evaluated], ["Candidates", inquiry.candidates], ["Deferred by limit", inquiry.omitted_by_budget], ["Requests", `${inquiry.requests}/${inquiry.request_limit}`]] as const).map(([label, value]) => <div key={label} className="rounded-lg bg-secondary p-2.5"><dd className="font-mono text-lg font-medium tabular-nums">{value}</dd><dt className="text-xs text-muted-foreground">{label}</dt></div>)}
+      </dl>
+      <p className="mt-3 text-muted-foreground">Stop reason: {inquiry.stop_reason.replaceAll("_", " ")}</p>
+      {aside.length > 0 && <><h3 className="mt-3 font-semibold">No question of its own</h3><ul className="mt-1 list-disc pl-5">{aside.map((x) => <li key={x.reason}>{x.count} × {x.reason}.</li>)}</ul></>}
+      <Disclosure className="mt-3" label={`Deferred candidates (${inquiry.deferred.length})`}><ul className="mt-1 list-disc pl-5">{inquiry.deferred.map((i) => <li key={i.id}>{i.subject ?? "Source question"}: {i.question}</li>)}</ul></Disclosure>
+      <Disclosure label={`Deferred research tasks (${tasks.length})`}><ul className="mt-1 list-disc pl-5">{tasks.map((line) => <li key={line}>{line}</li>)}</ul></Disclosure>
+    </div>
+  );
+}
+
+/** The fourth layer: everything that a result stands on, in parts that stay closed until they are needed. The part in the address stands open. */
+export function EvidenceView({ finding, evidenceRef, imported, proof, back, onProof, onEvidence }: ViewProps) {
+  const part = useRouterState({ select: (state) => state.location.hash });
   const [showAll, setShowAll] = useState(false);
   const [withEqual, setWithEqual] = useState(false);
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set(part && part !== "evidence" ? [part] : []));
   // Asking for the proof, or for one piece of evidence, opens the parts that hold it.
   const isOpen = (key: string) => open.has(key) || (key === "evidence" && Boolean(evidenceRef)) || (proof && (key === "evidence" || key === "differences"));
   const toggle = (key: string, on: boolean) => setOpen((now) => new Set(on ? [...now, key] : [...now].filter((k) => k !== key)));
@@ -193,9 +183,6 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   const facts = keyFacts(finding);
   const times = timeline(finding);
   const conclusion = finding.conclusion;
-  const title = vulnerabilityName(finding) ?? runTitle(finding.scope);
-  const again = repeatRun(finding.scope);
-  const warnings = finding.final ? sourceWarnings(finding) : [];
   const at = finding.final ? finding.observed_at : null;      // an interim result can still change
   const row: RowProps = { at, numbers, evidence, proof, onEvidence };
   // The first five differences in reading order; the rest behind one button.
@@ -207,78 +194,21 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
   };
   const summary = brief(finding);
   const state = `${imported ? "Recorded, not rechecked," : finding.final ? (finding.integrity?.verification.state === "verified" ? "Checked and verified" : "Recorded") : "Interim result"} on ${formatMoment(finding.observed_at) ?? finding.observed_at}. ${conclusion?.reach ?? ""}`.trim();
-  const checked = finding.scope.examined_records.filter((record) => record.startsWith("CVE-")).length || finding.scope.examined_records.length;
-  const capped = finding.scope.mode === "keyword" && finding.scope.matched > checked && checked > 0;
   const limits = [...finding.not_established, ...finding.open_questions.map((q) => q.text)];
-  if (search.busy !== null) return <Working title="Getting ready" now="Starting the next check." />;
-  const gold = <GoldView finding={finding} />;
-  // Without a nugget or a silent gap there is nothing here to act on, so it stands below the evidence.
-  const told = inNews(finding);   // what the news tells already is not told twice
-  const known = (s: Story) => recordsOf(s).every((id) => told.has(id));
-  const stands = (finding.gold ?? []).length > 0 || silentGaps(finding).length > 0;
-  const show = (part: "gold" | "differences") => {
-    if (part !== "gold") toggle(part, true);
-    // The part has to be open before the page can move to it.
-    requestAnimationFrame(() => document.getElementById(part)?.scrollIntoView({ block: "start" }));
-  };
-  // Nuggets is about the news. What else changed in the same records stays one tap away there.
-  const further = (
-    <>
-      {(finding.stories ?? []).length > 0 && <div className="mt-6"><StoryView at={at} finding={{ fixes: finding.fixes, stories: untold(finding) }} /></div>}
-      {told.size > 0 && (finding.stories ?? []).some(known) && <Disclosure label="Every version of the record, step by step" className="panel mt-6"><StoryView at={at} finding={{ stories: (finding.stories ?? []).filter((s) => told.has(s.record)) }} /></Disclosure>}
-      {!active && finding.final && <div className="mt-6"><StartHere points={startPoints(finding)} cve={onlyCve(finding)} show={show} /></div>}
-    </>
-  );
   return (
-    <div className="animate-in fade-in duration-500">
-      <section aria-label="Summary" className="pt-5 sm:pt-7">
-        {at && <ReadAt at={at} className="mb-3" />}
-        {capped && (
-          <p className="mb-4 border-l-2 border-[var(--dossier-red)] pl-3 text-[15px] leading-relaxed">
-            <span className="font-semibold">This covers {checked} of {finding.scope.matched.toLocaleString("en-GB")} records about {runTitle(finding.scope)}.</span> For a full answer, look up one CVE number or a more exact product name.
-          </p>
-        )}
-        <NewsView finding={finding} />
-        <HighAlert finding={finding} className="mb-5" />
-        <BriefView brief={summary} subject={title === summary.headline ? runTitle(finding.scope) : title} state={state} trail={resultTrail(finding)} effect={(finding.fixes ?? []).some((n) => n.record === onlyCve(finding)) ? null : effectOf(finding, onlyCve(finding))} quiet={summary.headline === finding.fixes?.[0]?.title} card={at ? () => briefCard(finding, summary, title === summary.headline ? runTitle(finding.scope) : title, resultTrail(finding)) : null} />
-        {search.problem && (
-          <p role="alert" className="mt-3 rounded-lg border border-input bg-card p-3 text-sm leading-relaxed">
-            {search.problem}
-          </p>
-        )}
-      </section>
-
-      {finding.scope.mode === "nuggets" && told.size > 0
-        ? (finding.stories ?? []).length > 0 && <Disclosure label="Other changes in the records that were read" className="panel mt-5"><div className="pt-3">{further}</div></Disclosure>
-        : further}
-      {!active && finding.final && (
-        <WhatNow choices={exportChoices(finding, id, engine, imported)} note={imported ? "Opened from a file. Nothing was asked of the sources again." : finding.inquiry ? "This result is saved on this device." : "This result stays on this device for three days. Press Save above to keep it longer."}>
-          {finding.inquiry && finding.inquiry.inquiries.length > 0 && (
-            <div>
-              <Link to="/inquiry" className="press inline-flex min-h-11 items-center rounded-lg action px-4 text-sm font-medium">Look into the open questions</Link>
-              <p className="mt-1.5 text-sm text-muted-foreground">Three to start with. Each opens a new check with one tap.</p>
-            </div>
-          )}
-          <DeepSearch finding={finding} id={id} search={search} explored={explored} />
-          {warnings.length > 0 && again && (
-            <div className="mt-3">
-              <button type="button" disabled={search.busy !== null} onClick={() => search.repeat(again)} className="press inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-input bg-card px-4 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60">Run again</button>
-              <p className="mt-1.5 text-sm text-muted-foreground">Some sources did not answer fully. A new run asks all of them again.</p>
-            </div>
-          )}
-        </WhatNow>
-      )}
-      {stands && <div className="mt-6">{gold}</div>}
-      {finding.publications && <div className="mt-6"><PublicationsView finding={finding} /></div>}
-      {finding.carried && <div className="mt-6"><CarriedView finding={finding} /></div>}
-      <div className="panel panel-flush mt-6 [&>details:last-child]:border-b-0">
+    <div className="page-panels pt-4">
+      <div className="panel panel-flush [&>details:last-child]:border-b-0">
         <div className="panel-head">
-          <h2 className="text-[15px] font-semibold">Evidence behind this</h2>
+          <h1 className="text-base font-semibold">How we know this</h1>
           <SquashSwitch checked={proof} onChange={onProof}>
             Show hashes and commits
           </SquashSwitch>
         </div>
-        <p className="border-b px-4 py-3 text-sm leading-relaxed text-muted-foreground sm:px-5">Where every statement above comes from.</p>
+        <Fold id="words" title="The result in words" count={null} opened={isOpen("words")} onToggle={toggle}>
+          <dl>{outcomeRows(finding).map((r) => <div key={r.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t py-2.5 text-[15px] leading-snug"><dt className="font-semibold">{r.label}</dt><dd className={`break-words ${r.found ? "" : "text-muted-foreground"}`}>{r.text}</dd></div>)}</dl>
+          {([["What was found", summary.found], ["What you can do", summary.next], ["What is uncertain", summary.uncertain]] as const).map(([label, lines]) => lines.length > 0 && <section key={label} className="border-t py-2.5"><h2 className="text-sm font-semibold">{label}</h2><ul className="mt-1.5 space-y-2 text-[15px] leading-relaxed">{lines.map((line) => <li key={line} className="break-words">{line}</li>)}</ul></section>)}
+          <p className="text-sm leading-relaxed text-muted-foreground">{ALWAYS} {state}</p>
+        </Fold>
 
         {facts.length > 0 && (
           <Fold id="key-facts" title="Key facts" count={facts.length} opened={isOpen("key-facts")} onToggle={toggle}>
@@ -353,9 +283,13 @@ export function FindingView({ finding, id, evidenceRef, explored, active, engine
           </div>
         )}
       </Fold>
+      {finding.chains && <Fold id="gold" title="Facts followed over the chain" count={finding.chains.length} opened={isOpen("gold")} onToggle={toggle}><GoldView finding={finding} /></Fold>}
+      {finding.publications && <Fold id="publications-part" title="New in the CVE list" count={finding.publications.listed_records} opened={isOpen("publications-part")} onToggle={toggle}><PublicationsView finding={finding} /></Fold>}
+      {finding.carried && <Fold id="carried-part" title="Asked again from last time" count={finding.carried.asked.length} opened={isOpen("carried-part")} onToggle={toggle}><CarriedView finding={finding} /></Fold>}
+      {finding.inquiry && <Fold id="run-details" title="Details of this run" count={null} opened={isOpen("run-details")} onToggle={toggle}><RunDetails inquiry={finding.inquiry} /></Fold>}
       <AuditDetails finding={finding} imported={Boolean(imported)} />
       </div>
-      {!stands && finding.chains && <Disclosure label="Golden nuggets: none in this result" className="panel mt-6">{gold}</Disclosure>}
+      <ActionBar back={back} label="Back" />
     </div>
   );
 }

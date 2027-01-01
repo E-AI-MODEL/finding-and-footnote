@@ -1,25 +1,23 @@
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bookmark, RotateCw } from "lucide-react";
 import { z } from "zod";
 
 import { Notice } from "@/components/sil/controls";
-import { DeeperGain } from "@/components/sil/DeeperGain";
-import { ExportMenu } from "@/components/sil/ExportMenu";
-import { FindingView } from "@/components/sil/FindingView";
+import type { Act } from "@/components/sil/ActionMenu";
+import { ResultLayers } from "@/components/sil/ResultLayers";
 import { Disclosure } from "@/components/sil/Disclosure";
 import { HighAlert } from "@/components/sil/HighAlert";
 import { useStartSearch } from "@/components/sil/Leads";
-import { SaveButton } from "@/components/sil/motion";
 import { ResultSkeleton, RunProgress } from "@/components/sil/RunProgress";
-import { deeperGain } from "@/lib/deep-search";
 import { cancelRun, getRunChain, getRunResult, getRunStatus, isSaved, setSaved } from "@/lib/sil.engine";
 import { repeatRun } from "@/lib/sil.format";
 import { linkText } from "@/lib/sil.search";
 import { endedText, isActive, runStateText, runTitle, statusPill, type Pill } from "@/lib/sil.labels";
 
 export const Route = createFileRoute("/result/$id")({
-  validateSearch: z.object({ ref: linkText, proof: z.boolean().optional().catch(undefined) }),
+  validateSearch: z.object({ item: linkText, view: linkText, ref: linkText, proof: z.boolean().optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Result | SIL Explorer" },
@@ -108,11 +106,6 @@ function RunPage() {
   const saved = useQuery({ queryKey: ["run", id, "saved"], queryFn: () => isSaved({ data: { id } }) });
   const chain = useQuery({ queryKey: ["run", id, "chain"], queryFn: () => getRunChain({ data: { id } }), staleTime: 0 });
   const parentId = chain.data?.parent ?? null;
-  const before = useQuery({
-    queryKey: ["run", parentId, "result", "before"],
-    queryFn: () => getRunResult({ data: { id: parentId ?? "" } }),
-    enabled: parentId !== null,
-  });
   const keep = useMutation({
     mutationFn: (on: boolean) => setSaved({ data: { id, on } }),
     onSuccess: (now) => {
@@ -121,7 +114,6 @@ function RunPage() {
     },
   });
   const finding = result.data?.ok ? result.data.data.finding : null;
-  const earlier = before.data?.ok ? before.data.data.finding : null;
 
   if (status.isPending) {
     return (
@@ -158,16 +150,19 @@ function RunPage() {
   // One status at a time: a running check is in progress, whatever interim result it already shows.
   const pill: Pill = cutOff ? { text: ended.title, tone: "warn" } : statusPill(active ? null : (run.outcome ?? "cancelled"), active, Boolean(finding?.fixes?.length));
   const rerun = repeatRun(finding ? finding.scope : run.scope);
+  const origin = chain.data?.origin;
+  const more: Act[] = active ? [] : [
+    ...(saved.data !== undefined ? [{ title: saved.data ? "No longer save" : "Save", icon: Bookmark, hint: saved.data ? "It then goes after three days." : "Kept longer than three days, on this device.", run: () => keep.mutate(!saved.data) }] : []),
+    ...(finding?.final && rerun && again.busy === null ? [{ title: "Run again", icon: RotateCw, hint: "Asks all sources once more.", run: () => again.repeat(rerun) }] : []),
+  ];
 
   return (
     <div>
-      <section aria-label="Run status and actions" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2"><ContextStrip label={runTitle(run.scope)} pill={pill} /></div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          {!active && finding && saved.data !== undefined && <SaveButton on={keep.isPending ? keep.variables : saved.data} busy={keep.isPending} onChange={(on) => keep.mutate(on)} />}
-          {finding && chain.data && <ExportMenu finding={finding} engine={chain.data.report_engine} id={id} imported={chain.data.imported} onAgain={!active && finding.final && rerun && again.busy === null ? () => again.repeat(rerun) : null} />}
-        </div>
-      </section>
+      {origin && !search.item && !search.view && (
+        <p className="mt-4 border-l-2 border-(--dossier-red) pl-3 text-sm leading-relaxed"><Link to="/result/$id" params={{ id: origin.run }} search={{ item: origin.item }} className="inline-block py-1.5"><span className="font-medium underline underline-offset-4">Back to where this began</span><span className="block break-words text-muted-foreground line-clamp-2">{origin.title}</span></Link></p>
+      )}
+      {!origin && parentId && !search.item && !search.view && <p className="mt-4 text-sm"><Link to="/result/$id" params={{ id: parentId }} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">Previous result</Link></p>}
+      {(active || !finding) && <div className="flex flex-wrap items-center gap-2 border-b py-3"><ContextStrip label={runTitle(run.scope)} pill={pill} /></div>}
       <div aria-live="polite" className="sr-only">
         {active ? runStateText(run) : `Done: ${pill.text}`}
       </div>
@@ -201,29 +196,13 @@ function RunPage() {
               {cutOff ? ended.text : "Something went wrong before the check finished."} You see what was found until then.
             </p>
           )}
-          {parentId && (
-            <div className="pt-4">
-              <DeeperGain parentId={parentId} gain={!active && finding.final && earlier ? deeperGain(earlier, finding) : null} />
-            </div>
-          )}
           {chain.data?.imported && (
             <p className="mt-4 rounded-2xl border bg-card p-3 text-[13px] leading-relaxed">
               <span className="font-semibold">Opened from a report file.</span> You see what the file holds. Nothing was requested from the sources again.
             </p>
           )}
           <Interim active={active}>
-          <FindingView
-            finding={finding}
-            id={id}
-            evidenceRef={search.ref}
-            explored={chain.data?.explored}
-            imported={chain.data?.imported === true}
-            engine={chain.data?.report_engine}
-            active={active}
-            proof={search.proof === true}
-            onProof={(on) => void navigate({ to: ".", search: (prev) => ({ ...prev, proof: on ? true : undefined }), replace: true, resetScroll: false })}
-            onEvidence={(ref) => void navigate({ to: ".", search: (prev) => ({ ...prev, ref }), hash: "evidence", replace: true, resetScroll: false })}
-          />
+          <ResultLayers finding={finding} id={id} search={search} name={runTitle(run.scope)} status={pill.tone === "ok" ? null : pill.text} fresh={{ label: "New", run: () => void navigate({ to: "/trace" }) }} more={more} engine={chain.data?.report_engine} imported={chain.data?.imported === true} />
           </Interim>
         </div>
       )}
