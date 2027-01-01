@@ -26,7 +26,7 @@ const pageUrl = (url: string) => url.replace(/^https:\/\/raw\.githubusercontent\
 
 export const useBoard = () => useQuery({ queryKey: ["inquiry-log"], queryFn: readInquiryLog });
 /** What stands behind a question in a list. "Looked into" says that a follow-up ran; it never says that the question is answered. */
-export const statusWord = (status: InquiryStatus, looked: boolean): string => (status === "open" ? (looked ? "Looked into" : "Open") : `${status.charAt(0).toUpperCase()}${status.slice(1)}`);
+export const statusWord = (status: InquiryStatus, looked: boolean): string => (status === "open" ? (looked ? "Looked into" : "Open") : status === "unconfirmed" ? "Still unclear" : `${status.charAt(0).toUpperCase()}${status.slice(1)}`);
 
 /** Settles a question with a note of the visitor and, for a yes or a no, a separate result about the same subject. */
 export function Settle({ entry }: { entry: InquiryEntry }) {
